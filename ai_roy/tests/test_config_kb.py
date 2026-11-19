@@ -1,0 +1,163 @@
+import pytest
+
+from sumping_ai.config import ConfigError, load_settings
+from sumping_ai.kb.build_index import KnowledgeIndex, build_chunks, info_chunks
+from sumping_ai.kb.menu import SIZE_PRICE_TEXT, MenuCatalog, format_rupiah
+from sumping_ai.kb.retriever import CATEGORY_KEYWORDS, TOPIC_KEYWORDS, Retriever
+from sumping_ai.llm.client import LLMClient, MockLLM
+from tests.conftest import make_settings
+
+
+# --------------------------------------------------------------------------- config
+def test_defaults_are_offline_and_app_name_is_sumping():
+    cfg = load_settings({})
+    assert cfg.app_name == "Sumping.ai"
+    assert (cfg.llm_provider, cfg.embed_provider, cfg.live_status_mode) == ("mock", "mock", "mock")
+    assert cfg.max_input_chars == 500 and cfg.session_max_turns == 6 and cfg.session_ttl_minutes == 30
+    assert cfg.gemini_model == "" and cfg.groq_model == ""  # nama model tidak di-hardcode
+
+
+def test_invalid_values_raise():
+    for env in ({"LLM_PROVIDER": "openai"}, {"LLM_FALLBACK_PROVIDER": "x"}, {"LIVE_STATUS_MODE": "ftp"},
+                {"ASSISTANT_TOOL_MODE": "auto"}, {"LLM_RPM": "banyak"}):
+        with pytest.raises(ConfigError):
+            load_settings(env)
+
+
+def test_embed_provider_follows_gemini_key():
+    assert load_settings({"LLM_PROVIDER": "groq", "GEMINI_API_KEY": "k"}).embed_provider == "gemini"
+    assert load_settings({"LLM_PROVIDER": "groq"}).embed_provider == "mock"
+    assert load_settings({"LLM_PROVIDER": "mock", "GEMINI_API_KEY": "k"}).embed_provider == "mock"
+    assert load_settings({"RETRIEVAL_MIN_SCORE": "0.4"}).effective_min_score == 0.4
+
+
+# --------------------------------------------------------------------------- katalog menu
+def test_catalog_has_53_items_and_size_priced_items(catalog):
+    assert len(catalog.items) == 53
+    sized = {i.nama for i in catalog.items if i.harga is None}
+    assert sized == {"Bakakak Ayam Kampung", "Nila Bakar", "Nila Cobek", "Nila Goreng"}
+    assert catalog.by_id["M11"].harga == 25000 and catalog.by_id["M11"].price_text == "Rp25.000 per porsi"
+    assert catalog.by_id["M03"].price_text == SIZE_PRICE_TEXT
+    assert format_rupiah(32500) == "Rp32.500" and 32500 in catalog.prices
+
+
+def test_all_descriptions_are_marked_unverified(settings):
+    import csv
+    with open(settings.menu_descriptions_path, encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 53 and all(r["perlu_dicek"] == "true" for r in rows)
+    assert all(1 <= len(r["deskripsi"].split()) <= 40 for r in rows)
+
+
+def test_find_exact_prefers_longest_name(catalog):
+    names = [item.nama for item, _ in catalog.find_exact("Nasi Tutug Oncom dan Karedok, plus nasi")]
+    assert names == ["Nasi Tutug Oncom", "Karedok", "Nasi"]
+    assert [i.nama for i, _ in catalog.find_exact("bakakak")] == ["Bakakak Ayam Kampung"]  # kata khas tunggal
+    assert catalog.find_exact("nila yang mana?") == []  # "nila" menunjuk tiga menu, tidak pasti
+
+
+def test_find_handles_keywords_spelling_variants_and_typos(catalog):
+    assert {m.item.id for m in catalog.find("ada belut?")} == {"M10", "M11"}
+    assert [m.item.nama for m in catalog.find("sambal terasi")][0] == "Sambel Terasi"
+    assert [m.item.id for m in catalog.find("harga bakakk berapa")] == ["M03"]
+    assert catalog.find("cuaca hari ini panas") == []
+    assert [i.nama for i in catalog.match_name("cobek belut")] == ["Cobek Belut"]
+    assert catalog.match_name("pizza") == []
+
+
+# --------------------------------------------------------------------------- chunk
+def test_one_chunk_per_menu_item_and_per_info_topic(settings):
+    chunks = build_chunks(settings)
+    by_type = {}
+    for chunk in chunks:
+        by_type.setdefault(chunk.metadata["type"], []).append(chunk)
+    assert len(by_type["menu_item"]) == 53 and len(by_type["menu_list"]) == 5
+    assert len(by_type["info"]) == len(info_chunks(settings.restaurant_info_path)) >= 12
+    assert len({c.id for c in chunks}) == len(chunks)
+    item = next(c for c in chunks if c.id == "menu:M11")
+    assert item.metadata == {"source": "menu.csv", "item_id": "M11", "kategori": "Makanan", "type": "menu_item"}
+    assert "Rp25.000" in item.text and "Cobek Belut" in item.text and item.ref == "menu.csv#M11"
+    info = next(c for c in chunks if c.id == "info:jam-buka")
+    assert info.metadata["source"] == "restaurant_info.md" and info.metadata["topic"] == "jam-buka"
+    assert "BELUM_DIKONFIRMASI" in info.text
+
+
+def test_size_priced_chunks_have_no_rupiah_and_internal_tags_are_hidden(settings):
+    chunks = {c.id: c for c in build_chunks(settings)}
+    for item_id in ("M03", "M04", "M05", "M06"):
+        assert "Rp" not in chunks[f"menu:{item_id}"].text and "sesuai ukuran" in chunks[f"menu:{item_id}"].text
+    assert all("perlu_dicek" not in c.text for c in chunks.values())
+
+
+def test_keyword_maps_point_to_existing_chunks(settings):
+    ids = {c.id for c in build_chunks(settings)}
+    assert all(f"info:{slug}" in ids for slug in TOPIC_KEYWORDS)
+    assert all(f"menulist:{slug}" in ids for slug in CATEGORY_KEYWORDS)
+
+
+# --------------------------------------------------------------------------- index
+@pytest.fixture
+def fresh_index(tmp_path, home):
+    cfg = make_settings(home).with_overrides(home=tmp_path)
+    (tmp_path / "data").mkdir()
+    for name in ("menu.csv", "menu_descriptions.csv", "restaurant_info.md"):
+        (tmp_path / "data" / name).write_bytes((home / "data" / name).read_bytes())
+    llm = LLMClient(MockLLM())
+    return cfg, llm, KnowledgeIndex(cfg, llm)
+
+
+def test_build_index_is_idempotent(fresh_index):
+    cfg, llm, index = fresh_index
+    first = index.build()
+    assert first["added"] == first["total"] == index.count() and first["unchanged"] == 0
+    second = index.build()
+    assert (second["added"], second["updated"], second["deleted"]) == (0, 0, 0)
+    assert second["unchanged"] == second["total"] == index.count()
+
+
+def test_build_index_updates_changed_and_removes_stale_chunks(fresh_index):
+    cfg, llm, index = fresh_index
+    chunks = build_chunks(cfg)
+    index.build(chunks)
+    changed = [type(chunks[0])(chunks[0].id, chunks[0].text + " (revisi)", chunks[0].metadata)] + chunks[1:-1]
+    stats = index.build(changed)
+    assert (stats["added"], stats["updated"], stats["deleted"]) == (0, 1, 1)
+    assert index.count() == len(chunks) - 1
+
+
+# --------------------------------------------------------------------------- retriever
+@pytest.fixture(scope="module")
+def retriever(settings):
+    return Retriever(settings, LLMClient(MockLLM()))
+
+
+def test_retriever_finds_menu_item_and_info_topic(retriever):
+    hits = retriever.search("Berapa harga Cobek Belut?")
+    assert hits[0].ref == "menu.csv#M11" and hits[0].as_source() == {"source": "menu.csv", "id": "M11"}
+    assert retriever.search("alamat restoran di mana?")[0].ref == "restaurant_info.md#alamat-dan-lokasi"
+    assert retriever.search("minuman apa saja?")[0].ref == "menu.csv#daftar-menu-minuman"
+    assert len(retriever.search("menu apa saja yang paling laris?", k=3)) <= 3
+
+
+def test_retriever_returns_empty_below_threshold(retriever):
+    assert retriever.search("Siapa presiden Indonesia sekarang?") == []
+    assert retriever.search("Jelaskan teori relativitas umum Einstein") == []
+    assert retriever.search("   ") == []
+
+
+def test_threshold_controls_vector_hits(retriever):
+    question = "tempat makan keluarga besar"  # tanpa kata kunci leksikal
+    assert retriever.lexical(question) == {}
+    assert retriever.search(question, min_score=0.99) == []
+    assert len(retriever.search(question, min_score=0.0)) > 0
+
+
+def test_retriever_survives_embedding_failure(settings):
+    class Broken(MockLLM):
+        def _embed(self, texts, task):
+            if task == "query":
+                raise RuntimeError("embedding mati")
+            return super()._embed(texts, task)
+
+    broken = Retriever(settings, LLMClient(MockLLM(), embedder=Broken(max_retries=0)))
+    assert broken.search("harga karedok")[0].ref == "menu.csv#M23"  # leksikal tetap jalan

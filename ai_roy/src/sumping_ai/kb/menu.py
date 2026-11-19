@@ -1,0 +1,167 @@
+"""Katalog menu dari menu.csv: sumber kebenaran harga untuk KB, tool, dan guardrail harga."""
+
+from __future__ import annotations
+
+import csv
+import re
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+from rapidfuzz import fuzz
+
+SIZE_PRICE_TEXT = "harga sesuai ukuran, silakan tanyakan ke staf"
+INTERNAL_TAGS = {"perlu_dicek"}
+# Kata pada nama menu yang terlalu umum untuk dijadikan penanda menu saat berdiri sendiri.
+GENERIC_TOKENS = {"goreng", "tumis", "panas", "manis", "air", "hitam", "murni", "campur", "asin",
+                  "bawang", "kampung", "susu", "tea", "es", "oseng", "aneka"}
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def normalize(text: str) -> str:
+    text = text.lower().replace("sambal", "sambel").replace("cincau", "cingcau").replace("stroberi", "strawberry")
+    return " ".join(_TOKEN_RE.findall(text))
+
+
+def format_rupiah(value: int) -> str:
+    return "Rp" + f"{value:,}".replace(",", ".")
+
+
+@dataclass(frozen=True)
+class MenuItem:
+    id: str
+    nama: str
+    kategori: str
+    harga: Optional[int]
+    satuan: str
+    varian: str
+    tags: tuple[str, ...]
+    andalan: bool
+    terlaris: bool
+    sering_habis: bool
+    deskripsi: str = ""
+
+    @property
+    def price_text(self) -> str:
+        if self.harga is None:
+            return SIZE_PRICE_TEXT
+        return f"{format_rupiah(self.harga)} per {self.satuan}" if self.satuan else format_rupiah(self.harga)
+
+    @property
+    def norm_name(self) -> str:
+        return normalize(self.nama)
+
+
+@dataclass(frozen=True)
+class MenuMatch:
+    item: MenuItem
+    score: float  # 1.0 = nama lengkap, 0.8 = kata kunci khas, 0.7 = kata kunci dengan salah ketik
+    exact: bool
+
+
+class MenuCatalog:
+    def __init__(self, items: list[MenuItem]):
+        self.items = items
+        self.by_id = {item.id: item for item in items}
+        self._by_length = sorted(items, key=lambda i: len(i.norm_name), reverse=True)
+        freq = Counter(tok for item in items for tok in set(item.norm_name.split()))
+        # Kata khas: cukup panjang, tidak umum, dan menunjuk paling banyak 4 menu.
+        self._token_items: dict[str, list[MenuItem]] = {}
+        for item in items:
+            for tok in set(item.norm_name.split()):
+                if len(tok) >= 3 and tok not in GENERIC_TOKENS and freq[tok] <= 4:
+                    self._token_items.setdefault(tok, []).append(item)
+
+    # ------------------------------------------------------------------ muat
+    @classmethod
+    def load(cls, menu_path: Path, descriptions_path: Optional[Path] = None) -> "MenuCatalog":
+        descriptions: dict[str, str] = {}
+        if descriptions_path and Path(descriptions_path).exists():
+            with open(descriptions_path, encoding="utf-8-sig", newline="") as fh:
+                descriptions = {row["id"].strip(): row["deskripsi"].strip() for row in csv.DictReader(fh)}
+        items: list[MenuItem] = []
+        with open(menu_path, encoding="utf-8-sig", newline="") as fh:
+            for row in csv.DictReader(fh):
+                harga_raw = (row.get("harga") or "").strip()
+                item_id = row["id"].strip()
+                items.append(MenuItem(
+                    id=item_id,
+                    nama=row["nama"].strip(),
+                    kategori=row["kategori"].strip(),
+                    harga=int(float(harga_raw)) if harga_raw else None,
+                    satuan=(row.get("satuan") or "").strip(),
+                    varian=(row.get("varian") or "").strip(),
+                    tags=tuple(t.strip() for t in (row.get("tag") or "").split(";") if t.strip()),
+                    andalan=(row.get("andalan") or "").strip().lower() == "true",
+                    terlaris=(row.get("terlaris") or "").strip().lower() == "true",
+                    sering_habis=(row.get("sering_habis") or "").strip().lower() == "true",
+                    deskripsi=descriptions.get(item_id, ""),
+                ))
+        if not items:
+            raise ValueError(f"menu kosong: {menu_path}")
+        return cls(items)
+
+    # ------------------------------------------------------------------ harga
+    @property
+    def prices(self) -> set[int]:
+        return {item.harga for item in self.items if item.harga is not None}
+
+    @property
+    def categories(self) -> list[str]:
+        return list(dict.fromkeys(item.kategori for item in self.items))
+
+    def name_of(self, item_id: str) -> Optional[str]:
+        item = self.by_id.get(item_id)
+        return item.nama if item else None
+
+    # ------------------------------------------------------------------ pencocokan
+    def find_exact(self, text: str) -> list[tuple[MenuItem, int]]:
+        """Menu yang disebut dengan nama lengkap, atau dengan kata khas yang hanya dimiliki satu menu.
+
+        Mengembalikan (item, posisi) terurut menurut kemunculan. Nama terpanjang menang, jadi
+        "Nasi Tutug Oncom" tidak ikut terhitung sebagai "Nasi".
+        """
+        norm = f" {normalize(text)} "
+        found: list[tuple[MenuItem, int]] = []
+        for item in self._by_length:
+            needle = f" {item.norm_name} "
+            pos = norm.find(needle)
+            while pos != -1:
+                found.append((item, pos))
+                norm = norm[:pos + 1] + "#" * (len(needle) - 2) + norm[pos + len(needle) - 1:]
+                pos = norm.find(needle)
+        for match in re.finditer(r"[a-z0-9]+", norm):
+            owners = self._token_items.get(match.group(0), [])
+            if len(owners) == 1 and all(owners[0].id != item.id for item, _ in found):
+                found.append((owners[0], match.start()))
+        found.sort(key=lambda pair: pair[1])
+        return found
+
+    def find(self, text: str, limit: int = 6) -> list[MenuMatch]:
+        """Menu yang kemungkinan dimaksud teks bebas (nama lengkap, kata khas, atau salah ketik ringan)."""
+        matches: dict[str, MenuMatch] = {}
+        for item, _ in self.find_exact(text):
+            matches[item.id] = MenuMatch(item, 1.0, True)
+        tokens = normalize(text).split()
+        for tok in tokens:
+            for item in self._token_items.get(tok, []):
+                matches.setdefault(item.id, MenuMatch(item, 0.8, False))
+        if not matches:  # salah ketik: bandingkan kata panjang dengan kata khas
+            for tok in tokens:
+                if len(tok) < 5:
+                    continue
+                for key, owners in self._token_items.items():
+                    if len(key) >= 5 and fuzz.ratio(tok, key) >= 84:
+                        for item in owners:
+                            matches.setdefault(item.id, MenuMatch(item, 0.7, False))
+        ordered = sorted(matches.values(), key=lambda m: (-m.score, m.item.id))
+        return ordered[:limit]
+
+    def match_name(self, name: str) -> list[MenuItem]:
+        """Untuk argumen tool `item_name`: menu yang paling cocok dengan nama yang diberikan."""
+        found = self.find(name)
+        if not found:
+            return []
+        best = found[0].score
+        return [m.item for m in found if m.score == best]

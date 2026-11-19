@@ -1,0 +1,54 @@
+id,nama,deskripsi,perlu_dicek
+M01,Nasi,"Nasi putih hangat, pendamping utama lauk dan sambal.",true
+M02,Nasi Tutug Oncom,"Nasi khas Sunda yang diaduk dengan oncom berbumbu.",true
+M03,Bakakak Ayam Kampung,"Ayam kampung utuh yang dibakar dengan bumbu khas Sunda, cocok dinikmati bersama rombongan. Ini menu andalan restoran.",true
+M04,Nila Bakar,"Ikan nila utuh yang dibakar. Harga mengikuti ukuran ikan.",true
+M05,Nila Cobek,"Ikan nila yang disajikan dengan sambal cobek, yaitu sambal ulek khas Sunda. Harga mengikuti ukuran ikan.",true
+M06,Nila Goreng,"Ikan nila utuh yang digoreng. Harga mengikuti ukuran ikan.",true
+M07,Ayam Goreng Bawang,"Ayam goreng dengan bumbu bawang.",true
+M08,Garang Asem,"Hidangan ayam berkuah. Rincian bumbu dan rasa perlu ditanyakan ke staf.",true
+M09,Sate Sapi,"Sate daging sapi, satu porsi berisi 10 tusuk.",true
+M10,Goreng Belut,"Belut goreng. Menu belut sering cepat habis.",true
+M11,Cobek Belut,"Belut yang disajikan dengan sambal cobek, yaitu sambal ulek khas Sunda. Termasuk menu terlaris dan sering cepat habis.",true
+M12,Oseng Ati Ampela,"Tumisan ati dan ampela ayam berbumbu.",true
+M13,Tumis Kangkung,"Sayur kangkung yang ditumis.",true
+M14,Tumis Genjer,"Sayur genjer yang ditumis; genjer adalah sayuran yang umum dalam masakan Sunda.",true
+M15,Tumis Peda,"Tumisan ikan asin peda.",true
+M16,Tumis Jengkol,"Jengkol yang ditumis berbumbu.",true
+M17,Goreng Asin Peda,"Ikan asin peda goreng, biasa dinikmati dengan nasi hangat dan sambal.",true
+M18,Goreng Jengkol,"Jengkol goreng.",true
+M19,Mendoan,"Tempe berbalut adonan tepung yang digoreng, satu porsi isi 4.",true
+M20,Tempe Goreng,"Tempe goreng, satu porsi isi 4.",true
+M21,Tahu Goreng,"Tahu goreng, satu porsi isi 4.",true
+M22,Cimplung,"Camilan tradisional, satu porsi isi 4. Penjelasan rinci belum dikonfirmasi restoran; silakan tanyakan ke staf.",true
+M23,Karedok,"Sayuran mentah segar dengan bumbu kacang khas Sunda. Termasuk menu terlaris.",true
+M24,Pencok Kacang,"Kacang panjang mentah dengan bumbu ulek khas Sunda.",true
+M25,Pencok Leunca,"Leunca, lalapan khas Sunda berbentuk buah kecil hijau, dengan bumbu ulek khas Sunda.",true
+S01,Sambel Terasi,"Sambal dengan terasi.",true
+S02,Sambel Tomat,"Sambal dengan tomat.",true
+S03,Sambel Surawung,"Sambal dengan daun surawung (kemangi).",true
+C01,Bubur Candil Campur,"Bubur manis tradisional dengan candil.",true
+C02,Tahu Gejrot,"Camilan tahu dengan kuah berbumbu. Rincian rasa perlu ditanyakan ke staf.",true
+G01,Bala-bala,"Gorengan sayur berbalut tepung (bakwan), satu porsi 4 buah.",true
+G02,Cireng,"Gorengan dari adonan aci (tepung tapioka), satu porsi 4 buah.",true
+G03,Gehu,"Tahu goreng berisi sayuran, satu porsi 4 buah.",true
+G04,Pisang Goreng,"Pisang goreng manis, satu porsi 4 buah.",true
+D01,Air Mineral,"Air mineral botol.",true
+D02,Es Teh Manis,"Teh manis dingin dengan es.",true
+D03,Teh Manis Panas,"Teh manis yang disajikan panas.",true
+D04,Es Teh Tawar,"Teh tawar dingin dengan es, tanpa gula.",true
+D05,Es Jeruk,"Minuman jeruk dingin dengan es.",true
+D06,Es Jeruk Murni,"Minuman perasan jeruk murni yang disajikan dingin.",true
+D07,Jeruk Panas,"Minuman jeruk yang disajikan panas.",true
+D08,Es Teh Tarik,"Teh tarik (teh susu) yang disajikan dingin.",true
+D09,Es Cingcau Hitam,"Minuman dingin dengan cincau hitam.",true
+D10,Es Cendol,"Minuman dingin tradisional dengan cendol.",true
+D11,Kopi Hitam,"Kopi hitam yang disajikan panas.",true
+D12,Es Kopi Susu,"Kopi susu yang disajikan dingin dengan es.",true
+D13,Kopi Susu,"Kopi susu yang disajikan panas.",true
+D14,Kelapa Murni,"Minuman kelapa murni.",true
+D15,Jus Alpukat,"Jus buah alpukat yang disajikan dingin.",true
+D16,Jus Strawberry,"Jus buah stroberi yang disajikan dingin.",true
+D17,Jus Mangga,"Jus buah mangga yang disajikan dingin.",true
+D18,Jus Melon,"Jus buah melon yang disajikan dingin.",true
+D19,Lemon Tea,"Teh lemon, tersedia panas atau dingin.",true
