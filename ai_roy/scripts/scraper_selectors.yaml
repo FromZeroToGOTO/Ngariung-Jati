@@ -1,0 +1,107 @@
+# Selector untuk scripts/scrape_gmaps_reviews.py dan sumping_ai.reviews.gmaps_parser.
+#
+# Struktur halaman Google Maps sering berubah. Tiap kunci berisi BEBERAPA alternatif yang dicoba
+# berurutan; yang berbasis atribut/aria ditaruh lebih dulu karena lebih awet daripada nama kelas.
+# Jika hasil scraping kosong atau kolom tertentu kosong: buka halaman di browser, klik kanan ->
+# Inspect pada elemen terkait, lalu tambahkan selector baru DI ATAS daftar yang sesuai.
+# Nama kelas di bawah (jftiEf, wiI7pd, dst.) adalah yang terakhir diketahui dan BELUM diverifikasi
+# terhadap halaman saat ini; verifikasi dilakukan saat skrip pertama kali dijalankan.
+
+# ---- Navigasi (dipakai Playwright) ------------------------------------------------------
+consent_buttons:            # dialog persetujuan cookie; "Tolak semua" dicoba lebih dulu
+  - 'button[aria-label*="Tolak semua"]'
+  - 'button[aria-label*="Reject all"]'
+  - 'button:has-text("Tolak semua")'
+  - 'button:has-text("Reject all")'
+  - 'button[aria-label*="Terima semua"]'
+  - 'button:has-text("Terima semua")'
+  - 'button:has-text("Accept all")'
+
+reviews_tab:
+  - 'button[role="tab"][aria-label*="Ulasan"]'
+  - 'button[role="tab"]:has-text("Ulasan")'
+  - 'button[role="tab"][aria-label*="Reviews"]'
+  - 'button[role="tab"]:has-text("Reviews")'
+
+sort_button:
+  - 'button[aria-label*="Urutkan ulasan"]'
+  - 'button[data-value="Urutkan"]'
+  - 'button:has-text("Urutkan")'
+  - 'button[aria-label*="Sort reviews"]'
+  - 'button:has-text("Sort")'
+
+sort_menu_items:
+  - '[role="menuitemradio"]'
+  - '[role="menuitem"]'
+
+# Teks opsi urutan (dicocokkan tanpa beda huruf besar/kecil), dengan indeks cadangan di menu.
+sort_options:
+  relevant: {labels: ["Paling relevan", "Most relevant"], index: 0}
+  newest:   {labels: ["Terbaru", "Newest"], index: 1}
+  highest:  {labels: ["Rating tertinggi", "Highest rating"], index: 2}
+  lowest:   {labels: ["Rating terendah", "Lowest rating"], index: 3}
+
+scroll_container:           # panel yang digulir; jika tidak ketemu, dipakai induk kartu ulasan pertama
+  - 'div[role="main"] div.m6QErb.DxyBCb.kA9KIf.dS8AEf'
+  - 'div.m6QErb.DxyBCb.kA9KIf.dS8AEf'
+  - 'div[role="main"] div[tabindex="-1"]'
+
+more_buttons:               # tombol "Lainnya" untuk membuka teks ulasan yang terpotong
+  - 'button[aria-label="Lihat lainnya"]'
+  - 'button[aria-label="See more"]'
+  - 'button.w8nwRe.kyuRq'
+  - '[data-review-id] button:has-text("Lainnya")'
+  - '[data-review-id] button:has-text("More")'
+
+# ---- Ekstraksi (dipakai parser BeautifulSoup; hanya selector CSS standar) ------------------
+review_id_attr: data-review-id
+
+review_item:
+  - 'div[data-review-id]'
+  - '[data-review-id]'
+
+rating:
+  - '[role="img"][aria-label*="bintang"]'
+  - '[role="img"][aria-label*="star"]'
+  - 'span.kvMYJc'
+  - '[aria-label*="bintang"]'
+  - '[aria-label*="stars"]'
+
+date:
+  - 'span.rsqaWe'
+  - 'span.xRkPPb'
+
+text:
+  - 'span.wiI7pd'
+  - 'div.MyEned span'
+  - '[data-expandable-section]'
+
+owner_reply:
+  - 'div.CDe7pd'
+  - '[aria-label*="Tanggapan dari pemilik"]'
+  - '[aria-label*="Response from the owner"]'
+
+# Elemen identitas pengulas: DIBUANG dari HTML sebelum teks diambil, tidak pernah dibaca.
+identity_elements:
+  - 'a[href*="/contrib/"]'
+  - 'button[data-href*="/contrib/"]'
+  - '[data-href*="/contrib/"]'
+  - 'img'
+  - 'div.d4r55'
+  - 'div.RfnDt'
+  - 'span.RfnDt'
+  - 'div.WNxzHc'
+
+# ---- Deteksi CAPTCHA / blokir: skrip berhenti dan menyimpan hasil sementara ------------------
+block_url_markers:
+  - '/sorry/'
+  - 'accounts.google.com/v3/signin'
+block_text_markers:           # dicocokkan dengan teks yang terlihat di halaman
+  - 'lalu lintas yang tidak biasa'
+  - 'unusual traffic'
+  - 'saya bukan robot'
+  - "i'm not a robot"
+block_dom_selectors:          # elemen CAPTCHA di DOM
+  - 'form#captcha-form'
+  - 'iframe[src*="recaptcha"]'
+  - 'iframe[title*="reCAPTCHA"]'
