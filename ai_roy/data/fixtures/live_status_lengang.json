@@ -1,0 +1,4 @@
+{"timestamp": "2026-12-08T15:10:00+07:00",
+ "tables": {"total": 27, "empty": 14, "empty_by_capacity": {"2": 3, "4": 7, "6": 3, "8": 1}},
+ "queue": {"waiting_groups": 0, "waiting_people": 0, "est_wait_new_group_minutes": 0},
+ "menu_unavailable": []}
