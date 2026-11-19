@@ -16,6 +16,7 @@ Saran struktur:
 ```
 ml/
 ├─ app/            # FastAPI (main.py, routers/, schemas/)
+├─ assistant/      # asisten RAG, pipeline ulasan, ringkasan survei (package `sumping_ai`; lihat assistant/README.md)
 ├─ models/         # file model hasil training (di-ignore)
 ├─ notebooks/      # EDA & eksperimen
 ├─ data/           # data sintetis, menu.csv, skrip generator

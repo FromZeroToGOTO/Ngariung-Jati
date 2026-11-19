@@ -1,4 +1,4 @@
-# ai_roy — bagian Gen AI Roy untuk Sumping.ai
+# ml/assistant — layanan Gen AI Sumping.ai
 
 Package Python `sumping_ai` untuk capstone Sumping.ai (Warung Pengkolan Jati Cabang 2):
 
@@ -24,13 +24,15 @@ Langkah yang tersisa ada di bagian [Yang masih harus dikerjakan manusia](#yang-m
 ## Setup
 
 ```powershell
-cd ai_roy
+cd ml/assistant
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1            # Linux/macOS: source .venv/bin/activate
 pip install -e .                         # memasang sumping_ai + semua dependensi di requirements.txt
 copy .env.example .env                   # lalu isi API key; .env tidak boleh di-commit
-pytest                                   # 371 test, tanpa jaringan
+python -m pytest                         # 371 test, tanpa jaringan
 ```
+
+Di Windows, bila perintah `pytest` atau `uvicorn` diblokir kebijakan keamanan (Application Control), pakai bentuk `python -m pytest` dan `python -m uvicorn ...`.
 
 Nilai penting di `.env`:
 
@@ -48,12 +50,12 @@ Daftar lengkap ada di `.env.example`.
 
 ## Perintah tiap skrip
 
-Semua dijalankan dari folder `ai_roy/`.
+Semua dijalankan dari folder `ml/assistant/`.
 
 | Perintah | Fungsi |
 | --- | --- |
 | `python scripts/build_kb.py` | Bangun/perbarui index ChromaDB (idempoten). `--force` embed ulang; `--probe "pertanyaan"` menampilkan skor untuk kalibrasi ambang |
-| `uvicorn sumping_ai.api.app:app --reload` | Jalankan API sendiri. Swagger di `http://127.0.0.1:8000/docs` |
+| `uvicorn sumping_ai.api.app:app --reload --port 8001` | Jalankan API sendiri. Swagger di `http://127.0.0.1:8001/docs` (port 8001 mengikuti `ml/README.md`) |
 | `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`. Hasil di `reports/eval_<provider>_<model>.{md,json}` |
 | `python scripts/compare_llm.py` | Bandingkan >= 2 model, tulis `reports/llm_comparison.md` dengan keputusan. `--models gemini:M groq:M`, `--reuse`, `--dry-run` |
 | `python scripts/scrape_gmaps_reviews.py --place-url "<URL>" --cabang cabang2` | Ambil ulasan satu kali jalan (lihat di bawah) |
@@ -76,7 +78,7 @@ app = FastAPI()
 app.include_router(roy_router)   # /ai/assistant/chat, /ai/survey/summary, /ai/roy/health
 ```
 
-Syarat: `pip install -e ai_roy` di environment layanan, env di atas tersedia, dan `python scripts/build_kb.py` dijalankan sekali saat deploy (bila terlewat, index dibangun otomatis pada request pertama). Rincian kontrak ada di `docs/api_ai.md`.
+Syarat: `pip install -e ml/assistant` di environment layanan, env di atas tersedia, dan `python scripts/build_kb.py` dijalankan sekali saat deploy (bila terlewat, index dibangun otomatis pada request pertama). Rincian kontrak ada di `docs/api_ai.md`.
 
 Modul LLM bersama:
 

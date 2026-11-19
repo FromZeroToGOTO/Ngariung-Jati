@@ -12,12 +12,12 @@ app = FastAPI()
 app.include_router(roy_router)
 ```
 
-1. `pip install -e ai_roy` di environment layanan (atau salin `ai_roy/` ke image dan pasang).
-2. Sediakan environment variable (lihat `ai_roy/.env.example`). Bila package dipasang non-editable, set `SUMPING_AI_HOME` ke folder yang berisi `data/` dan `config/`.
+1. `pip install -e ml/assistant` di environment layanan (atau salin `ml/assistant/` ke image dan pasang).
+2. Sediakan environment variable (lihat `ml/assistant/.env.example`). Bila package dipasang non-editable, set `SUMPING_AI_HOME` ke folder yang berisi `data/` dan `config/`.
 3. Jalankan `python scripts/build_kb.py` saat deploy. Bila terlewat, index dibangun otomatis pada request pertama (request itu jadi lebih lambat).
 4. `storage/` (ChromaDB) dan `cache/` harus bisa ditulis.
 
-Menjalankan sendiri untuk pengujian: `uvicorn sumping_ai.api.app:app --reload`, Swagger di `/docs` (klik Authorize, isi nilai `AI_API_KEY`).
+Menjalankan sendiri untuk pengujian: `uvicorn sumping_ai.api.app:app --reload --port 8001`, Swagger di `/docs` (klik Authorize, isi nilai `AI_API_KEY`).
 
 Service dibuat sekali per proses. Riwayat percakapan disimpan di memori proses, jadi tidak dibagi antarworker; untuk prototype jalankan satu worker.
 

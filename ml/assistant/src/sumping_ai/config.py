@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
-# src/sumping_ai -> src -> ai_roy. Bisa ditimpa dengan SUMPING_AI_HOME bila package
+# src/sumping_ai -> src -> ml/assistant. Bisa ditimpa dengan SUMPING_AI_HOME bila package
 # dipasang non-editable (mis. di image Docker layanan Daffa).
 DEFAULT_HOME = PACKAGE_ROOT.parents[1]
 

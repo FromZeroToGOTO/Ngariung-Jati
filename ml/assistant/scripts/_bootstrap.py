@@ -1,4 +1,4 @@
-"""Agar skrip bisa dijalankan tanpa `pip install -e .`: tambahkan ai_roy/src ke sys.path."""
+"""Agar skrip bisa dijalankan tanpa `pip install -e .`: tambahkan folder src/ ke sys.path."""
 
 import sys
 from pathlib import Path
