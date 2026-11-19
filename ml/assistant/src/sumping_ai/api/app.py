@@ -1,8 +1,8 @@
 """Aplikasi FastAPI mandiri untuk menguji bagian Roy tanpa layanan induk Daffa.
 
-    uvicorn sumping_ai.api.app:app --reload
+    uvicorn sumping_ai.api.app:app --reload --port 8001
 
-Swagger: http://127.0.0.1:8000/docs  (klik Authorize, isi nilai AI_API_KEY)
+Swagger: http://127.0.0.1:8001/docs  (klik Authorize, isi nilai AI_API_KEY)
 """
 
 from __future__ import annotations

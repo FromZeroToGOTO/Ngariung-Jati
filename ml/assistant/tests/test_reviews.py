@@ -17,7 +17,7 @@ from sumping_ai.reviews.gmaps_parser import (OUTPUT_COLUMNS, find_relative_date,
 from sumping_ai.reviews.validate import render_validation_report, validate_reviews
 from sumping_ai.reviews.weak_labels import (augment_minority, build_weak_labels, categories_by_llm, categories_by_rules,
                                             class_shares, sentiment_from_rating)
-from tests.conftest import AI_ROY, FIXTURES
+from tests.conftest import PROJECT_ROOT, FIXTURES
 
 RETRIEVED = datetime.fromisoformat("2026-11-22T10:00:00+07:00")
 
@@ -25,7 +25,7 @@ RETRIEVED = datetime.fromisoformat("2026-11-22T10:00:00+07:00")
 # =========================================================================== parser Google Maps
 @pytest.fixture(scope="module")
 def selectors():
-    return load_selectors(AI_ROY / "scripts" / "scraper_selectors.yaml")
+    return load_selectors(PROJECT_ROOT / "scripts" / "scraper_selectors.yaml")
 
 
 @pytest.fixture(scope="module")
@@ -111,13 +111,13 @@ def test_scraper_script_honours_the_scraping_limits():
     assert scraper.with_language("https://www.google.com/maps/place/X/@1,2,3z?entry=ttu") == \
         "https://www.google.com/maps/place/X/@1,2,3z?entry=ttu&hl=id"
     assert scraper.with_language("https://maps.app.goo.gl/abc?hl=en").endswith("hl=id")
-    source = (AI_ROY / "scripts" / "scrape_gmaps_reviews.py").read_text(encoding="utf-8").lower()
+    source = (PROJECT_ROOT / "scripts" / "scrape_gmaps_reviews.py").read_text(encoding="utf-8").lower()
     for banned in ("proxy=", "stealth", "user_agent=", "2captcha", "solve_captcha", "threadpool", "asyncio.gather"):
         assert banned not in source, banned
 
 
 def test_manual_template_has_no_reviewer_identity_columns():
-    with open(AI_ROY / "data" / "reviews" / "raw" / "ulasan_manual_template.csv", encoding="utf-8") as fh:
+    with open(PROJECT_ROOT / "data" / "reviews" / "raw" / "ulasan_manual_template.csv", encoding="utf-8") as fh:
         header = next(csv.reader(fh))
     assert header == RAW_COLUMNS
     assert not any(word in column for column in header for word in ("nama", "foto", "profil", "link", "url"))

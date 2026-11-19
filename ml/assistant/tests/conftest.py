@@ -12,7 +12,7 @@ from sumping_ai.config import load_settings
 from sumping_ai.kb.menu import MenuCatalog
 from sumping_ai.llm.client import LLMClient, MockLLM
 
-AI_ROY = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 _LOCAL = {"127.0.0.1", "::1", "localhost"}
 
@@ -40,13 +40,13 @@ def no_network(monkeypatch):
 @pytest.fixture(scope="session")
 def home(tmp_path_factory) -> Path:
     """Salinan data ke folder sementara, supaya storage/ dan cache/ test tidak menyentuh repo."""
-    root = tmp_path_factory.mktemp("ai_roy_home")
+    root = tmp_path_factory.mktemp("assistant_home")
     (root / "data").mkdir()
     for name in ("menu.csv", "menu_descriptions.csv", "restaurant_info.md"):
-        shutil.copy(AI_ROY / "data" / name, root / "data" / name)
-    shutil.copytree(AI_ROY / "data" / "fixtures", root / "data" / "fixtures")
-    shutil.copytree(AI_ROY / "data" / "eval", root / "data" / "eval")
-    shutil.copytree(AI_ROY / "config", root / "config")
+        shutil.copy(PROJECT_ROOT / "data" / name, root / "data" / name)
+    shutil.copytree(PROJECT_ROOT / "data" / "fixtures", root / "data" / "fixtures")
+    shutil.copytree(PROJECT_ROOT / "data" / "eval", root / "data" / "eval")
+    shutil.copytree(PROJECT_ROOT / "config", root / "config")
     return root
 
 

@@ -6,9 +6,9 @@ Keputusan kecil yang tidak diatur di spesifikasi tugas, beserta alasannya. Urut 
 
 | # | Keputusan | Alasan |
 | --- | --- | --- |
-| 1 | Dokumen konteks proyek (Project Plan, jawaban PIC, foto menu) tidak ikut di-commit; hanya `menu_cabang2.csv` yang disalin menjadi `ai_roy/data/menu.csv`. | Dokumen itu bahan kerja, bukan bagian kode; sumbernya tetap di dokumen tim. |
+| 1 | Dokumen konteks proyek (Project Plan, jawaban PIC, foto menu) tidak ikut di-commit; hanya `menu_cabang2.csv` yang disalin menjadi `ml/assistant/data/menu.csv`. | Dokumen itu bahan kerja, bukan bagian kode; sumbernya tetap di dokumen tim. |
 | 2 | Dikembangkan dan diuji di **Python 3.13** (3.11 tidak terpasang di mesin ini). Kode tidak memakai sintaks di atas 3.11. | Hanya 3.13 yang tersedia. Belum diuji langsung di 3.11. |
-| 3 | Ditambah `pyproject.toml` (layout `src/`) supaya `pip install -e ai_roy` berfungsi dan Daffa bisa `import sumping_ai`. Skrip tetap bisa jalan tanpa instalasi lewat `scripts/_bootstrap.py`. | `requirements.txt` saja tidak membuat package bisa di-import. |
+| 3 | Ditambah `pyproject.toml` (layout `src/`) supaya `pip install -e ml/assistant` berfungsi dan Daffa bisa `import sumping_ai`. Skrip tetap bisa jalan tanpa instalasi lewat `scripts/_bootstrap.py`. | `requirements.txt` saja tidak membuat package bisa di-import. |
 | 4 | Modul tambahan di luar daftar spesifikasi: `kb/menu.py` (katalog menu), `reviews/gmaps_parser.py` (parser HTML), `evaluation.py` (logika evaluasi), `scripts/make_demo_reviews.py`, `scripts/_reviews_cli.py`. | Logika perlu bisa di-import oleh test; skrip tetap tipis. |
 | 5 | Nama model tidak ada di kode. `.env.example` memberi saran `gemini-3.6-flash`, `gemini-embedding-2`, `openai/gpt-oss-120b` dari dokumentasi resmi yang dibaca 19 Nov 2026. | Spesifikasi melarang hardcode. Daftar model berubah cepat: cek ulang sebelum dipakai. |
 
@@ -89,4 +89,4 @@ Keputusan kecil yang tidak diatur di spesifikasi tugas, beserta alasannya. Urut 
 | 46 | Booking hanya hari biasa (Project Plan), walau jawaban PIC no. 7 menulis "hanya di weekend". | Jawaban no. 9-10 dan Project Plan konsisten; no. 7 kemungkinan salah tulis. Perlu dikonfirmasi. |
 | 47 | Toleransi waiting list 5 menit dipakai di `restaurant_info.md` walau masih berstatus belum dikonfirmasi PIC. | Tertulis di bagian 9 spesifikasi tugas; dicatat di README sebagai hal yang menunggu konfirmasi. |
 | 48 | `config/pricing.yaml` diisi dari halaman harga resmi yang dibaca sekali (19 Nov 2026) dengan `diperiksa_manual: false`. | Harga harus dicocokkan ulang oleh anggota tim sebelum dikutip. |
-| 49 | Kode berada di `ai_roy/` pada root repo, bukan di dalam `ml/`. | Mengikuti rancangan tugas. README `ml/` menyarankan layanan AI di `ml/`; pemindahan (`git mv ai_roy ml/ai_roy`, tanpa perubahan kode) diputuskan bersama Daffa saat integrasi. |
+| 49 | Kode berada di `ml/assistant/` sebagai package mandiri (`pyproject.toml`, `src/`, `tests/` sendiri), tidak dilebur ke `ml/app/`. Port pengujian mandiri 8001. | Mengikuti `ml/README.md`: layanan AI berada di `ml/` dan port bawaan 8001. Layanan induk di `ml/app/` cukup memasang package ini lalu `include_router`, sehingga asisten tetap bisa diuji tanpa layanan induk. |
