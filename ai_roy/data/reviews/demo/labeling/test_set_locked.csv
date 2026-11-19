@@ -1,0 +1,301 @@
+﻿review_id,cabang,rating,bahasa,teks_ulasan,sentimen,kat_rasa,kat_waktu_tunggu,kat_pelayanan,kat_kebersihan,kat_lainnya,pelabel
+demo-00002,cabang2,5,id,Mantap! Nila bakarnya segar dan gurih dan toiletnya bersih dan wangi.,positif,1,0,1,1,0,daffa
+demo-00003,cabang1,5,campuran,"Recommended banget. Harganya sepadan dengan porsinya. Nice cozy huts, the food came out fast.",positif,1,1,0,0,0,roy
+demo-00005,cabang2,4,id,"Recommended banget. Stafnya sopan dan cepat tanggap, parkirannya luas dan cobek belutnya lezat sekali.",positif,0,1,1,0,1,daffa
+demo-00006,cabang2,5,campuran,"Selalu jadi langganan. Suasana saungnya adem dan asri. Fresh tilapia, quick service, really worth the price.",positif,1,1,1,0,0,roy
+demo-00007,cabang2,3,id,"Waiters-nya membantu memilihkan menu, tapi akses jalannya macet saat libur.",netral,0,1,1,0,0,roy
+demo-00010,cabang2,4,id,"Selalu jadi langganan. Lokasinya mudah dicari, kasirnya ramah, dilayani dengan baik dan nasi tutug oncomnya wangi dan gurih.",positif,1,0,1,0,0,roy
+demo-00011,cabang2,5,id,Selalu jadi langganan. Tidak perlu nunggu lama untuk dapat meja dan cobek belutnya lezat sekali.,positif,1,1,0,0,0,roy
+demo-00012,cabang2,4,id,Selalu jadi langganan. Lokasinya mudah dicari dan nasi tutug oncomnya wangi dan gurih.,positif,1,0,1,0,0,daffa
+demo-00014,cabang2,1,id,Lama banget nunggu makanan keluar.,negatif,1,1,0,0,1,roy
+demo-00016,cabang2,5,su,"Sambelna ngeunah pisan, tempatna sae.",positif,1,0,0,0,0,roy
+demo-00017,cabang2,5,campuran,"Top. Antreannya tertib dan cepat dipanggil dan nila bakarnya segar dan gurih. Fresh tilapia, quick service, really worth the price.",positif,1,1,1,0,0,roy
+demo-00018,cabang2,5,id,"Recommended banget. Makanan keluar cepat, kurang dari 20 menit dan suasana saungnya adem dan asri.",positif,1,1,0,0,0,roy
+demo-00019,cabang2,1,id,"Susah banget manggil waiters, lama banget nunggu makanan keluar dan tempatnya panas kalau siang.",negatif,1,1,1,0,0,daffa
+demo-00020,cabang2,5,id,"Selalu jadi langganan. Meja langsung dibersihkan, tidak lengket dan nila bakarnya segar dan gurih.",positif,1,0,0,1,0,roy
+demo-00022,cabang2,5,id,"Puas makan di sini. Tidak perlu nunggu lama untuk dapat meja, toiletnya bersih dan wangi dan pelayannya ramah dan sigap.",positif,0,1,1,1,0,daffa
+demo-00023,cabang1,1,id,"Sayang sekali. Pesanan baru datang setelah satu jam dan sambalnya hambar, kurang pedas.",negatif,1,0,0,0,0,daffa
+demo-00024,cabang1,4,id,Selalu jadi langganan. Waiters-nya membantu memilihkan menu.,positif,0,1,1,0,0,daffa
+demo-00027,cabang1,5,id,Puas makan di sini. Toiletnya bersih dan wangi.,positif,0,0,0,1,0,roy+daffa
+demo-00028,cabang2,4,campuran,"Selalu jadi langganan. Suasana saungnya adem dan asri dan makanan keluar cepat, kurang dari 20 menit. The grilled chicken was delicious and the sambal was great.",positif,1,1,0,0,0,roy
+demo-00031,cabang2,5,id,"Puas makan di sini. Meja langsung dibersihkan, tidak lengket, nila bakarnya segar dan gurih dan pesanan datang cepat padahal ramai.",positif,1,1,0,1,1,daffa
+demo-00036,cabang2,5,campuran,"Puas makan di sini. Cocok untuk rombongan keluarga dan tidak perlu nunggu lama untuk dapat meja. Fresh tilapia, quick service, really worth the price.",positif,1,1,1,0,0,daffa
+demo-00037,cabang2,5,id,Recommended banget. Cocok untuk rombongan keluarga dan tempatnya bersih dan nyaman.,positif,0,0,0,0,1,roy
+demo-00038,cabang2,4,id,Puas makan di sini. Tidak perlu nunggu lama untuk dapat meja dan suasana saungnya adem dan asri.,positif,0,1,0,0,0,daffa
+demo-00039,cabang2,5,id,"Mantap! Tempatnya bersih dan nyaman dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,0,1,0,roy
+demo-00043,cabang1,5,id,Top. Suasana saungnya adem dan asri.,positif,0,0,0,0,1,roy
+demo-00045,cabang1,5,id,Selalu jadi langganan. Tempatnya bersih dan nyaman.,positif,0,0,0,1,0,daffa
+demo-00047,cabang2,4,id,"Recommended banget. Stafnya sopan dan cepat tanggap, karedoknya segar, bumbu kacangnya juara dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,1,0,0,roy
+demo-00049,cabang2,4,campuran,"Makanan keluar cepat, kurang dari 20 menit. Fresh tilapia, quick service, really worth the price.",positif,0,1,1,1,0,daffa
+demo-00050,cabang1,3,id,"Waiters-nya membantu memilihkan menu, sayangnya ayamnya agak alot dan kurang bumbu.",netral,1,1,1,0,0,roy
+demo-00051,cabang2,4,id,"Top. Pesanan datang cepat padahal ramai dan sambalnya mantap, pedasnya pas.",positif,1,1,0,0,0,daffa
+demo-00052,cabang2,2,id,"Kurang puas. Stafnya kewalahan, pesanan saya lupa dicatat.",positif,0,0,1,0,0,daffa
+demo-00054,cabang1,3,id,"Pesanan datang cepat padahal ramai, sayangnya susah banget manggil waiters.",netral,0,1,1,0,0,daffa
+demo-00055,cabang2,1,id,Kecewa. Pelayannya jutek dan cuek.,positif,0,0,1,0,0,roy
+demo-00059,cabang1,2,id,"Kurang puas. Kasirnya kurang ramah, toiletnya bau dan kurang terawat dan pesanan baru datang setelah satu jam.",negatif,0,0,1,1,1,daffa
+demo-00060,cabang2,5,id,Selalu jadi langganan. Nasi tutug oncomnya wangi dan gurih dan toiletnya bersih dan wangi.,positif,1,0,0,1,0,roy
+demo-00064,cabang2,4,id,"Recommended banget. Karedoknya segar, bumbu kacangnya juara, lokasinya mudah dicari dan tempatnya bersih dan nyaman.",positif,1,0,0,1,0,daffa
+demo-00067,cabang2,5,id,"Recommended banget. Waiters-nya membantu memilihkan menu, nasi tutug oncomnya wangi dan gurih dan tempatnya bersih dan nyaman.",positif,0,1,1,1,0,daffa
+demo-00070,cabang2,5,id,"Top. Sambalnya mantap, pedasnya pas dan toiletnya bersih dan wangi.",positif,1,0,0,1,0,roy
+demo-00071,cabang2,5,id,"Selalu jadi langganan. Bakakaknya enak banget, bumbunya meresap dan pesanan datang cepat padahal ramai.",positif,1,1,0,0,0,daffa
+demo-00074,cabang2,5,campuran,Puas makan di sini. Musholanya bersih dan pelayannya ramah dan sigap. The grilled chicken was delicious and the sambal was great.,positif,1,0,1,1,1,daffa
+demo-00075,cabang2,4,id,"Nasi tutug oncomnya wangi dan gurih, tempatnya bersih dan nyaman dan cocok untuk rombongan keluarga.",positif,1,0,0,1,0,daffa
+demo-00076,cabang2,3,id,"Kasirnya ramah, dilayani dengan baik, sayangnya parkirnya penuh dan sempit.",netral,0,1,1,0,0,roy
+demo-00078,cabang2,1,id,Kecewa. Banyak lalat di area saung dan pesanan baru datang setelah satu jam.,negatif,1,0,0,1,0,daffa
+demo-00079,cabang1,3,id,"Toiletnya bersih dan wangi, tapi lama banget nunggu makanan keluar.",netral,1,1,0,1,0,daffa
+demo-00082,cabang1,5,id,Recommended banget. Tidak perlu nunggu lama untuk dapat meja dan toiletnya bersih dan wangi.,positif,0,1,0,1,0,roy
+demo-00084,cabang1,2,id,Kurang puas. Ayamnya agak alot dan kurang bumbu dan pelayannya jutek dan cuek.,negatif,1,0,1,0,0,roy
+demo-00085,cabang1,5,id,Tempatnya bersih dan nyaman dan pelayannya ramah dan sigap.,positif,0,0,1,1,0,daffa
+demo-00086,cabang2,5,id,Puas makan di sini. Pesanan datang cepat padahal ramai.,positif,0,1,0,0,0,roy
+demo-00088,cabang2,5,id,Suasana saungnya adem dan asri dan nasi tutug oncomnya wangi dan gurih.,positif,1,0,0,0,0,roy
+demo-00090,cabang2,5,id,Recommended banget. Musholanya bersih.,positif,0,0,0,1,0,roy
+demo-00093,cabang2,2,en,Too long a queue and the fish tasted off!,negatif,1,1,0,0,0,roy+daffa
+demo-00094,cabang2,3,id,"Tidak perlu nunggu lama untuk dapat meja, cuma lantainya licin dan kotor.",netral,0,1,0,1,0,roy
+demo-00095,cabang2,5,id,Mantap! Pesanan datang cepat padahal ramai dan harganya sepadan dengan porsinya.,positif,1,1,0,0,0,roy
+demo-00100,cabang2,1,id,"Sambalnya hambar, kurang pedas dan pesanan salah dan harus diulang.",negatif,1,0,1,0,0,roy
+demo-00101,cabang2,4,id,"Top. Tidak perlu nunggu lama untuk dapat meja, kasirnya ramah, dilayani dengan baik dan meja langsung dibersihkan, tidak lengket.",positif,0,1,1,1,0,roy
+demo-00102,cabang2,1,id,"Nunggu meja hampir dua jam, susah banget manggil waiters dan nasinya dingin waktu disajikan.",negatif,1,1,1,0,0,roy
+demo-00103,cabang2,4,id,"Puas makan di sini. Stafnya sopan dan cepat tanggap dan meja langsung dibersihkan, tidak lengket.",positif,0,1,1,1,0,roy
+demo-00104,cabang2,4,campuran,"Puas makan di sini. Lokasinya mudah dicari dan kasirnya ramah, dilayani dengan baik. The grilled chicken was delicious and the sambal was great.",positif,1,0,1,0,0,roy
+demo-00105,cabang1,4,id,"Selalu jadi langganan. Karedoknya segar, bumbu kacangnya juara dan pesanan datang cepat padahal ramai.",positif,1,1,0,0,0,daffa
+demo-00106,cabang2,5,id,Top. Toiletnya bersih dan wangi dan stafnya sopan dan cepat tanggap.,positif,0,1,1,1,0,roy
+demo-00108,cabang2,2,id,"Kurang puas. Parkirnya penuh dan sempit, mejanya masih kotor dan lengket dan ayamnya agak alot dan kurang bumbu.",negatif,1,1,0,1,0,roy
+demo-00110,cabang2,4,id,Mantap! Harganya sepadan dengan porsinya dan pelayannya ramah dan sigap.,positif,1,0,1,0,0,roy
+demo-00111,cabang2,5,id,"Recommended banget. Nila bakarnya segar dan gurih, meja langsung dibersihkan, tidak lengket dan suasana saungnya adem dan asri.",positif,1,0,0,1,0,roy+daffa
+demo-00112,cabang2,1,campuran,"Rasa makanannya biasa saja untuk harga segitu dan stafnya kewalahan, pesanan saya lupa dicatat. Tables were dirty and the service was rude.",negatif,1,0,1,1,0,roy
+demo-00113,cabang1,4,id,Antreannya tertib dan cepat dipanggil dan suasana saungnya adem dan asri.,positif,0,1,0,0,0,daffa
+demo-00118,cabang2,1,id,Mohon diperbaiki. Pelayannya jutek dan cuek.,negatif,0,0,1,0,1,roy
+demo-00119,cabang1,5,id,"Mantap! Kasirnya ramah, dilayani dengan baik dan harganya sepadan dengan porsinya.",positif,0,0,1,0,0,daffa
+demo-00121,cabang2,5,id,"Mantap! Kasirnya ramah, dilayani dengan baik dan makanannya enak semua, tidak ada yang gagal.",positif,1,0,1,0,0,roy
+demo-00122,cabang2,4,campuran,"Puas makan di sini. Suasana saungnya adem dan asri dan tidak perlu nunggu lama untuk dapat meja. Nice cozy huts, the food came out fast.",positif,1,1,0,0,0,roy
+demo-00123,cabang2,1,id,Sayang sekali. Pelayannya jutek dan cuek.,negatif,0,0,1,0,0,daffa
+demo-00124,cabang2,4,id,Top. Stafnya sopan dan cepat tanggap dan musholanya bersih.,positif,0,1,1,1,0,roy
+demo-00127,cabang2,2,id,"Waiting list sampai 40 nomor, akhirnya pulang dan susah banget manggil waiters.",negatif,0,1,1,0,0,daffa
+demo-00128,cabang2,1,en,Mohon diperbaiki. Ikannya terasa amis dan pesanan baru datang setelah satu jam. Tables were dirty and the service was rude.,negatif,1,0,0,1,0,roy+daffa
+demo-00131,cabang2,5,id,"Recommended banget. Pesanan datang cepat padahal ramai, cocok untuk rombongan keluarga dan waiters-nya membantu memilihkan menu.",positif,0,1,0,0,0,daffa
+demo-00132,cabang1,5,id,Selalu jadi langganan. Waiters-nya membantu memilihkan menu dan tempatnya bersih dan nyaman.,positif,0,1,1,1,0,roy
+demo-00133,cabang2,1,id,Mohon diperbaiki. Ayamnya agak alot dan kurang bumbu dan mejanya masih kotor dan lengket.,negatif,1,0,0,1,0,roy
+demo-00134,cabang2,1,id,Ikannya terasa amis dan lantainya licin dan kotor.,negatif,0,0,0,1,0,roy
+demo-00137,cabang2,1,id,Kurang puas. Lama banget nunggu makanan keluar dan rasa makanannya biasa saja untuk harga segitu.,negatif,1,1,0,0,0,daffa
+demo-00138,cabang2,4,id,"Toiletnya bersih dan wangi, waiters-nya membantu memilihkan menu dan harganya sepadan dengan porsinya.",positif,0,1,1,1,0,roy
+demo-00139,cabang2,3,id,"Meja langsung dibersihkan, tidak lengket, cuma sambalnya hambar, kurang pedas.",netral,1,0,0,1,0,daffa
+demo-00142,cabang1,5,id,Puas makan di sini. Tidak perlu nunggu lama untuk dapat meja dan toiletnya bersih dan wangi.,positif,0,1,0,1,0,daffa
+demo-00143,cabang1,2,id,Sayang sekali. Harganya terlalu mahal.,negatif,0,0,0,1,1,daffa
+demo-00144,cabang2,2,id,Kecewa. Tempatnya panas kalau siang.,negatif,0,0,0,0,1,roy
+demo-00147,cabang2,3,id,"Makanannya enak semua, tidak ada yang gagal, tapi toiletnya bau dan kurang terawat.",netral,0,0,0,0,1,daffa
+demo-00148,cabang2,2,id,"Mohon diperbaiki. Tempatnya panas kalau siang, lama banget nunggu makanan keluar dan banyak lalat di area saung.",negatif,1,1,0,1,0,daffa
+demo-00149,cabang2,2,id,Kurang puas. Akses jalannya macet saat libur dan pelayannya jutek dan cuek.,negatif,0,0,0,0,1,daffa
+demo-00151,cabang2,5,id,"Recommended banget. Makanannya enak semua, tidak ada yang gagal.",positif,1,0,0,0,0,daffa
+demo-00152,cabang2,1,id,Kurang puas. Parkirnya penuh dan sempit dan rasa makanannya biasa saja untuk harga segitu.,negatif,1,1,0,0,0,roy
+demo-00156,cabang2,1,id,Mejanya masih kotor dan lengket dan parkirnya penuh dan sempit.,negatif,0,1,0,1,0,roy
+demo-00158,cabang2,5,id,"Tidak perlu nunggu lama untuk dapat meja, nila bakarnya segar dan gurih dan harganya sepadan dengan porsinya.",positif,1,1,0,1,0,daffa
+demo-00160,cabang2,5,id,"Puas makan di sini. Meja langsung dibersihkan, tidak lengket dan makanannya enak semua, tidak ada yang gagal.",positif,0,0,0,1,0,daffa
+demo-00162,cabang2,3,id,"Suasana saungnya adem dan asri, sayangnya karedoknya terlalu asin.",netral,1,0,0,0,0,daffa
+demo-00163,cabang1,3,id,"Tempatnya bersih dan nyaman, sayangnya susah banget manggil waiters.",netral,0,1,1,1,0,daffa
+demo-00168,cabang2,5,id,Selalu jadi langganan. Antreannya tertib dan cepat dipanggil dan nila bakarnya segar dan gurih.,positif,1,1,0,0,0,roy
+demo-00170,cabang2,4,id,Selalu jadi langganan. Toiletnya bersih dan wangi dan cobek belutnya lezat sekali.,positif,1,0,0,1,0,roy
+demo-00172,cabang1,2,id,"Sayang sekali. Karedoknya terlalu asin, harganya terlalu mahal dan nunggu meja hampir dua jam.",negatif,0,1,0,0,1,roy
+demo-00174,cabang2,5,id,"Puas makan di sini. Bakakaknya enak banget, bumbunya meresap, suasana saungnya adem dan asri dan meja langsung dibersihkan, tidak lengket.",positif,0,0,0,1,0,daffa
+demo-00175,cabang2,5,id,Recommended banget. Musholanya bersih dan suasana saungnya adem dan asri.,positif,0,0,0,1,0,roy
+demo-00176,cabang2,1,id,Antreannya panjang dan tidak jelas dan rasa makanannya biasa saja untuk harga segitu.,negatif,1,1,0,0,0,roy
+demo-00177,cabang2,5,en,The grilled chicken was delicious and the sambal was great!,positif,1,0,0,0,0,roy
+demo-00178,cabang2,4,id,"Makanannya enak semua, tidak ada yang gagal dan tidak perlu nunggu lama untuk dapat meja.",positif,1,1,0,0,0,daffa
+demo-00180,cabang2,4,id,"Suasana saungnya adem dan asri dan makanannya enak semua, tidak ada yang gagal.",positif,1,0,0,0,0,daffa
+demo-00181,cabang2,1,id,Kecewa. Lama banget nunggu makanan keluar dan tempatnya panas kalau siang.,negatif,1,1,0,1,0,roy
+demo-00183,cabang2,1,id,"Mohon diperbaiki. Toiletnya bau dan kurang terawat dan sambalnya hambar, kurang pedas.",negatif,1,0,0,1,0,daffa
+demo-00185,cabang2,3,id,"Suasana saungnya adem dan asri, tapi pelayannya jutek dan cuek.",netral,0,0,1,0,0,roy
+demo-00187,cabang2,3,id,"Porsinya besar dan rasanya nikmat, tapi waiting list sampai 40 nomor, akhirnya pulang.",netral,1,1,0,0,0,roy
+demo-00188,cabang2,5,id,"Top. Pelayannya ramah dan sigap dan meja langsung dibersihkan, tidak lengket.",negatif,1,0,1,1,1,daffa
+demo-00194,cabang2,5,id,"Top. Parkirannya luas, kasirnya ramah, dilayani dengan baik dan tidak perlu nunggu lama untuk dapat meja.",positif,0,1,0,0,0,daffa
+demo-00195,cabang2,4,id,"Mantap! Porsinya besar dan rasanya nikmat dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,0,0,0,daffa
+demo-00196,cabang2,4,id,"Cobek belutnya lezat sekali, lokasinya mudah dicari dan meja langsung dibersihkan, tidak lengket.",positif,1,0,0,1,0,roy
+demo-00197,cabang1,5,id,"Mantap! Antreannya tertib dan cepat dipanggil, porsinya besar dan rasanya nikmat dan suasana saungnya adem dan asri.",positif,1,1,0,0,0,roy
+demo-00200,cabang2,4,id,"Recommended banget. Waiters-nya membantu memilihkan menu dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,1,0,0,daffa
+demo-00203,cabang2,2,id,Sayang sekali. Toiletnya bau dan kurang terawat.,negatif,0,0,0,1,0,roy
+demo-00206,cabang2,5,id,"Recommended banget. Meja langsung dibersihkan, tidak lengket, suasana saungnya adem dan asri dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,0,0,0,daffa
+demo-00207,cabang2,1,id,Mohon diperbaiki. Pelayannya jutek dan cuek dan nunggu meja hampir dua jam.,negatif,0,1,0,0,0,daffa
+demo-00208,cabang2,4,id,"Selalu jadi langganan. Harganya sepadan dengan porsinya, tempatnya bersih dan nyaman dan antreannya tertib dan cepat dipanggil.",positif,1,1,0,1,0,roy
+demo-00210,cabang2,4,id,Puas makan di sini. Pelayannya ramah dan sigap dan harganya sepadan dengan porsinya.,positif,0,1,1,0,0,daffa
+demo-00211,cabang1,2,campuran,"Kurang puas. Waiting list sampai 40 nomor, akhirnya pulang, pesanan salah dan harus diulang dan lantainya licin dan kotor. The food was bland and the staff were slow.",negatif,1,0,1,1,0,daffa
+demo-00214,cabang1,4,id,Selalu jadi langganan. Lokasinya mudah dicari dan pesanan datang cepat padahal ramai.,positif,1,1,0,0,0,roy
+demo-00215,cabang2,5,id,"Tempatnya bersih dan nyaman, lokasinya mudah dicari dan porsinya besar dan rasanya nikmat.",positif,1,0,0,1,0,roy
+demo-00216,cabang2,5,id,Recommended banget. Waiters-nya membantu memilihkan menu.,positif,0,1,1,0,0,roy
+demo-00217,cabang2,5,id,Mantap! Toiletnya bersih dan wangi.,positif,1,0,0,1,0,roy
+demo-00218,cabang1,2,id,"Sayang sekali. Stafnya kewalahan, pesanan saya lupa dicatat, mejanya masih kotor dan lengket dan harganya terlalu mahal.",negatif,1,0,1,0,0,daffa
+demo-00219,cabang2,5,id,"Recommended banget. Sambalnya mantap, pedasnya pas, antreannya tertib dan cepat dipanggil dan cocok untuk rombongan keluarga.",positif,1,1,0,0,0,daffa
+demo-00222,cabang2,5,id,Puas makan di sini. Tidak perlu nunggu lama untuk dapat meja dan waiters-nya membantu memilihkan menu.,netral,0,1,0,0,0,daffa
+demo-00225,cabang2,3,id,"Porsinya besar dan rasanya nikmat, cuma tempatnya panas kalau siang.",netral,1,1,1,0,1,daffa
+demo-00226,cabang2,5,id,"Selalu jadi langganan. Stafnya sopan dan cepat tanggap dan meja langsung dibersihkan, tidak lengket.",positif,0,1,1,1,0,roy
+demo-00227,cabang1,5,id,"Pesanan datang cepat padahal ramai, toiletnya bersih dan wangi dan harganya sepadan dengan porsinya.",positif,1,1,0,1,0,roy
+demo-00231,cabang1,5,id,"Top. Parkirannya luas, antreannya tertib dan cepat dipanggil dan musholanya bersih.",positif,0,1,0,1,0,daffa
+demo-00232,cabang2,2,id,"Kurang puas. Akses jalannya macet saat libur, rasa makanannya biasa saja untuk harga segitu dan kasirnya kurang ramah.",negatif,1,0,1,0,1,daffa
+demo-00234,cabang2,5,id,"Makanan keluar cepat, kurang dari 20 menit dan cocok untuk rombongan keluarga.",positif,1,1,0,0,0,daffa
+demo-00236,cabang2,1,id,Mohon diperbaiki. Harganya terlalu mahal dan mejanya masih kotor dan lengket.,negatif,1,0,0,1,0,daffa
+demo-00239,cabang2,3,id,"Nasi tutug oncomnya wangi dan gurih, cuma lantainya licin dan kotor.",netral,0,1,1,1,0,daffa
+demo-00241,cabang2,5,id,Porsinya besar dan rasanya nikmat dan waiters-nya membantu memilihkan menu.,positif,1,1,1,0,0,roy
+demo-00242,cabang2,5,id,Mantap! Pelayannya ramah dan sigap dan pesanan datang cepat padahal ramai.,positif,1,1,1,0,0,roy
+demo-00243,cabang2,1,id,"Nunggu meja hampir dua jam, pesanan salah dan harus diulang dan toiletnya bau dan kurang terawat.",negatif,0,1,1,1,0,roy
+demo-00244,cabang2,5,id,Mantap! Pesanan datang cepat padahal ramai dan waiters-nya membantu memilihkan menu.,negatif,1,1,1,0,0,roy
+demo-00245,cabang2,4,id,"Recommended banget. Nasi tutug oncomnya wangi dan gurih, antreannya tertib dan cepat dipanggil dan pelayannya ramah dan sigap.",positif,1,1,0,0,0,roy
+demo-00247,cabang2,1,id,Pelayannya jutek dan cuek dan harganya terlalu mahal.,negatif,0,0,1,1,0,roy
+demo-00248,cabang2,5,id,"Selalu jadi langganan. Waiters-nya membantu memilihkan menu, antreannya tertib dan cepat dipanggil dan parkirannya luas.",positif,0,1,1,0,0,roy
+demo-00249,cabang2,5,id,"Top. Cobek belutnya lezat sekali dan makanan keluar cepat, kurang dari 20 menit.",positif,0,1,0,0,0,daffa
+demo-00250,cabang1,3,id,"Tempatnya bersih dan nyaman, tapi toiletnya bau dan kurang terawat.",netral,1,0,0,1,0,daffa
+demo-00251,cabang2,2,id,Kecewa. Pesanan baru datang setelah satu jam dan banyak lalat di area saung.,negatif,0,0,0,1,0,roy
+demo-00253,cabang2,2,id,"Sayang sekali. Harganya terlalu mahal dan sambalnya hambar, kurang pedas.",negatif,1,0,0,1,0,daffa
+demo-00254,cabang1,5,id,"Top. Meja langsung dibersihkan, tidak lengket dan nila bakarnya segar dan gurih.",positif,1,0,0,1,0,roy
+demo-00257,cabang2,3,id,"Sambalnya mantap, pedasnya pas, hanya saja lama banget nunggu makanan keluar.",netral,0,1,0,0,0,roy
+demo-00258,cabang2,4,id,"Selalu jadi langganan. Musholanya bersih, tidak perlu nunggu lama untuk dapat meja dan pelayannya ramah dan sigap.",positif,0,1,1,1,0,daffa
+demo-00259,cabang2,5,id,"Makanan keluar cepat, kurang dari 20 menit dan kasirnya ramah, dilayani dengan baik.",positif,0,1,1,0,0,roy
+demo-00260,cabang2,5,id,"Selalu jadi langganan. Bakakaknya enak banget, bumbunya meresap dan tidak perlu nunggu lama untuk dapat meja.",positif,1,1,0,0,0,daffa
+demo-00265,cabang1,1,id,Sayang sekali. Kasirnya kurang ramah dan tempatnya panas kalau siang.,negatif,0,0,1,0,0,roy
+demo-00266,cabang2,4,id,Musholanya bersih dan pelayannya ramah dan sigap.,positif,1,0,1,1,0,roy
+demo-00268,cabang2,5,id,"Recommended banget. Suasana saungnya adem dan asri dan bakakaknya enak banget, bumbunya meresap.",positif,1,0,0,0,0,daffa
+demo-00269,cabang2,2,id,Kurang puas. Antreannya panjang dan tidak jelas dan karedoknya terlalu asin.,negatif,1,1,0,0,0,roy
+demo-00272,cabang2,3,id,"Sambalnya mantap, pedasnya pas, cuma harganya terlalu mahal.",positif,1,0,0,0,0,roy
+demo-00274,cabang2,5,id,"Top. Lokasinya mudah dicari, kasirnya ramah, dilayani dengan baik dan tidak perlu nunggu lama untuk dapat meja.",positif,0,1,1,0,0,daffa
+demo-00275,cabang2,2,campuran,Kecewa. Nunggu meja hampir dua jam dan toiletnya bau dan kurang terawat. We had to wait almost two hours for a table.,negatif,0,1,0,1,0,roy
+demo-00276,cabang2,5,campuran,Tidak perlu nunggu lama untuk dapat meja dan lokasinya mudah dicari. The grilled chicken was delicious and the sambal was great.,positif,1,1,0,0,0,roy
+demo-00277,cabang2,2,id,Kurang puas. Banyak lalat di area saung dan parkirnya penuh dan sempit.,negatif,0,1,0,1,0,roy
+demo-00280,cabang2,4,id,"Puas makan di sini. Pesanan datang cepat padahal ramai dan kasirnya ramah, dilayani dengan baik.",positif,0,0,1,0,0,roy
+demo-00281,cabang2,3,id,"Antreannya tertib dan cepat dipanggil, hanya saja mejanya masih kotor dan lengket.",netral,0,1,0,0,0,roy
+demo-00285,cabang1,4,id,"Puas makan di sini. Nila bakarnya segar dan gurih, parkirannya luas dan tempatnya bersih dan nyaman.",positif,1,0,0,1,0,roy+daffa
+demo-00288,cabang2,5,id,"Puas makan di sini. Pelayannya ramah dan sigap dan makanannya enak semua, tidak ada yang gagal.",positif,0,0,1,0,0,roy
+demo-00289,cabang2,1,id,Sayang sekali. Lantainya licin dan kotor dan akses jalannya macet saat libur.,negatif,0,0,0,1,0,roy+daffa
+demo-00290,cabang1,2,en,"Waiting list sampai 40 nomor, akhirnya pulang.",negatif,0,1,0,0,0,roy
+demo-00291,cabang2,1,id,Ayamnya agak alot dan kurang bumbu.,positif,1,0,0,0,0,daffa
+demo-00292,cabang2,5,id,Selalu jadi langganan. Musholanya bersih dan porsinya besar dan rasanya nikmat.,positif,1,0,0,1,0,roy
+demo-00293,cabang1,2,id,"Sambalnya hambar, kurang pedas dan banyak lalat di area saung.",negatif,1,0,0,1,0,daffa
+demo-00297,cabang2,5,id,"Puas makan di sini. Kasirnya ramah, dilayani dengan baik.",positif,0,0,1,0,0,roy
+demo-00298,cabang2,1,id,"Kurang puas. Mejanya masih kotor dan lengket, pesanan baru datang setelah satu jam dan susah banget manggil waiters.",negatif,1,1,1,1,0,daffa
+demo-00305,cabang2,3,id,"Karedoknya segar, bumbu kacangnya juara, tapi karedoknya terlalu asin.",netral,1,0,0,0,0,roy
+demo-00306,cabang2,5,id,"Top. Musholanya bersih dan sambalnya mantap, pedasnya pas.",positif,1,0,0,1,0,roy+daffa
+demo-00308,cabang2,3,id,"Parkirannya luas, sayangnya susah banget manggil waiters.",netral,0,1,1,0,0,roy
+demo-00309,cabang2,5,id,Top. Antreannya tertib dan cepat dipanggil.,positif,0,1,0,0,0,roy
+demo-00310,cabang1,5,en,"Pesanan datang cepat padahal ramai dan meja langsung dibersihkan, tidak lengket. The grilled chicken was delicious and the sambal was great.",netral,1,1,0,1,0,daffa
+demo-00311,cabang2,5,id,"Recommended banget. Waiters-nya membantu memilihkan menu, makanan keluar cepat, kurang dari 20 menit dan cocok untuk rombongan keluarga.",positif,1,1,1,0,0,daffa
+demo-00313,cabang2,5,id,"Meja langsung dibersihkan, tidak lengket dan tidak perlu nunggu lama untuk dapat meja.",positif,0,1,0,1,1,daffa
+demo-00317,cabang2,5,id,"Recommended banget. Makanan keluar cepat, kurang dari 20 menit dan sambalnya mantap, pedasnya pas.",positif,1,1,0,0,1,daffa
+demo-00319,cabang1,4,id,Selalu jadi langganan. Antreannya tertib dan cepat dipanggil.,positif,0,1,0,0,0,roy
+demo-00321,cabang1,5,id,Recommended banget. Pelayannya ramah dan sigap dan harganya sepadan dengan porsinya.,positif,0,0,1,0,0,daffa
+demo-00324,cabang2,5,id,Pelayannya ramah dan sigap dan antreannya tertib dan cepat dipanggil.,positif,0,1,1,1,0,daffa
+demo-00326,cabang2,5,id,Top. Harganya sepadan dengan porsinya dan porsinya besar dan rasanya nikmat.,positif,1,0,0,0,0,roy
+demo-00327,cabang1,1,id,Kecewa. Ayamnya agak alot dan kurang bumbu dan akses jalannya macet saat libur.,negatif,1,0,0,0,0,roy
+demo-00328,cabang2,3,su,"Lami pisan nungguanna, teu raos antrena.",netral,1,1,0,0,0,roy+daffa
+demo-00331,cabang2,3,id,"Sambalnya mantap, pedasnya pas, sayangnya mejanya masih kotor dan lengket.",netral,1,0,0,0,0,roy
+demo-00334,cabang2,3,id,"Nasi tutug oncomnya wangi dan gurih, sayangnya pelayannya jutek dan cuek.",netral,1,0,1,0,0,daffa
+demo-00335,cabang1,3,id,"Sambalnya mantap, pedasnya pas, hanya saja lantainya licin dan kotor.",netral,1,0,0,1,0,roy+daffa
+demo-00337,cabang2,2,id,Mohon diperbaiki. Banyak lalat di area saung.,negatif,0,0,0,1,0,daffa
+demo-00339,cabang2,4,id,"Mantap! Harganya sepadan dengan porsinya dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,0,0,0,daffa
+demo-00341,cabang2,5,id,"Top. Stafnya sopan dan cepat tanggap, toiletnya bersih dan wangi dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,1,0,1,daffa
+demo-00342,cabang2,5,id,"Top. Waiters-nya membantu memilihkan menu dan sambalnya mantap, pedasnya pas.",netral,1,1,1,0,0,roy
+demo-00343,cabang2,5,id,"Puas makan di sini. Waiters-nya membantu memilihkan menu, lokasinya mudah dicari dan pesanan datang cepat padahal ramai.",positif,0,1,1,0,0,daffa
+demo-00346,cabang2,1,id,"Nunggu meja hampir dua jam dan stafnya kewalahan, pesanan saya lupa dicatat.",negatif,1,0,1,1,1,daffa
+demo-00347,cabang2,3,id,"Stafnya sopan dan cepat tanggap, tapi akses jalannya macet saat libur.",netral,0,1,1,0,0,roy
+demo-00349,cabang2,4,campuran,"Puas makan di sini. Makanan keluar cepat, kurang dari 20 menit dan stafnya sopan dan cepat tanggap. Fresh tilapia, quick service, really worth the price.",positif,1,1,1,0,1,roy
+demo-00350,cabang2,5,id,"Top. Waiters-nya membantu memilihkan menu, nasi tutug oncomnya wangi dan gurih dan toiletnya bersih dan wangi.",positif,0,1,1,1,0,roy
+demo-00351,cabang2,3,id,"Porsinya besar dan rasanya nikmat, sayangnya lama banget nunggu makanan keluar.",netral,1,1,1,0,0,daffa
+demo-00352,cabang1,5,id,Puas makan di sini. Stafnya sopan dan cepat tanggap dan parkirannya luas.,positif,1,1,1,0,0,roy
+demo-00353,cabang2,5,id,Recommended banget. Stafnya sopan dan cepat tanggap.,positif,0,1,1,0,1,daffa
+demo-00356,cabang2,4,id,Recommended banget. Tidak perlu nunggu lama untuk dapat meja dan lokasinya mudah dicari.,positif,1,0,0,1,1,daffa
+demo-00358,cabang1,5,id,Pelayannya ramah dan sigap.,positif,0,0,1,0,0,roy
+demo-00360,cabang2,4,en,"Nice cozy huts, the food came out fast.",positif,1,1,0,0,0,roy
+demo-00362,cabang2,1,id,Kecewa. Akses jalannya macet saat libur.,negatif,1,0,0,0,1,roy
+demo-00363,cabang1,2,campuran,"Sayang sekali. Parkirnya penuh dan sempit dan stafnya kewalahan, pesanan saya lupa dicatat. The food was bland and the staff were slow.",negatif,1,1,1,0,1,daffa
+demo-00365,cabang1,5,id,Mantap! Porsinya besar dan rasanya nikmat dan suasana saungnya adem dan asri.,positif,1,0,0,1,0,roy
+demo-00366,cabang2,5,id,Mantap! Pelayannya ramah dan sigap dan suasana saungnya adem dan asri.,positif,1,0,1,0,0,roy
+demo-00368,cabang2,5,id,"Mantap! Meja langsung dibersihkan, tidak lengket dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,0,1,0,roy
+demo-00371,cabang1,5,id,"Recommended banget. Toiletnya bersih dan wangi, antreannya tertib dan cepat dipanggil dan nasi tutug oncomnya wangi dan gurih.",positif,1,1,0,1,1,roy
+demo-00373,cabang2,1,id,Kurang puas. Nunggu meja hampir dua jam.,negatif,0,1,0,0,0,daffa
+demo-00374,cabang2,3,en,We had to wait almost two hours for a table.,netral,0,0,0,0,1,roy
+demo-00375,cabang2,5,campuran,"Puas makan di sini. Bakakaknya enak banget, bumbunya meresap dan toiletnya bersih dan wangi. Nice cozy huts, the food came out fast.",negatif,1,1,0,1,0,daffa
+demo-00379,cabang2,1,id,Tempatnya panas kalau siang.,negatif,0,0,0,0,1,roy
+demo-00381,cabang2,4,campuran,"Mantap! Bakakaknya enak banget, bumbunya meresap dan parkirannya luas. Tasty Sundanese food, friendly staff and a clean place.",positif,1,0,1,1,1,roy
+demo-00382,cabang2,4,id,"Mantap! Bakakaknya enak banget, bumbunya meresap.",positif,1,0,0,0,0,roy
+demo-00385,cabang2,2,id,"Sayang sekali. Ayamnya agak alot dan kurang bumbu dan waiting list sampai 40 nomor, akhirnya pulang.",negatif,1,1,0,0,1,daffa
+demo-00388,cabang2,4,id,"Puas makan di sini. Meja langsung dibersihkan, tidak lengket dan pesanan datang cepat padahal ramai.",positif,0,1,1,0,0,daffa
+demo-00391,cabang2,4,id,Selalu jadi langganan. Stafnya sopan dan cepat tanggap dan musholanya bersih.,positif,0,1,1,1,0,daffa
+demo-00394,cabang2,5,campuran,"Top. Stafnya sopan dan cepat tanggap, bakakaknya enak banget, bumbunya meresap dan parkirannya luas. Fresh tilapia, quick service, really worth the price.",positif,1,1,1,0,0,roy
+demo-00395,cabang2,5,id,"Antreannya tertib dan cepat dipanggil dan kasirnya ramah, dilayani dengan baik.",positif,0,1,1,1,0,daffa
+demo-00399,cabang2,4,id,Mantap! Tempatnya bersih dan nyaman dan suasana saungnya adem dan asri.,positif,1,0,0,1,0,roy
+demo-00403,cabang2,5,id,Puas makan di sini. Porsinya besar dan rasanya nikmat dan pesanan datang cepat padahal ramai.,positif,1,1,1,0,0,roy
+demo-00404,cabang2,4,id,Tempatnya bersih dan nyaman.,positif,0,0,0,1,0,roy
+demo-00405,cabang2,5,id,"Stafnya sopan dan cepat tanggap, karedoknya segar, bumbu kacangnya juara dan pesanan datang cepat padahal ramai.",positif,1,1,1,0,0,roy
+demo-00406,cabang2,2,id,"Sayang sekali. Waiting list sampai 40 nomor, akhirnya pulang dan pesanan salah dan harus diulang.",negatif,0,1,1,0,1,roy
+demo-00408,cabang1,3,id,"Sambalnya mantap, pedasnya pas, hanya saja banyak lalat di area saung.",netral,1,0,0,1,0,roy
+demo-00410,cabang2,5,id,Selalu jadi langganan. Stafnya sopan dan cepat tanggap.,positif,0,1,1,0,0,roy
+demo-00412,cabang2,5,id,"Makanan keluar cepat, kurang dari 20 menit dan pelayannya ramah dan sigap.",positif,1,1,1,0,0,daffa
+demo-00416,cabang2,5,campuran,"Top. Makanannya enak semua, tidak ada yang gagal dan suasana saungnya adem dan asri. Fresh tilapia, quick service, really worth the price.",positif,1,1,1,0,0,roy
+demo-00418,cabang2,1,id,"Mohon diperbaiki. Stafnya kewalahan, pesanan saya lupa dicatat dan tempatnya panas kalau siang.",negatif,0,0,0,0,1,daffa
+demo-00420,cabang1,4,id,"Puas makan di sini. Nila bakarnya segar dan gurih, antreannya tertib dan cepat dipanggil dan toiletnya bersih dan wangi.",positif,1,1,0,1,0,daffa
+demo-00422,cabang2,3,id,"Sambalnya mantap, pedasnya pas, cuma rasa makanannya biasa saja untuk harga segitu.",netral,1,0,0,0,0,roy
+demo-00423,cabang2,3,id,"Nila bakarnya segar dan gurih, cuma ayamnya agak alot dan kurang bumbu.",netral,1,0,0,0,0,roy
+demo-00424,cabang2,5,id,"Mantap! Kasirnya ramah, dilayani dengan baik, suasana saungnya adem dan asri dan cobek belutnya lezat sekali.",positif,1,0,1,1,0,daffa
+demo-00427,cabang1,2,id,Lantainya licin dan kotor.,negatif,0,0,0,1,0,roy
+demo-00428,cabang2,2,id,Tempatnya panas kalau siang dan mejanya masih kotor dan lengket.,negatif,0,0,0,1,0,roy
+demo-00429,cabang2,5,id,"Recommended banget. Harganya sepadan dengan porsinya, antreannya tertib dan cepat dipanggil dan sambalnya mantap, pedasnya pas.",positif,1,1,1,0,0,roy
+demo-00430,cabang2,2,id,Banyak lalat di area saung dan pelayannya jutek dan cuek.,negatif,0,0,1,1,0,daffa
+demo-00431,cabang1,5,id,"Mantap! Tidak perlu nunggu lama untuk dapat meja dan meja langsung dibersihkan, tidak lengket.",positif,1,1,0,1,0,daffa
+demo-00433,cabang2,5,id,"Puas makan di sini. Pelayannya ramah dan sigap, tempatnya bersih dan nyaman dan cocok untuk rombongan keluarga.",positif,0,0,1,1,0,roy
+demo-00434,cabang2,2,campuran,Ayamnya agak alot dan kurang bumbu dan banyak lalat di area saung. We had to wait almost two hours for a table.,negatif,1,1,0,1,0,roy
+demo-00435,cabang2,5,id,Mantap! Cobek belutnya lezat sekali.,positif,1,0,0,0,0,roy
+demo-00436,cabang2,3,id,"Makanan keluar cepat, kurang dari 20 menit, sayangnya nasinya dingin waktu disajikan.",netral,1,1,0,0,0,daffa
+demo-00438,cabang2,1,id,Kurang puas. Toiletnya bau dan kurang terawat dan harganya terlalu mahal.,negatif,0,0,0,1,0,roy+daffa
+demo-00440,cabang2,4,id,Mantap! Pesanan datang cepat padahal ramai dan toiletnya bersih dan wangi.,positif,1,1,0,1,0,roy+daffa
+demo-00441,cabang2,2,campuran,Sayang sekali. Antreannya panjang dan tidak jelas dan susah banget manggil waiters. Tables were dirty and the service was rude.,negatif,0,1,1,1,0,roy
+demo-00445,cabang2,5,en,"Selalu jadi langganan. Harganya sepadan dengan porsinya. Nice cozy huts, the food came out fast.",positif,1,1,0,0,0,roy
+demo-00448,cabang1,4,id,"Puas makan di sini. Kasirnya ramah, dilayani dengan baik, lokasinya mudah dicari dan tempatnya bersih dan nyaman.",positif,0,0,1,1,0,roy
+demo-00450,cabang2,4,id,Top. Musholanya bersih.,positif,0,0,1,1,0,daffa
+demo-00453,cabang2,5,id,"Top. Makanan keluar cepat, kurang dari 20 menit.",positif,1,1,0,0,0,roy+daffa
+demo-00455,cabang2,4,id,Recommended banget. Lokasinya mudah dicari dan toiletnya bersih dan wangi.,positif,1,0,0,0,0,daffa
+demo-00456,cabang2,4,id,Recommended banget. Cocok untuk rombongan keluarga dan stafnya sopan dan cepat tanggap.,positif,0,1,1,0,0,daffa
+demo-00457,cabang2,5,id,Recommended banget. Tidak perlu nunggu lama untuk dapat meja dan stafnya sopan dan cepat tanggap.,positif,0,1,1,0,0,roy
+demo-00459,cabang2,2,id,Kecewa. Lantainya licin dan kotor.,negatif,0,0,0,1,0,roy+daffa
+demo-00463,cabang2,4,id,Selalu jadi langganan. Toiletnya bersih dan wangi dan tidak perlu nunggu lama untuk dapat meja.,positif,0,1,1,1,0,daffa
+demo-00464,cabang1,5,id,"Waiters-nya membantu memilihkan menu, suasana saungnya adem dan asri dan musholanya bersih.",negatif,1,1,1,1,0,daffa
+demo-00466,cabang2,5,id,"Recommended banget. Waiters-nya membantu memilihkan menu, tidak perlu nunggu lama untuk dapat meja dan meja langsung dibersihkan, tidak lengket.",positif,0,1,1,1,0,roy
+demo-00467,cabang2,2,id,Sayang sekali. Kasirnya kurang ramah dan karedoknya terlalu asin.,negatif,1,0,1,0,0,daffa
+demo-00468,cabang1,5,id,"Selalu jadi langganan. Nila bakarnya segar dan gurih dan kasirnya ramah, dilayani dengan baik.",positif,1,0,1,0,0,roy
+demo-00472,cabang2,5,id,Recommended banget. Nila bakarnya segar dan gurih dan toiletnya bersih dan wangi.,positif,1,0,0,1,1,daffa
+demo-00473,cabang2,1,id,"Kurang puas. Lantainya licin dan kotor, pelayannya jutek dan cuek dan pesanan baru datang setelah satu jam.",negatif,0,0,1,1,0,daffa
+demo-00475,cabang2,3,id,"Makanannya enak semua, tidak ada yang gagal, hanya saja pesanan baru datang setelah satu jam.",positif,1,0,0,0,1,roy
+demo-00477,cabang1,4,id,"Recommended banget. Kasirnya ramah, dilayani dengan baik dan toiletnya bersih dan wangi.",positif,0,0,0,1,0,daffa
+demo-00478,cabang2,1,id,Tempatnya panas kalau siang dan pesanan salah dan harus diulang.,negatif,0,0,1,0,0,daffa
+demo-00482,cabang2,5,id,"Harganya sepadan dengan porsinya, waiters-nya membantu memilihkan menu dan makanan keluar cepat, kurang dari 20 menit.",positif,1,1,1,0,0,roy+daffa
+demo-00484,cabang2,2,id,Kecewa. Banyak lalat di area saung dan tempatnya panas kalau siang.,negatif,0,0,0,1,1,daffa
+demo-00485,cabang2,4,id,Puas makan di sini. Suasana saungnya adem dan asri dan stafnya sopan dan cepat tanggap.,positif,0,1,1,0,0,roy+daffa
+demo-00486,cabang2,5,id,Recommended banget. Antreannya tertib dan cepat dipanggil.,positif,0,1,0,0,0,roy
+demo-00487,cabang2,4,id,"Selalu jadi langganan. Antreannya tertib dan cepat dipanggil, bakakaknya enak banget, bumbunya meresap dan cocok untuk rombongan keluarga.",positif,1,1,0,1,1,daffa
+demo-00490,cabang2,1,id,Kasirnya kurang ramah dan toiletnya bau dan kurang terawat.,negatif,0,0,1,1,0,daffa
+demo-00491,cabang2,5,id,Selalu jadi langganan. Suasana saungnya adem dan asri dan stafnya sopan dan cepat tanggap.,positif,0,1,1,0,0,daffa
+demo-00493,cabang2,5,id,Mantap! Stafnya sopan dan cepat tanggap.,positif,1,1,1,0,0,daffa
+demo-00495,cabang2,5,id,"Recommended banget. Karedoknya segar, bumbu kacangnya juara dan pesanan datang cepat padahal ramai.",positif,1,1,0,0,0,daffa
+demo-00496,cabang2,3,id,"Musholanya bersih, sayangnya parkirnya penuh dan sempit.",netral,0,1,0,1,0,roy
+demo-00498,cabang1,3,id,"Stafnya sopan dan cepat tanggap, cuma harganya terlalu mahal.",netral,0,1,1,0,0,roy
+demo-00501,cabang2,4,id,Pesanan datang cepat padahal ramai.,positif,0,1,0,0,0,roy
+demo-00502,cabang2,4,id,"Mantap! Kasirnya ramah, dilayani dengan baik.",positif,1,0,1,0,0,roy+daffa
+demo-00503,cabang2,5,id,"Puas makan di sini. Makanan keluar cepat, kurang dari 20 menit, harganya sepadan dengan porsinya dan nila bakarnya segar dan gurih.",positif,1,1,0,0,0,roy
+demo-00504,cabang2,4,campuran,"Top. Bakakaknya enak banget, bumbunya meresap dan kasirnya ramah, dilayani dengan baik. The grilled chicken was delicious and the sambal was great.",positif,1,0,1,0,0,daffa
+demo-00505,cabang2,5,id,"Recommended banget. Waiters-nya membantu memilihkan menu, tempatnya bersih dan nyaman dan karedoknya segar, bumbu kacangnya juara.",positif,1,1,1,1,0,roy
+demo-00509,cabang2,3,id,"Nila bakarnya segar dan gurih, tapi pesanan salah dan harus diulang.",netral,1,0,1,0,0,daffa
+demo-00510,cabang2,3,id,"Makanan keluar cepat, kurang dari 20 menit, tapi toiletnya bau dan kurang terawat.",netral,1,1,0,1,0,roy
+demo-00511,cabang2,4,id,Selalu jadi langganan. Nila bakarnya segar dan gurih dan suasana saungnya adem dan asri.,positif,1,0,0,0,0,roy
+demo-00514,cabang2,5,id,"Waiters-nya membantu memilihkan menu, meja langsung dibersihkan, tidak lengket dan cobek belutnya lezat sekali.",positif,1,1,1,0,1,roy
+demo-00515,cabang2,4,id,"Meja langsung dibersihkan, tidak lengket dan waiters-nya membantu memilihkan menu.",netral,0,1,1,1,0,daffa
+demo-00516,cabang2,5,id,"Mantap! Kasirnya ramah, dilayani dengan baik, lokasinya mudah dicari dan tempatnya bersih dan nyaman.",positif,1,0,1,1,0,roy
+demo-00517,cabang2,4,id,"Puas makan di sini. Makanan keluar cepat, kurang dari 20 menit dan pelayannya ramah dan sigap.",positif,1,0,1,0,0,roy
+demo-00522,cabang1,1,id,Kurang puas. Akses jalannya macet saat libur.,negatif,0,0,0,0,1,roy
+demo-00527,cabang2,5,id,"Makanan keluar cepat, kurang dari 20 menit dan nila bakarnya segar dan gurih.",positif,1,1,0,0,0,daffa
+demo-00528,cabang2,4,su,"Tuangeunna raos, pelayanna bageur pisan.",positif,1,0,1,0,0,roy+daffa
+demo-00530,cabang2,2,id,Mohon diperbaiki. Parkirnya penuh dan sempit dan pesanan salah dan harus diulang.,negatif,0,1,0,0,0,daffa
+demo-00533,cabang2,4,id,Mantap! Tempatnya bersih dan nyaman.,positif,1,0,0,1,0,roy
+demo-00536,cabang1,5,en,"Fresh tilapia, quick service, really worth the price!",positif,1,1,1,0,0,roy
+demo-00538,cabang2,3,id,"Musholanya bersih, sayangnya banyak lalat di area saung.",netral,0,0,0,1,0,roy
+demo-00539,cabang2,5,id,Puas makan di sini. Cocok untuk rombongan keluarga!!,positif,0,0,0,0,1,roy
+demo-00540,cabang2,5,campuran,"Selalu jadi langganan. Musholanya bersih dan harganya sepadan dengan porsinya. Fresh tilapia, quick service, really worth the price!!",positif,1,1,1,1,0,roy
+demo-00541,cabang2,4,id,"Top. Lokasinya mudah dicari, bakakaknya enak banget, bumbunya meresap dan makanan keluar cepat, kurang dari 20 menit!!",positif,1,1,0,1,0,roy
+demo-00542,cabang2,5,id,"Toiletnya bersih dan wangi, sambalnya mantap, pedasnya pas dan kasirnya ramah, dilayani dengan baik!!",positif,1,0,1,1,0,roy
+demo-00544,cabang2,5,en,"Parkirannya luas dan pesanan datang cepat padahal ramai. Tasty Sundanese food, friendly staff and a clean place!!",positif,1,1,1,1,0,daffa
+demo-00546,cabang1,5,id,"Mantap! Karedoknya segar, bumbu kacangnya juara dan tidak perlu nunggu lama untuk dapat meja!!",positif,1,1,0,0,0,roy
+demo-00547,cabang2,5,id,"Recommended banget. Lokasinya mudah dicari dan kasirnya ramah, dilayani dengan baik!!",positif,1,0,1,0,0,daffa
+demo-00571,cabang1,4,id,Terima kasih Teh [NAMA] yang sudah bantu pilih menu.,positif,0,0,0,0,1,roy

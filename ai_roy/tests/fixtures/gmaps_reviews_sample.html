@@ -1,0 +1,69 @@
+<!--
+  Fixture untuk tests/test_reviews.py. Dibuat dari STRUKTUR GENERIK kartu ulasan (bukan salinan halaman
+  asli): semua nama, teks, dan ID di sini karangan. "Pengulas Contoh ..." sengaja ada untuk membuktikan
+  bahwa parser TIDAK pernah mengambil nama, foto, tautan profil, jumlah ulasan, atau status Local Guide.
+-->
+<div role="main">
+ <div class="m6QErb DxyBCb kA9KIf dS8AEf" tabindex="-1">
+
+  <div class="jftiEf" data-review-id="RID-CONTOH-0001" aria-label="Pengulas Contoh Satu">
+    <button class="al6Kxe" data-review-id="RID-CONTOH-0001" data-href="https://www.google.com/maps/contrib/111/reviews">
+      <img class="NBa7we" src="https://example.invalid/foto1.jpg" alt="Foto Pengulas Contoh Satu">
+    </button>
+    <div class="d4r55">Pengulas Contoh Satu</div>
+    <div class="RfnDt">Local Guide · 48 ulasan · 120 foto</div>
+    <div class="DU9Pgb">
+      <span class="kvMYJc" role="img" aria-label="5 bintang"></span>
+      <span class="rsqaWe">2 bulan lalu</span>
+    </div>
+    <div class="MyEned"><span class="wiI7pd">Bakakaknya enak banget, bumbunya meresap. Pelayanannya ramah.</span></div>
+    <div class="CDe7pd">
+      <span class="nM6d2c">Tanggapan dari pemilik</span><span class="DZSIDd">sebulan lalu</span>
+      <div class="wiI7pd">Terima kasih atas kunjungannya.</div>
+    </div>
+  </div>
+
+  <div class="jftiEf" data-review-id="RID-CONTOH-0002" aria-label="Pengulas Contoh Dua">
+    <button class="al6Kxe" data-review-id="RID-CONTOH-0002" data-href="https://www.google.com/maps/contrib/222/reviews">
+      <img class="NBa7we" src="https://example.invalid/foto2.jpg" alt="">
+    </button>
+    <div class="d4r55">Pengulas Contoh Dua</div>
+    <div class="RfnDt">3 ulasan</div>
+    <div class="DU9Pgb">
+      <span class="kvMYJc" role="img" aria-label="2 bintang"></span>
+      <span class="rsqaWe">setahun lalu</span>
+    </div>
+    <div class="MyEned"><span class="wiI7pd">Nunggu meja hampir dua jam,
+        antreannya   tidak jelas.</span></div>
+  </div>
+
+  <!-- hanya rating, tanpa teks -->
+  <div class="jftiEf" data-review-id="RID-CONTOH-0003" aria-label="Pengulas Contoh Tiga">
+    <a href="https://www.google.com/maps/contrib/333/reviews">Pengulas Contoh Tiga</a>
+    <div class="DU9Pgb">
+      <span role="img" aria-label="4 bintang"></span>
+      <span class="rsqaWe">3 minggu lalu</span>
+    </div>
+  </div>
+
+  <!-- tampilan bahasa Inggris + kelas tanggal tidak dikenal (uji cadangan pola tanggal) -->
+  <div class="jftiEf" data-review-id="RID-CONTOH-0004" aria-label="Sample Reviewer Four">
+    <div class="d4r55">Sample Reviewer Four</div>
+    <div class="DU9Pgb">
+      <span role="img" aria-label="3 stars"></span>
+      <span class="kelasBaru">Edited a month ago</span>
+    </div>
+    <div class="MyEned"><span class="wiI7pd">Food was okay but the wait was long.</span></div>
+  </div>
+
+  <!-- ID yang sama muncul lagi (halaman kadang merender ulang): harus dihitung sekali -->
+  <div class="jftiEf" data-review-id="RID-CONTOH-0002" aria-label="Pengulas Contoh Dua">
+    <div class="DU9Pgb"><span class="kvMYJc" role="img" aria-label="2 bintang"></span><span class="rsqaWe">setahun lalu</span></div>
+    <div class="MyEned"><span class="wiI7pd">Nunggu meja hampir dua jam, antreannya tidak jelas.</span></div>
+  </div>
+
+  <!-- bukan kartu ulasan utuh (tanpa rating): dilewati -->
+  <div class="jftiEf" data-review-id="RID-CONTOH-0005"><div class="d4r55">Pengulas Contoh Lima</div></div>
+
+ </div>
+</div>

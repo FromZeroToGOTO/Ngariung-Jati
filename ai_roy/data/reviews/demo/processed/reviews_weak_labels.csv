@@ -1,0 +1,137 @@
+﻿review_id,cabang,tanggal_ulasan,rating,teks_ulasan,bahasa,sentimen_lemah,kategori_lemah,sumber_label_kategori,sumber
+demo-00284,cabang2,2025-12,1,The food was bland and the staff were slow.,en,negatif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00042,cabang2,2026-02,4,Puas makan di sini. Nila bakarnya segar dan gurih.,id,positif,rasa,aturan,demo_sintetis
+demo-00270,cabang2,2025-10,5,"Selalu jadi langganan. Meja langsung dibersihkan, tidak lengket.",id,positif,kebersihan,aturan,demo_sintetis
+demo-00508,cabang2,2026-04,4,"Mantap! Lokasinya mudah dicari, musholanya bersih dan tidak perlu nunggu lama untuk dapat meja.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00091,cabang2,2026-02,5,"Top. Sambalnya mantap, pedasnya pas dan cocok untuk rombongan keluarga.",id,positif,rasa,aturan,demo_sintetis
+demo-00058,cabang2,2026-10,3,"Makanan keluar cepat, kurang dari 20 menit, cuma parkirnya penuh dan sempit.",id,netral,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00008,cabang2,2026-04,5,"Puas makan di sini. Cocok untuk rombongan keluarga dan meja langsung dibersihkan, tidak lengket.",id,positif,kebersihan,aturan,demo_sintetis
+demo-00545,cabang2,2026-03,5,Mantap! Waiters-nya membantu memilihkan menu dan toiletnya bersih dan wangi!!,id,positif,rasa;waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00458,cabang2,2025-12,3,"Tempatna kotor, pelayanna teu bageur.",su,netral,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00396,cabang2,2025-09,1,"Kurang puas. Ikannya terasa amis, lama banget nunggu makanan keluar dan susah banget manggil waiters.",id,negatif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00315,cabang2,2026-04,5,"Tasty Sundanese food, friendly staff and a clean place.",en,positif,rasa;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00087,cabang2,2026-03,2,Kecewa. Pesanan baru datang setelah satu jam dan pelayannya jutek dan cuek.,id,negatif,pelayanan,aturan,demo_sintetis
+demo-00489,cabang2,2026-06,4,"Top. Porsinya besar dan rasanya nikmat dan toiletnya bersih dan wangi. Fresh tilapia, quick service, really worth the price.",campuran,positif,rasa;waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00198,cabang2,2026-02,5,Top. Toiletnya bersih dan wangi dan cobek belutnya lezat sekali.,id,positif,rasa;kebersihan,aturan,demo_sintetis
+demo-00235,cabang1,2026-10,4,"Stafnya sopan dan cepat tanggap dan tidak perlu nunggu lama untuk dapat meja. Fresh tilapia, quick service, really worth the price.",campuran,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00220,cabang2,2026-05,5,"Mantap! Pelayannya ramah dan sigap, musholanya bersih dan harganya sepadan dengan porsinya.",id,positif,rasa;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00159,cabang1,2026-01,1,Kecewa. Ayamnya agak alot dan kurang bumbu.,id,negatif,rasa,aturan,demo_sintetis
+demo-00166,cabang1,2026-02,5,Puas makan di sini. Parkirannya luas.,id,positif,lainnya,aturan,demo_sintetis
+demo-00367,cabang2,2026-06,4,"Raos pisan bakakakna, hatur nuhun.",su,positif,rasa,aturan,demo_sintetis
+demo-00279,cabang2,2026-07,5,Recommended banget. Antreannya tertib dan cepat dipanggil dan waiters-nya membantu memilihkan menu.,id,positif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00136,cabang2,2026-03,5,"Mantap! Suasana saungnya adem dan asri dan kasirnya ramah, dilayani dengan baik.",id,positif,rasa;pelayanan,aturan,demo_sintetis
+demo-00361,cabang2,2026-07,4,"Recommended banget. Stafnya sopan dan cepat tanggap dan bakakaknya enak banget, bumbunya meresap.",id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00229,cabang1,2026-01,3,"Lokasinya mudah dicari, sayangnya lama banget nunggu makanan keluar.",id,netral,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00146,cabang2,2026-11,4,"Pelayannya ramah dan sigap, toiletnya bersih dan wangi dan antreannya tertib dan cepat dipanggil.",id,positif,waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00488,cabang2,2025-09,1,Tempatnya panas kalau siang dan nasinya dingin waktu disajikan.,id,negatif,rasa,aturan,demo_sintetis
+demo-00568,cabang2,2026-04,2,"Dilayani Pak [NAMA], orangnya ramah banget.",id,negatif,pelayanan,aturan,demo_sintetis
+demo-00336,cabang2,2026-02,1,Sayang sekali. Ikannya terasa amis.,id,negatif,rasa,aturan,demo_sintetis
+demo-00513,cabang1,2026-11,1,Mohon diperbaiki. Akses jalannya macet saat libur dan rasa makanannya biasa saja untuk harga segitu.,id,negatif,rasa,aturan,demo_sintetis
+demo-00338,cabang2,2025-09,3,"Waiters-nya membantu memilihkan menu, tapi waiting list sampai 40 nomor, akhirnya pulang.",id,netral,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00355,cabang1,2026-11,5,Puas makan di sini. Pesanan datang cepat padahal ramai dan cocok untuk rombongan keluarga.,id,positif,waktu_tunggu,aturan,demo_sintetis
+demo-00004,cabang2,2026-08,2,Pelayannya jutek dan cuek dan karedoknya terlalu asin.,id,negatif,rasa;pelayanan,aturan,demo_sintetis
+demo-00492,cabang1,2026-08,1,Kecewa. Toiletnya bau dan kurang terawat.,id,negatif,kebersihan,aturan,demo_sintetis
+demo-00120,cabang2,2026-08,5,"Mantap! Porsinya besar dan rasanya nikmat, musholanya bersih dan pelayannya ramah dan sigap.",id,positif,rasa;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00186,cabang2,2025-11,1,Mohon diperbaiki. Pelayannya jutek dan cuek dan parkirnya penuh dan sempit.,id,negatif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00096,cabang1,2026-11,4,"Selalu jadi langganan. Kasirnya ramah, dilayani dengan baik, makanan keluar cepat, kurang dari 20 menit dan musholanya bersih.",id,positif,rasa;waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00030,cabang2,2026-06,1,"Mohon diperbaiki. Waiting list sampai 40 nomor, akhirnya pulang, akses jalannya macet saat libur dan sambalnya hambar, kurang pedas.",id,negatif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00481,cabang2,2026-01,4,"Meja langsung dibersihkan, tidak lengket.",id,positif,kebersihan,aturan,demo_sintetis
+demo-00469,cabang2,2026-09,2,"Kecewa. Pesanan baru datang setelah satu jam, toiletnya bau dan kurang terawat dan ayamnya agak alot dan kurang bumbu.",id,negatif,rasa;kebersihan,aturan,demo_sintetis
+demo-00048,cabang2,2026-09,3,"Porsinya besar dan rasanya nikmat, sayangnya antreannya panjang dan tidak jelas.",id,netral,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00425,cabang2,2025-10,5,Recommended banget. Stafnya sopan dan cepat tanggap dan tempatnya bersih dan nyaman.,id,positif,waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00072,cabang2,2026-05,1,Lama banget nunggu makanan keluar dan parkirnya penuh dan sempit. Tables were dirty and the service was rude.,campuran,negatif,rasa;waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00506,cabang2,2026-05,4,"Puas makan di sini. Kasirnya ramah, dilayani dengan baik dan tidak perlu nunggu lama untuk dapat meja.",id,positif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00372,cabang1,2026-04,1,"Kurang puas. Nasinya dingin waktu disajikan, harganya terlalu mahal dan lama banget nunggu makanan keluar.",id,negatif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00299,cabang1,2026-07,4,Mantap! Cobek belutnya lezat sekali dan pesanan datang cepat padahal ramai.,id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00340,cabang2,2026-06,5,"Recommended banget. Tempatnya bersih dan nyaman, makanan keluar cepat, kurang dari 20 menit dan sambalnya mantap, pedasnya pas.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00029,cabang2,2026-09,4,Porsinya besar dan rasanya nikmat dan tidak perlu nunggu lama untuk dapat meja.,id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00419,cabang2,2026-06,5,"Mantap! Cocok untuk rombongan keluarga, musholanya bersih dan kasirnya ramah, dilayani dengan baik.",id,positif,rasa;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00520,cabang2,2026-02,5,"Mantap! Harganya sepadan dengan porsinya dan makanannya enak semua, tidak ada yang gagal.",id,positif,rasa,aturan,demo_sintetis
+demo-00364,cabang2,2025-12,5,"Mantap! Pesanan datang cepat padahal ramai, waiters-nya membantu memilihkan menu dan karedoknya segar, bumbu kacangnya juara.",id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00369,cabang1,2026-02,5,"Recommended banget. Toiletnya bersih dan wangi, pesanan datang cepat padahal ramai dan parkirannya luas.",id,positif,waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00256,cabang1,2026-07,5,Cocok untuk rombongan keluarga dan stafnya sopan dan cepat tanggap.,id,positif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00264,cabang1,2026-05,2,Kurang puas. Nunggu meja hampir dua jam dan akses jalannya macet saat libur.,id,negatif,waktu_tunggu,aturan,demo_sintetis
+demo-00033,cabang2,2026-11,4,"Mantap! Stafnya sopan dan cepat tanggap, nasi tutug oncomnya wangi dan gurih dan pesanan datang cepat padahal ramai.",id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00387,cabang2,2026-10,4,"Recommended banget. Suasana saungnya adem dan asri, cobek belutnya lezat sekali dan pelayannya ramah dan sigap. Fresh tilapia, quick service, really worth the price.",campuran,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00184,cabang2,2026-09,5,"Top. Makanannya enak semua, tidak ada yang gagal.",id,positif,rasa,aturan,demo_sintetis
+demo-00233,cabang2,2026-11,5,"Tidak perlu nunggu lama untuk dapat meja dan lokasinya mudah dicari. Fresh tilapia, quick service, really worth the price.",campuran,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00532,cabang1,2026-03,4,Nasi tutug oncomnya wangi dan gurih dan tempatnya bersih dan nyaman.,id,positif,rasa;kebersihan,aturan,demo_sintetis
+demo-00182,cabang2,2026-04,1,Banyak lalat di area saung.,id,negatif,kebersihan,aturan,demo_sintetis
+demo-00021,cabang2,2026-10,3,"Tempatnya bersih dan nyaman, hanya saja stafnya kewalahan, pesanan saya lupa dicatat.",id,netral,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00032,cabang2,2025-10,5,Puas makan di sini. Tidak perlu nunggu lama untuk dapat meja.,id,positif,waktu_tunggu,aturan,demo_sintetis
+demo-00518,cabang2,2026-09,5,"Selalu jadi langganan. Makanannya enak semua, tidak ada yang gagal, antreannya tertib dan cepat dipanggil dan musholanya bersih.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00262,cabang2,2026-01,5,Puas makan di sini. Antreannya tertib dan cepat dipanggil dan porsinya besar dan rasanya nikmat.,id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00320,cabang2,2026-09,5,Mantap! Pesanan datang cepat padahal ramai dan pelayannya ramah dan sigap.,id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00465,cabang2,2026-01,2,Mohon diperbaiki. Tempatnya panas kalau siang dan toiletnya bau dan kurang terawat.,id,negatif,kebersihan,aturan,demo_sintetis
+demo-00389,cabang2,2025-12,4,Nasi tutug oncomnya wangi dan gurih dan harganya sepadan dengan porsinya.,id,positif,rasa,aturan,demo_sintetis
+demo-00057,cabang2,2026-07,3,"Toiletnya bersih dan wangi, hanya saja ikannya terasa amis.",id,netral,rasa;kebersihan,aturan,demo_sintetis
+demo-00314,cabang2,2026-07,3,"Bakakaknya enak banget, bumbunya meresap, cuma akses jalannya macet saat libur.",id,netral,rasa,aturan,demo_sintetis
+demo-00165,cabang2,2025-09,5,"Waiters-nya membantu memilihkan menu dan makanannya enak semua, tidak ada yang gagal.",id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00432,cabang1,2026-07,3,"Nila bakarnya segar dan gurih, hanya saja akses jalannya macet saat libur.",id,netral,rasa,aturan,demo_sintetis
+demo-00417,cabang1,2026-08,3,"Toiletnya bersih dan wangi, tapi stafnya kewalahan, pesanan saya lupa dicatat.",id,netral,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00470,cabang2,2026-09,5,Recommended banget. Nila bakarnya segar dan gurih.,id,positif,rasa,aturan,demo_sintetis
+demo-00213,cabang1,2026-03,5,"Recommended banget. Sambalnya mantap, pedasnya pas.",id,positif,rasa,aturan,demo_sintetis
+demo-00013,cabang2,2026-02,5,"Mantap! Meja langsung dibersihkan, tidak lengket dan pesanan datang cepat padahal ramai.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00421,cabang1,2026-11,5,Mantap! Waiters-nya membantu memilihkan menu dan pesanan datang cepat padahal ramai.,id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00025,cabang1,2026-06,5,"Recommended banget. Tidak perlu nunggu lama untuk dapat meja, makanannya enak semua, tidak ada yang gagal dan tempatnya bersih dan nyaman.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00173,cabang2,2026-03,4,Mantap! Antreannya tertib dan cepat dipanggil dan harganya sepadan dengan porsinya.,id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00167,cabang2,2026-07,2,"Kurang puas. Harganya terlalu mahal, nunggu meja hampir dua jam dan ikannya terasa amis.",id,negatif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00384,cabang2,2026-11,5,Puas makan di sini. Toiletnya bersih dan wangi dan pelayannya ramah dan sigap.,id,positif,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00221,cabang1,2026-07,5,"Recommended banget. Karedoknya segar, bumbu kacangnya juara dan stafnya sopan dan cepat tanggap.",id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00041,cabang2,2026-05,5,"Puas makan di sini. Tidak perlu nunggu lama untuk dapat meja dan porsinya besar dan rasanya nikmat. Tasty Sundanese food, friendly staff and a clean place.",campuran,positif,rasa;waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00126,cabang2,2026-07,3,"Kasirnya ramah, dilayani dengan baik, cuma nasinya dingin waktu disajikan.",id,netral,rasa;pelayanan,aturan,demo_sintetis
+demo-00295,cabang2,2026-04,4,Stafnya sopan dan cepat tanggap dan tidak perlu nunggu lama untuk dapat meja.,id,positif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00383,cabang2,2025-10,5,"Toiletnya bersih dan wangi dan kasirnya ramah, dilayani dengan baik.",id,positif,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00287,cabang2,2026-11,2,Kurang puas. Ayamnya agak alot dan kurang bumbu dan susah banget manggil waiters. Tables were dirty and the service was rude.,campuran,negatif,rasa;waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00209,cabang1,2025-09,5,"Selalu jadi langganan. Cocok untuk rombongan keluarga, makanan keluar cepat, kurang dari 20 menit dan makanannya enak semua, tidak ada yang gagal.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00092,cabang2,2025-11,5,"Mantap! Parkirannya luas dan makanan keluar cepat, kurang dari 20 menit.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00141,cabang2,2026-10,2,Parkirnya penuh dan sempit dan pelayannya jutek dan cuek.,id,negatif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00439,cabang2,2025-12,4,Top. Waiters-nya membantu memilihkan menu.,id,positif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00263,cabang2,2025-11,4,"Kasirnya ramah, dilayani dengan baik.",id,positif,pelayanan,aturan,demo_sintetis
+demo-00401,cabang2,2026-03,1,Mohon diperbaiki. Karedoknya terlalu asin.,id,negatif,rasa,aturan,demo_sintetis
+demo-00201,cabang2,2026-02,5,"Puas makan di sini. Pelayannya ramah dan sigap, parkirannya luas dan sambalnya mantap, pedasnya pas.",id,positif,rasa;pelayanan,aturan,demo_sintetis
+demo-00169,cabang1,2025-10,4,"Mantap! Karedoknya segar, bumbu kacangnya juara.",id,positif,rasa,aturan,demo_sintetis
+demo-00377,cabang1,2026-01,5,"Top. Nila bakarnya segar dan gurih, lokasinya mudah dicari dan tempatnya bersih dan nyaman.",id,positif,rasa;kebersihan,aturan,demo_sintetis
+demo-00115,cabang2,2026-09,4,Mantap! Nila bakarnya segar dan gurih.,id,positif,rasa,aturan,demo_sintetis
+demo-00237,cabang2,2026-09,5,"Antreannya tertib dan cepat dipanggil dan makanannya enak semua, tidak ada yang gagal.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00154,cabang1,2026-01,4,Mantap! Antreannya tertib dan cepat dipanggil dan tempatnya bersih dan nyaman.,id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00044,cabang2,2026-02,5,Mantap! Waiters-nya membantu memilihkan menu dan tidak perlu nunggu lama untuk dapat meja. The grilled chicken was delicious and the sambal was great.,campuran,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00354,cabang1,2026-09,5,"Selalu jadi langganan. Meja langsung dibersihkan, tidak lengket dan harganya sepadan dengan porsinya. Tasty Sundanese food, friendly staff and a clean place.",en,positif,rasa;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00081,cabang2,2026-07,1,Toiletnya bau dan kurang terawat dan parkirnya penuh dan sempit.,id,negatif,waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00246,cabang1,2026-07,4,"Top. Tempatnya bersih dan nyaman, pesanan datang cepat padahal ramai dan harganya sepadan dengan porsinya.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00332,cabang2,2026-01,3,"Tidak perlu nunggu lama untuk dapat meja, cuma pesanan salah dan harus diulang.",id,netral,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00461,cabang2,2026-04,5,Puas makan di sini. Harganya sepadan dengan porsinya dan toiletnya bersih dan wangi.,id,positif,rasa;kebersihan,aturan,demo_sintetis
+demo-00454,cabang1,2026-08,1,Sayang sekali. Parkirnya penuh dan sempit.,id,negatif,waktu_tunggu,aturan,demo_sintetis
+demo-00053,cabang2,2025-10,5,"Recommended banget. Musholanya bersih, kasirnya ramah, dilayani dengan baik dan cocok untuk rombongan keluarga.",id,positif,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00099,cabang2,2026-04,3,"Nila bakarnya segar dan gurih, cuma harganya terlalu mahal.",id,netral,rasa,aturan,demo_sintetis
+demo-00296,cabang2,2025-10,2,Mohon diperbaiki. Susah banget manggil waiters.,id,negatif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00199,cabang2,2026-03,3,"Musholanya bersih, sayangnya pesanan baru datang setelah satu jam.",id,netral,kebersihan,aturan,demo_sintetis
+demo-00444,cabang2,2026-09,5,"Pesanan datang cepat padahal ramai dan kasirnya ramah, dilayani dengan baik.",id,positif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00114,cabang1,2026-05,1,"Mohon diperbaiki. Toiletnya bau dan kurang terawat, karedoknya terlalu asin dan tempatnya panas kalau siang.",id,negatif,rasa;kebersihan,aturan,demo_sintetis
+demo-00573,cabang2,2025-11,5,"Kang [NAMA] parkirnya sigap, mantap.",id,positif,rasa;pelayanan,aturan,demo_sintetis
+demo-00479,cabang2,2026-11,2,"Kecewa. Karedoknya terlalu asin, lama banget nunggu makanan keluar dan banyak lalat di area saung. Too long a queue and the fish tasted off.",campuran,negatif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00240,cabang2,2025-10,5,"Recommended banget. Pesanan datang cepat padahal ramai dan bakakaknya enak banget, bumbunya meresap.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00348,cabang2,2026-01,2,Tables were dirty and the service was rude,en,negatif,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00345,cabang1,2026-02,3,"Waiters-nya membantu memilihkan menu, sayangnya nunggu meja hampir dua jam.",id,netral,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00359,cabang2,2026-11,2,Kurang puas. Lantainya licin dan kotor.,id,negatif,kebersihan,aturan,demo_sintetis
+demo-00460,cabang2,2025-12,4,Toiletnya bersih dan wangi dan antreannya tertib dan cepat dipanggil.,id,positif,waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00512,cabang1,2026-06,5,"Top. Suasana saungnya adem dan asri, makanan keluar cepat, kurang dari 20 menit dan meja langsung dibersihkan, tidak lengket.",id,positif,rasa;waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00426,cabang2,2025-12,3,"Tempatnya bersih dan nyaman, cuma karedoknya terlalu asin.",id,netral,rasa;kebersihan,aturan,demo_sintetis
+demo-00407,cabang2,2026-04,5,"Puas makan di sini. Makanannya enak semua, tidak ada yang gagal dan toiletnya bersih dan wangi. Tasty Sundanese food, friendly staff and a clean place.",campuran,positif,rasa;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00155,cabang2,2026-11,5,Selalu jadi langganan. Nasi tutug oncomnya wangi dan gurih.,id,positif,rasa,aturan,demo_sintetis
+demo-00304,cabang2,2026-11,4,"Top. Tempatnya bersih dan nyaman, suasana saungnya adem dan asri dan karedoknya segar, bumbu kacangnya juara.",id,positif,rasa;kebersihan,aturan,demo_sintetis
+demo-00145,cabang2,2026-06,4,Selalu jadi langganan. Toiletnya bersih dan wangi dan pesanan datang cepat padahal ramai.,id,positif,waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00283,cabang2,2026-06,5,"Selalu jadi langganan. Makanan keluar cepat, kurang dari 20 menit.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00271,cabang2,2026-06,5,"Selalu jadi langganan. Parkirannya luas, tempatnya bersih dan nyaman dan antreannya tertib dan cepat dipanggil.",id,positif,waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00255,cabang2,2025-11,1,"Mohon diperbaiki. Pelayannya jutek dan cuek dan waiting list sampai 40 nomor, akhirnya pulang.",id,negatif,waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00357,cabang1,2026-02,2,Antreannya panjang dan tidak jelas dan mejanya masih kotor dan lengket.,id,negatif,waktu_tunggu;kebersihan,aturan,demo_sintetis
+demo-00223,cabang2,2026-08,4,"Selalu jadi langganan. Antreannya tertib dan cepat dipanggil, stafnya sopan dan cepat tanggap dan musholanya bersih.",id,positif,waktu_tunggu;pelayanan;kebersihan,aturan,demo_sintetis
+demo-00230,cabang2,2026-08,5,Recommended banget. Nila bakarnya segar dan gurih dan parkirannya luas.,id,positif,rasa,aturan,demo_sintetis
+demo-00278,cabang2,2026-05,4,"Top. Nasi tutug oncomnya wangi dan gurih dan makanan keluar cepat, kurang dari 20 menit.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00202,cabang2,2026-09,5,"Recommended banget. Stafnya sopan dan cepat tanggap, nasi tutug oncomnya wangi dan gurih dan harganya sepadan dengan porsinya.",id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00316,cabang2,2025-11,2,Sayang sekali. Kasirnya kurang ramah dan harganya terlalu mahal.,id,negatif,pelayanan,aturan,demo_sintetis
+demo-00294,cabang2,2026-09,1,Lantainya licin dan kotor dan kasirnya kurang ramah.,id,negatif,pelayanan;kebersihan,aturan,demo_sintetis
+demo-00061,cabang2,2026-05,4,Recommended banget. Nasi tutug oncomnya wangi dan gurih dan waiters-nya membantu memilihkan menu.,id,positif,rasa;waktu_tunggu;pelayanan,aturan,demo_sintetis
+demo-00451,cabang2,2025-12,5,"Bakakaknya enak banget, bumbunya meresap dan tidak perlu nunggu lama untuk dapat meja.",id,positif,rasa;waktu_tunggu,aturan,demo_sintetis
+demo-00300,cabang2,2026-06,5,"Recommended banget. Sambalnya mantap, pedasnya pas, musholanya bersih dan harganya sepadan dengan porsinya.",id,positif,rasa;kebersihan,aturan,demo_sintetis
+demo-00164,cabang1,2026-03,3,"Antreannya tertib dan cepat dipanggil, sayangnya akses jalannya macet saat libur.",id,netral,waktu_tunggu,aturan,demo_sintetis

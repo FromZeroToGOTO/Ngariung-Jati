@@ -1,0 +1,21 @@
+{
+  "file": "test_set_locked.csv",
+  "sha256": "23deac3ee8e68d1004fec2c3fb3e7f59c563c5eb1c984a3405ab5a0c1d8ec000",
+  "n_rows": 300,
+  "columns": [
+    "review_id",
+    "cabang",
+    "rating",
+    "bahasa",
+    "teks_ulasan",
+    "sentimen",
+    "kat_rasa",
+    "kat_waktu_tunggu",
+    "kat_pelayanan",
+    "kat_kebersihan",
+    "kat_lainnya",
+    "pelabel"
+  ],
+  "locked_at": "2026-11-19T23:40:49+07:00",
+  "note": "DATA DEMO SINTETIS, BUKAN ULASAN ASLI. Dibuat `scripts/make_demo_reviews.py` hanya untuk membuktikan pipeline berjalan. Angka di laporan ini tidak boleh dikutip sebagai hasil."
+}
