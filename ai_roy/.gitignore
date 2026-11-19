@@ -1,0 +1,21 @@
+# Rahasia dan environment
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Hasil build / cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+storage/
+cache/
+
+# Ulasan mentah: TIDAK di-commit (hasil scraping dan isian manual), kecuali template
+data/reviews/raw/*.csv
+!data/reviews/raw/ulasan_manual_template.csv
+
+# Log pengambil ulasan
+data/reviews/raw/*.log
