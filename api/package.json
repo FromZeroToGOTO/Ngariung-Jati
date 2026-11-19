@@ -1,0 +1,35 @@
+{
+  "name": "sumping-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend REST API Sumping.ai (Express /api/v1)",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "knex": "node --env-file-if-exists=.env ./node_modules/knex/bin/cli.js",
+    "migrate": "npm run knex -- migrate:latest",
+    "migrate:rollback": "npm run knex -- migrate:rollback",
+    "migrate:make": "npm run knex -- migrate:make",
+    "seed": "npm run knex -- seed:run"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "joi": "^18.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "knex": "^3.3.0",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}
