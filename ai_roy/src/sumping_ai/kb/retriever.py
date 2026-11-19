@@ -1,0 +1,148 @@
+"""Retriever hibrida: kemiripan vektor (ChromaDB) + pencocokan leksikal nama menu dan topik.
+
+Hasil vektor di bawah ambang skor dibuang. Jika tidak ada yang lolos dan tidak ada kecocokan
+leksikal, hasilnya kosong, sehingga asisten menolak alih-alih mengarang.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass
+from typing import Optional
+
+from ..config import Settings
+from .build_index import Chunk, KnowledgeIndex, build_chunks, slugify
+from .menu import MenuCatalog
+
+logger = logging.getLogger("sumping_ai.kb")
+
+# Kata kunci (Indonesia + Inggris) -> slug topik di restaurant_info.md.
+TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "nama-dan-profil": ("restoran apa", "tentang restoran", "tentang warung", "sumping", "about the restaurant",
+                        "what kind of restaurant", "kamu siapa", "who are you"),
+    "alamat-dan-lokasi": ("alamat", "lokasi", "di mana", "dimana", "letak", "arah", "maps", "address", "location",
+                          "where is", "where are", "directions"),
+    "kontak": ("kontak", "whatsapp", "nomor wa", "no wa", "telepon", "telp", "instagram", "contact", "phone number",
+               "hubungi"),
+    "jam-buka": ("jam buka", "buka jam", "jam berapa", "jam operasional", "tutup", "buka hari", "opening hours",
+                 "open hours", "what time", "close", "libur"),
+    "fasilitas": ("fasilitas", "parkir", "mushola", "musala", "toilet", "wc", "baby chair", "kursi bayi", "sholat",
+                  "salat", "facilities", "parking", "prayer", "restroom", "high chair", "wifi", "ac "),
+    "area-dan-kapasitas": ("berapa meja", "jumlah meja", "kursi", "kapasitas", "indoor", "saung", "rombongan",
+                           "gabung meja", "lesehan", "outdoor", "capacity", "seats", "large group"),
+    "datang-dan-mendapat-meja": ("langsung duduk", "dapat meja", "mendapat meja", "penerima tamu", "walk in",
+                                 "get a table"),
+    "waiting-list-dan-antrean": ("waiting list", "daftar antre", "cara antre", "nomor antrean", "antre", "antri",
+                                 "dipanggil", "dilewati", "telat dipanggil", "masuk sebagian", "masuk dulu",
+                                 "belum lengkap", "queue", "wait list"),
+    "cara-memesan": ("cara pesan", "cara memesan", "cara order", "pesan", "memesan", "order", "scan", "qr",
+                     "menu digital", "waiters", "pelayan", "how to order", "how do i order"),
+    "pembayaran": ("bayar", "pembayaran", "qris", "split bill", "tagihan", "bill", "kasir", "patungan", "pay",
+                   "payment", "survei", "survey"),
+    "booking": ("booking", "reservasi", "reserve", "reservation", "book a table", "pesan tempat", "dp", "uang muka",
+                "toleransi"),
+    "saat-ramai": ("ramai", "weekend", "akhir pekan", "libur nasional", "sepi", "waktu terbaik", "busy", "crowded",
+                   "best time"),
+    "menu-andalan-dan-terlaris": ("andalan", "terlaris", "favorit", "rekomendasi", "paling laris", "best seller",
+                                  "recommend", "signature", "populer", "popular", "paket", "khas", "cepat habis"),
+    "harga-sesuai-ukuran": ("sesuai ukuran", "per ukuran", "ukuran", "harga bakakak", "harga nila", "by size"),
+}
+
+CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "makanan": ("lauk", "daftar menu", "menu apa saja", "ada menu apa", "semua menu", "sayur", "dishes",
+                "main course", "vegetarian", "tidak pedas", "full menu"),
+    "minuman": ("minuman", "minum", "drinks", "drink", "beverage", "jus", "juice", "kopi", "coffee", "teh"),
+    "sambel": ("sambal", "sambel"),
+    "cemilan": ("cemilan", "camilan", "snack", "dessert", "penutup", "manis"),
+    "aneka-gorengan": ("gorengan", "fried snack"),
+}
+
+
+def _contains(haystack: str, keyword: str) -> bool:
+    # Akhiran -nya/-kah/-lah diizinkan ("pesannya", "instagramnya").
+    return re.search(rf"(?<![a-z0-9]){re.escape(keyword.strip())}(?:nya|kah|lah)?(?![a-z0-9])", haystack) is not None
+
+
+@dataclass
+class RetrievedChunk:
+    chunk: Chunk
+    score: float
+    via: str  # "vector" | "lexical" | "both"
+
+    @property
+    def ref(self) -> str:
+        return self.chunk.ref
+
+    @property
+    def text(self) -> str:
+        return self.chunk.text
+
+    def as_source(self) -> dict:
+        meta = self.chunk.metadata
+        return {"source": meta["source"], "id": meta.get("item_id") or meta.get("topic")}
+
+
+class Retriever:
+    def __init__(self, settings: Settings, llm, catalog: Optional[MenuCatalog] = None,
+                 index: Optional[KnowledgeIndex] = None, auto_build: bool = True):
+        self.settings = settings
+        self.llm = llm
+        self.catalog = catalog or MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
+        self.chunks = {c.id: c for c in build_chunks(settings, self.catalog)}
+        self.index = index or KnowledgeIndex(settings, llm)
+        if auto_build and self.index.count() == 0:
+            stats = self.index.build(list(self.chunks.values()))
+            logger.info("index KB dibangun otomatis: %s", stats)
+
+    # ------------------------------------------------------------------ leksikal
+    def lexical(self, query: str) -> dict[str, float]:
+        scores: dict[str, float] = {}
+        for match in self.catalog.find(query):
+            scores[f"menu:{match.item.id}"] = 0.95 if match.exact else 0.85
+        low = " ".join(query.lower().split())
+        for slug, keywords in TOPIC_KEYWORDS.items():
+            if f"info:{slug}" in self.chunks and any(_contains(low, kw) for kw in keywords):
+                scores[f"info:{slug}"] = 0.9
+        for slug, keywords in CATEGORY_KEYWORDS.items():
+            if f"menulist:{slug}" in self.chunks and any(_contains(low, kw) for kw in keywords):
+                scores[f"menulist:{slug}"] = 0.88
+        return scores
+
+    # ------------------------------------------------------------------ gabungan
+    def search(self, query: str, k: Optional[int] = None, min_score: Optional[float] = None) -> list[RetrievedChunk]:
+        k = k or self.settings.retrieval_top_k
+        threshold = self.settings.effective_min_score if min_score is None else min_score
+        if not query.strip():
+            return []
+        lexical = self.lexical(query)
+        vector: dict[str, float] = {}
+        try:
+            embedding = self.llm.embed([query], task="query")[0]
+            vector = {cid: score for cid, score in self.index.query(embedding, max(k * 2, 8)) if cid in self.chunks}
+        except Exception as exc:  # noqa: BLE001 - embedding gagal: tetap jalan dengan leksikal saja
+            logger.warning("pencarian vektor gagal (%s); memakai pencocokan leksikal saja", type(exc).__name__)
+
+        results: list[RetrievedChunk] = []
+        for cid in set(lexical) | set(vector):
+            lex, vec = lexical.get(cid), vector.get(cid)
+            if lex is None and (vec is None or vec < threshold):
+                continue
+            score = max(lex or 0.0, vec or 0.0)
+            via = "both" if (lex is not None and vec is not None and vec >= threshold) else ("lexical" if lex else "vector")
+            results.append(RetrievedChunk(self.chunks[cid], round(score, 4), via))
+        results.sort(key=lambda r: (-r.score, r.chunk.id))
+        return results[:k]
+
+    def topics(self, slugs: list[str]) -> list[RetrievedChunk]:
+        """Chunk topik info tertentu (dipakai sebagai konteks bawaan per intent bila retrieval kosong)."""
+        return [RetrievedChunk(self.chunks[f"info:{slug}"], 0.6, "intent") for slug in slugs
+                if f"info:{slug}" in self.chunks]
+
+    def probe(self, query: str, k: int = 8) -> list[tuple[str, float]]:
+        """Skor vektor mentah tanpa ambang, untuk mengkalibrasi RETRIEVAL_MIN_SCORE."""
+        embedding = self.llm.embed([query], task="query")[0]
+        return self.index.query(embedding, k)
+
+
+__all__ = ["Retriever", "RetrievedChunk", "TOPIC_KEYWORDS", "CATEGORY_KEYWORDS", "slugify"]
