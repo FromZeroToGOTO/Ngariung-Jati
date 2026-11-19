@@ -1,0 +1,63 @@
+# Harga LLM per 1 juta token (USD), dipakai scripts/compare_llm.py untuk estimasi biaya.
+#
+# DIISI MANUAL dari halaman harga resmi; kode tidak menyimpan harga apa pun.
+# Angka di bawah dibaca satu kali pada 2026-11-19 dan BELUM diperiksa ulang oleh anggota tim:
+# sebelum hasil perbandingan dipakai di laporan, cocokkan lagi dengan halaman sumber lalu
+# ubah `diperiksa_manual` menjadi true. Model yang tidak ada di sini dilaporkan "harga belum diisi".
+#
+# Catatan free tier: selama kuota gratis cukup, biaya riil = 0. Estimasi ini adalah biaya
+# seandainya memakai tier berbayar, supaya perbandingan antarmodel tetap adil.
+
+models:
+  gemini-3.8-flash:
+    provider: gemini
+    input_per_1m: 0.75
+    output_per_1m: 3.75
+    sumber: https://aistudio.google.com/docs/pricing
+    tanggal_dibaca: "2026-11-19"
+    diperiksa_manual: false
+    catatan: "Harga berlaku s.d. 2026-12-31; mulai 2027-01-01 menjadi 1.50 / 7.50. Output termasuk token thinking."
+  gemini-3.6-flash:
+    provider: gemini
+    input_per_1m: 0.75
+    output_per_1m: 3.75
+    sumber: https://aistudio.google.com/docs/pricing
+    tanggal_dibaca: "2026-11-19"
+    diperiksa_manual: false
+    catatan: "Harga berlaku s.d. 2026-12-31; mulai 2027-01-01 menjadi 1.50 / 7.50. Output termasuk token thinking."
+  gemini-3.5-flash-lite:
+    provider: gemini
+    input_per_1m: 0.30
+    output_per_1m: 2.50
+    sumber: https://aistudio.google.com/docs/pricing
+    tanggal_dibaca: "2026-11-19"
+    diperiksa_manual: false
+  gemini-3.1-flash-lite:
+    provider: gemini
+    input_per_1m: 0.25
+    output_per_1m: 1.50
+    sumber: https://aistudio.google.com/docs/pricing
+    tanggal_dibaca: "2026-11-19"
+    diperiksa_manual: false
+  openai/gpt-oss-120b:
+    provider: groq
+    input_per_1m: 0.15
+    output_per_1m: 0.60
+    sumber: https://console.groq.com/docs/models
+    tanggal_dibaca: "2026-11-19"
+    diperiksa_manual: false
+  openai/gpt-oss-20b:
+    provider: groq
+    input_per_1m: 0.075
+    output_per_1m: 0.30
+    sumber: https://console.groq.com/docs/models
+    tanggal_dibaca: "2026-11-19"
+    diperiksa_manual: false
+  mock-1:
+    provider: mock
+    input_per_1m: 0
+    output_per_1m: 0
+    sumber: "-"
+    tanggal_dibaca: "-"
+    diperiksa_manual: true
+    catatan: "LLM tiruan untuk uji alur; bukan model sungguhan."
