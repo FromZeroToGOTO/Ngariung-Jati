@@ -669,7 +669,7 @@ Kirim field yang diubah saja (minimal 1): `nama`, `kategori`, `deskripsi`, `satu
 
 ### `PATCH /menu-variants/:id`
 
-Field: `nama`, `harga` (≥ 0), `aktif`. **409** `Menu harus punya minimal 1 varian aktif`,
+Field: `nama`, `harga` (> 0), `aktif`. **409** `Menu harus punya minimal 1 varian aktif`,
 `Nama varian sudah dipakai di menu ini`. Perubahan harga **tidak** mengubah pesanan lama (harga disalin saat
 memesan).
 
@@ -945,8 +945,9 @@ Tiga cara bagi:
 ```
 - `jumlah_bagian`: 2–30. Bagi rata yang tidak habis dibagi: **sisa rupiah masuk bagian pertama**
   (Rp250.000 ÷ 3 = 83.334 + 83.333 + 83.333).
-- `per_item`: semua menu harus terbagi habis (400 `Nasi: 1 porsi belum dibagi`). Satu porsi tidak bisa dipecah
-  (gunakan bagi rata).
+- `per_item`: `bagian` 2–30 orang, setiap orang minimal 1 menu. Semua menu harus terbagi habis
+  (400 `Nasi: 1 porsi belum dibagi`). Satu porsi tidak bisa dipecah (gunakan bagi rata).
+- Bagi rata ditolak (400) kalau hasilnya ada bagian Rp0, yaitu total lebih kecil dari `jumlah_bagian`.
 - Kirim ulang = atur ulang pembagian (hanya selama belum ada yang dibayar).
 
 **201:**
@@ -1044,7 +1045,8 @@ Langsung tersimpan; analisis AI berjalan di belakang layar.
 | 409 | `Survei untuk kunjungan ini sudah diisi` |
 | 409 | `Batas waktu pengisian survei sudah lewat` |
 
-Analisis: tanpa komentar → sentimen dari bintang (4–5 positif, 3 netral, 1–2 negatif), AI tidak dipanggil.
+Analisis: tanpa komentar → sentimen dari bintang (4–5 positif, 3 netral, 1–2 negatif), AI tidak dipanggil,
+langsung disimpan `status_analisis: "selesai"`, `model_analisis: "aturan_rating"`, `waktu_dianalisis` = sekarang.
 Ada komentar → `/ai/survey/analyze`. Gagal → dicoba ulang tiap 10 menit, **maks 3 kali**
 (`percobaan_analisis`).
 
@@ -1433,7 +1435,7 @@ Tugas kecil yang berjalan di dalam server backend (bukan endpoint).
 |---|---|---|
 | Lewati antrean | Tiap 30 detik | `dipanggil` > `antrean.toleransi_panggil_menit` → `dilewati` (+ pre-order ikut batal) |
 | Batal booking | Tiap 1 menit | `aktif` dan lewat jam booking + `booking.toleransi_telat_menit` → `batal_otomatis` |
-| Analisis survei ulang | Tiap 10 menit | `gagal` dan `percobaan_analisis < 3` → kirim ulang ke AI |
+| Analisis survei ulang | Tiap 10 menit | (`gagal`, atau `menunggu` lebih dari 2 menit karena server sempat mati) dan `percobaan_analisis < 3` → kirim ulang ke AI |
 
 Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 
