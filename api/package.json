@@ -30,6 +30,7 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
   }
 }

@@ -85,7 +85,7 @@ erDiagram
 | Waktu | `TIMESTAMPTZ` (zona waktu disimpan, ditampilkan sebagai WIB) |
 | Status / pilihan tetap | `TEXT` + `CHECK (... IN (...))` |
 | Nomor HP | Disimpan format `62...`, total 10–15 angka (`0812...` dan `+62812...` dinormalkan jadi `62812...`; dijaga `CHECK`) |
-| Token publik | Teks acak ≥ 16 karakter, tidak bisa ditebak, untuk link tanpa login |
+| Token publik | Teks acak **base64url** (huruf, angka, `-`, `_`), 16–100 karakter, tidak bisa ditebak, untuk link tanpa login. Buat dengan `crypto.randomBytes(16).toString('base64url')` |
 | Hapus data | **Tidak dihapus**, tapi dinonaktifkan (`aktif = false`) agar riwayat tetap utuh |
 | Kolom waktu standar | `created_at`, `updated_at` (`TIMESTAMPTZ`, otomatis; `updated_at` diisi trigger `set_updated_at()` setiap UPDATE). Pengecualian: `order_items` dan `surveys` hanya `created_at`, karena perubahannya sudah tercatat di `waktu_batal`, `waktu_disampaikan`, `waktu_dianalisis` |
 | Teks wajib | Nama/nomor tidak boleh kosong atau hanya spasi |

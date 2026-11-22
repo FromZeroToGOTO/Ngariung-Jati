@@ -1269,6 +1269,35 @@ socket.emit('join', { tipe: 'kunjungan', token: 'k7Hq2...' }, (jawab) => {
 | `kunjungan` | Token kunjungan ada | Halaman pesanan, tagihan, survei |
 | `menu` | Tanpa syarat (info publik) | Tanda "Habis" di menu digital |
 
+- `join('kitchen')` (teks biasa, cara lama) **tidak berlaku**: jawabannya `{ ok: false, message: 'Permintaan join tidak valid' }`.
+  Room staf hanya didapat dari token login.
+- Satu sambungan pelanggan paling banyak **5 room** antrean/kunjungan
+  (`Terlalu banyak room dalam satu sambungan`). Join ulang room yang sama tidak dihitung.
+- Token yang bukan acak base64url 16–100 karakter langsung dianggap tidak ditemukan.
+
+### Sambungan ditolak atau diputus (wajib ditangani frontend)
+
+| Kejadian | Yang diterima frontend | Yang harus dilakukan |
+|---|---|---|
+| Token staf tidak sah, kedaluwarsa, tanpa `exp`, atau akun nonaktif | `connect_error` dengan `err.message === 'Sesi login berakhir, silakan login kembali'` | Hapus token (`setToken(null)`), arahkan ke halaman login |
+| Database bermasalah saat menyambung | `connect_error` dengan `err.message === 'Terjadi kesalahan pada server'` | Tampilkan "koneksi bermasalah", coba lagi dengan `socket.connect()` setelah beberapa detik |
+| Token staf kedaluwarsa **saat sedang tersambung** (12 jam) | Event `disconnect` dengan alasan `'io server disconnect'` | Panggil `GET /auth/me`; kalau 401, arahkan ke login |
+
+⚠️ Pada kejadian di atas, socket.io-client **tidak menyambung ulang otomatis**. Frontend yang memutuskan.
+
+```js
+socket.on('connect_error', (err) => {
+  if (err.message === 'Sesi login berakhir, silakan login kembali') keHalamanLogin()
+  else setTimeout(() => socket.connect(), 3000)
+})
+socket.on('disconnect', (alasan) => {
+  if (alasan === 'io server disconnect') cekSesi() // GET /auth/me
+})
+```
+
+**Kirim ke beberapa room sekaligus (backend):** `emitTo(['kitchen', 'waiters'], event, isi)` dikirim **sekali**
+dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar dobel.
+
 ### Daftar event (15)
 
 | Event | Dikirim ke | Kapan | Isi |
