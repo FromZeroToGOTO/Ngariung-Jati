@@ -16,7 +16,7 @@ Aturan arsitektur: **web hanya bicara dengan api**, dan **api satu-satunya peman
 
 ## Menjalankan di laptop
 
-Prasyarat: Node.js 22+, Docker Desktop.
+Prasyarat: Node.js **22.9+**, Docker Desktop.
 
 ```bash
 # 1. Database (PostgreSQL di port 5434)
@@ -24,9 +24,11 @@ docker compose up -d
 
 # 2. Backend
 cd api
-cp .env.example .env        # lalu isi JWT_SECRET dengan string acak
+cp .env.example .env        # lalu isi JWT_SECRET (string acak) dan SEED_DEMO_PASSWORD
+                            # (min. 8 karakter; password demo dibagikan lewat chat pribadi)
 npm install
-npm run migrate
+npm run migrate             # buat 13 tabel
+npm run seed                # isi 5 akun demo, 11 pengaturan, 27 meja, 53 menu
 npm run dev                 # cek: http://localhost:3000/api/v1/health
 
 # 3. Frontend (terminal lain)
@@ -35,12 +37,22 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
+⚠️ `npm run seed` **menghapus semua data** lalu mengisi ulang data awal, dan membuat ulang `qr_token`
+meja (QR yang sudah dicetak tidak berlaku lagi). Hanya untuk laptop/demo; ditolak saat `NODE_ENV=production`.
+
+Melihat isi database di pgAdmin: host `localhost`, port **5434**, database/username/password `sumping`.
+
+Akun demo: `penerima1`, `waiters1`, `dapur1`, `kasir1`, `manager1` (password = `SEED_DEMO_PASSWORD`).
+
 ## Alur kerja Git
 
-1. Jangan push langsung ke `main`. Buat branch: `feat/<fitur>`, `fix/<masalah>`, `docs/<topik>`.
+Tim memakai **satu branch `main`** saja (tanpa branch fitur dan Pull Request).
+
+1. Selalu `git pull --rebase` sebelum mulai bekerja dan sebelum push.
 2. Commit kecil dengan pesan jelas, misal `feat(api): endpoint login per peran`.
-3. Buka **Pull Request** ke `main`; CI harus hijau dan minimal 1 anggota me-review.
-4. **Jangan pernah commit `.env`, API key, atau data pribadi.** Hanya data dummy/sintetis.
+3. Pastikan `npm test` (api) dan `npm run lint` (web) lulus sebelum push, lalu cek CI tetap hijau setelah push.
+4. Migration yang sudah di-push **tidak diedit lagi**; perubahan tabel dibuat sebagai migration baru.
+5. **Jangan pernah commit `.env`, API key, atau data pribadi.** Hanya data dummy/sintetis.
 
 ## Tim
 

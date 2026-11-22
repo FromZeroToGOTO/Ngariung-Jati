@@ -177,8 +177,10 @@ Satu baris = satu grup yang antre saat restoran penuh. Daftar sendiri lewat QR p
 
 ```
 menunggu ──► dipanggil ──► duduk
-                 │    └──► hadir_sebagian   (sebagian grup datang, langsung didudukkan)
-                 └──► dilewati              (tidak datang 5 menit setelah dipanggil, otomatis)
+   ▲             │    └──► hadir_sebagian ──► duduk   (sebagian grup datang dulu, sisanya menyusul)
+   └─────────────┤                                     
+  (batal memanggil, waktu_dipanggil dikosongkan)
+                 └──► dilewati              (tidak datang 5 menit setelah dipanggil, otomatis; final)
 menunggu / dipanggil ──► batal
 ```
 
@@ -550,9 +552,10 @@ Pasangan nama → nilai. Menambah aturan baru cukup menambah baris, tanpa mengub
 
 ## Data awal
 
-Diisi lewat seed di langkah migration (`api/src/db/seeds`).
+Diisi lewat seed (`api/src/db/seeds`) dengan perintah `npm run seed`, urutannya:
+`00_kosongkan` (hapus semua data, ditolak di production) → `01_users` → `02_settings` → `03_tables` → `04_menu`.
 
-**Akun demo** (password demo dibagikan terpisah, tidak ditulis di repo):
+**Akun demo** (password diambil dari `SEED_DEMO_PASSWORD` di `api/.env`, dibagikan terpisah, tidak ditulis di repo):
 
 | username | peran |
 |---|---|
@@ -571,7 +574,9 @@ Diisi lewat seed di langkah migration (`api/src/db/seeds`).
 | Saung (lesehan) | 6 | 6 | 36 | S04–S09 |
 | **Total** | | **27** | **120** | |
 
-**Menu:** 53 item dari `menu.csv` (Devario) → `menu_items` + `menu_variants`.
+**Menu:** 53 menu + 58 varian dari **menu cetak** dan konfirmasi tim 22 Nov (seed `04_menu.js`):
+25 makanan, 3 sambel, 2 cemilan, 4 aneka gorengan, 19 minuman. `deskripsi`, `tag`, dan `kelas_masak`
+masih perkiraan sementara dan nanti diganti dari `menu.csv` (Devario).
 
 ---
 
@@ -592,7 +597,7 @@ Diisi lewat seed di langkah migration (`api/src/db/seeds`).
 Jawaban PIC **tidak mengubah bentuk tabel**, hanya data awal atau nilai `settings`.
 
 1. Berapa kursi di tiap meja, berapa meja indoor dan saung, dan meja mana yang bisa digabung?
-2. Harga Bakakak Ayam Kampung, Nila Bakar, Nila Cobek, dan Nila Goreng per ukuran.
+2. ~~Harga Bakakak Ayam Kampung, Nila Bakar, Nila Cobek, dan Nila Goreng per ukuran.~~ **Terjawab** (konfirmasi tim 22 Nov, lihat §6).
 3. Apakah harga sudah termasuk pajak / service charge?
 4. Konfirmasi aturan booking: jam 09:00–17:00, maks 10 grup/hari, paling lambat 6 jam sebelumnya, paling jauh 14 hari.
 5. Berapa lama pesanan dianggap terlambat? (sementara 45 menit)

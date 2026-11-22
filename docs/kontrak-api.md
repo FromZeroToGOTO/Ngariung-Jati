@@ -74,7 +74,7 @@ Daftar yang **tidak** dibagi per halaman (isinya selalu sedikit atau harus tampi
 {
   "status": "fail",
   "message": "Input tidak valid",
-  "errors": [ { "field": "jumlah_orang", "message": "\"jumlah_orang\" harus antara 1 dan 30" } ]
+  "errors": [ { "field": "jumlah_orang", "message": "jumlah_orang maksimal 30" } ]
 }
 ```
 `errors` hanya ada kalau kesalahannya per field.
@@ -97,6 +97,7 @@ Semua `message` dalam **bahasa Indonesia** dan boleh langsung ditampilkan ke pen
 | 403 | Sudah login tetapi **peran tidak boleh** | Waiters membuka `/settings` |
 | 404 | Data tidak ditemukan | Token antrean salah |
 | 409 | **Bentrok dengan keadaan sekarang** | Meja sudah terisi, nomor HP masih antre, menu habis, kuota booking penuh |
+| 413 | Data yang dikirim terlalu besar (lebih dari 1 MB) | `Data yang dikirim terlalu besar` |
 | 429 | Terlalu sering mencoba | Login salah 5 kali |
 | 500 | Kesalahan server | Bug, database mati |
 
@@ -291,8 +292,8 @@ Filter: `?area=indoor|saung`, `?status=kosong|terisi|perlu_dibersihkan`.
   "data": {
     "items": [
       { "id": 1, "nomor": "M01", "area": "indoor", "kapasitas": 4, "status": "kosong", "gabung_dengan": null },
-      { "id": 5, "nomor": "M05", "area": "indoor", "kapasitas": 4, "status": "terisi", "gabung_dengan": null, "kunjungan_id": 12 },
-      { "id": 6, "nomor": "M06", "area": "indoor", "kapasitas": 4, "status": "terisi", "gabung_dengan": 5, "kunjungan_id": 12 }
+      { "id": 5, "nomor": "M05", "area": "indoor", "kapasitas": 4, "status": "terisi", "gabung_dengan": null, "dining_session_id": 12 },
+      { "id": 6, "nomor": "M06", "area": "indoor", "kapasitas": 4, "status": "terisi", "gabung_dengan": 5, "dining_session_id": 12 }
     ],
     "ringkasan": { "total": 27, "kosong": 20, "terisi": 5, "perlu_dibersihkan": 2 }
   }
@@ -792,7 +793,7 @@ Cadangan: menu favorit PIC (Bakakak, Nila Bakar, Cobek Belut, Karedok, Nila Cobe
   "status": "success",
   "data": {
     "sumber": "ai",
-    "items": [ { "menu_item_id": 24, "nama": "Karedok", "varian_id": 30, "nama_varian": "Reguler", "harga": 20000, "alasan": "Sering dipesan bersama Bakakak" } ]
+    "items": [ { "menu_item_id": 24, "nama": "Karedok", "menu_variant_id": 30, "nama_varian": "Reguler", "harga": 20000, "alasan": "Sering dipesan bersama Bakakak" } ]
   }
 }
 ```
@@ -861,15 +862,15 @@ duduk sampai makanan datang = `waktu_disajikan − waktu_duduk`.
 ### `PATCH /orders/:id/cancel`
 
 ```json
-{ "alasan": "Pelanggan berubah pikiran" }
+{ "alasan_batal": "Pelanggan berubah pikiran" }
 ```
-`alasan` wajib (3–200). Waiters: hanya `pre_order`/`diterima`. Dapur/manager: sampai `dimasak`.
+`alasan_batal` wajib (3–200). Waiters: hanya `pre_order`/`diterima`. Dapur/manager: sampai `dimasak`.
 **409** `Pesanan sudah selesai dimasak, tidak bisa dibatalkan`.
 
 ### `PATCH /orders/:id/items/:itemId/cancel` (batal per menu)
 
 ```json
-{ "alasan": "Habis" }
+{ "alasan_batal": "Habis" }
 ```
 Aturan siapa-boleh sama dengan batal per pesanan. Menu lain tetap dimasak. Kalau semua menu dalam pesanan
 dibatalkan → pesanan otomatis `dibatalkan`. Mengirim `pesanan:item_batal` ke waiters (daftar "Perlu
@@ -883,7 +884,7 @@ disampaikan"), dapur, dan HP pelanggan (langsung tampil dicoret + total baru).
   "status": "success",
   "data": {
     "items": [
-      { "id": 103, "pesanan_id": 57, "meja": ["M05"], "nama_menu": "Goreng Belut", "nama_varian": "Reguler", "jumlah": 1,
+      { "id": 103, "order_id": 57, "meja": ["M05"], "nama_menu": "Goreng Belut", "nama_varian": "Reguler", "jumlah": 1,
         "alasan_batal": "Habis", "dibatalkan_oleh": "Demo Dapur", "waktu_batal": "2026-11-22T05:44:00.000Z" }
     ]
   }
@@ -1145,7 +1146,7 @@ Info yang aman untuk publik (halaman depan, widget asisten, form booking).
 {
   "status": "success",
   "data": {
-    "nama": "Warung Pengkolan Jati 2", "jam_buka": "09:00", "jam_tutup": "18:00", "buka_sekarang": true,
+    "nama": "Warung Pengkolan Jati Cabang 2", "jam_buka": "09:00", "jam_tutup": "18:00", "buka_sekarang": true,
     "wa": "628138935935", "alamat": "Sawah Pojok, Naluk, Cimalaka, Sumedang",
     "fasilitas": ["Parkir", "Mushola", "Toilet", "Baby chair"],
     "booking": { "hari": "Senin–Jumat", "min_jam_sebelum": 6, "toleransi_telat_menit": 15 }
@@ -1282,7 +1283,7 @@ socket.emit('join', { tipe: 'kunjungan', token: 'k7Hq2...' }, (jawab) => {
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
-| `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, pesanan_id, meja, alasan_batal, total_baru }` |
+| `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }` |
 | `tagihan:diminta` | cashier, waiters | Tagihan dibuat | `{ nomor, meja, total, metode_split }` |
 | `tagihan:berubah` | cashier, kunjungan | Dibayar, lunas, diatur ulang | `{ nomor, status, terbayar, sisa, bagian: [{ id, status }] }` |
 | `survei:baru` | manager | Survei masuk | `{ rating, rating_rasa, rating_waktu_tunggu, rating_pelayanan, meja }` |
@@ -1347,12 +1348,12 @@ Terima: `{ "estimasi_menit": 30, "estimasi_min": 25, "estimasi_max": 45, "model_
 Kirim:
 ```json
 {
-  "jumlah_orang": 4, "keranjang": [ { "menu_item_id": 1, "varian_id": 2, "jumlah": 1 } ],
+  "jumlah_orang": 4, "keranjang": [ { "menu_item_id": 1, "menu_variant_id": 2, "jumlah": 1 } ],
   "preferensi": ["pedas", "ikan"], "budget_per_orang": 50000, "waktu": "2026-11-22T05:40:00.000Z",
   "menu_tersedia": [ { "menu_item_id": 24, "nama": "Karedok", "kategori": "makanan", "tag": ["sayur"], "varian": [ { "id": 30, "nama": "Reguler", "harga": 20000 } ] } ]
 }
 ```
-Terima: `{ "rekomendasi": [ { "menu_item_id": 24, "varian_id": 30, "alasan": "Sering dipesan bersama Bakakak", "skor": 0.87 } ], "model_versi": "dummy" }`
+Terima: `{ "rekomendasi": [ { "menu_item_id": 24, "menu_variant_id": 30, "alasan": "Sering dipesan bersama Bakakak", "skor": 0.87 } ], "model_versi": "dummy" }`
 (id di luar `menu_tersedia` dibuang; maks 5 dipakai).
 
 ### 3. `POST /ai/assistant/chat`
@@ -1445,7 +1446,7 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 
 | Hal | Menunggu | Dampak |
 |---|---|---|
-| Isi CSV, metrik analitik, perlu disimpan atau tidak | Devario | Mungkin tabel ke-14 sebelum migration |
+| Isi CSV, metrik analitik, perlu disimpan atau tidak | Devario | Mungkin tabel ke-14 (migration baru `006_...`) |
 | Pajak / service charge | PIC | 1 baris baru di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
 | `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |
