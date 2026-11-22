@@ -5,7 +5,8 @@
  * Kolom `nilai` bertipe JSONB, jadi setiap nilai WAJIB dikirim lewat JSON.stringify.
  * Tanpa itu, '09:00' akan error dan '628138935935' tersimpan sebagai angka, bukan teks.
  */
-const PENGATURAN = [
+// Diekspor juga untuk tes (api/test) sebagai nilai awal pengaturan
+export const PENGATURAN = [
   { kunci: 'restoran.jam_buka', nilai: '09:00', deskripsi: 'Jam buka restoran (HH:MM, WIB)' },
   { kunci: 'restoran.jam_tutup', nilai: '18:00', deskripsi: 'Jam tutup restoran (HH:MM, WIB)' },
   {
