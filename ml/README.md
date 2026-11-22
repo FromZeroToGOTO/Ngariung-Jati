@@ -5,8 +5,9 @@ Pemilik: Daffa (serving), Roy (asisten & fitur generatif), Rayhan & Devario (mod
 Folder ini masih kosong; diisi oleh tim Gen-AI dan Data Science. Kesepakatan dengan backend:
 
 - Hanya **backend** (`api/`) yang memanggil layanan ini, lewat REST dengan header `X-API-Key`.
-- Prefix endpoint `/ai/...` sesuai kontrak di `docs/` (wait-time, recommend, assistant/chat,
-  survey/analyze, survey/summary, crowd-forecast) dan ada `GET /health`.
+- Prefix endpoint `/ai/...` sesuai kontrak di [`docs/kontrak-api.md`](../docs/kontrak-api.md#kontrak-layanan-ai-ai)
+  (wait-time, recommend, assistant/chat, survey/analyze, survey/summary, crowd-forecast, simulate)
+  dan ada `GET /health`.
 - Selama model belum siap, endpoint mengembalikan **respons dummy dengan format yang sama**.
 - API key dan kunci LLM disimpan di `.env` (lihat `.gitignore`), **tidak pernah di-commit**.
 - File model besar (`.pkl`, `.joblib`, `.bin`) tidak di-commit ke repo.
