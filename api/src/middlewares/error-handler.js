@@ -12,6 +12,15 @@ export const errorHandler = (err, _req, res, _next) => {
     return res.status(400).json({ status: 'fail', message: 'Body JSON tidak valid' });
   }
 
+  // Error 4xx lain dari body-parser (misalnya body terlalu besar), aman ditampilkan ke klien
+  if (err.expose && err.status >= 400 && err.status < 500) {
+    const pesan = {
+      413: 'Data yang dikirim terlalu besar',
+      415: 'Format data tidak didukung',
+    };
+    return res.status(err.status).json({ status: 'fail', message: pesan[err.status] ?? 'Permintaan tidak valid' });
+  }
+
   if (err instanceof HttpError) {
     const body = { status: 'fail', message: err.message };
     if (err.details) body.errors = err.details;

@@ -1,9 +1,11 @@
 import { HttpError } from '../utils/http-error.js';
+import { PESAN_JOI } from '../utils/pesan-joi.js';
 
 /**
  * Validasi request dengan skema Joi.
  * Pemakaian: router.post('/x', validate({ body: schema }), handler)
  * Nilai hasil validasi (sudah di-trim/convert) menggantikan req.body / req.query / req.params.
+ * Pesan error per field berbahasa Indonesia, contoh: "jumlah_orang maksimal 30".
  */
 export const validate = (schemas) => (req, _res, next) => {
   const fieldErrors = [];
@@ -16,12 +18,12 @@ export const validate = (schemas) => (req, _res, next) => {
       abortEarly: false,
       stripUnknown: true,
       convert: true,
+      messages: PESAN_JOI,
+      errors: { wrap: { label: false } },
     });
 
     if (error) {
-      fieldErrors.push(
-        ...error.details.map((d) => ({ field: d.path.join('.'), message: d.message.replace(/"/g, '') })),
-      );
+      fieldErrors.push(...error.details.map((d) => ({ field: d.path.join('.'), message: d.message })));
     } else if (part === 'query') {
       // Express 5: req.query adalah getter, jadi simpan hasilnya terpisah
       req.validatedQuery = value;

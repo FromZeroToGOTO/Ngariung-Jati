@@ -14,7 +14,8 @@ export class HttpError extends Error {
     return new HttpError(400, message, details);
   }
 
-  static unauthorized(message = 'Silakan login terlebih dahulu') {
+  // Pesan umum 401 sesuai kontrak API. Login gagal memakai pesan sendiri: 'Username atau password salah'
+  static unauthorized(message = 'Sesi login berakhir, silakan login kembali') {
     return new HttpError(401, message);
   }
 

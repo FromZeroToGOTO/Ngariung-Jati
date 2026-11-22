@@ -18,6 +18,6 @@ export const env = {
   jwtSecret: required('JWT_SECRET', isTest ? 'test-secret' : undefined),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '12h',
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
-  aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8000',
+  aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8001',
   aiServiceApiKey: process.env.AI_SERVICE_API_KEY ?? '',
 };
