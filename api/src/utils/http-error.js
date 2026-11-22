@@ -30,4 +30,8 @@ export class HttpError extends Error {
   static conflict(message = 'Data bentrok dengan data yang sudah ada') {
     return new HttpError(409, message);
   }
+
+  static tooManyRequests(message = 'Terlalu banyak percobaan, coba lagi nanti') {
+    return new HttpError(429, message);
+  }
 }

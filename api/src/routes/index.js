@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import healthRoutes from './health.routes.js';
+import authRoutes from './auth.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
- * Tambahkan modul baru (auth, tables, queue, menu, orders, bills, surveys, ...) per file.
+ * Tambahkan modul baru (tables, queue, menu, orders, bills, surveys, ...) per file.
  */
 const router = Router();
 
 router.use('/health', healthRoutes);
+router.use('/auth', authRoutes);
 
 export default router;

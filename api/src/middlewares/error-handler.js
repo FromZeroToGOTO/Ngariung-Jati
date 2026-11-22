@@ -22,6 +22,8 @@ export const errorHandler = (err, _req, res, _next) => {
   }
 
   if (err instanceof HttpError) {
+    // 429: beri tahu klien berapa detik harus menunggu
+    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
     const body = { status: 'fail', message: err.message };
     if (err.details) body.errors = err.details;
     return res.status(err.statusCode).json(body);

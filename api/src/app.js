@@ -10,7 +10,8 @@ export const createApp = () => {
 
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  // exposedHeaders: agar frontend di origin lain bisa membaca Retry-After dari jawaban 429
+  app.use(cors({ origin: env.corsOrigin, credentials: true, exposedHeaders: ['Retry-After'] }));
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api/v1', apiV1);
