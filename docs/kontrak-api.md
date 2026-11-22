@@ -1,0 +1,1450 @@
+# Kontrak API Sumping.ai
+
+> **Status: DRAF v1, menunggu persetujuan tim (target dikunci 22–29 Nov 2026)**
+> Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
+> Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
+
+Dokumen ini adalah **kesepakatan bentuk data** antara frontend, backend, dan layanan AI. Selama semua
+pihak mengikuti dokumen ini, setiap orang bisa bekerja terpisah dan bersamaan. Kalau ada yang perlu
+diubah, **kabari Juanda dulu**, ubah dokumen ini, baru ubah kode.
+
+## Daftar isi
+
+1. [Aturan umum](#1-aturan-umum)
+2. [Daftar semua endpoint](#2-daftar-semua-endpoint)
+3. [A. Sistem dan login](#a-sistem-dan-login)
+4. [B. Meja dan kunjungan](#b-meja-dan-kunjungan)
+5. [C. Waiting list (antrean)](#c-waiting-list-antrean)
+6. [D. Booking](#d-booking)
+7. [E. Menu](#e-menu)
+8. [F. Pemesanan pelanggan (QR meja)](#f-pemesanan-pelanggan-qr-meja)
+9. [G. Pesanan dan Kitchen Display](#g-pesanan-dan-kitchen-display)
+10. [H. Tagihan dan pembayaran](#h-tagihan-dan-pembayaran)
+11. [I. Survei](#i-survei)
+12. [J. Asisten AI dan status langsung](#j-asisten-ai-dan-status-langsung)
+13. [K. Dashboard, info publik, dan pengaturan](#k-dashboard-info-publik-dan-pengaturan)
+14. [Real-time (Socket.IO)](#real-time-socketio)
+15. [Kontrak layanan AI (`/ai/...`)](#kontrak-layanan-ai-ai)
+16. [Pengecek berkala](#pengecek-berkala)
+17. [Hal yang belum diputuskan](#hal-yang-belum-diputuskan)
+
+---
+
+## 1. Aturan umum
+
+### Alamat dasar
+
+| Lingkungan | Alamat |
+|---|---|
+| Lokal (backend) | `http://localhost:3000/api/v1` |
+| Lokal (frontend, lewat proxy Vite) | `/api/v1` |
+| Real-time | Alamat server yang sama, path `/socket.io` |
+
+Semua endpoint di dokumen ini ditulis **tanpa** awalan `/api/v1`. Contoh: `POST /auth/login` berarti
+`POST /api/v1/auth/login`.
+
+### Tiga jenis akses
+
+| Jenis | Awalan | Cara masuk |
+|---|---|---|
+| **Staf** | (tanpa awalan khusus) | Header `Authorization: Bearer <token JWT>` dari login. Berlaku **12 jam** |
+| **Pelanggan** | `/public/...` | Tanpa login. Memakai **token acak** di alamat (QR meja, antrean, kunjungan, booking) |
+| **Layanan AI** | `/internal/...` | Header `X-API-Key: <INTERNAL_API_KEY>`. Tidak untuk browser |
+
+Lima peran staf: `penerima_tamu`, `waiters`, `dapur`, `kasir`, `manager`.
+**`manager` boleh memakai semua endpoint staf.**
+
+### Bentuk jawaban
+
+**Berhasil:**
+```json
+{ "status": "success", "data": { } }
+```
+
+**Daftar yang dibagi per halaman** (`?page=1&limit=20`, bawaan 20, maksimal 100):
+```json
+{ "status": "success", "data": { "items": [ ], "meta": { "page": 1, "limit": 20, "total": 57 } } }
+```
+Daftar yang **tidak** dibagi per halaman (isinya selalu sedikit atau harus tampil semua):
+`GET /tables`, `GET /sessions/active`, `GET /queue` (status aktif), `GET /public/menu`, `GET /menu`,
+`GET /kitchen/orders`, `GET /settings`.
+
+**Gagal karena permintaan** (4xx):
+```json
+{
+  "status": "fail",
+  "message": "Input tidak valid",
+  "errors": [ { "field": "jumlah_orang", "message": "\"jumlah_orang\" harus antara 1 dan 30" } ]
+}
+```
+`errors` hanya ada kalau kesalahannya per field.
+
+**Gagal karena server** (5xx):
+```json
+{ "status": "error", "message": "Terjadi kesalahan pada server" }
+```
+
+Semua `message` dalam **bahasa Indonesia** dan boleh langsung ditampilkan ke pengguna.
+
+### Kode status
+
+| Kode | Arti | Contoh |
+|---|---|---|
+| 200 | Berhasil | Ambil data, ubah status |
+| 201 | Berhasil membuat data baru | Daftar antrean, buat pesanan |
+| 400 | Data yang dikirim salah | Field kosong, angka di luar batas, JSON rusak |
+| 401 | Belum login / token salah atau kedaluwarsa | Token JWT hilang |
+| 403 | Sudah login tetapi **peran tidak boleh** | Waiters membuka `/settings` |
+| 404 | Data tidak ditemukan | Token antrean salah |
+| 409 | **Bentrok dengan keadaan sekarang** | Meja sudah terisi, nomor HP masih antre, menu habis, kuota booking penuh |
+| 429 | Terlalu sering mencoba | Login salah 5 kali |
+| 500 | Kesalahan server | Bug, database mati |
+
+Pesan umum untuk semua endpoint staf:
+
+| Kode | `message` |
+|---|---|
+| 401 | `Sesi login berakhir, silakan login kembali` |
+| 403 | `Anda tidak memiliki akses ke fitur ini` |
+
+### Aturan isi data
+
+| Hal | Aturan |
+|---|---|
+| Nama field | Bahasa Indonesia `snake_case`, **sama dengan kolom database** |
+| Waktu (jawaban) | ISO 8601 UTC, contoh `2026-11-22T05:30:00.000Z`. Frontend mengubahnya ke WIB untuk ditampilkan |
+| Tanggal & jam (kiriman) | `tanggal` = `YYYY-MM-DD`, `jam` = `HH:MM`, **dibaca sebagai WIB** (Asia/Jakarta) |
+| "Hari ini" | Tanggal menurut **WIB** |
+| Uang | **Bilangan bulat rupiah**, tanpa titik/koma: `120000`. Format "Rp120.000" dibuat frontend |
+| Nomor HP | Boleh dikirim `0812...`, `+62812...`, `62812...` (spasi dan strip dibuang). **Disimpan dan dikirim balik sebagai `62812...`** |
+| Token pelanggan | Acak dan panjang, tidak bisa ditebak. Jangan ditampilkan di layar staf |
+| Harga & total | **Selalu dihitung backend.** Frontend tidak pernah mengirim harga atau total |
+
+### Batas percobaan (429)
+
+| Endpoint | Batas |
+|---|---|
+| `POST /auth/login` | 5 kali gagal dalam 15 menit |
+| `POST /public/queue` | 5 kali dalam 10 menit per perangkat |
+| `POST /public/bookings` | 5 kali dalam 10 menit per perangkat |
+| `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per meja |
+| `POST /public/recommendations` | 20 kali per menit per perangkat |
+| `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
+
+### Pola yang dipakai berulang
+
+- **Status penting hanya berubah lewat jalur resminya.** Meja `terisi`, antrean `duduk`, dan booking `hadir`
+  hanya bisa terjadi lewat `POST /sessions` (atau `POST /queue` untuk booking), tidak bisa diatur manual.
+- **Fitur AI tidak pernah membuat endpoint gagal.** Kalau layanan AI mati atau lambat, backend memakai
+  **cadangan** dan tetap menjawab 200. Field `sumber` berisi `"ai"` atau `"cadangan"`.
+- **Perubahan beberapa tabel sekaligus memakai transaksi database** (berhasil semua atau batal semua).
+
+---
+
+## 2. Daftar semua endpoint
+
+Prioritas: **W** = wajib, **T** = tambahan. Minggu = target pengerjaan.
+Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 = publik, 🤖 = layanan AI.
+
+| Kel. | Endpoint | Akses | Pr. | Mg. |
+|---|---|---|---|---|
+| A | `GET /health` | 🌐 | W | 1 |
+| A | `POST /auth/login` | 🌐 | W | 1 |
+| A | `GET /auth/me` | semua staf | W | 1 |
+| B | `GET /tables` | P W M | W | 1 |
+| B | `GET /tables/suggest` | P M | W | 1 |
+| B | `PATCH /tables/:id/status` | P W M | W | 1 |
+| B | `GET /tables/qr` | M | W | 2 |
+| B | `POST /sessions` | P M | W | 1 |
+| B | `GET /sessions/active` | P W K M | W | 1 |
+| B | `PATCH /sessions/:id/finish` | P K M | W | 2 |
+| C | `POST /public/queue` | 🌐 | W | 1 |
+| C | `GET /public/queue/:token` | 🌐 | W | 1 |
+| C | `PATCH /public/queue/:token/cancel` | 🌐 | W | 1 |
+| C | `GET /queue` | P M | W | 1 |
+| C | `POST /queue` | P M | W | 1 |
+| C | `PATCH /queue/:id/status` | P M | W | 1 |
+| D | `GET /public/bookings/slots` | 🌐 | T | 3 |
+| D | `POST /public/bookings` | 🌐 | T | 3 |
+| D | `GET /public/bookings/:token` | 🌐 | T | 3 |
+| D | `PATCH /public/bookings/:token/cancel` | 🌐 | T | 3 |
+| D | `GET /bookings` | P M | T | 3 |
+| D | `POST /bookings` | P M | T | 3 |
+| D | `PATCH /bookings/:id/status` | P M | T | 3 |
+| E | `GET /public/menu` | 🌐 | W | 2 |
+| E | `GET /menu` | P W D K M | W | 2 |
+| E | `PATCH /menu/:id/availability` | W D M | W | 2 |
+| E | `PATCH /menu-variants/:id/availability` | W D M | W | 2 |
+| E | `PATCH /menu/:id` | M | T | 3 |
+| E | `PATCH /menu-variants/:id` | M | T | 3 |
+| F | `GET /public/tables/:qr_token` | 🌐 | W | 2 |
+| F | `POST /public/tables/:qr_token/orders` | 🌐 | W | 2 |
+| F | `GET /public/sessions/:token` | 🌐 | W | 2 |
+| F | `POST /public/recommendations` | 🌐 | W | 2 |
+| G | `POST /orders` | W M | W | 2 |
+| G | `GET /orders` | W D K M | W | 2 |
+| G | `GET /kitchen/orders` | D M | W | 2 |
+| G | `PATCH /orders/:id/status` | W D M | W | 2 |
+| G | `PATCH /orders/:id/cancel` | W D M | W | 2 |
+| G | `PATCH /orders/:id/items/:itemId/cancel` | W D M | W | 2 |
+| G | `GET /orders/cancelled-items` | W M | W | 2 |
+| G | `PATCH /orders/:id/items/:itemId/informed` | W M | W | 2 |
+| G | `POST /public/queue/:token/pre-order` | 🌐 | T | 3 |
+| G | `POST /orders/:id/confirm` | P W M | T | 3 |
+| H | `POST /public/sessions/:token/bill` | 🌐 | W | 2 |
+| H | `GET /public/sessions/:token/bill` | 🌐 | W | 2 |
+| H | `POST /public/sessions/:token/payments/:id/confirm` | 🌐 | W | 2 |
+| H | `POST /sessions/:id/bill` | W K M | W | 2 |
+| H | `GET /bills` | K M | W | 2 |
+| H | `PATCH /payments/:id/pay` | K M | W | 2 |
+| H | `GET /reports/daily` | K M | W | 2 |
+| I | `POST /public/sessions/:token/survey` | 🌐 | W | 2 |
+| I | `GET /surveys` | M | W | 3 |
+| I | `GET /surveys/summary` | M | W | 3 |
+| J | `POST /public/assistant/chat` | 🌐 | W | 2 |
+| J | `GET /internal/live-status` | 🤖 | W | 2 |
+| K | `GET /public/info` | 🌐 | W | 2 |
+| K | `GET /settings` | M | W | 1 |
+| K | `PATCH /settings/:kunci` | M | W | 1 |
+| K | `POST /analytics/upload` | M | W | 3 |
+| K | `GET /analytics` | M | W | 3 |
+| K | `GET /dashboard/manager` | M | T | 3 |
+| K | `GET /dashboard/forecast` | M | T | 3 |
+| K | `POST /dashboard/simulate` | M | T | 3 |
+
+---
+
+## A. Sistem dan login
+
+### `GET /health`
+
+Cek server hidup. Tetap 200 walau database mati, supaya terlihat bagian mana yang bermasalah.
+
+```json
+{
+  "status": "success",
+  "data": { "service": "sumping-api", "uptimeSeconds": 3600, "database": "up", "time": "2026-11-22T05:51:00.000Z" }
+}
+```
+`database`: `up` / `down`. (Rencana: ditambah `ai`: `up` / `down` dari `GET /health` layanan AI.)
+
+### `POST /auth/login`
+
+```json
+{ "username": "waiters1", "password": "********" }
+```
+
+| Field | Aturan |
+|---|---|
+| `username` | Wajib, 3–50 karakter, diubah ke huruf kecil |
+| `password` | Wajib, 6–100 karakter |
+
+**200:**
+```json
+{
+  "status": "success",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIs...",
+    "expires_in": 43200,
+    "user": { "id": 2, "nama": "Demo Waiters", "username": "waiters1", "peran": "waiters" }
+  }
+}
+```
+Token hanya berisi id dan peran (tanpa password). `expires_in` dalam detik (12 jam).
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | Field kosong / terlalu pendek | `Input tidak valid` |
+| 401 | Username tidak ada **atau** password salah (pesan sengaja sama) | `Username atau password salah` |
+| 403 | Password benar tetapi akun dinonaktifkan | `Akun Anda dinonaktifkan, hubungi manager` |
+| 429 | 5 kali gagal dalam 15 menit | `Terlalu banyak percobaan login, coba lagi 15 menit lagi` |
+
+**Usulan halaman tujuan setelah login (frontend):** penerima_tamu → antrean & meja · waiters → pencatatan
+pesanan · dapur → Kitchen Display · kasir → tagihan · manager → dashboard.
+
+### `GET /auth/me`
+
+Dipakai saat aplikasi dibuka ulang untuk mengecek token.
+
+**200:** `{ "status": "success", "data": { "user": { "id": 2, "nama": "Demo Waiters", "username": "waiters1", "peran": "waiters" } } }`
+
+**401** kalau token tidak ada, salah, kedaluwarsa, atau akun baru dinonaktifkan → frontend menghapus token
+dan kembali ke halaman login.
+
+---
+
+## B. Meja dan kunjungan
+
+```
+Lihat meja ─► Saran meja ─► Dudukkan pelanggan ─► (makan, pesan, bayar) ─► Selesai ─► Meja dibersihkan
+GET /tables   GET /tables/suggest  POST /sessions                          PATCH /sessions/:id/finish
+                                                                           PATCH /tables/:id/status
+```
+
+### `GET /tables`
+
+Filter: `?area=indoor|saung`, `?status=kosong|terisi|perlu_dibersihkan`.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      { "id": 1, "nomor": "M01", "area": "indoor", "kapasitas": 4, "status": "kosong", "gabung_dengan": null },
+      { "id": 5, "nomor": "M05", "area": "indoor", "kapasitas": 4, "status": "terisi", "gabung_dengan": null, "kunjungan_id": 12 },
+      { "id": 6, "nomor": "M06", "area": "indoor", "kapasitas": 4, "status": "terisi", "gabung_dengan": 5, "kunjungan_id": 12 }
+    ],
+    "ringkasan": { "total": 27, "kosong": 20, "terisi": 5, "perlu_dibersihkan": 2 }
+  }
+}
+```
+`gabung_dengan` menunjuk ke meja utama. `qr_token` tidak dikirim.
+
+### `GET /tables/suggest?jumlah_orang=7`
+
+`jumlah_orang` wajib (1–30), `area` opsional. Urutan pencarian: satu meja kosong terkecil yang muat →
+gabungan meja kosong di area yang sama dengan jumlah meja paling sedikit → waiting list.
+**Hanya saran**; penerima tamu boleh memilih meja lain.
+
+```json
+{ "status": "success", "data": { "tipe": "satu_meja", "meja": [ { "id": 21, "nomor": "S04", "kapasitas": 6 } ] } }
+```
+```json
+{ "status": "success", "data": { "tipe": "gabung_meja", "meja": [ { "id": 1, "nomor": "M01", "kapasitas": 4 }, { "id": 2, "nomor": "M02", "kapasitas": 4 } ], "total_kursi": 8 } }
+```
+```json
+{ "status": "success", "data": { "tipe": "waiting_list", "meja": [], "pesan": "Tidak ada meja yang muat, daftarkan ke waiting list" } }
+```
+"Tidak ada meja" tetap 200 karena permintaannya benar.
+
+### `POST /sessions`
+
+Mendudukkan pelanggan (memulai kunjungan).
+
+```json
+{ "table_ids": [1, 2], "jumlah_orang": 7, "queue_entry_id": 31 }
+```
+
+| Field | Aturan |
+|---|---|
+| `table_ids` | Wajib, 1–4 meja. Meja pertama = meja utama |
+| `jumlah_orang` | Wajib, 1–30 |
+| `queue_entry_id` | Opsional, dari waiting list (status harus `dipanggil`) |
+| `booking_id` | Opsional, dari booking (status harus `aktif`). Tidak boleh bersamaan dengan `queue_entry_id` |
+
+Dalam **satu transaksi**: cek semua meja `kosong` dan aktif → buat kunjungan (`token` acak, `waktu_duduk`)
+→ meja jadi `terisi` (meja tambahan diberi `gabung_dengan`) → antrean jadi `duduk` (atau `hadir_sebagian`
+kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar real-time.
+
+**201:**
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 12, "status": "aktif", "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z",
+    "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
+    "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2..."
+  }
+}
+```
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | Field salah | `Input tidak valid` |
+| 404 | Meja / antrean / booking tidak ada | `Meja tidak ditemukan` |
+| 409 | Meja sudah dipakai (misalnya dua penerima tamu menekan bersamaan) | `Meja M01 sedang dipakai` |
+| 409 | Antrean bukan `dipanggil` / booking bukan `aktif` | `Antrean ini tidak bisa didudukkan` |
+| 409 | Booking sudah lewat toleransi | `Booking sudah dibatalkan otomatis karena terlambat` |
+
+### `GET /sessions/active`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      {
+        "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
+        "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
+        "jumlah_pesanan": 2, "status_tagihan": "belum_ada"
+      }
+    ]
+  }
+}
+```
+`status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`.
+
+### `PATCH /sessions/:id/finish`
+
+Tanpa body. Dalam satu transaksi: isi `waktu_selesai`, kunjungan `selesai`, semua mejanya
+`perlu_dibersihkan`, `gabung_dengan` dikosongkan. Setelah selesai, token kunjungan tidak bisa dipakai memesan
+tetapi masih bisa untuk survei. Lunas **tidak** otomatis menyelesaikan kunjungan.
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 409 | Ada pesanan dan tagihan belum lunas | `Tagihan belum lunas` |
+| 409 | Sudah selesai | `Kunjungan sudah selesai` |
+
+Kunjungan **tanpa pesanan sama sekali** boleh langsung diselesaikan.
+
+### `PATCH /tables/:id/status`
+
+```json
+{ "status": "kosong" }
+```
+Hanya `perlu_dibersihkan → kosong` dan `kosong → perlu_dibersihkan`. Status `terisi` tidak bisa diatur
+manual (400). Selain itu → 409.
+
+### `GET /tables/qr`
+
+```json
+{ "status": "success", "data": { "items": [ { "nomor": "M01", "area": "indoor", "url": "https://<WEB_PUBLIC_URL>/m/a9Xk..." } ] } }
+```
+Butuh variabel lingkungan baru `WEB_PUBLIC_URL` (ditambahkan saat dikerjakan).
+
+---
+
+## C. Waiting list (antrean)
+
+```
+Daftar ──► menunggu ──► dipanggil ──► POST /sessions ──► duduk / hadir_sebagian
+                            └── 5 menit tidak datang ──► dilewati (otomatis, final)
+menunggu / dipanggil ──► batal
+```
+Urutan: **walk-in dulu**, lalu booking, masing-masing urut waktu daftar. Penerima tamu **boleh memanggil yang
+bukan urutan pertama** (misalnya yang muat di meja yang kosong).
+
+### `POST /public/queue`
+
+```json
+{ "nama": "Budi", "no_hp": "0812-3456-7890", "jumlah_orang": 5 }
+```
+
+| Field | Aturan |
+|---|---|
+| `nama` | Wajib, 2–100 karakter |
+| `no_hp` | Wajib, 10–15 angka setelah dirapikan, disimpan `62...` |
+| `jumlah_orang` | Wajib, 1–30 |
+
+Backend: cek jam buka → cek nomor HP tidak punya antrean aktif → beri nomor harian (`A001`…) → minta
+estimasi ke AI (`/ai/wait-time`, cadangan: hitungan sederhana) → kabar real-time ke penerima tamu.
+
+**201:**
+```json
+{
+  "status": "success",
+  "data": {
+    "nomor": "A037", "nama": "Budi", "jumlah_orang": 5, "status": "menunggu", "posisi": 4,
+    "estimasi_min": 25, "estimasi_max": 45, "token": "q8Lm3...", "link_status": "/antrean/q8Lm3..."
+  }
+}
+```
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | Data salah | `Input tidak valid` |
+| 409 | Nomor HP masih punya antrean aktif | `Nomor ini masih punya antrean aktif (A031)` |
+| 409 | Di luar jam buka | `Restoran sedang tutup, buka pukul 09:00` |
+| 429 | Terlalu sering | `Terlalu banyak percobaan, coba lagi nanti` |
+
+### `GET /public/queue/:token`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "nomor": "A037", "nama": "Budi", "no_hp": "62812****7890", "jumlah_orang": 5,
+    "status": "menunggu", "posisi": 3, "antrean_di_depan": 2,
+    "estimasi_min": 20, "estimasi_max": 35, "waktu_daftar": "2026-11-22T05:10:00.000Z",
+    "batas_datang": null,
+    "link_wa_outlet": "https://wa.me/628138935935?text=Halo%2C%20saya%20antrean%20A037"
+  }
+}
+```
+`posisi` dihitung saat diminta (tidak disimpan). Nomor HP disamarkan. `batas_datang` terisi saat
+`dipanggil`. **404** `Antrean tidak ditemukan`.
+
+### `PATCH /public/queue/:token/cancel`
+
+Tanpa body. **200** → `batal`. **409** `Antrean ini sudah tidak aktif`.
+
+### `GET /queue`
+
+Bawaan: status aktif hari ini, **tidak dibagi per halaman**. `?status=semua&tanggal=YYYY-MM-DD` untuk
+riwayat (dibagi per halaman).
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      {
+        "id": 31, "nomor": "A034", "nama": "Sari", "no_hp": "6281298765432", "jumlah_orang": 2,
+        "sumber": "walk_in", "status": "dipanggil", "posisi": null,
+        "waktu_daftar": "2026-11-22T04:55:00.000Z", "waktu_dipanggil": "2026-11-22T05:37:00.000Z",
+        "sisa_detik_toleransi": 180,
+        "link_wa_pelanggan": "https://wa.me/6281298765432?text=Halo%20Sari%2C%20antrean%20A034%20silakan%20masuk"
+      },
+      {
+        "id": 34, "nomor": "A037", "nama": "Budi", "no_hp": "6281234567890", "jumlah_orang": 5,
+        "sumber": "walk_in", "status": "menunggu", "posisi": 3,
+        "waktu_daftar": "2026-11-22T05:10:00.000Z", "menunggu_menit": 32
+      }
+    ],
+    "ringkasan": { "menunggu": 12, "dipanggil": 1, "hadir_sebagian": 0, "total_orang_menunggu": 41 }
+  }
+}
+```
+Staf melihat nomor HP lengkap. `link_wa_pelanggan` membuka WhatsApp dengan pesan siap kirim.
+
+### `POST /queue`
+
+Sama dengan `POST /public/queue`, ditambah `booking_id` opsional (tamu booking yang mejanya belum siap →
+`sumber: "booking"`, nama dan HP diambil dari booking). Tanpa batas 429. Cek jam buka dan nomor ganda tetap
+berlaku.
+
+### `PATCH /queue/:id/status`
+
+```json
+{ "status": "dipanggil" }
+```
+
+| Dari → Ke | Artinya |
+|---|---|
+| `menunggu` → `dipanggil` | `waktu_dipanggil` diisi, hitung mundur 5 menit mulai |
+| `dipanggil` → `menunggu` | Batal memanggil (salah tekan) |
+| `dipanggil` → `dilewati` | Lewati manual |
+| `hadir_sebagian` → `duduk` | Sisa anggota grup datang |
+| `menunggu` / `dipanggil` → `batal` | Dibatalkan staf |
+
+`duduk` tidak bisa dipilih dari `menunggu`/`dipanggil` (400; lewat `POST /sessions`). Lainnya → 409
+`Status tidak bisa diubah dari X ke Y`. **`dilewati` bersifat final**: pelanggan daftar ulang.
+
+---
+
+## D. Booking
+
+Fitur tambahan (minggu 3). Booking **tidak mengunci meja tertentu**. Saat datang (paling lambat 15 menit
+setelah jam booking): ada meja → `POST /sessions` + `booking_id`; belum ada meja → `POST /queue` +
+`booking_id` (antre di bawah walk-in).
+
+Aturan (angka dari `settings`): hanya Senin–Jumat dan bukan libur nasional · slot tiap **30 menit**
+09:00–17:00 · kuota **10 grup per hari** (yang batal tidak dihitung) · paling lambat **6 jam** sebelumnya ·
+paling jauh **14 hari** ke depan · satu nomor HP satu booking aktif per hari · tanpa DP dan tanpa minimal.
+
+### `GET /public/bookings/slots?tanggal=2026-11-25`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "tanggal": "2026-11-25", "bisa_booking": true, "sisa_kuota": 7,
+    "slots": [ { "jam": "09:00", "tersedia": true }, { "jam": "09:30", "tersedia": true }, { "jam": "17:00", "tersedia": true } ]
+  }
+}
+```
+Tidak bisa → tetap 200: `{ "bisa_booking": false, "alasan": "Booking hanya untuk hari biasa (Senin–Jumat)", "sisa_kuota": 0, "slots": [] }`.
+Alasan lain: `Tanggal ini hari libur nasional`, `Kuota booking hari ini sudah penuh`,
+`Booking paling jauh 14 hari ke depan`, `Tanggal sudah lewat`. Slot < 6 jam dari sekarang → `tersedia: false`.
+
+### `POST /public/bookings`
+
+```json
+{ "nama": "Rina", "no_hp": "081377778888", "jumlah_orang": 12, "tanggal": "2026-11-25", "jam": "12:30", "catatan": "Minta saung kalau bisa" }
+```
+`catatan` opsional (maks 200). `jam` harus salah satu slot. Semua aturan dicek ulang di backend; kuota dicek
+di dalam transaksi dengan penguncian.
+
+**201:**
+```json
+{
+  "status": "success",
+  "data": {
+    "kode": "BK-7F3Q", "nama": "Rina", "jumlah_orang": 12,
+    "waktu_booking": "2026-11-25T05:30:00.000Z", "batas_hadir": "2026-11-25T05:45:00.000Z",
+    "status": "aktif", "token": "b2Rt9...", "link_booking": "/booking/b2Rt9...",
+    "link_wa_outlet": "https://wa.me/628138935935?text=Halo%2C%20saya%20booking%20BK-7F3Q"
+  }
+}
+```
+
+| Kode | `message` |
+|---|---|
+| 400 | `Input tidak valid` |
+| 409 | `Booking hanya untuk hari biasa (Senin–Jumat)` |
+| 409 | `Booking paling lambat 6 jam sebelumnya` |
+| 409 | `Booking paling jauh 14 hari ke depan` |
+| 409 | `Kuota booking tanggal ini sudah penuh` |
+| 409 | `Nomor ini sudah punya booking di tanggal tersebut (BK-7F3Q)` |
+| 429 | `Terlalu banyak percobaan, coba lagi nanti` |
+
+### `GET /public/bookings/:token`
+
+Data booking (nomor HP disamarkan) + `bisa_dibatalkan`. **404** kalau token salah.
+
+### `PATCH /public/bookings/:token/cancel`
+
+Tanpa body. **200** → `dibatalkan` (kuota kembali). **409** `Booking ini sudah tidak aktif`.
+
+### `GET /bookings`
+
+Bawaan hari ini. Filter `?tanggal=`, `?status=`, `?cari=` (kode/nama/HP). Dibagi per halaman, urut jam datang.
+Setiap item punya `sumber` (`online` / `staf`) dan `link_wa_pelanggan` (pengingat).
+`ringkasan`: `{ tanggal, aktif, hadir, kuota_terpakai, kuota_maks }`.
+
+### `POST /bookings`
+
+Sama dengan `POST /public/bookings`. **Staf boleh melewati aturan 6 jam**; aturan lain tetap.
+
+### `PATCH /bookings/:id/status`
+
+Hanya `{ "status": "dibatalkan" }` dari `aktif`. `hadir` terisi otomatis lewat `POST /sessions` /
+`POST /queue`.
+
+---
+
+## E. Menu
+
+| Kolom | Artinya | Diubah oleh |
+|---|---|---|
+| `menu_items.tersedia = false` | **Semua ukuran** habis sementara (contoh: belut) | dapur, waiters, manager |
+| `menu_variants.tersedia = false` | **Satu ukuran** habis (contoh: Bakakak Besar) | dapur, waiters, manager |
+| `aktif = false` | Tidak dijual lagi, hilang dari menu pelanggan | manager |
+
+Satu varian **bisa dipesan** jika menu dan varian sama-sama `aktif` dan `tersedia`. Backend mengirim hasilnya
+sebagai field **`bisa_dipesan`**, jadi frontend cukup membaca field itu.
+
+Tidak ada endpoint tambah/hapus menu: 53 menu dimasukkan lewat seed, menu yang berhenti dijual → `aktif = false`.
+
+### `GET /public/menu`
+
+Filter: `?kategori=`, `?cari=`, `?tag=`. Dikelompokkan per kategori, menu andalan di atas lalu urut nama.
+Hanya menu dan varian `aktif`. Menu habis **tetap dikirim** dengan `bisa_dipesan: false`.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "kategori": [
+      {
+        "kategori": "makanan", "label": "Makanan",
+        "items": [
+          {
+            "id": 1, "nama": "Bakakak Ayam Kampung", "deskripsi": "…", "satuan": null,
+            "tag": ["ayam", "bakar"], "andalan": true, "foto_url": "https://…",
+            "tersedia": true, "bisa_dipesan": true, "harga_mulai": 120000,
+            "varian": [
+              { "id": 2, "nama": "Sedang", "harga": 120000, "tersedia": true,  "bisa_dipesan": true },
+              { "id": 3, "nama": "Besar",  "harga": 125000, "tersedia": false, "bisa_dipesan": false }
+            ]
+          }
+        ]
+      }
+    ],
+    "diperbarui": "2026-11-22T06:01:00.000Z"
+  }
+}
+```
+Menu `bisa_dipesan: false` kalau menunya habis atau **semua** variannya habis.
+Kategori: `makanan`, `sambel`, `cemilan`, `aneka_gorengan`, `minuman`.
+
+### `GET /menu`
+
+Sama dengan `GET /public/menu`, ditambah field `aktif` dan `kelas_masak`, serta filter `?aktif=semua`.
+
+### `PATCH /menu/:id/availability` dan `PATCH /menu-variants/:id/availability`
+
+```json
+{ "tersedia": false }
+```
+**200:** `{ "status": "success", "data": { "id": 3, "menu": "Bakakak Ayam Kampung", "nama": "Besar", "tersedia": false } }`
+
+Mengirim event `menu:ketersediaan`. Pesanan baru berisi menu/ukuran itu ditolak (409). **Pesanan yang sudah
+masuk tidak otomatis batal.** **409** `Menu ini sudah tidak dijual` kalau `aktif = false`.
+
+### `PATCH /menu/:id`
+
+Kirim field yang diubah saja (minimal 1): `nama`, `kategori`, `deskripsi`, `satuan`, `tag`, `kelas_masak`,
+`andalan`, `foto_url`, `aktif`. **409** `Nama menu sudah dipakai`.
+
+### `PATCH /menu-variants/:id`
+
+Field: `nama`, `harga` (≥ 0), `aktif`. **409** `Menu harus punya minimal 1 varian aktif`,
+`Nama varian sudah dipakai di menu ini`. Perubahan harga **tidak** mengubah pesanan lama (harga disalin saat
+memesan).
+
+---
+
+## F. Pemesanan pelanggan (QR meja)
+
+| | QR meja (`qr_token`) | Link kunjungan (`token`) |
+|---|---|---|
+| Ada di | Stiker meja | Didapat setelah scan |
+| Berlaku | Selamanya | Hanya untuk grup ini |
+
+Scan QR **tidak membuat kunjungan**. Meja harus dibuka penerima tamu dulu (`POST /sessions`).
+
+### `GET /public/tables/:qr_token`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "meja": { "nomor": "M05", "area": "indoor" },
+    "kunjungan": { "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2...", "jumlah_orang": 4, "waktu_duduk": "2026-11-22T05:30:00.000Z" },
+    "bisa_pesan": true
+  }
+}
+```
+Meja belum dibuka → `kunjungan: null`, `bisa_pesan: false`, `pesan: "Meja belum dibuka. Silakan hubungi pelayan."`.
+Scan di meja tambahan (gabung meja) diarahkan ke kunjungan meja utama. **404** `QR meja tidak dikenali`.
+
+### `POST /public/tables/:qr_token/orders`
+
+```json
+{
+  "items": [
+    { "menu_variant_id": 2,  "jumlah": 1 },
+    { "menu_variant_id": 41, "jumlah": 4, "catatan": "nasinya sedikit" }
+  ],
+  "catatan": "Sambalnya dipisah"
+}
+```
+
+| Field | Aturan |
+|---|---|
+| `items` | Wajib, 1–30 baris |
+| `items[].menu_variant_id` | Wajib |
+| `items[].jumlah` | Wajib, 1–50 |
+| `items[].catatan`, `catatan` | Opsional, maks 200 karakter |
+
+Dalam satu transaksi: cari kunjungan aktif → cek semua varian `bisa_dipesan` → buat pesanan
+`sumber: "qr_meja"`, status `diterima`, `waktu_masuk_dapur` → salin nama dan harga → kabar real-time ke
+dapur (< 5 detik). **Langsung masuk dapur** tanpa dicek waiters. Pelanggan **tidak bisa membatalkan sendiri**
+(minta ke waiters).
+
+**201:**
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 57, "meja": "M05", "status": "diterima", "waktu_masuk_dapur": "2026-11-22T05:41:00.000Z",
+    "items": [
+      { "nama_menu": "Bakakak Ayam Kampung", "nama_varian": "Sedang", "harga_satuan": 120000, "jumlah": 1, "subtotal": 120000, "catatan": null },
+      { "nama_menu": "Nasi", "nama_varian": "Reguler", "harga_satuan": 7000, "jumlah": 4, "subtotal": 28000, "catatan": "nasinya sedikit" }
+    ],
+    "total": 148000
+  }
+}
+```
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | Keranjang kosong / jumlah salah | `Input tidak valid` |
+| 404 | QR salah | `QR meja tidak dikenali` |
+| 409 | Meja belum dibuka / kunjungan selesai | `Meja belum dibuka. Silakan hubungi pelayan.` |
+| 409 | Tagihan sudah dibuat | `Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan` |
+| 409 | Ada menu/ukuran habis (**semua ditolak**) | `Beberapa menu sedang habis` + `errors` |
+| 429 | Lebih dari 5 pesanan / 5 menit per meja | `Terlalu banyak pesanan, tunggu sebentar` |
+
+```json
+{ "status": "fail", "message": "Beberapa menu sedang habis", "errors": [ { "field": "items[0]", "message": "Bakakak Ayam Kampung (Besar) sedang habis" } ] }
+```
+
+### `GET /public/sessions/:token`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "meja": ["M05", "M06"], "status": "aktif", "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z",
+    "pesanan": [
+      {
+        "id": 57, "sumber": "qr_meja", "status": "dimasak", "waktu_masuk_dapur": "2026-11-22T05:41:00.000Z",
+        "items": [
+          { "id": 101, "nama_menu": "Bakakak Ayam Kampung", "nama_varian": "Sedang", "jumlah": 1, "subtotal": 120000, "dibatalkan": false },
+          { "id": 103, "nama_menu": "Goreng Belut", "nama_varian": "Reguler", "jumlah": 1, "subtotal": 20000, "dibatalkan": true, "alasan_batal": "Habis" }
+        ],
+        "total": 120000
+      }
+    ],
+    "total_sementara": 120000, "status_tagihan": "belum_ada",
+    "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false
+  }
+}
+```
+Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. `bisa_minta_tagihan` true kalau
+semua pesanan sudah `disajikan`/`dibatalkan`. `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
+**404** `Kunjungan tidak ditemukan`.
+
+### `POST /public/recommendations`
+
+```json
+{ "jumlah_orang": 4, "keranjang": [2, 41], "preferensi": ["pedas", "ikan"], "budget_per_orang": 50000 }
+```
+Semua opsional (`keranjang` = id varian). Diteruskan ke `/ai/recommend` (3 detik). Saran yang habis dibuang.
+Cadangan: menu favorit PIC (Bakakak, Nila Bakar, Cobek Belut, Karedok, Nila Cobek) dan paket umum
+(Bakakak + Nasi + Sambel + Karedok), nanti diganti menu terlaris.
+
+**200** (maks 5):
+```json
+{
+  "status": "success",
+  "data": {
+    "sumber": "ai",
+    "items": [ { "menu_item_id": 24, "nama": "Karedok", "varian_id": 30, "nama_varian": "Reguler", "harga": 20000, "alasan": "Sering dipesan bersama Bakakak" } ]
+  }
+}
+```
+
+---
+
+## G. Pesanan dan Kitchen Display
+
+```
+pre_order ──confirm──► diterima ──► dimasak ──► siap_saji ──► disajikan
+                          └──► dibatalkan (selama belum siap_saji)
+```
+
+### `POST /orders`
+
+```json
+{ "dining_session_id": 12, "items": [ { "menu_variant_id": 2, "jumlah": 1 } ], "catatan": "Sambalnya dipisah" }
+```
+Aturan `items` sama dengan pesanan QR. `sumber: "waiters"`, `dicatat_oleh` = id waiters. Tanpa batas 429.
+**201** bentuknya sama dengan pesanan QR. **404** `Kunjungan tidak ditemukan`. **409** `Kunjungan sudah selesai`,
+`Beberapa menu sedang habis`, `Tagihan sudah dibuat…`.
+
+### `GET /kitchen/orders`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "diterima": [
+      {
+        "id": 57, "meja": ["M05", "M06"], "sumber": "qr_meja",
+        "waktu_masuk_dapur": "2026-11-22T05:41:00.000Z", "umur_menit": 12, "terlambat": false,
+        "catatan": "Sambalnya dipisah",
+        "items": [
+          { "id": 101, "nama_menu": "Bakakak Ayam Kampung", "nama_varian": "Sedang", "jumlah": 1, "catatan": null, "dibatalkan": false }
+        ]
+      }
+    ],
+    "dimasak": [ ],
+    "siap_saji": [ ],
+    "batas_terlambat_menit": 45
+  }
+}
+```
+Urut dari yang paling lama masuk. `terlambat: true` (kartu merah) kalau lebih dari `dapur.batas_terlambat_menit`
+sejak masuk dapur dan belum siap. Tanpa harga.
+
+### `PATCH /orders/:id/status`
+
+```json
+{ "status": "dimasak" }
+```
+
+| Dari → Ke | Siapa | Waktu tercatat |
+|---|---|---|
+| `diterima` → `dimasak` | dapur | `waktu_dimasak` |
+| `dimasak` → `siap_saji` | dapur | `waktu_siap` |
+| `diterima` → `siap_saji` | dapur | keduanya sekaligus (menu cepat) |
+| `siap_saji` → `disajikan` | waiters | `waktu_disajikan` |
+
+Status **hanya bisa maju**. **403** peran salah. **409** `Status tidak bisa diubah dari X ke Y`.
+
+Waktu layanan: dapur = `waktu_siap − waktu_masuk_dapur` · antar = `waktu_disajikan − waktu_siap` ·
+duduk sampai makanan datang = `waktu_disajikan − waktu_duduk`.
+
+### `PATCH /orders/:id/cancel`
+
+```json
+{ "alasan": "Pelanggan berubah pikiran" }
+```
+`alasan` wajib (3–200). Waiters: hanya `pre_order`/`diterima`. Dapur/manager: sampai `dimasak`.
+**409** `Pesanan sudah selesai dimasak, tidak bisa dibatalkan`.
+
+### `PATCH /orders/:id/items/:itemId/cancel` (batal per menu)
+
+```json
+{ "alasan": "Habis" }
+```
+Aturan siapa-boleh sama dengan batal per pesanan. Menu lain tetap dimasak. Kalau semua menu dalam pesanan
+dibatalkan → pesanan otomatis `dibatalkan`. Mengirim `pesanan:item_batal` ke waiters (daftar "Perlu
+disampaikan"), dapur, dan HP pelanggan (langsung tampil dicoret + total baru).
+**Waiters wajib datang ke meja** memberi tahu pelanggan.
+
+### `GET /orders/cancelled-items?disampaikan=false`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      { "id": 103, "pesanan_id": 57, "meja": ["M05"], "nama_menu": "Goreng Belut", "nama_varian": "Reguler", "jumlah": 1,
+        "alasan_batal": "Habis", "dibatalkan_oleh": "Demo Dapur", "waktu_batal": "2026-11-22T05:44:00.000Z" }
+    ]
+  }
+}
+```
+
+### `PATCH /orders/:id/items/:itemId/informed`
+
+Tanpa body. Waiters menekan "Sudah disampaikan" → `waktu_disampaikan` terisi, hilang dari daftar.
+
+### `GET /orders`
+
+Filter: `?status=`, `?dining_session_id=`, `?tanggal=`, `?sumber=`. Dibagi per halaman. Isi seperti kartu
+dapur ditambah harga, total, dan nama staf pencatat.
+
+### `POST /public/queue/:token/pre-order` (minggu 3)
+
+Bentuk `items` sama. Status `pre_order` (belum tampil di dapur). Satu antrean satu pre-order; kirim lagi =
+mengganti. Hanya saat antrean `menunggu`/`dipanggil` (selain itu 409). Antrean dilewati/batal → pre-order
+ikut dibatalkan.
+
+### `POST /orders/:id/confirm` (minggu 3)
+
+Setelah pelanggan duduk: pesanan dihubungkan ke kunjungan, jadi `diterima`, `waktu_masuk_dapur` = sekarang.
+Ketersediaan dicek ulang (409 + daftar habis). **409** `Pelanggan belum duduk`.
+
+---
+
+## H. Tagihan dan pembayaran
+
+**Semua pembayaran SIMULASI**: tanpa uang sungguhan, tidak terhubung ke bank/penyedia QRIS, setiap layar dan
+laporan diberi tanda "SIMULASI". **Tanpa pajak dan service charge** sampai PIC memastikan.
+
+**Tagihan dibuat di akhir**, saat semua pesanan sudah `disajikan` atau `dibatalkan`. Setelah tagihan dibuat,
+pesanan baru ditolak, kecuali pembagian diatur ulang (hanya selama belum ada bagian yang dibayar).
+
+```
+Semua disajikan ─► minta tagihan + cara bagi ─► bayar tiap bagian (QRIS di meja / tunai atau QRIS di kasir)
+                                              ─► semua berhasil ─► LUNAS ─► survei terbuka
+```
+
+### `POST /public/sessions/:token/bill` dan `POST /sessions/:id/bill`
+
+Tiga cara bagi:
+```json
+{ "metode_split": "tidak_dibagi" }
+```
+```json
+{ "metode_split": "bagi_rata", "jumlah_bagian": 3 }
+```
+```json
+{
+  "metode_split": "per_item",
+  "bagian": [
+    { "nama_pembayar": "Andi", "items": [ { "order_item_id": 101, "jumlah": 1 }, { "order_item_id": 102, "jumlah": 2 } ] },
+    { "nama_pembayar": "Budi", "items": [ { "order_item_id": 102, "jumlah": 2 } ] }
+  ]
+}
+```
+- `jumlah_bagian`: 2–30. Bagi rata yang tidak habis dibagi: **sisa rupiah masuk bagian pertama**
+  (Rp250.000 ÷ 3 = 83.334 + 83.333 + 83.333).
+- `per_item`: semua menu harus terbagi habis (400 `Nasi: 1 porsi belum dibagi`). Satu porsi tidak bisa dipecah
+  (gunakan bagi rata).
+- Kirim ulang = atur ulang pembagian (hanya selama belum ada yang dibayar).
+
+**201:**
+```json
+{
+  "status": "success",
+  "data": {
+    "nomor": "INV-20261122-0042", "total": 250000, "metode_split": "bagi_rata", "status": "belum_lunas",
+    "terbayar": 0, "sisa": 250000, "simulasi": true,
+    "bagian": [
+      { "id": 88, "bagian_ke": 1, "nama_pembayar": null, "jumlah": 83334, "status": "menunggu", "kode_referensi": "SIM-QR-8F2K", "qr_string": "SIMULASI|INV-20261122-0042|SIM-QR-8F2K|83334" },
+      { "id": 89, "bagian_ke": 2, "nama_pembayar": null, "jumlah": 83333, "status": "menunggu", "kode_referensi": "SIM-QR-9A1M", "qr_string": "SIMULASI|INV-20261122-0042|SIM-QR-9A1M|83333" },
+      { "id": 90, "bagian_ke": 3, "nama_pembayar": null, "jumlah": 83333, "status": "menunggu", "kode_referensi": "SIM-QR-2BX7", "qr_string": "SIMULASI|INV-20261122-0042|SIM-QR-2BX7|83333" }
+    ]
+  }
+}
+```
+`qr_string` digambar frontend sebagai QR palsu bertuliskan "SIMULASI".
+
+| Kode | `message` |
+|---|---|
+| 400 | `Input tidak valid` (+ rincian menu yang belum terbagi) |
+| 409 | `Masih ada pesanan yang belum disajikan` |
+| 409 | `Belum ada pesanan untuk ditagih` |
+| 409 | `Sebagian tagihan sudah dibayar, pembagian tidak bisa diubah` |
+| 409 | `Tagihan sudah lunas` |
+
+### `GET /public/sessions/:token/bill`
+
+Sama dengan jawaban 201, ditambah rincian menu seperti struk. **404** `Tagihan belum dibuat`.
+
+### `POST /public/sessions/:token/payments/:id/confirm`
+
+"Saya sudah bayar (simulasi)" di meja. Tanpa body. Alamat memakai token kunjungan supaya id pembayaran
+(angka berurutan) tidak bisa dipakai orang lain.
+
+**200:**
+```json
+{
+  "status": "success",
+  "data": {
+    "pembayaran": { "id": 88, "bagian_ke": 1, "jumlah": 83334, "status": "berhasil", "metode": "qris_simulasi", "lokasi": "meja", "waktu_bayar": "2026-11-22T06:40:00.000Z" },
+    "tagihan": { "nomor": "INV-20261122-0042", "status": "belum_lunas", "terbayar": 83334, "sisa": 166666 }
+  }
+}
+```
+**409** `Bagian ini sudah dibayar`. **404** kalau pembayaran bukan milik kunjungan ini.
+
+### `GET /bills`
+
+Filter `?status=belum_lunas` (bawaan), `?tanggal=`. Dibagi per halaman. Item: `id, nomor, meja, total,
+terbayar, sisa, metode_split, jumlah_bagian, status, waktu_dibuat`.
+
+### `PATCH /payments/:id/pay`
+
+```json
+{ "metode": "tunai_kasir", "uang_diterima": 100000 }
+```
+`metode`: `tunai_kasir` / `qris_simulasi`. `uang_diterima` opsional untuk tunai (≥ jumlah). **200** sama dengan
+konfirmasi di atas + `kembalian` (tidak disimpan), `lokasi: "kasir"`. **400** `Uang diterima kurang dari tagihan`.
+**409** `Bagian ini sudah dibayar`.
+
+### `GET /reports/daily?tanggal=2026-11-22`
+
+Jawaban berupa **file `.xlsx`** `laporan-harian-2026-11-22-SIMULASI.xlsx`, 4 sheet: Ringkasan, Tagihan,
+Pembayaran, Menu terjual (menu dibatalkan tidak dihitung). Baris pertama tiap sheet:
+**"LAPORAN SIMULASI — bukan transaksi keuangan nyata"**.
+
+---
+
+## I. Survei
+
+### `POST /public/sessions/:token/survey`
+
+```json
+{ "rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "Bakakaknya enak banget, tapi nunggu makanannya agak lama" }
+```
+
+| Field | Aturan |
+|---|---|
+| `rating` | **Wajib**, 1–5 (keseluruhan) |
+| `rating_rasa`, `rating_waktu_tunggu`, `rating_pelayanan` | Opsional, 1–5 (aspek dari PIC) |
+| `komentar` | Opsional, maks 1000 karakter |
+
+Hanya setelah tagihan **lunas**, paling lambat **24 jam** setelahnya, **satu kali** per kunjungan.
+Langsung tersimpan; analisis AI berjalan di belakang layar.
+
+**201:** `{ "status": "success", "data": { "id": 15, "rating": 4, "pesan": "Terima kasih atas penilaian Anda!" } }`
+
+| Kode | `message` |
+|---|---|
+| 400 | `Input tidak valid` |
+| 404 | `Kunjungan tidak ditemukan` |
+| 409 | `Survei bisa diisi setelah pembayaran selesai` |
+| 409 | `Survei untuk kunjungan ini sudah diisi` |
+| 409 | `Batas waktu pengisian survei sudah lewat` |
+
+Analisis: tanpa komentar → sentimen dari bintang (4–5 positif, 3 netral, 1–2 negatif), AI tidak dipanggil.
+Ada komentar → `/ai/survey/analyze`. Gagal → dicoba ulang tiap 10 menit, **maks 3 kali**
+(`percobaan_analisis`).
+
+### `GET /surveys`
+
+Filter: `?dari=`, `?sampai=`, `?rating=`, `?sentimen=`, `?kategori=`. Dibagi per halaman, terbaru dulu.
+Item: `id, rating, rating_rasa, rating_waktu_tunggu, rating_pelayanan, komentar, sentimen, kategori,
+status_analisis, meja, waktu`. **Tanpa nama dan nomor HP.**
+
+```json
+"ringkasan": {
+  "jumlah": 38, "rata_rata_rating": 4.3,
+  "rata_rata_aspek": { "rasa": 4.6, "waktu_tunggu": 3.4, "pelayanan": 4.2 },
+  "distribusi_rating": { "1": 1, "2": 2, "3": 4, "4": 12, "5": 19 },
+  "sentimen": { "positif": 27, "netral": 7, "negatif": 3, "belum_dianalisis": 1 },
+  "kategori_teratas": [ { "kategori": "rasa", "jumlah": 21 } ]
+}
+```
+
+### `GET /surveys/summary?dari=2026-11-16&sampai=2026-11-22`
+
+Diteruskan ke `/ai/survey/summary` (15 detik). Tidak disimpan.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "sumber": "ai", "periode": { "dari": "2026-11-16", "sampai": "2026-11-22" },
+    "ringkasan": "Pelanggan umumnya puas dengan rasa…",
+    "poin_positif": ["…"], "poin_perbaikan": ["…"],
+    "statistik": { "jumlah": 38, "rata_rata_rating": 4.3 }
+  }
+}
+```
+Cadangan: `sumber: "cadangan"`, `ringkasan: null`, poin kosong, + `komentar_terendah` (5 komentar rating terendah).
+
+---
+
+## J. Asisten AI dan status langsung
+
+### `POST /public/assistant/chat`
+
+```json
+{
+  "pesan": "Masih ada meja kosong nggak? Kami ber-6",
+  "riwayat": [ { "peran": "pengguna", "isi": "Halo" }, { "peran": "asisten", "isi": "Halo! Ada yang bisa saya bantu?" } ],
+  "konteks": { "queue_token": "q8Lm3..." }
+}
+```
+`pesan` wajib (1–500). `riwayat` maks 10 pesan terakhir. `konteks` opsional: `queue_token` atau
+`session_token` (backend menambahkan posisi antrean / status pesanan, tanpa nama dan nomor HP).
+
+**200:**
+```json
+{
+  "status": "success",
+  "data": { "jawaban": "Saat ini ada 2 meja kosong di saung yang muat 6 orang…", "sumber": "ai", "tindakan": [ { "label": "Lihat menu", "link": "/menu" } ] }
+}
+```
+- Asisten **hanya menjawab, tidak bertindak** (tidak bisa memesan/membatalkan).
+- `tindakan.link` hanya: `/menu`, `/antrean/daftar`, `/booking`, atau link WA outlet.
+- **Obrolan tidak disimpan** di database.
+- Cadangan (AI mati / > 10 detik): jawaban templat berdasarkan kata kunci (jam buka, lokasi, fasilitas, booking,
+  meja kosong dari data langsung, menu andalan), atau "Maaf, asisten sedang tidak tersedia…" + tombol WA.
+
+**400** pesan kosong / terlalu panjang. **429** lebih dari 10 pesan per menit.
+
+### `GET /internal/live-status`
+
+Hanya untuk layanan AI. Header `X-API-Key: <INTERNAL_API_KEY>`. **401** `API key tidak valid`.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "waktu": "2026-11-22T06:00:00.000Z",
+    "restoran": { "buka": true, "jam_buka": "09:00", "jam_tutup": "18:00" },
+    "meja": { "total": 27, "kosong": 5, "per_area": { "indoor": { "total": 18, "kosong": 3 }, "saung": { "total": 9, "kosong": 2 } }, "kosong_per_kapasitas": { "4": 3, "6": 2 } },
+    "antrean": { "grup_menunggu": 3, "orang_menunggu": 11, "estimasi_menit": { "min": 15, "max": 30 } },
+    "menu_habis": [ { "menu": "Goreng Belut", "varian": null }, { "menu": "Bakakak Ayam Kampung", "varian": "Besar" } ],
+    "booking_hari_ini": { "bisa_booking": true, "sisa_kuota": 7 }
+  }
+}
+```
+Tanpa data pribadi. `varian: null` = semua ukuran habis.
+
+---
+
+## K. Dashboard, info publik, dan pengaturan
+
+### `GET /public/info`
+
+Info yang aman untuk publik (halaman depan, widget asisten, form booking).
+
+```json
+{
+  "status": "success",
+  "data": {
+    "nama": "Warung Pengkolan Jati 2", "jam_buka": "09:00", "jam_tutup": "18:00", "buka_sekarang": true,
+    "wa": "628138935935", "alamat": "Sawah Pojok, Naluk, Cimalaka, Sumedang",
+    "fasilitas": ["Parkir", "Mushola", "Toilet", "Baby chair"],
+    "booking": { "hari": "Senin–Jumat", "min_jam_sebelum": 6, "toleransi_telat_menit": 15 }
+  }
+}
+```
+
+### `GET /settings`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      { "kunci": "booking.maks_per_hari", "nilai": 10, "deskripsi": "Maksimal booking (grup) per hari. 0 = booking ditutup", "diubah_oleh": "Demo Manager", "updated_at": "2026-11-23T02:10:00.000Z" }
+    ]
+  }
+}
+```
+
+### `PATCH /settings/:kunci`
+
+```json
+{ "nilai": 15 }
+```
+
+| Kunci | Aturan nilai |
+|---|---|
+| `restoran.jam_buka`, `restoran.jam_tutup` | `HH:MM`, tutup setelah buka |
+| `restoran.wa_outlet` | Diawali `62`, 10–15 angka |
+| `antrean.toleransi_panggil_menit` | 1–30 |
+| `booking.jam_mulai`, `booking.jam_akhir` | `HH:MM`, di dalam jam buka |
+| `booking.maks_per_hari` | 0–50 (0 = booking ditutup) |
+| `booking.min_jam_sebelum` | 0–72 |
+| `booking.maks_hari_ke_depan` | 1–60 |
+| `booking.toleransi_telat_menit` | 5–60 |
+| `dapur.batas_terlambat_menit` | 10–120 |
+
+**400** dengan pesan jelas (contoh `Batas terlambat dapur harus antara 10 dan 120 menit`). **404**
+`Pengaturan tidak ditemukan` (kunci baru hanya lewat seed/migration). Berlaku langsung; data lama tidak berubah.
+
+### `POST /analytics/upload` dan `GET /analytics` ⚠️ menunggu Devario
+
+Kerangka sementara: upload CSV (multipart, maks 5 MB) → **201**
+`{ "baris_diterima": 1240, "baris_ditolak": 3, "kesalahan": [ { "baris": 17, "pesan": "Kolom tanggal tidak valid" } ] }`,
+**400** `Format CSV tidak sesuai`. Isi CSV, metrik, dan apakah data perlu disimpan (tabel baru) menunggu Devario.
+
+### `GET /dashboard/manager?tanggal=2026-11-22`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "tanggal": "2026-11-22",
+    "kunjungan": { "grup": 68, "orang": 251, "rata_rata_per_grup": 3.7 },
+    "antrean": { "total_daftar": 34, "duduk": 27, "dilewati": 4, "batal": 3, "rata_rata_tunggu_menit": 28 },
+    "dapur": { "pesanan": 92, "rata_rata_masak_menit": 21, "terlambat": 6 },
+    "meja": { "okupansi_sekarang_persen": 74 },
+    "pendapatan_simulasi": { "total": 12450000, "qris": 7800000, "tunai": 4650000 },
+    "menu_terlaris": [ { "nama": "Bakakak Ayam Kampung", "jumlah": 31 } ],
+    "survei": { "jumlah": 22, "rata_rata_rating": 4.4 },
+    "per_jam": [ { "jam": "12:00", "grup_datang": 14, "antrean": 11 } ]
+  }
+}
+```
+
+### `GET /dashboard/forecast?tanggal=2026-11-24`
+
+Diteruskan ke `/ai/crowd-forecast` (10 detik).
+```json
+{ "status": "success", "data": { "tersedia": true, "sumber": "ai", "tanggal": "2026-11-24", "per_jam": [ { "jam": "12:00", "prediksi_grup": 15, "rentang": [11, 19] } ], "total_prediksi_orang": 310 } }
+```
+Cadangan: rata-rata hari yang sama 4 minggu terakhir. Data kurang → `tersedia: false`,
+`pesan: "Data belum cukup untuk prediksi"`.
+
+### `POST /dashboard/simulate`
+
+```json
+{ "tanggal": "2026-11-24", "tambah_meja": 3, "kenaikan_pengunjung_persen": 20 }
+```
+Diteruskan ke `/ai/simulate` (15 detik). Jawaban: `sebelum`, `sesudah`, `kesimpulan`. AI mati → 200,
+`tersedia: false`, `pesan: "Layanan simulasi sedang tidak tersedia"`.
+
+---
+
+## Real-time (Socket.IO)
+
+Endpoint HTTP = frontend bertanya. Real-time = **backend memberi kabar sendiri**. Room = "grup": kabar hanya
+sampai ke anggotanya.
+
+### Bergabung ke room
+
+**Staf (wajib login):** sambung dengan token JWT, lalu backend **otomatis** memasukkan ke room sesuai peran.
+Token salah/kedaluwarsa → koneksi ditolak (`Sesi login berakhir`).
+
+```js
+const socket = io({ auth: { token: localStorage.getItem('sumping_token') } })
+```
+
+| Peran | Room |
+|---|---|
+| penerima_tamu | `reception` |
+| waiters | `waiters` (semua waiters menerima semua pesanan, tidak dibagi area) |
+| dapur | `kitchen` |
+| kasir | `cashier` |
+| manager | semua room staf + `manager` |
+
+**Pelanggan (tanpa login):** frontend otomatis `join` setelah scan/membuka link. Backend mengecek token ke
+database. Pelanggan tidak melakukan apa pun selain scan QR.
+
+```js
+socket.emit('join', { tipe: 'kunjungan', token: 'k7Hq2...' }, (jawab) => {
+  // { ok: true }  atau  { ok: false, message: 'Kunjungan tidak ditemukan' }
+})
+```
+
+| `tipe` | Syarat | Dipakai di |
+|---|---|---|
+| `antrean` | Token antrean ada | Halaman status antrean |
+| `kunjungan` | Token kunjungan ada | Halaman pesanan, tagihan, survei |
+| `menu` | Tanpa syarat (info publik) | Tanda "Habis" di menu digital |
+
+### Daftar event (15)
+
+| Event | Dikirim ke | Kapan | Isi |
+|---|---|---|---|
+| `meja:berubah` | reception, waiters | Duduk, selesai, meja dibersihkan | Meja yang berubah (bentuk `GET /tables`) |
+| `kunjungan:baru` | waiters, cashier | `POST /sessions` | Item `GET /sessions/active` |
+| `kunjungan:selesai` | waiters, cashier, kunjungan | Kunjungan diselesaikan | `{ id, meja, waktu_selesai }` |
+| `antrean:berubah` | reception | Daftar, dipanggil, duduk, dilewati, batal | `{ aksi, antrean }` |
+| `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
+| `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking }` |
+| `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
+| `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
+| `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
+| `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
+| `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, pesanan_id, meja, alasan_batal, total_baru }` |
+| `tagihan:diminta` | cashier, waiters | Tagihan dibuat | `{ nomor, meja, total, metode_split }` |
+| `tagihan:berubah` | cashier, kunjungan | Dibayar, lunas, diatur ulang | `{ nomor, status, terbayar, sisa, bagian: [{ id, status }] }` |
+| `survei:baru` | manager | Survei masuk | `{ rating, rating_rasa, rating_waktu_tunggu, rating_pelayanan, meja }` |
+
+(`manager` menerima semua event staf karena ikut di semua room staf.)
+
+### Tiga aturan
+
+1. **Backend mengirim event setelah transaksi database selesai**, supaya tidak ada data "hantu".
+2. **Event = kabar, REST = sumber kebenaran.** Event yang terlewat saat koneksi putus tidak dikirim ulang;
+   setiap kali tersambung, frontend mengambil ulang data lewat REST.
+   ```js
+   socket.on('connect', () => muatUlangPesananDapur())          // GET /kitchen/orders
+   socket.on('pesanan:baru', (pesanan) => tambahKartu(pesanan))
+   ```
+3. **Isi event = bentuk yang sama dengan jawaban REST**, jadi satu komponen tampilan cukup untuk keduanya.
+
+---
+
+## Kontrak layanan AI (`/ai/...`)
+
+Hanya **backend** yang memanggil layanan AI. Layanan AI **tidak menyentuh database**; semua data dikirim backend.
+
+| Aturan | Isi |
+|---|---|
+| Alamat | `AI_SERVICE_URL` (lokal `http://localhost:8001`) |
+| Kunci | Header `X-API-Key: <AI_SERVICE_API_KEY>`. Salah → 401 |
+| Arah sebaliknya | AI memanggil `GET /internal/live-status` dengan `INTERNAL_API_KEY` (kunci berbeda) |
+| Format jawaban | **JSON polos** tanpa amplop `status/data`. Error memakai bawaan FastAPI `{"detail": "..."}` |
+| Nama field | Bahasa Indonesia `snake_case`, sama dengan database |
+| `model_versi` | Wajib di setiap jawaban (`"dummy"`, `"indobert-v1"`, …) |
+| Belum ada model | Jawaban **dummy dengan bentuk yang sama**, `"model_versi": "dummy"` |
+| Data pribadi | Tidak pernah dikirim (tanpa nama dan nomor HP) |
+| Pemeriksaan | Backend memeriksa ulang setiap jawaban AI sebelum dipakai |
+
+| # | Endpoint | Dipakai di | Batas waktu | Cadangan backend | Pemilik |
+|---|---|---|---|---|---|
+| 1 | `POST /ai/wait-time` | C. antrean | 3 dtk | Hitungan sederhana | Rayhan |
+| 2 | `POST /ai/recommend` | F. rekomendasi | 3 dtk | Menu favorit PIC | Devario |
+| 3 | `POST /ai/assistant/chat` | J. asisten | 10 dtk | Jawaban templat | Roy |
+| 4 | `POST /ai/survey/analyze` | I. survei | 10 dtk | Coba ulang maks 3× | Daffa |
+| 5 | `POST /ai/survey/summary` | I. ringkasan | 15 dtk | Statistik + komentar terendah | Roy |
+| 6 | `POST /ai/crowd-forecast` | K. prediksi | 10 dtk | Rata-rata 4 minggu | Rayhan |
+| 7 | `POST /ai/simulate` | K. simulasi | 15 dtk | `tersedia: false` | Devario |
+| 8 | `GET /health` | Health check | 2 dtk | — | Daffa (serving) |
+
+### 1. `POST /ai/wait-time`
+
+Kirim:
+```json
+{
+  "waktu": "2026-11-22T05:10:00.000Z", "jumlah_orang": 5, "grup_di_depan": 3, "orang_di_depan": 11,
+  "meja": { "total": 27, "kosong": 0, "kosong_per_kapasitas": { "4": 0, "6": 0 } },
+  "rata_rata_lama_duduk_menit": 62
+}
+```
+Terima: `{ "estimasi_menit": 30, "estimasi_min": 25, "estimasi_max": 45, "model_versi": "dummy" }`
+(syarat: semua ≥ 0, `estimasi_min ≤ estimasi_menit ≤ estimasi_max`).
+
+### 2. `POST /ai/recommend`
+
+Kirim:
+```json
+{
+  "jumlah_orang": 4, "keranjang": [ { "menu_item_id": 1, "varian_id": 2, "jumlah": 1 } ],
+  "preferensi": ["pedas", "ikan"], "budget_per_orang": 50000, "waktu": "2026-11-22T05:40:00.000Z",
+  "menu_tersedia": [ { "menu_item_id": 24, "nama": "Karedok", "kategori": "makanan", "tag": ["sayur"], "varian": [ { "id": 30, "nama": "Reguler", "harga": 20000 } ] } ]
+}
+```
+Terima: `{ "rekomendasi": [ { "menu_item_id": 24, "varian_id": 30, "alasan": "Sering dipesan bersama Bakakak", "skor": 0.87 } ], "model_versi": "dummy" }`
+(id di luar `menu_tersedia` dibuang; maks 5 dipakai).
+
+### 3. `POST /ai/assistant/chat`
+
+Kirim:
+```json
+{
+  "pesan": "Masih lama nggak antreannya?",
+  "riwayat": [ { "peran": "pengguna", "isi": "Halo" }, { "peran": "asisten", "isi": "Halo! Ada yang bisa dibantu?" } ],
+  "konteks": { "antrean": { "nomor": "A037", "status": "menunggu", "posisi": 3, "estimasi_min": 20, "estimasi_max": 35 } },
+  "waktu": "2026-11-22T05:30:00.000Z"
+}
+```
+`konteks` bisa berisi `antrean` atau `kunjungan` (`{ "meja": ["M05"], "pesanan": [ { "status": "dimasak", "menu": ["Bakakak Ayam Kampung"] } ] }`) atau kosong.
+
+Terima: `{ "jawaban": "…", "tindakan": [ { "label": "Lihat menu", "link": "/menu" } ], "model_versi": "dummy" }`
+(link di luar daftar yang diizinkan dibuang).
+
+### 4. `POST /ai/survey/analyze`
+
+Kirim: `{ "survey_id": 15, "rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "…" }`
+
+Terima: `{ "sentimen": "netral", "kategori": ["rasa", "waktu_tunggu"], "skor_sentimen": 0.52, "model_versi": "dummy" }`
+
+`sentimen` ∈ `positif` / `netral` / `negatif`. `kategori` ⊆ `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`,
+`lainnya`. Di luar itu dianggap gagal.
+
+### 5. `POST /ai/survey/summary`
+
+Kirim (maks 500 survei terbaru):
+```json
+{ "dari": "2026-11-16", "sampai": "2026-11-22", "survei": [ { "rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "…", "sentimen": "netral", "kategori": ["rasa"], "waktu": "2026-11-22T06:45:00.000Z" } ] }
+```
+Terima: `{ "ringkasan": "…", "poin_positif": ["…"], "poin_perbaikan": ["…"], "model_versi": "dummy" }`
+
+### 6. `POST /ai/crowd-forecast`
+
+Kirim (riwayat 8 minggu terakhir per jam):
+```json
+{ "tanggal": "2026-11-24", "riwayat": [ { "tanggal": "2026-11-17", "jam": "12:00", "grup_datang": 14, "orang_datang": 52 } ] }
+```
+Terima:
+```json
+{ "tanggal": "2026-11-24", "per_jam": [ { "jam": "12:00", "prediksi_grup": 15, "batas_bawah": 11, "batas_atas": 19 } ], "total_prediksi_orang": 310, "model_versi": "dummy" }
+```
+Model boleh dilatih dengan data sintetis; `riwayat` dipakai sebagai penyesuaian.
+
+### 7. `POST /ai/simulate`
+
+Kirim:
+```json
+{
+  "tanggal": "2026-11-24", "skenario": { "tambah_meja": 3, "kenaikan_pengunjung_persen": 20 },
+  "kondisi_sekarang": { "jumlah_meja": 27, "kapasitas_total": 120, "rata_rata_lama_duduk_menit": 62, "rata_rata_orang_per_grup": 3.7 }
+}
+```
+Terima:
+```json
+{
+  "sebelum": { "rata_rata_tunggu_menit": 28, "antrean_terpanjang": 14 },
+  "sesudah": { "rata_rata_tunggu_menit": 19, "antrean_terpanjang": 9 },
+  "kesimpulan": "Tambahan 3 meja menurunkan rata-rata tunggu sekitar 9 menit.",
+  "model_versi": "dummy"
+}
+```
+
+### 8. `GET /health`
+
+```json
+{ "status": "ok", "model": { "wait_time": "dummy", "recommend": "dummy", "assistant": "siap", "survey": "dummy", "crowd_forecast": "dummy", "simulate": "dummy" } }
+```
+
+---
+
+## Pengecek berkala
+
+Tugas kecil yang berjalan di dalam server backend (bukan endpoint).
+
+| Tugas | Jadwal | Yang dilakukan |
+|---|---|---|
+| Lewati antrean | Tiap 30 detik | `dipanggil` > `antrean.toleransi_panggil_menit` → `dilewati` (+ pre-order ikut batal) |
+| Batal booking | Tiap 1 menit | `aktif` dan lewat jam booking + `booking.toleransi_telat_menit` → `batal_otomatis` |
+| Analisis survei ulang | Tiap 10 menit | `gagal` dan `percobaan_analisis < 3` → kirim ulang ke AI |
+
+Setiap perubahan dari pengecek berkala juga mengirim event real-time.
+
+---
+
+## Hal yang belum diputuskan
+
+| Hal | Menunggu | Dampak |
+|---|---|---|
+| Isi CSV, metrik analitik, perlu disimpan atau tidak | Devario | Mungkin tabel ke-14 sebelum migration |
+| Pajak / service charge | PIC | 1 baris baru di `settings` |
+| Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
+| `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |
+| Pemilik endpoint AI (tabel di atas) | Tim AI | Koreksi kolom "Pemilik" |
