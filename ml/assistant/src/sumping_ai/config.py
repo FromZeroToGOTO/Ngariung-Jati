@@ -141,10 +141,11 @@ class Settings:
 
     @property
     def effective_min_score(self) -> float:
-        """Ambang skor retrieval. Skala skor berbeda per model embedding (lihat DECISIONS.md)."""
+        """Ambang skor retrieval. Skala skor berbeda per model embedding (lihat DECISIONS.md no. 13):
+        0,30 untuk embedding mock, 0,66 dikalibrasi untuk gemini-embedding-2 (24 Nov 2026)."""
         if self.retrieval_min_score is not None:
             return self.retrieval_min_score
-        return 0.30 if self.embed_provider == "mock" else 0.55
+        return 0.30 if self.embed_provider == "mock" else 0.66
 
     def with_overrides(self, **changes) -> "Settings":
         return replace(self, **changes)
