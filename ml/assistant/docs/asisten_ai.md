@@ -123,4 +123,29 @@ Metrik (`scripts/run_eval.py`): akurasi (semua fakta acuan muncul, tidak ada yan
 
 Penyesuaian setelah kontrak dan data backend: butir harga Bakakak dan Nila (Q004, Q005, Q014) kini mengharapkan harga tiap ukuran, pertanyaan jam buka (Q054) memakai live-status, estimasi tunggu berupa rentang (Q035), dan Q032 memakai `konteks.kunjungan` sebagai pengganti `table_id`.
 
-**Hasil saat ini hanya uji alur dengan MockLLM** (`reports/eval_mock_mock-1.md`): 80 dari 80 benar, refusal recall 15 dari 15, ketepatan sumber 100%, nol harga karangan, 12 dari 12 jawaban real-time cocok fixture. MockLLM hanya menyalin konteks, jadi angka ini mengukur router, retrieval, tool, dan guardrail, bukan kualitas jawaban LLM. Hasil dengan Gemini dan Groq belum ada karena API key belum tersedia.
+### Hasil dengan model sungguhan (24 November 2026)
+
+Embedding `gemini-embedding-2` (ambang 0,66), live-status dari fixture, tool mode `planned`. Laporan: `reports/eval_groq_openai-gpt-oss-120b.md`, `reports/eval_groq_openai-gpt-oss-20b.md`, `reports/llm_comparison.md`.
+
+| Model | Akurasi | Ketepatan sumber | Refusal recall (15 di luar topik + injection) | Real-time cocok | Harga karangan | Latensi LLM p50 / p95 | Biaya per 1.000 pertanyaan* |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Groq `openai/gpt-oss-120b` (**utama**) | 96,2% (77/80) | 100% | 100% | 12/12 | 0 | 7,0 / 16,8 detik | $0,28 |
+| Groq `openai/gpt-oss-20b` | 96,2% (77/80) | 100% | 100% | 11/12 | 0 | 6,7 / 13,8 detik | $0,14 |
+
+\* Tier berbayar menurut `config/pricing.yaml`; di free tier biayanya 0 selama kuota cukup. Latensi termasuk waktu menunggu batas laju free tier, karena 80 pertanyaan dikirim beruntun; satu panggilan tanpa antrean butuh ±1–3 detik.
+
+Dengan akurasi yang sama, sifat kesalahannya berbeda:
+- **120b:** ketiga butir yang salah (Q060, Q079, Q080) dijawab templat karena panggilan kena batas laju free tier, bukan karena jawaban model keliru.
+- **20b:** ketiga butir yang salah adalah jawaban yang kurang. Model itu tidak menyampaikan bahwa penjelasan Cimplung belum dikonfirmasi (Q022), lupa menyebut sambal (Q024), dan tidak menyebut antrean saat meja penuh (Q040).
+
+Karena itu 120b dipilih sebagai model utama (`DECISIONS.md` no. 67).
+
+Riwayat perbaikan selama evaluasi:
+1. **Gemini 3.8 Flash:** kuota free tier 20 permintaan per hari habis, jadi laporan yang berisi jawaban templat semua dibuang.
+2. **Putaran pertama Groq:** 15 panggilan gagal karena batas 8.000 token per menit. Klien diperbaiki agar menunggu saran jeda server.
+3. **Putaran kedua:** prompt diperbaiki agar menyebut antrean saat meja penuh dan mempertahankan keterangan "tanyakan ke staf".
+4. **Pencocok fakta:** empat butir set uji diperluas sinonimnya (Q029, Q045, Q050, Q055), lalu skor dihitung ulang dari jawaban tersimpan tanpa memanggil model lagi.
+
+MockLLM tetap 80/80 (`reports/eval_mock_mock-1.md`); angka itu hanya mengukur router, retrieval, tool, dan guardrail.
+
+Belum diukur: Gemini sebagai model penuh (3.5 Flash-Lite baru 5 butir, semua benar) dan pertanyaan pelanggan sungguhan di luar set uji.

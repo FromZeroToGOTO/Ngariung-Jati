@@ -84,7 +84,7 @@ Perilaku:
 - Untuk input yang valid endpoint selalu membalas 200. Bila LLM atau backend bermasalah, `jawaban` berupa templat yang mengarahkan ke staf/WhatsApp dan `model_versi` bernilai `templat`.
 - Asisten hanya menjawab, tidak bertindak: tidak bisa memesan, membatalkan, atau mendaftarkan antrean.
 - Enam giliran terakhir `riwayat` dipakai sebagai konteks. Pertanyaan lanjutan ("yang itu berapa?") mewarisi topik giliran terakhir.
-- Batas waktu backend 10 detik (kontrak); bila lewat, backend memakai jawaban templat miliknya sendiri.
+- Batas waktu backend 10 detik (kontrak); bila lewat, backend memakai jawaban templat miliknya sendiri. Di evaluasi, latensi Groq `gpt-oss-120b` p50 ±7 detik dan p95 ±17 detik, tetapi angka itu termasuk waktu menunggu batas laju free tier karena 80 pertanyaan dikirim beruntun; satu panggilan tanpa antrean butuh ±1–3 detik. Karena itu layanan API sebaiknya memakai `LLM_TIMEOUT_SECONDS=6`, `LLM_MAX_RETRIES=1`, `LLM_RETRY_AFTER_MAX_SECONDS=2` agar provider cadangan sempat menjawab sebelum batas backend (`DECISIONS.md` no. 69).
 - Diagnostik (intent, sumber, alasan penolakan, latensi) tidak dikirim. Diagnostik dicatat sebagai log JSON tanpa isi pesan (`event=assistant_chat`) dan tersedia lewat `AssistantService.chat_detailed` untuk evaluasi.
 
 Rincian cara kerja: `docs/asisten_ai.md`.

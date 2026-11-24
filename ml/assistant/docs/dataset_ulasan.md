@@ -2,11 +2,25 @@
 
 Dataset untuk melatih dan menguji klasifikasi survei (sentimen + kategori) milik Daffa, dan untuk menguji ringkasan survei mingguan.
 
-> **Status 19 November 2026: ulasan asli belum dikumpulkan.** Skrip pengambil ulasan sudah selesai dan teruji lewat fixture, tetapi belum dijalankan ke Google Maps karena URL cabang belum diberikan. Semua angka contoh di dokumen ini yang bertanda "demo" berasal dari data sintetis dan tidak boleh dikutip sebagai hasil. Bagian "Statistik" di bawah diisi setelah `scripts/process_reviews.py` dijalankan pada data asli.
+> **Status 24 November 2026: data lengkap belum terkumpul.** Skrip pengambil ulasan sudah dijalankan untuk kedua cabang, tetapi Google Maps memberi *tampilan terbatas* pada browser tanpa login sehingga hanya 5 ulasan per cabang yang terlihat (lihat "Hasil scraping 24 November"). Data lengkap menunggu ekspor ulasan dari pemilik atau salin manual. Semua angka contoh bertanda "demo" berasal dari data sintetis dan tidak boleh dikutip sebagai hasil. Bagian "Statistik" diisi setelah `scripts/process_reviews.py` dijalankan pada data lengkap.
 
 ## Sumber dan izin
 
-Ulasan publik Warung Pengkolan Jati di Google Maps (Cabang 2 sebagai sumber utama, Cabang 1 sebagai cadangan). PIC mengizinkan pemakaian informasi publik Google Maps. Data hanya untuk keperluan akademik capstone, tidak disebarluaskan, dan file mentah tidak di-commit.
+Ulasan publik Warung Pengkolan Jati di Google Maps: Cabang 2 sebagai sumber utama dan Cabang 1 untuk menambah jumlah data (keduanya sudah diizinkan pemilik). PIC mengizinkan pemakaian informasi publik Google Maps. Data hanya untuk keperluan akademik capstone, tidak disebarluaskan, dan file mentah tidak di-commit.
+
+## Hasil scraping 24 November
+
+| Cabang | Ulasan terlihat tanpa login | Diambil | Catatan |
+| --- | --- | --- | --- |
+| Cabang 2 (Warung Pengkolan Jati 2) | 5 (halaman menyebut ±265 ulasan lain) | 5 | Teks terpotong ("Lainnya" tidak bisa dibuka) |
+| Cabang 1 (Warung Pengkolan Jati) | 5 | 5 | Sama |
+
+Penyebab: banner "Anda melihat tampilan terbatas dari Google Maps" dengan tombol Login. Tombol "Lihat ulasan lainnya" dan menu urutan baru aktif setelah login, dan mode headless bahkan tidak mendapat tab Ulasan. Skrip tidak login otomatis dan tidak menyamarkan browser (batasan tim). Kesepuluh ulasan lolos uji pipeline (anonimisasi, pembersihan, validasi) di folder sementara; jumlahnya terlalu sedikit untuk dipakai.
+
+Jalur data lengkap, berurutan menurut prioritas:
+
+1. **Ekspor pemilik Google Business Profile** (owner sudah memberi izin), diimpor dengan `scripts/import_owner_reviews.py`. Tanggal ulasan menjadi persis, bukan perkiraan dari tanggal relatif.
+2. **Salin manual** ke `data/reviews/raw/ulasan_manual_template.csv` oleh anggota tim yang membuka Google Maps dengan akunnya sendiri di browser biasa.
 
 ## Metode pengumpulan
 
@@ -33,7 +47,8 @@ Project Plan menulis ulasan "dikumpulkan secara manual dari halaman ulasan". Pad
 ### Risiko metode ini
 
 - Pengambilan otomatis bisa tidak sejalan dengan ketentuan layanan Google Maps. Tim memilihnya untuk keperluan akademik berskala kecil, sekali jalan, dengan batasan di atas. Jika pembimbing atau PIC keberatan, pakai template manual.
-- Selector halaman bisa berubah kapan saja; nama kelas di `scraper_selectors.yaml` belum diverifikasi pada halaman saat ini.
+- Selector halaman bisa berubah kapan saja; per 24 Nov 2026 tab Ulasan, kartu ulasan, dan rating sudah cocok, sedangkan urutan, guliran, dan "Lainnya" belum bisa diverifikasi karena tampilan terbatas.
+- Google Maps membatasi tampilan untuk browser tanpa login (hanya 5 ulasan), sehingga metode ini tidak cukup untuk mengumpulkan ratusan ulasan.
 - Dengan `hl=id`, ulasan berbahasa asing bisa tampil sebagai terjemahan otomatis.
 
 ## Pembersihan dan anonimisasi

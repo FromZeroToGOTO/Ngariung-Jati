@@ -1,15 +1,15 @@
 # Catatan keterbatasan sistem
 
-## Yang belum terbukti (per 23 November 2026)
+## Yang belum terbukti (per 24 November 2026)
 
 | Hal | Keadaan | Yang dibutuhkan |
 | --- | --- | --- |
-| Kualitas jawaban dengan LLM sungguhan | Belum diukur. Laporan eval yang ada memakai MockLLM, yang hanya menyalin konteks | `GEMINI_API_KEY`, `GROQ_API_KEY`, lalu `run_eval.py` dan `compare_llm.py` |
-| Perbandingan model dan keputusan model | `reports/llm_comparison.md` masih uji alur, tanpa keputusan | Sama seperti di atas |
-| Pemanggilan Gemini dan Groq | Diuji hanya dengan klien SDK tiruan. Perilaku `gemini-embedding-2` mengikuti dokumentasi, belum dicoba | API key |
-| Ambang skor retrieval untuk embedding Gemini (0,55) | Tebakan awal | Kalibrasi dengan `build_kb.py --probe` |
-| Scraper pada halaman Google Maps | Belum dijalankan; selector belum diverifikasi | URL cabang |
-| Dataset ulasan, label manual, kappa, set uji terkunci | Belum ada untuk data asli; hanya data demo sintetis | Menjalankan scraper dan pelabelan oleh Roy dan Daffa |
+| Kualitas jawaban dengan LLM sungguhan | Diukur dengan dua model Groq pada 80 pertanyaan buatan tim (96,2% untuk keduanya; lihat `docs/asisten_ai.md`). Belum diukur pada pertanyaan pelanggan sungguhan | Uji coba dengan pelanggan/staf saat demo, lalu tambah butir set uji dari pertanyaan nyata |
+| Perbandingan model dan keputusan model | Sudah ada keputusan antar dua model Groq (`reports/llm_comparison.md`). Gemini belum dievaluasi penuh karena kuota free tier `gemini-3.8-flash` hanya 20 permintaan per hari | Evaluasi `gemini-3.5-flash-lite` setelah kuota harian reset (tengah malam waktu Pasifik) atau dengan tier berbayar |
+| Pemanggilan Gemini dan Groq | Sudah dicoba dengan API sungguhan: embedding `gemini-embedding-2`, generasi Groq, dan Gemini 3.5 Flash-Lite (5 butir). Batas laju free tier menyebabkan sebagian panggilan dijawab templat | Tier berbayar untuk pemakaian sungguhan |
+| Ambang skor retrieval untuk `gemini-embedding-2` | Dikalibrasi 0,66 pada 80 pertanyaan set uji (24 Nov, `reports/kalibrasi_retrieval_gemini.md`); pertanyaan pelanggan sungguhan bisa berbeda | Kalibrasi ulang bila model embedding diganti atau banyak penolakan keliru |
+| Pengumpulan ulasan Google Maps | Scraper sudah dijalankan untuk kedua cabang, tetapi Google Maps memberi tampilan terbatas tanpa login: hanya 5 ulasan per cabang | Ekspor ulasan dari pemilik (`import_owner_reviews.py`) atau salin manual |
+| Dataset ulasan, label manual, kappa, set uji terkunci | Belum ada untuk data asli; hanya data demo sintetis | Ekspor ulasan dari pemilik atau salin manual, lalu pelabelan oleh Roy dan Daffa |
 | Integrasi dengan backend Express, endpoint intent, dan layanan induk | Kode mengikuti `docs/kontrak-api.md` (draf v1, target dikunci 22–29 Nov) dan diuji dengan tiruan HTTP; belum dengan backend sungguhan. Perubahan kontrak perlu diikuti di router dan `tools.py` | `GET /internal/live-status` di backend, endpoint Daffa |
 | Python 3.11 | Dikembangkan dan diuji di 3.13 | Menjalankan `pytest` di 3.11 |
 
@@ -42,7 +42,7 @@ Asisten tidak menjawab hal-hal berikut dengan angka atau kepastian:
 
 ## Asisten
 
-- **Bergantung pada kuota LLM gratis.** Bila kuota Gemini habis, asisten pindah ke Groq; bila keduanya gagal, hanya pertanyaan status real-time, antrean penanya, dan harga menu yang masih terjawab (dari templat), sisanya diarahkan ke staf.
+- **Bergantung pada kuota LLM gratis, dan kuotanya kecil** (diukur 24 Nov 2026): `gemini-3.8-flash` hanya 20 permintaan generasi per hari per project, sedangkan Groq `gpt-oss-120b` dibatasi 8.000 token per menit (±3 pertanyaan per menit). Cukup untuk demo, tidak cukup untuk jam ramai restoran; untuk pemakaian sungguhan perlu tier berbayar atau model yang kuotanya lebih longgar. Bila kuota habis, asisten pindah ke provider cadangan; bila semuanya gagal, hanya pertanyaan status real-time, antrean penanya, dan harga menu yang masih terjawab (dari templat), sisanya diarahkan ke staf.
 - **Latensi** bergantung pada provider dan hosting gratis; belum diukur dengan model sungguhan. Backend menunggu paling lama 10 detik sebelum memakai jawaban cadangannya.
 - **Bahasa**: Indonesia dan Inggris. Pertanyaan berbahasa Sunda dijawab dalam bahasa Indonesia. Deteksi bahasa memakai daftar kata sederhana dan bisa salah pada kalimat pendek.
 - **Router intent cadangan berbasis kata kunci** dan disetel pada set uji; pertanyaan dengan kata yang tidak terduga bisa salah arah. Classifier Daffa yang seharusnya dipakai di produksi.
@@ -61,4 +61,4 @@ Asisten tidak menjawab hal-hal berikut dengan angka atau kepastian:
 
 ## Biaya
 
-Estimasi biaya di laporan perbandingan memakai harga di `config/pricing.yaml`, yang diisi dari halaman harga resmi tetapi belum diperiksa ulang secara manual. Pada free tier biaya riil nol selama kuota cukup.
+Estimasi biaya di laporan perbandingan memakai harga di `config/pricing.yaml`, yang dicocokkan ulang dengan halaman harga resmi pada 24 Nov 2026. Harga Gemini Flash naik dua kali lipat mulai 1 Jan 2027, jadi estimasi perlu diperbarui untuk laporan setelah tanggal itu. Pada free tier biaya riil nol selama kuota cukup.

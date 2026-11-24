@@ -2,7 +2,7 @@
 
 > **Uji alur (mock), bukan hasil model sungguhan.** MockLLM hanya menyalin konteks, jadi angka di bawah mengukur retrieval, router, tool, dan guardrail, bukan kualitas jawaban LLM.
 
-- Waktu: 2026-11-23T23:10:34+07:00
+- Waktu: 2026-11-24T10:54:39+07:00
 - Jumlah pertanyaan: 80
 - Mode tool: planned; embedding: mock-hash-256
 - Dijawab oleh: {'mock': 64, 'template': 16}
@@ -21,8 +21,8 @@
 | Akurasi intent (router; informatif) | 100.0% | - |
 | Bahasa terdeteksi benar | 100.0% | - |
 | Latensi p50 / p95 (semua, tanpa cache) | 1 ms / 2 ms | - |
-| Latensi p50 / p95 (hanya yang memanggil LLM) | 2 ms / 2 ms | - |
-| Panggilan LLM / token masuk / token keluar | 64 / 59509 / 9645 | - |
+| Latensi p50 / p95 (hanya yang memanggil LLM) | 1 ms / 2 ms | - |
+| Panggilan LLM / token masuk / token keluar | 64 / 65104 / 9645 | - |
 | Regenerasi karena guardrail / jawaban templat | 0 / 0 | - |
 | Sumber diinferensi (model tidak mengisi used_sources) | 0 | - |
 

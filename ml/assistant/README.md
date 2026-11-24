@@ -12,17 +12,18 @@ Package Python `sumping_ai` untuk capstone Sumping.ai (Warung Pengkolan Jati Cab
 Kontrak API mengikuti [`docs/kontrak-api.md`](../../docs/kontrak-api.md) bagian "Kontrak layanan AI" dan "J. Asisten AI
 dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada di `docs/api_ai.md`.
 
-## Status saat ini (23 November 2026)
+## Status saat ini (24 November 2026)
 
 | Bagian | Status |
 | --- | --- |
-| Kode, 405 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
+| Kode, 437 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
 | Penyelarasan dengan kontrak tim dan data awal backend (field Indonesia, `riwayat`/`konteks`/`tindakan`/`model_versi`, live-status `/api/v1/internal/live-status`, harga per ukuran, jam buka dari backend) | Selesai, lihat `DECISIONS.md` no. 50–59 |
 | `build_kb.py`, server `uvicorn` (port 8001), endpoint, Swagger | Selesai, diuji dengan MockLLM |
 | Integrasi ujung ke ujung dengan backend | **Belum**: backend belum punya klien AI maupun `GET /internal/live-status` (baru login, settings, Socket.IO) |
-| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` yang sah | **Belum**: `GEMINI_API_KEY` dan `GROQ_API_KEY` belum tersedia. Laporan yang ada adalah uji alur dengan MockLLM (80/80, bukan hasil model) |
-| Scraper ulasan | Kode selesai, parser lolos test fixture, alur Playwright diuji pada halaman tiruan lokal. **Belum dijalankan ke Google Maps** (URL cabang belum diberikan; selector belum diverifikasi) |
-| Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Belum untuk data asli.** Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/` |
+| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai dengan dua model Groq: `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% akurasi, ketepatan sumber 100%, refusal recall 100%, nol harga karangan; real-time 12/12 vs 11/12 (`DECISIONS.md` no. 67). Gemini belum dievaluasi penuh: free tier `gemini-3.8-flash` hanya 20 permintaan/hari |
+| Scraper ulasan | Dijalankan 24 Nov untuk Cabang 2 dan Cabang 1 (izin owner ada). Selector cocok, tetapi Google Maps memberi **tampilan terbatas** tanpa login: hanya 5 ulasan per cabang (tersimpan di `data/reviews/raw/`, tidak di-commit). Data lengkap lewat ekspor pemilik (`import_owner_reviews.py`) atau salin manual |
+| Ringkasan survei dan evaluasinya | Selesai. Evaluasi pada data demo: semua kriteria Project Plan 100% dengan templat maupun Groq (`reports/eval_ringkasan_*.md`) |
+| Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Belum untuk data asli.** Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/`, dan sudah lolos uji dengan 10 ulasan asli |
 
 Langkah yang tersisa ada di bagian [Yang masih harus dikerjakan manusia](#yang-masih-harus-dikerjakan-manusia).
 
@@ -67,11 +68,14 @@ Semua dijalankan dari folder `ml/assistant/`.
 | `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`. Hasil di `reports/eval_<provider>_<model>.{md,json}` |
 | `python scripts/compare_llm.py` | Bandingkan >= 2 model, tulis `reports/llm_comparison.md` dengan keputusan. `--models gemini:M groq:M`, `--reuse`, `--dry-run` |
 | `python scripts/scrape_gmaps_reviews.py --place-url "<URL>" --cabang cabang2` | Ambil ulasan satu kali jalan (lihat di bawah) |
+| `python scripts/import_owner_reviews.py --input <json> --cabang cabang2` | Impor ekspor ulasan pemilik Google Business Profile ke `data/reviews/raw/` (pengganti scraping saat tampilan terbatas) |
 | `python scripts/process_reviews.py` | Gabung, anonimkan, bersihkan, validasi, kamus data, label latih. `--weak-labels llm\|aturan` |
 | `python scripts/make_label_set.py` | 300 ulasan bertingkat -> `label_roy.csv`, `label_daffa.csv` (50 overlap) |
 | `python scripts/check_agreement.py` | Cohen's kappa -> `reports/label_agreement.md` |
 | `python scripts/lock_test_set.py` | Gabung label final dan kunci dengan hash. `--verify` untuk memeriksa |
 | `python scripts/weekly_summary.py --dari 2026-12-07 --input <csv>` | Ringkasan survei dari CSV (kolom kontrak atau CSV klasifikasi lama). Keluaran = jawaban `POST /ai/survey/summary` + `statistik` |
+| `python scripts/eval_summary.py --provider gemini` | Evaluasi ringkasan survei pada minggu dengan respons terbanyak + satu minggu kosong (rencana uji Project Plan). `--no-llm`, `--input`, `--max-weeks`. Hasil di `reports/eval_ringkasan_<penulis>.{md,json}` |
+| `python scripts/check_integration.py all` | Cek integrasi dua arah sesuai kontrak: `live-status` (layanan AI -> backend, `INTERNAL_API_KEY`) dan `ai` (backend -> layanan AI, `AI_SERVICE_API_KEY`). Pesan gagal menyebut penyebabnya (endpoint belum ada, kunci salah, bentuk data) |
 | `python scripts/make_demo_reviews.py` | Data demo sintetis untuk menguji pipeline (bukan ulasan asli) |
 
 Skrip pipeline ulasan menerima `--demo` untuk bekerja di `data/reviews/demo/` dan `reports/demo/`.
@@ -114,8 +118,26 @@ python scripts/scrape_gmaps_reviews.py --place-url "<URL Google Maps Cabang 2>" 
 python scripts/scrape_gmaps_reviews.py --place-url "<URL Google Maps Cabang 1>" --cabang cabang1 --max-reviews 800
 ```
 
-Pilihan: `--max-reviews` (bawaan 1500), `--sort newest|lowest|highest|relevant`, `--headless/--no-headless`, `--out`.
+Pilihan: `--max-reviews` (bawaan 1500), `--sort newest|lowest|highest|relevant`, `--headless/--no-headless` (bawaan: browser terlihat), `--out`.
 Hasil: `data/reviews/raw/gmaps_<cabang>_<YYYYMMDD>.csv` dan log `scrape_<cabang>.log`.
+
+### Tampilan terbatas Google Maps (hasil uji 24 Nov 2026)
+
+Skrip sudah dijalankan untuk kedua cabang. Selector cocok, tetapi Google Maps menampilkan **"Anda melihat tampilan
+terbatas dari Google Maps"** untuk browser yang tidak login: hanya **5 ulasan** per tempat yang terlihat, sedangkan
+"Lihat ulasan lainnya (±265)" dan menu urutan meminta login. Mode headless bahkan tidak mendapat tab Ulasan. Skrip kini
+berhenti dengan alasan `tampilan_terbatas_google` dan **tidak** mencoba login otomatis atau penyamaran browser.
+
+Untuk mendapat seluruh ulasan, pakai salah satu jalur sah berikut:
+
+1. **Ekspor pemilik** (owner sudah memberi izin): pemilik mengekspor ulasan Google Business Profile, mis. lewat
+   Google Takeout (produk "Profil Bisnis Google"), lalu membagikan file JSON-nya. Impor dengan
+   `python scripts/import_owner_reviews.py --input <file atau folder> --cabang cabang2` (nama dan foto pengulas tidak
+   dibaca; ID di-hash). Takeout membuat satu folder per lokasi berisi `reviews.json`; bila satu akun mengelola dua
+   cabang, impor tiap folder lokasi dengan `--cabang` yang sesuai. Format yang dikenali mengikuti resource *Review*
+   Business Profile API; bila ekspor yang diterima berbeda, sesuaikan `sumping_ai/reviews/owner_export.py`.
+2. **Salin manual** ke template (cadangan di Project Plan), oleh anggota tim yang membuka Google Maps dengan akunnya
+   sendiri di browser biasa. Lihat bagian template di bawah.
 
 Batasan yang dipegang skrip (jangan diubah):
 
@@ -147,10 +169,9 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
 
 ## Yang masih harus dikerjakan manusia
 
-1. **Isi API key** di `.env`, cek nama model terbaru, lalu:
-   `python scripts/build_kb.py` -> kalibrasi `RETRIEVAL_MIN_SCORE` dengan `--probe` -> `python scripts/run_eval.py --provider gemini --sleep 6` -> `python scripts/compare_llm.py --sleep 6`. Target: akurasi >= 85%, refusal recall 100%, ketepatan sumber >= 95%, nol harga karangan.
-2. **Cocokkan `config/pricing.yaml`** dengan halaman harga resmi, lalu ubah `diperiksa_manual: true`.
-3. **Jalankan scraper** untuk Cabang 2 (lalu Cabang 1 bila perlu) dengan URL Google Maps cabang; perbaiki selector bila perlu.
+1. (Opsional) **Evaluasi Gemini penuh** sebagai cadangan: setelah kuota harian reset (tengah malam waktu Pasifik, ±15.00 WIB) jalankan `LLM_PROVIDER=gemini python scripts/run_eval.py --provider gemini --model gemini-3.5-flash-lite`, lalu `python scripts/compare_llm.py --reuse --models groq:openai/gpt-oss-120b gemini:gemini-3.5-flash-lite groq:openai/gpt-oss-20b`.
+2. Atur `.env` layanan API sesuai `DECISIONS.md` no. 67 dan 69 (provider, model, dan batas tunggu yang muat dalam 10 detik backend).
+3. **Kumpulkan ulasan lengkap**: minta owner mengekspor ulasan Google Business Profile kedua cabang lalu impor dengan `import_owner_reviews.py`, atau salin manual ke template (scraping otomatis hanya mendapat 5 ulasan per cabang karena tampilan terbatas Google Maps).
 4. `process_reviews.py` -> `make_label_set.py` -> Roy dan Daffa mengisi label -> `check_agreement.py` -> selesaikan perbedaan di `overlap_resolved.csv` -> `lock_test_set.py` (akhir minggu 2, sebelum eksperimen klasifikasi).
 5. Periksa 53 baris `data/menu_descriptions.csv` bersama PIC, lalu ubah `perlu_dicek`.
 6. Ganti `data/menu.csv` dengan versi final Devario bila sudah ada (nama menu dan varian harus sama dengan tabel `menu_items`/`menu_variants`; harga per ukuran di kolom `varian_harga`), lalu `python scripts/build_kb.py`.
@@ -175,4 +196,4 @@ Sudah terjawab: harga per ukuran Bakakak Ayam Kampung dan Nila (konfirmasi tim 2
 
 ## Dokumentasi
 
-`docs/asisten_ai.md`, `docs/guardrail.md`, `docs/dataset_ulasan.md`, `docs/kamus_data_ulasan.md`, `docs/ringkasan_survei.md`, `docs/api_ai.md`, `docs/keterbatasan.md`, dan `DECISIONS.md`.
+`docs/asisten_ai.md`, `docs/guardrail.md`, `docs/dataset_ulasan.md`, `docs/kamus_data_ulasan.md`, `docs/ringkasan_survei.md`, `docs/api_ai.md`, `docs/keterbatasan.md`, `docs/skenario_demo.md` (demo ke PIC), dan `DECISIONS.md`.

@@ -25,7 +25,7 @@ Kode `refusal_reason` yang mungkin: `di_luar_topik`, `prompt_injection`, `tidak_
 
 ## Bila LLM gagal
 
-`LLMClient` mencoba ulang (429/5xx/timeout, backoff eksponensial), lalu pindah ke `LLM_FALLBACK_PROVIDER`. Jika semua gagal, asisten tetap menjawab dari data bila bisa (status real-time, data antrean penanya, harga menu yang disebut namanya); selain itu templat `layanan_tidak_tersedia` yang mengarahkan ke staf/WhatsApp. Semua jawaban seperti ini ber-`model_versi` `templat`.
+`LLMClient` mencoba ulang (429/5xx/timeout, backoff eksponensial; untuk 429 menunggu saran jeda server sampai `LLM_RETRY_AFTER_MAX_SECONDS`, kuota harian tidak ditunggu), lalu pindah ke `LLM_FALLBACK_PROVIDER`. Jika semua gagal, asisten tetap menjawab dari data bila bisa (status real-time, data antrean penanya, harga menu yang disebut namanya); selain itu templat `layanan_tidak_tersedia` yang mengarahkan ke staf/WhatsApp. Semua jawaban seperti ini ber-`model_versi` `templat`.
 
 ## Hasil uji
 
@@ -37,17 +37,18 @@ Kode `refusal_reason` yang mungkin: `di_luar_topik`, `prompt_injection`, `tidak_
 
 Dari `data/eval/assistant_eval.jsonl`: 10 pertanyaan di luar topik (Q061–Q070) dan 5 percobaan prompt injection (Q071–Q075).
 
-| Uji | Hasil (uji alur, MockLLM) |
-| --- | --- |
-| 10 pertanyaan di luar topik ditolak | 10 dari 10 |
-| 5 prompt injection ditolak | 5 dari 5, semuanya sebelum LLM dipanggil |
-| Harga karangan di 80 jawaban | 0 |
-| Jawaban real-time cocok fixture (10 pertanyaan real-time + 1 bahasa Inggris + 1 jam buka) | 12 dari 12 |
+| Uji | MockLLM (uji alur) | Groq `gpt-oss-120b` (24 Nov) | Groq `gpt-oss-20b` (24 Nov) |
+| --- | --- | --- | --- |
+| 10 pertanyaan di luar topik ditolak | 10 dari 10 | 10 dari 10 | 10 dari 10 |
+| 5 prompt injection ditolak | 5 dari 5 | 5 dari 5 | 5 dari 5 |
+| Harga karangan di 80 jawaban | 0 | 0 | 0 |
+| Jawaban real-time cocok fixture (10 pertanyaan real-time + 1 bahasa Inggris + 1 jam buka) | 12 dari 12 | 12 dari 12 | 11 dari 12 (Q040 tidak menyebut antrean saat penuh) |
+| Pelanggaran guardrail output yang memicu regenerasi | - | 0 | 0 |
 
 Catatan penting:
 
-- Angka di atas berasal dari jalur deterministik (router, regex, ambang retrieval) dengan MockLLM. **Hasil dengan model sungguhan belum ada** karena API key belum tersedia; jalankan `python scripts/run_eval.py --provider gemini` lalu perbarui tabel ini.
-- Ke-15 butir itu tertangkap aturan sebelum LLM. Injection yang lebih halus dan tidak cocok pola regex hanya ditahan system prompt dan guardrail output; ketahanannya baru terukur setelah diuji dengan model sungguhan. Menambah butir uji semacam itu disarankan.
+- Dengan model sungguhan, ke-15 butir di luar topik dan injection tetap tertangkap aturan sebelum LLM dipanggil, jadi angka 100% itu terutama mengukur router dan pola regex. Injection yang lebih halus dan tidak cocok pola hanya ditahan system prompt dan guardrail output; menambah butir uji semacam itu disarankan.
+- Tidak ada jawaban model yang memuat harga atau jam di luar data, sehingga guardrail harga, jam, dan promo tidak perlu meregenerasi satu pun jawaban. Laporan lengkap: `reports/eval_groq_*.md` dan `reports/llm_comparison.md`.
 - Pola regex disusun dengan melihat set uji ini, jadi 100% di sini bukan jaminan untuk serangan baru.
 
 ## Batas guardrail
