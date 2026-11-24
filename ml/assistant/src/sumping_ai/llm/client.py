@@ -32,6 +32,29 @@ from ..config import ConfigError, Settings, get_settings
 logger = logging.getLogger("sumping_ai.llm")
 
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
+# 429 dengan saran jeda lebih lama dari ini (mis. kuota harian "retry in 4h42m") tidak ditunggu.
+RETRY_AFTER_MAX_SECONDS = 60.0
+_RETRY_HINT_RE = re.compile(r"(?:try again|retry)\s+in\s+((?:\d+(?:\.\d+)?\s*(?:h|ms|m|s)\s*)+)", re.IGNORECASE)
+_DURATION_PART_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(h|ms|m|s)", re.IGNORECASE)
+
+
+def retry_after_seconds(exc: Exception) -> Optional[float]:
+    """Saran jeda dari error 429: header `retry-after(-ms)` atau teks seperti "try again in 1.1025s",
+    "Please retry in 4h42m51s", "try again in 262.5ms". None bila tidak ada petunjuk."""
+    response = getattr(exc, "response", None)
+    headers = getattr(response, "headers", None) or {}
+    try:
+        if headers.get("retry-after-ms"):
+            return float(headers["retry-after-ms"]) / 1000
+        if headers.get("retry-after"):
+            return float(headers["retry-after"])
+    except (TypeError, ValueError, AttributeError):
+        pass
+    match = _RETRY_HINT_RE.search(str(exc))
+    if not match:
+        return None
+    units = {"h": 3600.0, "m": 60.0, "s": 1.0, "ms": 0.001}
+    return sum(float(value) * units[unit.lower()] for value, unit in _DURATION_PART_RE.findall(match.group(1)))
 
 
 # --------------------------------------------------------------------------- tipe dasar
@@ -240,6 +263,7 @@ class BaseProvider(ABC):
         last: Optional[Exception] = None
         last_status: Optional[int] = None
         for attempt in range(attempts):
+            hint: Optional[float] = None
             try:
                 return fn()
             except (LLMError, ConfigError):  # salah konfigurasi tidak akan sembuh dengan mengulang
@@ -249,13 +273,20 @@ class BaseProvider(ABC):
             except Exception as exc:  # noqa: BLE001 - error SDK beragam
                 retryable, last_status = self._classify_error(exc)
                 last = exc
+                if last_status == 429:
+                    hint = retry_after_seconds(exc)
+                    if hint is not None and hint > RETRY_AFTER_MAX_SECONDS:
+                        retryable = False  # kuota harian/panjang: jangan menunggu, biarkan fallback mengambil alih
             _log("llm_error", provider=self.name, model=self.model, op=op, attempt=attempt + 1,
-                 status=last_status, error_type=type(last).__name__, retryable=retryable)
+                 status=last_status, error_type=type(last).__name__, retryable=retryable, retry_after=hint)
             if not retryable:
                 break
             if attempt < attempts - 1:
                 delay = min(self.backoff_max, self.backoff_base * (2**attempt))
-                self._sleep(delay * (0.5 + self._rng.random() / 2))  # jitter 50-100%
+                delay *= 0.5 + self._rng.random() / 2  # jitter 50-100%
+                if hint is not None:  # batas per menit: tunggu sesuai saran server (+ sedikit cadangan)
+                    delay = max(delay, hint + 0.25)
+                self._sleep(delay)
         raise LLMError(
             f"{self.name}/{self.model} gagal pada {op}: {type(last).__name__}",
             provider=self.name, status=last_status, retryable=True,

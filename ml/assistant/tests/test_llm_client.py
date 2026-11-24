@@ -344,3 +344,41 @@ def test_factory_skips_unconfigured_fallback(home):
                         EMBED_PROVIDER="mock")
     client = get_llm_client(cfg)
     assert client.provider_name == "groq" and client.fallback.name == "mock"
+
+
+# --------------------------------------------------------------------------- saran jeda 429 (retry-after)
+class RateLimited(Exception):
+    def __init__(self, message, headers=None):
+        super().__init__(message)
+        self.status_code = 429
+        self.response = SimpleNamespace(headers=headers or {})
+
+
+@pytest.mark.parametrize("message, headers, expected", [
+    ("Rate limit reached ... on tokens per minute (TPM). Please try again in 1.1025s.", None, 1.1025),
+    ("Please try again in 262.5ms. Need more tokens?", None, 0.2625),
+    ("Quota exceeded ... Please retry in 4h42m51.8s.", None, 4 * 3600 + 42 * 60 + 51.8),
+    ("try again in 2m30s", None, 150.0),
+    ("tanpa petunjuk", {"retry-after": "7"}, 7.0),
+    ("tanpa petunjuk", {"retry-after-ms": "1500"}, 1.5),
+    ("tanpa petunjuk", None, None),
+])
+def test_retry_after_hint_is_parsed(message, headers, expected):
+    from sumping_ai.llm.client import retry_after_seconds
+
+    value = retry_after_seconds(RateLimited(message, headers))
+    assert value == pytest.approx(expected) if expected is not None else value is None
+
+
+def test_per_minute_rate_limit_waits_for_the_server_hint():
+    provider = FlakyProvider([RateLimited("TPM limit. Please try again in 8.5s.")], max_retries=2)
+    assert provider.generate("halo").text == "berhasil"
+    assert provider.attempts == 2 and provider.sleeps[0] >= 8.5  # bukan jeda backoff 0,5-1 detik
+
+
+def test_daily_quota_is_not_waited_for_so_fallback_can_answer():
+    primary = FlakyProvider([RateLimited("Quota exceeded for generate_content_free_tier_requests. Please retry in 4h42m51s.")] * 4,
+                            max_retries=3)
+    backup = MockLLM(responses=["jawaban cadangan"])
+    resp = LLMClient(primary, backup).generate("halo")
+    assert resp.provider == "mock" and primary.attempts == 1 and primary.sleeps == []
