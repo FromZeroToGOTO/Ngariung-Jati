@@ -76,3 +76,9 @@ def test_ai_service_smoke_against_standalone_app(monkeypatch, home, make_service
     assert len(checks) == 5
     wrong_key = smoke_ai_service(TestClient(app), "salah")
     assert not next(c for c in wrong_key if c.name == "POST /ai/assistant/chat").ok
+
+
+def test_non_json_answers_do_not_crash_the_smoke_check():
+    client = httpx.Client(base_url="http://ai.test", transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>")))
+    checks = smoke_ai_service(client, "k")
+    assert not all(c.ok for c in checks) and any(c.name == "POST /ai/assistant/chat" and not c.ok for c in checks)

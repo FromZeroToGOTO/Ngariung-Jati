@@ -86,7 +86,7 @@ def smoke_ai_service(client: httpx.Client, api_key: str) -> list[Check]:
 
     health = call("GET /health", "GET", "/health")
     if health is not None:
-        body = health.json() if health.status_code == 200 else {}
+        body = _json(health) if health.status_code == 200 else {}
         ok = health.status_code == 200 and "status" in body and isinstance(body.get("model"), dict)
         detail = f"model.assistant = {body.get('model', {}).get('assistant', 'tidak ada')}" if ok else f"status {health.status_code}"
         checks.append(Check("GET /health (bentuk kontrak)", ok, detail))
@@ -98,7 +98,7 @@ def smoke_ai_service(client: httpx.Client, api_key: str) -> list[Check]:
     chat = call("POST /ai/assistant/chat", "POST", "/ai/assistant/chat", headers=key,
                 json={"pesan": "Berapa harga karedok?", "riwayat": [], "waktu": "2026-11-24T05:00:00.000Z"})
     if chat is not None:
-        body = chat.json() if chat.status_code == 200 else {}
+        body = _json(chat) if chat.status_code == 200 else {}
         fields_ok = set(body) == {"jawaban", "tindakan", "model_versi"}
         links_ok = all(str(t.get("link", "")).startswith(ALLOWED_LINK_PREFIXES) for t in body.get("tindakan", []))
         ok = chat.status_code == 200 and fields_ok and links_ok
@@ -115,11 +115,19 @@ def smoke_ai_service(client: httpx.Client, api_key: str) -> list[Check]:
         "survei": [{"rating": 2, "komentar": "Nunggu makanannya lama", "sentimen": "negatif",
                     "kategori": ["waktu_tunggu"], "waktu": "2026-11-20T06:00:00.000Z"}]})
     if summary is not None:
-        body = summary.json() if summary.status_code == 200 else {}
+        body = _json(summary) if summary.status_code == 200 else {}
         ok = summary.status_code == 200 and set(body) == {"ringkasan", "poin_positif", "poin_perbaikan", "model_versi"}
         checks.append(Check("POST /ai/survey/summary", ok,
                             f"model_versi = {body.get('model_versi')}" if ok else f"status {summary.status_code}"))
     return checks
+
+
+def _json(resp: httpx.Response) -> dict:
+    try:
+        body = resp.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
 
 
 def render_checks(title: str, checks: list[Check]) -> str:
