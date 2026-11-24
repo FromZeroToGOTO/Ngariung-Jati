@@ -10,7 +10,7 @@ Keputusan kecil yang tidak diatur di spesifikasi tugas, beserta alasannya. Urut 
 | 2 | Dikembangkan dan diuji di **Python 3.13** (3.11 tidak terpasang di mesin ini). Kode tidak memakai sintaks di atas 3.11. | Hanya 3.13 yang tersedia. Belum diuji langsung di 3.11. |
 | 3 | Ditambah `pyproject.toml` (layout `src/`) supaya `pip install -e ml/assistant` berfungsi dan Daffa bisa `import sumping_ai`. Skrip tetap bisa jalan tanpa instalasi lewat `scripts/_bootstrap.py`. | `requirements.txt` saja tidak membuat package bisa di-import. |
 | 4 | Modul tambahan di luar daftar spesifikasi: `kb/menu.py` (katalog menu), `reviews/gmaps_parser.py` (parser HTML), `evaluation.py` (logika evaluasi), `scripts/make_demo_reviews.py`, `scripts/_reviews_cli.py`. | Logika perlu bisa di-import oleh test; skrip tetap tipis. |
-| 5 | Nama model tidak ada di kode. `.env.example` memberi saran `gemini-3.6-flash`, `gemini-embedding-2`, `openai/gpt-oss-120b` dari dokumentasi resmi yang dibaca 19 Nov 2026. | Spesifikasi melarang hardcode. Daftar model berubah cepat: cek ulang sebelum dipakai. |
+| 5 | Nama model tidak ada di kode. `.env.example` memberi saran `gemini-3.8-flash` (sejak 24 Nov 2026; sebelumnya `gemini-3.6-flash`, yang kini disebut generasi sebelumnya dengan harga sama), `gemini-embedding-2`, dan `openai/gpt-oss-120b` dari dokumentasi resmi. | Spesifikasi melarang hardcode. Daftar model berubah cepat: cek ulang sebelum dipakai. |
 
 ## LLM dan embedding
 
