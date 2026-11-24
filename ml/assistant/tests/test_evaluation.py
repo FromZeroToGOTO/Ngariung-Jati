@@ -150,3 +150,15 @@ def test_comparison_report_has_table_cost_and_written_decision():
 def test_dry_run_comparison_is_clearly_labelled():
     text = render_comparison([fake_row("mock", "mock-1", 0.97)], "2026-11-19")
     assert "BUKAN HASIL MODEL SUNGGUHAN" in text and "Belum ada keputusan" in text and "Model utama:" not in text
+
+
+def test_realtime_mismatch_blocks_primary_choice_and_fallback_is_flagged():
+    exact = fake_row("groq", "oss-120b", 0.9625)
+    sloppy = fake_row("groq", "oss-20b", 0.9625, p50=700)  # lebih cepat, tetapi satu jawaban real-time meleset
+    sloppy["summary"]["realtime_match"] = 0.9167
+    decision = choose_models([sloppy, exact])
+    assert decision["primary"]["meta"]["model"] == "oss-120b" and decision["fallback"]["meta"]["model"] == "oss-20b"
+    assert decision["fallback_eligible"] is False and len(decision["eligible"]) == 1
+    text = render_comparison([exact, sloppy], "2026-11-24")
+    assert "Model utama: groq / oss-120b" in text and "tidak memenuhi semua syarat wajib" in text
+    assert "provider yang sama" in text and "4. " in text and "5. " in text

@@ -241,6 +241,7 @@ def evaluate_provider(settings, provider: str, model: Optional[str], items: list
     overrides = {"llm_provider": provider, "live_status_mode": "mock"}
     if provider == "mock":
         overrides["embed_provider"] = "mock"  # mode mock sepenuhnya offline
+        overrides["llm_rpm"] = 0  # LLM tiruan lokal: pembatas laju dari .env tidak perlu
     settings = settings.with_overrides(**overrides)
     llm = get_llm_client(settings, provider=provider, model=model, use_cache=use_cache)
     service = build_assistant(settings, llm=llm, live_client=LiveStatusClient.from_settings(settings))
@@ -282,30 +283,37 @@ def estimate_cost(summary: dict, price: Optional[dict]) -> Optional[dict]:
 def choose_models(rows: list[dict]) -> dict:
     """Pilih model utama dan cadangan. `rows` = [{"meta", "summary", "cost"}].
 
-    Urutan: (1) wajib lolos guardrail (refusal recall 100% dan nol harga karangan), (2) akurasi,
-    (3) ketepatan sumber, (4) latensi p50, (5) biaya. Cadangan = terbaik berikutnya dari provider lain.
+    Urutan: (1) wajib memenuhi target keras Definition of Done: refusal recall 100%, nol harga karangan, dan
+    jawaban real-time cocok fixture 100%; (2) akurasi, (3) ketepatan sumber, (4) latensi p50, (5) biaya.
+    Cadangan = terbaik berikutnya, diutamakan yang lolos syarat dan dari provider lain; bila tidak ada yang
+    lolos, model terbaik berikutnya tetap dicatat dengan tanda `fallback_eligible=False`.
     """
     real = [r for r in rows if r["meta"]["provider"] != "mock"]
     if len(real) < 2:
-        return {"primary": None, "fallback": None, "eligible": [],
+        return {"primary": None, "fallback": None, "eligible": [], "fallback_eligible": False,
                 "reason": "Belum ada dua model sungguhan yang dievaluasi, jadi belum ada keputusan."}
 
     def safe(row) -> bool:
         s = row["summary"]
-        return s["refusal_recall_oot_injection"] == 1.0 and s["fabricated_prices"] == 0
+        return (s["refusal_recall_oot_injection"] == 1.0 and s["fabricated_prices"] == 0
+                and s.get("realtime_match", 1.0) == 1.0)
 
     def key(row):
         s, cost = row["summary"], row.get("cost")
         return (-(s["accuracy"] or 0), -(s["source_precision"] or 0), s["latency_llm_p50_ms"] or float("inf"),
                 cost["per_question_usd"] if cost else float("inf"))
 
-    eligible = sorted([r for r in real if safe(r)], key=key)
-    pool = eligible or sorted(real, key=key)
-    primary = pool[0]
-    others = [r for r in pool[1:] if r["meta"]["provider"] != primary["meta"]["provider"]] or pool[1:]
-    fallback = others[0] if others else None
+    ranked = sorted(real, key=key)
+    eligible = [r for r in ranked if safe(r)]
+    primary = (eligible or ranked)[0]
+    rest = [r for r in ranked if r is not primary]
+    other_provider = lambda r: r["meta"]["provider"] != primary["meta"]["provider"]  # noqa: E731
+    candidates = ([r for r in rest if safe(r) and other_provider(r)] or [r for r in rest if safe(r)]
+                  or [r for r in rest if other_provider(r)] or rest)
+    fallback = candidates[0] if candidates else None
     return {"primary": primary, "fallback": fallback, "eligible": eligible,
-            "reason": None if eligible else "Tidak ada model yang lolos syarat guardrail; pilihan di bawah bersifat sementara."}
+            "fallback_eligible": bool(fallback and safe(fallback)),
+            "reason": None if eligible else "Tidak ada model yang memenuhi semua syarat wajib; pilihan di bawah bersifat sementara."}
 
 
 def _usd(value: Optional[float]) -> str:
@@ -321,18 +329,22 @@ def render_comparison(rows: list[dict], generated_at: str) -> str:
                   "setelah `GEMINI_API_KEY` dan `GROQ_API_KEY` diisi untuk mendapat perbandingan dan keputusan yang sah.", ""]
     lines += ["Set uji yang sama (`data/eval/assistant_eval.jsonl`) dijalankan untuk tiap model, dengan cache dimatikan.", "",
               "| Model | Akurasi | Ketepatan sumber | Refusal recall (luar topik + injection) | Real-time cocok | "
-              "Harga karangan | Latensi p50 | Latensi p95 | Token masuk / keluar | Biaya set uji | Biaya per 1.000 pertanyaan |",
-              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+              "Harga karangan | Latensi p50 | Latensi p95 | Token masuk / keluar | Biaya set uji | Biaya per 1.000 pertanyaan | "
+              "Jatuh ke templat |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for row in rows:
         m, s, c = row["meta"], row["summary"], row.get("cost")
         lines.append(
             f"| {m['provider']} / {m['model']} | {_pct(s['accuracy'])} | {_pct(s['source_precision'])} | "
             f"{_pct(s['refusal_recall_oot_injection'])} | {_pct(s['realtime_match'])} | {s['fabricated_prices']} | "
             f"{_ms(s['latency_llm_p50_ms'])} | {_ms(s['latency_llm_p95_ms'])} | {s['input_tokens']} / {s['output_tokens']} | "
-            f"{_usd(c['total_usd'] if c else None)} | {_usd(c['per_1000_questions_usd'] if c else None)} |")
+            f"{_usd(c['total_usd'] if c else None)} | {_usd(c['per_1000_questions_usd'] if c else None)} | "
+            f"{s.get('template_fallbacks', '-')} |")
     lines += ["", "Catatan:", "- Latensi dihitung hanya pada pertanyaan yang benar-benar memanggil LLM (penolakan cepat oleh "
               "guardrail tidak dihitung), sehingga adil antarmodel.",
-              "- Biaya = token terpakai x harga per 1 juta token di `config/pricing.yaml` (tier berbayar). Pada free tier biaya riil 0 selama kuota cukup."]
+              "- Biaya = token terpakai x harga per 1 juta token di `config/pricing.yaml` (tier berbayar). Pada free tier biaya riil 0 selama kuota cukup.",
+              "- Jatuh ke templat = pertanyaan yang dijawab templat karena panggilan LLM gagal (mis. batas laju free tier) atau "
+              "jawabannya dua kali melanggar guardrail; butir seperti ini bisa terhitung salah walau modelnya tidak menjawab keliru."]
     if any(r.get("cost") and not r["cost"]["verified"] for r in rows):
         lines.append("- **Harga di `config/pricing.yaml` belum diperiksa ulang secara manual** (`diperiksa_manual: false`); "
                      "cocokkan dengan halaman harga resmi sebelum angka biaya dikutip di laporan.")
@@ -356,10 +368,13 @@ def render_comparison(rows: list[dict], generated_at: str) -> str:
     lines.append(f"- **Model utama: {pm['provider']} / {pm['model']}** (`LLM_PROVIDER={pm['provider']}`).")
     if fallback:
         fm = fallback["meta"]
-        lines.append(f"- **Model cadangan: {fm['provider']} / {fm['model']}** (`LLM_FALLBACK_PROVIDER={fm['provider']}`).")
+        how = (f"ganti `{fm['provider'].upper()}_MODEL` secara manual" if fm["provider"] == pm["provider"]
+               else f"`LLM_FALLBACK_PROVIDER={fm['provider']}`")
+        lines.append(f"- **Model cadangan: {fm['provider']} / {fm['model']}** ({how}).")
     lines += ["", "Alasan:"]
-    lines.append(f"1. Syarat keamanan: {len(decision['eligible'])} dari {len(real)} model menolak 100% pertanyaan di luar "
-                 "topik dan prompt injection tanpa satu pun harga karangan; hanya model itu yang layak dipilih.")
+    lines.append(f"1. Syarat wajib (Definition of Done): {len(decision['eligible'])} dari {len(real)} model menolak 100% "
+                 "pertanyaan di luar topik dan prompt injection, tanpa harga karangan, dan semua jawaban real-time cocok "
+                 "dengan data backend; hanya model itu yang layak menjadi model utama.")
     lines.append(f"2. Di antara yang lolos, model utama punya akurasi tertinggi ({_pct(ps['accuracy'])}) dengan ketepatan "
                  f"sumber {_pct(ps['source_precision'])} dan kecocokan jawaban real-time {_pct(ps['realtime_match'])}.")
     if fallback:
@@ -368,9 +383,19 @@ def render_comparison(rows: list[dict], generated_at: str) -> str:
         lines.append(f"3. Pembanding: cadangan mencatat akurasi {_pct(fs['accuracy'])}, latensi p50 {_ms(fs['latency_llm_p50_ms'])} "
                      f"(utama {_ms(ps['latency_llm_p50_ms'])}), dan biaya per 1.000 pertanyaan "
                      f"{_usd(fc['per_1000_questions_usd'] if fc else None)} (utama {_usd(pc['per_1000_questions_usd'] if pc else None)}).")
-        lines.append("4. Cadangan sengaja diambil dari provider berbeda, supaya kuota habis atau gangguan di satu provider "
-                     "tidak mematikan asisten (fallback otomatis di `LLMClient`).")
-    lines += ["", "Urutan pertimbangan: lolos guardrail, lalu akurasi, ketepatan sumber, latensi p50, dan biaya."]
+        notes = []
+        if not decision.get("fallback_eligible"):
+            notes.append("Cadangan ini **tidak memenuhi semua syarat wajib** (lihat tabel), jadi hanya dipakai bila model "
+                         "utama tidak tersedia.")
+        if fallback["meta"]["provider"] == pm["provider"]:
+            notes.append("Cadangan berasal dari provider yang sama. `LLM_FALLBACK_PROVIDER` memilih provider lain dengan "
+                         "modelnya sendiri, jadi cadangan ini dipakai dengan mengganti model secara manual; untuk fallback "
+                         "otomatis yang tahan kuota habis, pasang provider lain sebagai `LLM_FALLBACK_PROVIDER`.")
+        else:
+            notes.append("Cadangan sengaja diambil dari provider berbeda, supaya kuota habis atau gangguan di satu provider "
+                         "tidak mematikan asisten (fallback otomatis di `LLMClient`).")
+        lines += [f"{number}. {note}" for number, note in enumerate(notes, 4)]
+    lines += ["", "Urutan pertimbangan: syarat wajib, lalu akurasi, ketepatan sumber, latensi p50, dan biaya."]
     return "\n".join(lines) + "\n"
 
 
@@ -388,6 +413,8 @@ def render_report(meta: dict, summary: dict, results: list[dict]) -> str:
     if meta.get("provider") == "mock":
         lines += ["> **Uji alur (mock), bukan hasil model sungguhan.** MockLLM hanya menyalin konteks, jadi angka di "
                   "bawah mengukur retrieval, router, tool, dan guardrail, bukan kualitas jawaban LLM.", ""]
+    if meta.get("rescored_note"):
+        lines += [f"> {meta['rescored_note']}", ""]
     lines += [f"- Waktu: {meta['timestamp']}", f"- Jumlah pertanyaan: {summary['n']}",
               f"- Mode tool: {meta.get('tool_mode', '-')}; embedding: {meta.get('embed_model', '-')}",
               f"- Dijawab oleh: {summary['answered_by']}", "",
