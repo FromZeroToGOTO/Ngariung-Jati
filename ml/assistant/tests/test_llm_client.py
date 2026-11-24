@@ -382,3 +382,20 @@ def test_daily_quota_is_not_waited_for_so_fallback_can_answer():
     backup = MockLLM(responses=["jawaban cadangan"])
     resp = LLMClient(primary, backup).generate("halo")
     assert resp.provider == "mock" and primary.attempts == 1 and primary.sleeps == []
+
+
+def test_retry_after_cap_is_configurable_for_live_api_latency_budget():
+    hinted = RateLimited("TPM limit. Please try again in 8.5s.")
+    patient = FlakyProvider([hinted], max_retries=2)
+    assert patient.generate("halo").text == "berhasil" and patient.sleeps and patient.sleeps[0] >= 8.5
+    impatient = FlakyProvider([RateLimited("TPM limit. Please try again in 8.5s.")], max_retries=2, retry_after_max=2.0)
+    with pytest.raises(LLMError):
+        impatient.generate("halo")  # backend hanya menunggu 10 detik: jangan menunggu 8,5 detik, biarkan fallback
+    assert impatient.attempts == 1 and impatient.sleeps == []
+
+
+def test_retry_after_cap_comes_from_settings(home):
+    from sumping_ai.llm.client import build_provider
+
+    cfg = make_settings(home, LLM_RETRY_AFTER_MAX_SECONDS="2.5", GROQ_API_KEY="k", GROQ_MODEL="m")
+    assert cfg.llm_retry_after_max_seconds == 2.5 and build_provider("groq", cfg).retry_after_max == 2.5

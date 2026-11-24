@@ -54,6 +54,7 @@ class Settings:
     embed_provider: str
     llm_timeout_seconds: float
     llm_max_retries: int
+    llm_retry_after_max_seconds: float
     llm_rpm: int
     llm_cache_enabled: bool
     llm_temperature: float
@@ -209,6 +210,7 @@ def load_settings(env: Optional[Mapping[str, str]] = None, *, load_dotenv_file: 
         embed_provider=embed_provider,
         llm_timeout_seconds=_num(get("LLM_TIMEOUT_SECONDS"), 20.0),
         llm_max_retries=_num(get("LLM_MAX_RETRIES"), 3, int),
+        llm_retry_after_max_seconds=_num(get("LLM_RETRY_AFTER_MAX_SECONDS"), 60.0),
         llm_rpm=_num(get("LLM_RPM"), 0, int),
         llm_cache_enabled=_bool(get("LLM_CACHE_ENABLED"), True),
         llm_temperature=_num(get("LLM_TEMPERATURE"), 0.2),

@@ -225,6 +225,7 @@ class BaseProvider(ABC):
         max_retries: int = 3,
         backoff_base: float = 1.0,
         backoff_max: float = 20.0,
+        retry_after_max: float = RETRY_AFTER_MAX_SECONDS,
         sleep: Callable[[float], None] = time.sleep,
         rng: Optional[random.Random] = None,
     ):
@@ -233,6 +234,7 @@ class BaseProvider(ABC):
         self.max_retries = max_retries
         self.backoff_base = backoff_base
         self.backoff_max = backoff_max
+        self.retry_after_max = retry_after_max
         self._sleep = sleep
         self._rng = rng or random.Random()
 
@@ -275,7 +277,7 @@ class BaseProvider(ABC):
                 last = exc
                 if last_status == 429:
                     hint = retry_after_seconds(exc)
-                    if hint is not None and hint > RETRY_AFTER_MAX_SECONDS:
+                    if hint is not None and hint > self.retry_after_max:
                         retryable = False  # kuota harian/panjang: jangan menunggu, biarkan fallback mengambil alih
             _log("llm_error", provider=self.name, model=self.model, op=op, attempt=attempt + 1,
                  status=last_status, error_type=type(last).__name__, retryable=retryable, retry_after=hint)
@@ -791,7 +793,8 @@ class LLMClient:
 
 # --------------------------------------------------------------------------- factory
 def build_provider(name: str, settings: Settings, model: Optional[str] = None) -> BaseProvider:
-    common = {"timeout": settings.llm_timeout_seconds, "max_retries": settings.llm_max_retries}
+    common = {"timeout": settings.llm_timeout_seconds, "max_retries": settings.llm_max_retries,
+              "retry_after_max": settings.llm_retry_after_max_seconds}
     if name == "mock":
         return MockLLM()
     if name == "gemini":
@@ -814,8 +817,8 @@ def build_embedder(settings: Settings) -> BaseProvider:
     if not settings.gemini_embed_model:
         raise ConfigError("GEMINI_EMBED_MODEL belum diisi")
     return GeminiProvider(settings.gemini_api_key, settings.gemini_model or "-",
-                          embed_model=settings.gemini_embed_model,
-                          timeout=settings.llm_timeout_seconds, max_retries=settings.llm_max_retries)
+                          embed_model=settings.gemini_embed_model, timeout=settings.llm_timeout_seconds,
+                          max_retries=settings.llm_max_retries, retry_after_max=settings.llm_retry_after_max_seconds)
 
 
 def get_llm_client(settings: Optional[Settings] = None, *, provider: Optional[str] = None,
