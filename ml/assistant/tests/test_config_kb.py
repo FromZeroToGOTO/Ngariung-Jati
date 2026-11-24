@@ -1,8 +1,9 @@
 import pytest
 
+from sumping_ai.assistant.guardrails import check_clock_times
 from sumping_ai.config import ConfigError, load_settings
 from sumping_ai.kb.build_index import KnowledgeIndex, build_chunks, info_chunks
-from sumping_ai.kb.menu import SIZE_PRICE_TEXT, MenuCatalog, format_rupiah
+from sumping_ai.kb.menu import MenuCatalog, format_rupiah, parse_variant_prices
 from sumping_ai.kb.retriever import CATEGORY_KEYWORDS, TOPIC_KEYWORDS, Retriever
 from sumping_ai.llm.client import LLMClient, MockLLM
 from tests.conftest import make_settings
@@ -15,6 +16,17 @@ def test_defaults_are_offline_and_app_name_is_sumping():
     assert (cfg.llm_provider, cfg.embed_provider, cfg.live_status_mode) == ("mock", "mock", "mock")
     assert cfg.max_input_chars == 500 and cfg.session_max_turns == 6 and cfg.session_ttl_minutes == 30
     assert cfg.gemini_model == "" and cfg.groq_model == ""  # nama model tidak di-hardcode
+    assert cfg.backend_base_url == "http://localhost:3000" and cfg.live_status_path == "/api/v1/internal/live-status"
+    assert cfg.whatsapp_link == "https://wa.me/628138935935"
+
+
+def test_api_keys_follow_backend_env_names_with_legacy_fallback():
+    cfg = load_settings({"AI_SERVICE_API_KEY": "masuk", "INTERNAL_API_KEY": "keluar"})
+    assert (cfg.ai_api_key, cfg.backend_api_key) == ("masuk", "keluar")
+    legacy = load_settings({"AI_API_KEY": "lama", "BACKEND_API_KEY": "lama-backend"})
+    assert (legacy.ai_api_key, legacy.backend_api_key) == ("lama", "lama-backend")
+    both = load_settings({"AI_SERVICE_API_KEY": "baru", "AI_API_KEY": "lama"})
+    assert both.ai_api_key == "baru"
 
 
 def test_invalid_values_raise():
@@ -32,13 +44,30 @@ def test_embed_provider_follows_gemini_key():
 
 
 # --------------------------------------------------------------------------- katalog menu
-def test_catalog_has_53_items_and_size_priced_items(catalog):
-    assert len(catalog.items) == 53
-    sized = {i.nama for i in catalog.items if i.harga is None}
+def test_catalog_has_53_items_and_size_prices_from_backend_seed(catalog):
+    """Harga per ukuran sama dengan api/src/db/seeds/04_menu.js (konfirmasi tim 22 Nov 2026)."""
+    assert len(catalog.items) == 53 and all(item.prices for item in catalog.items)
+    sized = {i.nama for i in catalog.items if i.has_size_prices}
     assert sized == {"Bakakak Ayam Kampung", "Nila Bakar", "Nila Cobek", "Nila Goreng"}
+    assert catalog.by_id["M03"].variants == (("Sedang", 120000), ("Besar", 125000))
+    assert catalog.by_id["M03"].price_text == "Sedang Rp120.000 / Besar Rp125.000 per ekor"
+    assert catalog.by_id["M04"].price_text == "Sedang Rp50.000 / Besar Rp85.000 per ekor"
+    assert catalog.by_id["D19"].price_text == "Rp15.000 per gelas" and catalog.by_id["D19"].prices == {15000}
     assert catalog.by_id["M11"].harga == 25000 and catalog.by_id["M11"].price_text == "Rp25.000 per porsi"
-    assert catalog.by_id["M03"].price_text == SIZE_PRICE_TEXT
-    assert format_rupiah(32500) == "Rp32.500" and 32500 in catalog.prices
+    assert format_rupiah(32500) == "Rp32.500" and {32500, 120000, 125000, 50000, 85000} <= catalog.prices
+
+
+def test_menu_names_match_backend_seed(catalog):
+    assert catalog.by_name("kopi susu panas").id == "D13" and catalog.by_name("Kopi Susu") is None
+    assert catalog.by_name("Bakakak Ayam Kampung").id == "M03"
+
+
+def test_variant_prices_must_be_well_formed():
+    assert parse_variant_prices("Es=15000;Panas=15000") == (("Es", 15000), ("Panas", 15000))
+    assert parse_variant_prices("") == ()
+    for bad in ("Sedang:120000", "Sedang=seratus", "=5000"):
+        with pytest.raises(ValueError, match="varian_harga"):
+            parse_variant_prices(bad, "M03")
 
 
 def test_all_descriptions_are_marked_unverified(settings):
@@ -79,13 +108,18 @@ def test_one_chunk_per_menu_item_and_per_info_topic(settings):
     assert "Rp25.000" in item.text and "Cobek Belut" in item.text and item.ref == "menu.csv#M11"
     info = next(c for c in chunks if c.id == "info:jam-buka")
     assert info.metadata["source"] == "restaurant_info.md" and info.metadata["topic"] == "jam-buka"
-    assert "BELUM_DIKONFIRMASI" in info.text
+    assert "data real-time" in info.text and "081-38-935-935" in info.text
+    assert check_clock_times(info.text) == []  # jam buka tidak ditulis di dokumen; datangnya dari live-status
+    assert "BELUM_DIKONFIRMASI" in next(c for c in chunks if c.id == "info:area-dan-kapasitas").text
 
 
-def test_size_priced_chunks_have_no_rupiah_and_internal_tags_are_hidden(settings):
+def test_size_priced_chunks_list_every_size_and_internal_tags_are_hidden(settings):
     chunks = {c.id: c for c in build_chunks(settings)}
-    for item_id in ("M03", "M04", "M05", "M06"):
-        assert "Rp" not in chunks[f"menu:{item_id}"].text and "sesuai ukuran" in chunks[f"menu:{item_id}"].text
+    assert "Harga: Sedang Rp120.000 / Besar Rp125.000 per ekor" in chunks["menu:M03"].text
+    for item_id in ("M04", "M05", "M06"):
+        text = chunks[f"menu:{item_id}"].text
+        assert "Sedang Rp50.000 / Besar Rp85.000" in text and "±300 gr" in text
+    assert "Rp120.000" in chunks["info:harga-per-ukuran"].text
     assert all("perlu_dicek" not in c.text for c in chunks.values())
 
 

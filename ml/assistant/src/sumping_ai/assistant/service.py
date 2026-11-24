@@ -1,4 +1,9 @@
-"""AssistantService: guardrail input -> bahasa -> intent -> retrieval/tool -> LLM -> guardrail output."""
+"""AssistantService: guardrail input -> bahasa -> intent -> retrieval/tool -> LLM -> guardrail output.
+
+Dua cara memakai riwayat percakapan:
+- `history=[...]` (dipakai API sesuai kontrak): backend mengirim `riwayat`, layanan AI tidak menyimpan obrolan.
+- `session_id` (dipakai evaluasi dan CLI): riwayat disimpan di memori per sesi (maks. 6 giliran, 30 menit).
+"""
 
 from __future__ import annotations
 
@@ -9,7 +14,8 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from datetime import datetime, timezone
+from typing import Callable, Iterable, Optional, Sequence
 
 from pydantic import BaseModel, Field
 
@@ -19,16 +25,31 @@ from ..kb.retriever import RetrievedChunk, Retriever
 from ..llm.client import LLMClient, LLMError, ToolCall, get_llm_client
 from . import guardrails as gr
 from .intent import IntentResult, IntentRouter, RemoteIntentClient, RuleIntentRouter
-from .prompts import (ANSWER_SCHEMA, REFUSAL_REASONS, TOOL_PLANNER_SYSTEM, build_system_prompt, build_user_prompt,
-                      render_template)
-from .tools import TOOL_NAMES, LiveStatusClient, Toolbox, format_tool_result
+from .prompts import (ACTION_LABELS, ANSWER_SCHEMA, REFUSAL_REASONS, TOOL_PLANNER_SYSTEM, build_system_prompt,
+                      build_user_prompt, render_template)
+from .tools import WIB, TOOL_NAMES, LiveStatusClient, Toolbox, allowed_clock_times, format_tool_result
 
 logger = logging.getLogger("sumping_ai.assistant")
 
 QUICK_REFUSE_CONFIDENCE = 0.8
 MAX_TOOL_CALLS = 3
+MAX_ACTIONS = 2
+TOPICAL_INTENTS = ("menu_harga", "status_antrean_meja", "info_outlet", "cara_pesan_bayar")
 # Konteks bawaan bila intent jelas tetapi retrieval tidak menemukan apa pun.
 INTENT_DEFAULT_TOPICS = {"cara_pesan_bayar": ["cara-memesan", "pembayaran"]}
+# Pertanyaan info outlet yang jawabannya ada di data real-time (jam buka hari ini, booking hari ini).
+_HOURS_RE = re.compile(
+    r"\bjam\s+(?:buka|tutup|operasional|berapa)\b|\bbuka\s+jam\b|\btutup\s+jam\b|"
+    r"\b(?:masih|sudah|lagi|sedang)\s+buka\b|\bbuka\s+(?:sekarang|hari ini|nggak|gak|ga|tidak|kah)\b|"
+    r"\bopening hours\b|\bopen\s+(?:now|today)\b|\bare you open\b|\bwhat time\b", re.IGNORECASE)
+_BOOKING_RE = re.compile(r"\b(?:booking|reservasi|reserve|reservation|book a table|pesan tempat)\b", re.IGNORECASE)
+_TODAY_RE = re.compile(r"\b(?:hari ini|sekarang|today|tonight)\b", re.IGNORECASE)
+_QUEUE_RE = re.compile(r"\b(?:waiting ?list|antre|antri|antrean|antrian|queue)\b", re.IGNORECASE)
+_ORDER_RE = re.compile(r"\b(?:pesan|memesan|order|menu)\b", re.IGNORECASE)
+ACTION_LINKS = {"menu": "/menu", "antrean": "/antrean/daftar", "booking": "/booking"}  # + "wa" dari settings
+_DAYS = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
+_MONTHS = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
+           "November", "Desember")
 
 
 # --------------------------------------------------------------------------- skema respons
@@ -37,7 +58,14 @@ class SourceRef(BaseModel):
     id: str = Field(examples=["M03"])
 
 
+class Action(BaseModel):
+    label: str = Field(examples=["Lihat menu"])
+    link: str = Field(examples=["/menu"])
+
+
 class AssistantResponse(BaseModel):
+    """Hasil lengkap asisten. API hanya mengirim `answer`, `actions`, dan `model_version` (kontrak);
+    field lain dipakai evaluasi dan log."""
     answer: str
     language: str = Field(examples=["id"])
     intent: str = Field(examples=["status_antrean_meja"])
@@ -47,6 +75,75 @@ class AssistantResponse(BaseModel):
     refusal_reason: Optional[str] = None
     provider: str = Field(examples=["gemini"])
     latency_ms: int = 0
+    actions: list[Action] = Field(default_factory=list)
+    model_version: str = Field(default="templat", examples=["gemini:gemini-3.6-flash"])
+
+
+# --------------------------------------------------------------------------- konteks dari backend
+def history_from_messages(messages: Iterable[dict]) -> list[tuple[str, str]]:
+    """`riwayat` kontrak ([{peran: pengguna|asisten, isi}]) -> pasangan (pengguna, asisten) berurutan."""
+    turns: list[tuple[str, str]] = []
+    pending: Optional[str] = None
+    for msg in messages:
+        role, text = str(msg.get("peran", "")), " ".join(str(msg.get("isi", "")).split())
+        if role == "pengguna":
+            if pending is not None:
+                turns.append((pending, ""))
+            pending = text
+        elif role == "asisten":
+            turns.append((pending or "", text))
+            pending = None
+    if pending is not None:
+        turns.append((pending, ""))
+    return turns
+
+
+def _safe(value: object, limit: int = 60) -> str:
+    return " ".join(str(value).replace("<", "").replace(">", "").split())[:limit]
+
+
+def format_customer_context(context: Optional[dict], lang: str = "id") -> Optional[str]:
+    """Data antrean/kunjungan milik penanya (field `konteks` dari backend, tanpa nama dan nomor HP)."""
+    if not context:
+        return None
+    en = lang == "en"
+    lines: list[str] = []
+    queue = context.get("antrean")
+    if queue:
+        bits = []
+        if queue.get("nomor"):
+            bits.append(f"queue number {_safe(queue['nomor'], 16)}" if en else f"nomor antrean {_safe(queue['nomor'], 16)}")
+        if queue.get("status"):
+            bits.append(f"status {_safe(queue['status'], 30)}")
+        if queue.get("posisi") is not None:
+            bits.append(f"position {int(queue['posisi'])}" if en else f"posisi ke-{int(queue['posisi'])}")
+        low, high = queue.get("estimasi_min"), queue.get("estimasi_max")
+        if low is not None and high is not None:
+            low, high = sorted((int(low), int(high)))
+            span = f"{low}" if low == high else f"{low}–{high}"
+            bits.append(f"estimated wait about {span} minutes" if en else f"estimasi tunggu sekitar {span} menit")
+        if bits:
+            lines.append(("Your queue: " if en else "Antrean penanya: ") + ", ".join(bits))
+    visit = context.get("kunjungan")
+    if visit:
+        tables = [_safe(t, 8) for t in visit.get("meja") or []]
+        if tables:
+            lines.append(("Your table: " if en else "Meja penanya: ") + ", ".join(tables))
+        for i, order in enumerate(visit.get("pesanan") or [], 1):
+            menu = ", ".join(_safe(m, 100) for m in order.get("menu") or []) or "-"
+            status = _safe(order.get("status") or "-", 30)
+            lines.append(f"Order {i}: status {status}; items: {menu}" if en
+                         else f"Pesanan {i}: status {status}; menu: {menu}")
+    return "\n".join(lines) or None
+
+
+def today_label(now: Optional[datetime]) -> Optional[str]:
+    """Tanggal WIB tanpa jam, mis. 'Sabtu, 12 Desember 2026 (akhir pekan)'."""
+    if now is None:
+        return None
+    local = (now if now.tzinfo else now.replace(tzinfo=timezone.utc)).astimezone(WIB)
+    kind = "akhir pekan" if local.weekday() >= 5 else "hari biasa"
+    return f"{_DAYS[local.weekday()]}, {local.day} {_MONTHS[local.month - 1]} {local.year} ({kind})"
 
 
 @dataclass
@@ -130,16 +227,29 @@ class AssistantService:
                                                  ig=settings.restaurant_instagram, max_words=settings.max_answer_words)
 
     # ------------------------------------------------------------------ API publik
-    def chat(self, message: str, session_id: str, table_id: Optional[str] = None) -> AssistantResponse:
-        return self.chat_detailed(message, session_id, table_id)[0]
+    def chat(self, message: str, session_id: Optional[str] = None, *,
+             history: Optional[Sequence[tuple[str, str]]] = None, context: Optional[dict] = None,
+             now: Optional[datetime] = None) -> AssistantResponse:
+        return self.chat_detailed(message, session_id, history=history, context=context, now=now)[0]
 
-    def chat_detailed(self, message: str, session_id: str,
-                      table_id: Optional[str] = None) -> tuple[AssistantResponse, ChatTrace]:
+    def chat_detailed(self, message: str, session_id: Optional[str] = None, *,
+                      history: Optional[Sequence[tuple[str, str]]] = None, context: Optional[dict] = None,
+                      now: Optional[datetime] = None) -> tuple[AssistantResponse, ChatTrace]:
+        """`history` (dari `riwayat` backend) membuat layanan stateless; tanpa itu dipakai riwayat per `session_id`.
+        `context` = `konteks` kontrak (antrean/kunjungan milik penanya), `now` = `waktu` permintaan."""
         start = time.perf_counter()
         trace = ChatTrace()
         text = (message or "").strip()
         lang = gr.detect_language(text)
-        history, last_intent = self.sessions.snapshot(session_id)
+        stateless = history is not None
+        if stateless:
+            turns = [(str(u), str(a)) for u, a in history][-self.settings.session_max_turns:]
+            last_intent = self._last_intent(turns)
+        elif session_id:
+            turns, last_intent = self.sessions.snapshot(session_id)
+        else:
+            turns, last_intent = [], None
+        history = turns
         first_turn = not history
         tpl = lambda key: self._tpl(key, lang)  # noqa: E731
 
@@ -151,11 +261,14 @@ class AssistantService:
             answer = gr.trim_words(answer, self.settings.max_answer_words)
             if first_turn and reason != "input_kosong":
                 answer = tpl("greeting_prefix") + answer
+            model_version = "templat" if provider == "template" else f"{provider}:{trace.model or self.llm.model_name}"
             response = AssistantResponse(
                 answer=answer, language=lang, intent=intent, sources=[] if refused else (sources or []),
                 tools_used=tools or [], refused=refused, refusal_reason=reason if refused else None,
-                provider=provider, latency_ms=int((time.perf_counter() - start) * 1000))
-            if remember:
+                provider=provider, latency_ms=int((time.perf_counter() - start) * 1000),
+                actions=self._actions(intent, refused, reason, trace.tool_results, text, lang, context),
+                model_version=model_version)
+            if remember and session_id and not stateless:
                 self.sessions.append(session_id, text[:self.settings.max_input_chars], answer, intent)
             self._log(session_id, response, trace)
             return response, trace
@@ -176,7 +289,7 @@ class AssistantService:
         intent = intent_result.intent
         if intent_result.ambiguous or (intent == "di_luar_topik" and not intent_result.topical
                                        and intent_result.confidence < QUICK_REFUSE_CONFIDENCE and history):
-            if history and last_intent in ("menu_harga", "status_antrean_meja", "info_outlet", "cara_pesan_bayar"):
+            if history and last_intent in TOPICAL_INTENTS:
                 # Pertanyaan lanjutan ("kalau yang goreng?"): warisi topik giliran sebelumnya.
                 intent = last_intent
                 query = f"{history[-1][0]} {text}"
@@ -209,15 +322,18 @@ class AssistantService:
                 tool_failed = True
             else:
                 realtime_blocks.append(block)
-                if result.get("time_label"):
-                    allowed_times.add(result["time_label"])
+                allowed_times |= allowed_clock_times(result)
 
-        if intent == "status_antrean_meja" and not realtime_blocks:
+        # Data milik penanya (antrean/pesanan) hanya relevan untuk pertanyaan status dan pesanan.
+        customer_text = format_customer_context(context, "id") if intent in ("status_antrean_meja",
+                                                                            "cara_pesan_bayar") else None
+        has_queue_context = bool(customer_text and context and context.get("antrean"))
+        if intent == "status_antrean_meja" and not realtime_blocks and not has_queue_context:
             if tool_failed or not calls:
                 # Backend mati: jangan menebak angka, arahkan ke staf.
                 return finish(tpl("status_tidak_tersedia"), intent=intent, refused=True,
                               reason="status_tidak_tersedia", tools=tools_used)
-        if not hits and not realtime_blocks:
+        if not hits and not realtime_blocks and not customer_text:
             reason = "di_luar_topik" if intent == "di_luar_topik" else "tidak_ada_di_data"
             return finish(tpl(reason), intent=intent, refused=True, reason=reason, tools=tools_used)
 
@@ -225,7 +341,7 @@ class AssistantService:
         ctx = gr.OutputContext(self.catalog, allowed_times)
         prompt_args = dict(question=text, lang=lang, context_blocks=[(h.ref, h.text) for h in hits],
                            realtime_blocks=realtime_blocks, history=history[-self.settings.session_max_turns:],
-                           table_id=self._clean_table_id(table_id))
+                           customer_block=customer_text, today=today_label(now))
         try:
             data, provider = self._generate(build_user_prompt(**prompt_args), trace)
             violations = [] if data["refused"] else gr.validate_answer(data["answer"], ctx)
@@ -247,7 +363,8 @@ class AssistantService:
                 return finish(tpl("prompt_injection"), intent=intent, refused=True, reason="prompt_injection",
                               tools=tools_used, provider=provider)
             trace.template_fallback = True
-            fallback = self._template_answer(intent, lang, hits, trace.tool_results, violations)
+            customer_lang = format_customer_context(context, lang) if customer_text else None
+            fallback = self._template_answer(intent, lang, hits, trace.tool_results, violations, customer_lang)
             if fallback is None:
                 return finish(tpl("layanan_tidak_tersedia"), intent=intent, refused=True,
                               reason="layanan_tidak_tersedia", tools=tools_used, provider="template")
@@ -273,12 +390,42 @@ class AssistantService:
         return render_template(key, lang, app_name=self.settings.app_name, wa=self.settings.restaurant_whatsapp,
                                ig=self.settings.restaurant_instagram, max_chars=self.settings.max_input_chars)
 
-    @staticmethod
-    def _clean_table_id(table_id: Optional[str]) -> Optional[str]:
-        if not table_id:
-            return None
-        cleaned = re.sub(r"[^A-Za-z0-9_-]", "", str(table_id))[:16]
-        return cleaned or None
+    def _last_intent(self, turns: Sequence[tuple[str, str]]) -> Optional[str]:
+        """Topik giliran terakhir dari `riwayat` backend (router aturan, tanpa panggilan jaringan)."""
+        for user, _ in reversed(turns):
+            if user.strip():
+                intent = self.intent_router.rules.classify(user).intent
+                return intent if intent in TOPICAL_INTENTS else None
+        return None
+
+    def _actions(self, intent: str, refused: bool, reason: Optional[str], tool_results: dict, text: str, lang: str,
+                 context: Optional[dict]) -> list[Action]:
+        """Tombol `tindakan` (kontrak): hanya /menu, /antrean/daftar, /booking, atau link WA outlet."""
+        keys: list[str] = []
+        if refused:
+            if reason in ("tidak_ada_di_data", "status_tidak_tersedia", "layanan_tidak_tersedia"):
+                keys.append("wa")
+        elif intent == "menu_harga":
+            keys.append("menu")
+        elif intent == "status_antrean_meja":
+            live = tool_results.get("get_live_status") or {}
+            if (tool_results.get("get_menu_availability") or {}).get("ok") or _ORDER_RE.search(text):
+                keys.append("menu")
+            in_queue = bool(context and context.get("antrean"))
+            if live.get("ok") and live["meja"]["kosong"] == 0 and not in_queue:
+                keys.append("antrean")
+        elif intent == "info_outlet":
+            if _BOOKING_RE.search(text):
+                keys.append("booking")
+            elif _QUEUE_RE.search(text):
+                keys.append("antrean")
+        elif intent == "cara_pesan_bayar" and _ORDER_RE.search(text):
+            keys.append("menu")
+        actions = []
+        for key in dict.fromkeys(keys):
+            link = self.settings.whatsapp_link if key == "wa" else ACTION_LINKS[key]
+            actions.append(Action(label=ACTION_LABELS[key].get(lang, ACTION_LABELS[key]["id"]), link=link))
+        return actions[:MAX_ACTIONS]
 
     def _generate(self, prompt: str, trace: ChatTrace, use_cache: bool = True) -> tuple[dict, str]:
         resp = self.llm.generate(prompt, system=self.system_prompt, json_schema=ANSWER_SCHEMA,
@@ -319,6 +466,11 @@ class AssistantService:
         return self._plan_tools_by_rules(query, intent_result)
 
     def _plan_tools_by_rules(self, query: str, intent_result: IntentResult) -> list[ToolCall]:
+        if intent_result.intent == "info_outlet":
+            # Jam buka hari ini dan booking hari ini ada di live-status, bukan di dokumen restoran.
+            if _HOURS_RE.search(query) or (_BOOKING_RE.search(query) and _TODAY_RE.search(query)):
+                return [ToolCall("get_live_status", {})]
+            return []
         if intent_result.intent != "status_antrean_meja":
             return []
         matches = self.catalog.find(query) if intent_result.wants_availability else []
@@ -349,10 +501,10 @@ class AssistantService:
         return out
 
     def _template_answer(self, intent: str, lang: str, hits: list[RetrievedChunk], tool_results: dict,
-                         violations: list[str]) -> Optional[tuple[str, list[dict]]]:
+                         violations: list[str], customer: Optional[str] = None) -> Optional[tuple[str, list[dict]]]:
         """Jawaban deterministik dari data bila LLM gagal atau jawabannya dua kali melanggar guardrail."""
         blocks = [format_tool_result(name, result, lang) for name, result in tool_results.items()]
-        blocks = [b for b in blocks if b]
+        blocks = ([customer] if customer else []) + [b for b in blocks if b]
         if blocks:
             return "\n".join(blocks), []
         if any(v.startswith("jam_tidak_ada_di_data") for v in violations):
@@ -369,14 +521,15 @@ class AssistantService:
             return self._tpl("harga_umum", lang), []
         return None
 
-    def _log(self, session_id: str, response: AssistantResponse, trace: ChatTrace) -> None:
+    def _log(self, session_id: Optional[str], response: AssistantResponse, trace: ChatTrace) -> None:
         # Tidak mencatat isi pesan/jawaban maupun session_id mentah.
         logger.info(json.dumps({
             "event": "assistant_chat",
-            "session": hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:10],
+            "session": hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:10] if session_id else None,
             "intent": response.intent, "intent_source": trace.intent_source, "language": response.language,
             "refused": response.refused, "refusal_reason": response.refusal_reason,
             "n_sources": len(response.sources), "tools_used": response.tools_used, "provider": response.provider,
+            "model_version": response.model_version, "actions": [a.link for a in response.actions],
             "latency_ms": response.latency_ms, "llm_calls": trace.llm_calls, "violations": trace.violations,
         }, ensure_ascii=False))
 

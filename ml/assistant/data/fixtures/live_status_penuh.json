@@ -1,4 +1,21 @@
-{"timestamp": "2026-12-12T12:45:00+07:00",
- "tables": {"total": 27, "empty": 0, "empty_by_capacity": {"2": 0, "4": 0, "6": 0, "8": 0}},
- "queue": {"waiting_groups": 41, "waiting_people": 158, "est_wait_new_group_minutes": 95},
- "menu_unavailable": ["M10", "M11", "D10"]}
+{
+  "status": "success",
+  "data": {
+    "waktu": "2026-12-12T05:45:00.000Z",
+    "restoran": {"buka": true, "jam_buka": "09:00", "jam_tutup": "18:00"},
+    "meja": {
+      "total": 27,
+      "kosong": 0,
+      "per_area": {"indoor": {"total": 18, "kosong": 0}, "saung": {"total": 9, "kosong": 0}},
+      "kosong_per_kapasitas": {"4": 0, "6": 0}
+    },
+    "antrean": {"grup_menunggu": 41, "orang_menunggu": 158, "estimasi_menit": {"min": 90, "max": 120}},
+    "menu_habis": [
+      {"menu": "Goreng Belut", "varian": null},
+      {"menu": "Cobek Belut", "varian": null},
+      {"menu": "Es Cendol", "varian": null},
+      {"menu": "Bakakak Ayam Kampung", "varian": "Besar"}
+    ],
+    "booking_hari_ini": {"bisa_booking": false, "sisa_kuota": 0}
+  }
+}

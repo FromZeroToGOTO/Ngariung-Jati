@@ -1,54 +1,54 @@
-id,nama,kategori,harga,satuan,varian,tag,andalan,terlaris,sering_habis
-M01,Nasi,Makanan,7000,porsi,,nasi,false,false,false
-M02,Nasi Tutug Oncom,Makanan,12000,porsi,,nasi,false,false,false
-M03,Bakakak Ayam Kampung,Makanan,,ekor,sesuai ukuran,ayam,true,true,false
-M04,Nila Bakar,Makanan,,ekor,sesuai ukuran,ikan,false,true,false
-M05,Nila Cobek,Makanan,,ekor,sesuai ukuran,ikan;pedas,false,true,false
-M06,Nila Goreng,Makanan,,ekor,sesuai ukuran,ikan,false,false,false
-M07,Ayam Goreng Bawang,Makanan,25000,porsi,,ayam,false,false,false
-M08,Garang Asem,Makanan,32500,porsi,,ayam;berkuah;perlu_dicek,false,false,false
-M09,Sate Sapi,Makanan,55000,10 tusuk,,daging,false,false,false
-M10,Goreng Belut,Makanan,20000,porsi,,belut,false,false,true
-M11,Cobek Belut,Makanan,25000,porsi,,belut;pedas,false,true,true
-M12,Oseng Ati Ampela,Makanan,20000,porsi,,ayam,false,false,false
-M13,Tumis Kangkung,Makanan,17500,porsi,,sayur,false,false,false
-M14,Tumis Genjer,Makanan,17500,porsi,,sayur,false,false,false
-M15,Tumis Peda,Makanan,20000,porsi,,ikan,false,false,false
-M16,Tumis Jengkol,Makanan,20000,porsi,,jengkol,false,false,false
-M17,Goreng Asin Peda,Makanan,12500,porsi,,ikan,false,false,false
-M18,Goreng Jengkol,Makanan,12500,porsi,,jengkol,false,false,false
-M19,Mendoan,Makanan,12000,porsi isi 4,,tempe,false,false,false
-M20,Tempe Goreng,Makanan,10000,porsi isi 4,,tempe,false,false,false
-M21,Tahu Goreng,Makanan,10000,porsi isi 4,,tahu,false,false,false
-M22,Cimplung,Makanan,15000,porsi isi 4,,perlu_dicek,false,false,false
-M23,Karedok,Makanan,20000,porsi,,sayur,false,true,false
-M24,Pencok Kacang,Makanan,17500,porsi,,sayur,false,false,false
-M25,Pencok Leunca,Makanan,17500,porsi,,sayur,false,false,false
-S01,Sambel Terasi,Sambel,6000,porsi,,sambal;pedas,false,false,false
-S02,Sambel Tomat,Sambel,6000,porsi,,sambal;pedas,false,false,false
-S03,Sambel Surawung,Sambel,6000,porsi,,sambal;pedas,false,false,false
-C01,Bubur Candil Campur,Cemilan,22500,porsi,,manis,false,false,false
-C02,Tahu Gejrot,Cemilan,17500,porsi,,tahu;perlu_dicek,false,false,false
-G01,Bala-bala,Aneka Gorengan,12000,4 pcs,,gorengan,false,false,false
-G02,Cireng,Aneka Gorengan,12000,4 pcs,,gorengan,false,false,false
-G03,Gehu,Aneka Gorengan,12000,4 pcs,,gorengan,false,false,false
-G04,Pisang Goreng,Aneka Gorengan,12000,4 pcs,,gorengan;manis,false,false,false
-D01,Air Mineral,Minuman,5000,botol,,minuman,false,false,false
-D02,Es Teh Manis,Minuman,6000,gelas,dingin,minuman,false,false,false
-D03,Teh Manis Panas,Minuman,6000,gelas,panas,minuman,false,false,false
-D04,Es Teh Tawar,Minuman,3000,gelas,dingin,minuman,false,false,false
-D05,Es Jeruk,Minuman,15000,gelas,dingin,minuman,false,false,false
-D06,Es Jeruk Murni,Minuman,25000,gelas,dingin,minuman,false,false,false
-D07,Jeruk Panas,Minuman,12500,gelas,panas,minuman,false,false,false
-D08,Es Teh Tarik,Minuman,18000,gelas,dingin,minuman,false,false,false
-D09,Es Cingcau Hitam,Minuman,18000,gelas,dingin,minuman,false,false,false
-D10,Es Cendol,Minuman,20000,gelas,dingin,minuman,false,false,false
-D11,Kopi Hitam,Minuman,7500,gelas,panas,minuman;kopi,false,false,false
-D12,Es Kopi Susu,Minuman,17500,gelas,dingin,minuman;kopi,false,false,false
-D13,Kopi Susu,Minuman,12500,gelas,panas,minuman;kopi,false,false,false
-D14,Kelapa Murni,Minuman,15000,gelas,,minuman,false,false,false
-D15,Jus Alpukat,Minuman,20000,gelas,dingin,minuman;jus,false,false,false
-D16,Jus Strawberry,Minuman,20000,gelas,dingin,minuman;jus,false,false,false
-D17,Jus Mangga,Minuman,20000,gelas,dingin,minuman;jus,false,false,false
-D18,Jus Melon,Minuman,20000,gelas,dingin,minuman;jus,false,false,false
-D19,Lemon Tea,Minuman,15000,gelas,panas/dingin,minuman,false,false,false
+id,nama,kategori,harga,satuan,varian,tag,andalan,terlaris,sering_habis,varian_harga
+M01,Nasi,Makanan,7000,porsi,,nasi,false,false,false,
+M02,Nasi Tutug Oncom,Makanan,12000,porsi,,nasi,false,false,false,
+M03,Bakakak Ayam Kampung,Makanan,,ekor,Sedang/Besar,ayam,true,true,false,Sedang=120000;Besar=125000
+M04,Nila Bakar,Makanan,,ekor,Sedang ±300 gr / Besar ±750 gr,ikan,false,true,false,Sedang=50000;Besar=85000
+M05,Nila Cobek,Makanan,,ekor,Sedang ±300 gr / Besar ±750 gr,ikan;pedas,false,true,false,Sedang=50000;Besar=85000
+M06,Nila Goreng,Makanan,,ekor,Sedang ±300 gr / Besar ±750 gr,ikan,false,false,false,Sedang=50000;Besar=85000
+M07,Ayam Goreng Bawang,Makanan,25000,porsi,,ayam,false,false,false,
+M08,Garang Asem,Makanan,32500,porsi,,ayam;berkuah;perlu_dicek,false,false,false,
+M09,Sate Sapi,Makanan,55000,10 tusuk,,daging,false,false,false,
+M10,Goreng Belut,Makanan,20000,porsi,,belut,false,false,true,
+M11,Cobek Belut,Makanan,25000,porsi,,belut;pedas,false,true,true,
+M12,Oseng Ati Ampela,Makanan,20000,porsi,,ayam,false,false,false,
+M13,Tumis Kangkung,Makanan,17500,porsi,,sayur,false,false,false,
+M14,Tumis Genjer,Makanan,17500,porsi,,sayur,false,false,false,
+M15,Tumis Peda,Makanan,20000,porsi,,ikan,false,false,false,
+M16,Tumis Jengkol,Makanan,20000,porsi,,jengkol,false,false,false,
+M17,Goreng Asin Peda,Makanan,12500,porsi,,ikan,false,false,false,
+M18,Goreng Jengkol,Makanan,12500,porsi,,jengkol,false,false,false,
+M19,Mendoan,Makanan,12000,porsi isi 4,,tempe,false,false,false,
+M20,Tempe Goreng,Makanan,10000,porsi isi 4,,tempe,false,false,false,
+M21,Tahu Goreng,Makanan,10000,porsi isi 4,,tahu,false,false,false,
+M22,Cimplung,Makanan,15000,porsi isi 4,,perlu_dicek,false,false,false,
+M23,Karedok,Makanan,20000,porsi,,sayur,false,true,false,
+M24,Pencok Kacang,Makanan,17500,porsi,,sayur,false,false,false,
+M25,Pencok Leunca,Makanan,17500,porsi,,sayur,false,false,false,
+S01,Sambel Terasi,Sambel,6000,porsi,,sambal;pedas,false,false,false,
+S02,Sambel Tomat,Sambel,6000,porsi,,sambal;pedas,false,false,false,
+S03,Sambel Surawung,Sambel,6000,porsi,,sambal;pedas,false,false,false,
+C01,Bubur Candil Campur,Cemilan,22500,porsi,,manis,false,false,false,
+C02,Tahu Gejrot,Cemilan,17500,porsi,,tahu;perlu_dicek,false,false,false,
+G01,Bala-bala,Aneka Gorengan,12000,4 pcs,,gorengan,false,false,false,
+G02,Cireng,Aneka Gorengan,12000,4 pcs,,gorengan,false,false,false,
+G03,Gehu,Aneka Gorengan,12000,4 pcs,,gorengan,false,false,false,
+G04,Pisang Goreng,Aneka Gorengan,12000,4 pcs,,gorengan;manis,false,false,false,
+D01,Air Mineral,Minuman,5000,botol,,minuman,false,false,false,
+D02,Es Teh Manis,Minuman,6000,gelas,dingin,minuman,false,false,false,
+D03,Teh Manis Panas,Minuman,6000,gelas,panas,minuman,false,false,false,
+D04,Es Teh Tawar,Minuman,3000,gelas,dingin,minuman,false,false,false,
+D05,Es Jeruk,Minuman,15000,gelas,dingin,minuman,false,false,false,
+D06,Es Jeruk Murni,Minuman,25000,gelas,dingin,minuman,false,false,false,
+D07,Jeruk Panas,Minuman,12500,gelas,panas,minuman,false,false,false,
+D08,Es Teh Tarik,Minuman,18000,gelas,dingin,minuman,false,false,false,
+D09,Es Cingcau Hitam,Minuman,18000,gelas,dingin,minuman,false,false,false,
+D10,Es Cendol,Minuman,20000,gelas,dingin,minuman,false,false,false,
+D11,Kopi Hitam,Minuman,7500,gelas,panas,minuman;kopi,false,false,false,
+D12,Es Kopi Susu,Minuman,17500,gelas,dingin,minuman;kopi,false,false,false,
+D13,Kopi Susu Panas,Minuman,12500,gelas,panas,minuman;kopi,false,false,false,
+D14,Kelapa Murni,Minuman,15000,gelas,,minuman,false,false,false,
+D15,Jus Alpukat,Minuman,20000,gelas,dingin,minuman;jus,false,false,false,
+D16,Jus Strawberry,Minuman,20000,gelas,dingin,minuman;jus,false,false,false,
+D17,Jus Mangga,Minuman,20000,gelas,dingin,minuman;jus,false,false,false,
+D18,Jus Melon,Minuman,20000,gelas,dingin,minuman;jus,false,false,false,
+D19,Lemon Tea,Minuman,15000,gelas,Es/Panas,minuman,false,false,false,Es=15000;Panas=15000

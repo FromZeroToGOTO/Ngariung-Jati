@@ -1,4 +1,16 @@
-{"timestamp": "2026-12-08T15:10:00+07:00",
- "tables": {"total": 27, "empty": 14, "empty_by_capacity": {"2": 3, "4": 7, "6": 3, "8": 1}},
- "queue": {"waiting_groups": 0, "waiting_people": 0, "est_wait_new_group_minutes": 0},
- "menu_unavailable": []}
+{
+  "status": "success",
+  "data": {
+    "waktu": "2026-12-08T08:10:00.000Z",
+    "restoran": {"buka": true, "jam_buka": "09:00", "jam_tutup": "18:00"},
+    "meja": {
+      "total": 27,
+      "kosong": 14,
+      "per_area": {"indoor": {"total": 18, "kosong": 9}, "saung": {"total": 9, "kosong": 5}},
+      "kosong_per_kapasitas": {"4": 11, "6": 3}
+    },
+    "antrean": {"grup_menunggu": 0, "orang_menunggu": 0, "estimasi_menit": {"min": 0, "max": 0}},
+    "menu_habis": [],
+    "booking_hari_ini": {"bisa_booking": true, "sisa_kuota": 7}
+  }
+}

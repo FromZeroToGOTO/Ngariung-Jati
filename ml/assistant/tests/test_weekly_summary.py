@@ -1,43 +1,47 @@
+import json
 from datetime import date
 
 import pandas as pd
 import pytest
 
 from sumping_ai.llm.client import LLMClient, LLMError, MockLLM
-from sumping_ai.survey.weekly_summary import (EMPTY_MESSAGE, MAX_WORDS, MIN_WORDS, WeeklySummarizer, allowed_numbers,
-                                              compute_stats, extract_numbers, load_survey, parse_categories,
-                                              prepare_survey, reviews_to_survey, template_narrative, validate_narrative)
+from sumping_ai.survey.weekly_summary import (EMPTY_MESSAGE, MAX_WORDS, MIN_WORDS, PENDING, WeeklySummarizer,
+                                              allowed_numbers, compute_stats, extract_numbers, improvement_points,
+                                              load_survey, parse_categories, positive_points, prepare_survey,
+                                              reviews_to_survey, survey_frame, template_narrative, validate_narrative)
 
 WEEK = date(2026, 12, 7)
 
 
-def survey_rows():
+def contract_rows():
+    """Survei berbentuk body `POST /ai/survey/summary` (field tabel `surveys`, waktu UTC)."""
     rows = []
 
-    def add(day, rating, sentiment, categories, comment):
-        rows.append({"response_id": f"r{len(rows) + 1:03d}", "tanggal": f"2026-12-{day:02d}", "rating": rating,
-                     "komentar": comment, "pred_sentiment": sentiment, "pred_categories": categories})
+    def add(day, rating, sentiment, categories, comment, **aspects):
+        rows.append({"rating": rating, "komentar": comment, "sentimen": sentiment, "kategori": categories,
+                     "waktu": f"2026-12-{day:02d}T05:00:00.000Z", **aspects})
 
     for i in range(12):
-        add(7 + i % 7, 5, "positif", "rasa", f"Enak sekali {i}")
+        add(7 + i % 7, 5, "positif", ["rasa"], f"Enak sekali {i}", rating_rasa=5)
     for i in range(3):
-        add(8, 3, "netral", "lainnya", f"Lumayan {i}")
-    add(9, 1, "negatif", "waktu_tunggu;pelayanan", "Nunggu dua jam, dilayani Pak Asep yang jutek. WA saya 081234567890")
-    add(9, 2, "negatif", "waktu_tunggu", "Antre lama banget")
-    add(10, 2, "negatif", '["waktu_tunggu", "rasa"]', "Lama dan sambalnya hambar")
-    add(11, 1, "negatif", "pelayanan", "Pesanan salah terus")
-    add(12, 2, "negatif", "waktu_tunggu", "")
+        add(8, 3, "netral", ["lainnya"], f"Lumayan {i}")
+    add(9, 1, "negatif", ["waktu_tunggu", "pelayanan"], "Nunggu dua jam, dilayani Pak Asep yang jutek. WA saya 081234567890",
+        rating_waktu_tunggu=1, rating_pelayanan=1)
+    add(9, 2, "negatif", ["waktu_tunggu"], "Antre lama banget")
+    add(10, 2, "negatif", ["waktu_tunggu", "rasa"], "Lama dan sambalnya hambar")
+    add(11, 1, "negatif", ["pelayanan"], "Pesanan salah terus")
+    add(12, 2, "negatif", ["waktu_tunggu"], "")
     # minggu sebelumnya: 10 respons, 2 negatif
     for i in range(8):
-        add(1, 4, "positif", "rasa", f"Minggu lalu enak {i}")
-    add(2, 2, "negatif", "kebersihan", "Meja kotor")
-    add(3, 1, "negatif", "kebersihan", "Toilet bau")
+        add(1, 4, "positif", ["rasa"], f"Minggu lalu enak {i}")
+    add(2, 2, "negatif", ["kebersihan"], "Meja kotor")
+    add(3, 1, "negatif", ["kebersihan"], "Toilet bau")
     return rows
 
 
 @pytest.fixture(scope="module")
 def survey():
-    return prepare_survey(pd.DataFrame(survey_rows()).astype(str))
+    return survey_frame(contract_rows())
 
 
 @pytest.fixture(scope="module")
@@ -47,12 +51,14 @@ def stats(survey):
 
 # --------------------------------------------------------------------------- statistik (pandas)
 def test_statistics_are_computed_from_data(stats):
-    assert (stats["week_start"], stats["week_end"], stats["total"]) == ("2026-12-07", "2026-12-13", 20)
-    assert stats["avg_rating"] == pytest.approx((12 * 5 + 3 * 3 + 1 + 2 + 2 + 1 + 2) / 20)
-    assert stats["sentiment_counts"] == {"positif": 12, "netral": 3, "negatif": 5}
+    assert (stats["dari"], stats["sampai"], stats["total"]) == ("2026-12-07", "2026-12-13", 20)
+    assert stats["avg_rating"] == pytest.approx(round((12 * 5 + 3 * 3 + 1 + 2 + 2 + 1 + 2) / 20, 2))
+    assert stats["sentiment_counts"] == {"positif": 12, "netral": 3, "negatif": 5} and stats["pending_analysis"] == 0
     assert stats["sentiment_share"] == {"positif": 0.6, "netral": 0.15, "negatif": 0.25}
     assert stats["complaint_total"] == 5
     assert stats["complaints_by_category"] == {"rasa": 1, "waktu_tunggu": 4, "pelayanan": 2, "kebersihan": 0, "lainnya": 0}
+    assert stats["aspect_ratings"] == {"rasa": 5.0, "waktu_tunggu": 1.0, "pelayanan": 1.0}
+    assert stats["praise_total"] == 12 and stats["top_praises"] == [{"category": "rasa", "count": 12}]
 
 
 def test_top_three_complaints_with_two_anonymous_quotes(stats):
@@ -64,10 +70,27 @@ def test_top_three_complaints_with_two_anonymous_quotes(stats):
     assert "kebersihan" not in {c["category"] for c in top}  # keluhan minggu lalu tidak ikut
 
 
-def test_change_from_previous_week(stats, survey):
+def test_change_from_previous_period(stats, survey):
     assert stats["changes"] == {"prev_total": 10, "prev_avg_rating": 3.5, "total_delta": 10,
                                 "avg_rating_delta": round(stats["avg_rating"] - 3.5, 2), "negative_share_delta_pp": 5.0}
-    assert compute_stats(survey, date(2026, 11, 30))["changes"] is None  # tidak ada minggu sebelumnya
+    assert compute_stats(survey, date(2026, 11, 30))["changes"] is None  # tidak ada periode sebelumnya
+    custom = compute_stats(survey, date(2026, 12, 9), date(2026, 12, 10))
+    assert (custom["sampai"], custom["total"]) == ("2026-12-10", 7)  # 4 positif + 3 negatif pada 9-10 Des
+
+
+def test_unanalysed_surveys_count_in_total_but_not_in_sentiment():
+    rows = contract_rows()[:3] + [{"rating": 4, "komentar": None, "sentimen": None, "kategori": None,
+                                   "waktu": "2026-12-08T05:00:00.000Z"}]
+    stats = compute_stats(survey_frame(rows), WEEK)
+    assert stats["total"] == 4 and stats["pending_analysis"] == 1
+    assert stats["sentiment_share"] == {"positif": 1.0, "netral": 0.0, "negatif": 0.0}
+    assert "1 respons belum selesai dianalisis" in template_narrative(stats)
+
+
+def test_utc_time_is_grouped_by_wib_date():
+    frame = survey_frame([{"rating": 5, "sentimen": "positif", "kategori": ["rasa"], "waktu": "2026-12-06T18:30:00.000Z"}])
+    assert frame.at[0, "tanggal"] == date(2026, 12, 7)  # 01.30 WIB tanggal 7
+    assert compute_stats(frame, WEEK)["total"] == 1
 
 
 def test_category_parsing_accepts_common_formats():
@@ -77,64 +100,81 @@ def test_category_parsing_accepts_common_formats():
     assert parse_categories(["lainnya"]) == ["lainnya"] and parse_categories("") == [] and parse_categories(None) == []
 
 
-def test_invalid_rows_and_missing_columns(tmp_path):
-    frame = pd.DataFrame(survey_rows()[:3] + [
+def test_legacy_classified_csv_is_still_supported(tmp_path):
+    """CLI menerima CSV hasil klasifikasi lama (response_id, tanggal, pred_sentiment, pred_categories)."""
+    legacy = pd.DataFrame([
+        {"response_id": "r1", "tanggal": "2026-12-08", "rating": 5, "komentar": "Enak", "pred_sentiment": "positif", "pred_categories": "rasa"},
+        {"response_id": "r2", "tanggal": "2026-12-09", "rating": 1, "komentar": "Lama", "pred_sentiment": "negatif", "pred_categories": "waktu_tunggu"},
         {"response_id": "x1", "tanggal": "bukan tanggal", "rating": 5, "komentar": "", "pred_sentiment": "positif", "pred_categories": ""},
         {"response_id": "x2", "tanggal": "2026-12-08", "rating": 9, "komentar": "", "pred_sentiment": "positif", "pred_categories": ""},
         {"response_id": "x3", "tanggal": "2026-12-08", "rating": 4, "komentar": "", "pred_sentiment": "senang", "pred_categories": ""}])
-    assert len(prepare_survey(frame.astype(str))) == 3
-    with pytest.raises(ValueError, match="kolom wajib hilang"):
-        prepare_survey(frame.drop(columns=["pred_sentiment"]))
     path = tmp_path / "survey.csv"
-    frame.to_csv(path, index=False)
-    assert len(load_survey(path)) == 3
+    legacy.to_csv(path, index=False)
+    frame = load_survey(path)
+    assert len(frame) == 3 and list(frame["sentimen"]) == ["positif", "negatif", PENDING]
+    with pytest.raises(ValueError, match="kolom wajib hilang"):
+        prepare_survey(legacy.drop(columns=["tanggal"]))
+
+
+# --------------------------------------------------------------------------- poin deterministik
+def test_points_come_only_from_data(stats):
+    perbaikan = improvement_points(stats)
+    assert len(perbaikan) == 3 and perbaikan[0].startswith("Waktu tunggu (4 dari 5 respons negatif): Pantau waktu tunggu")
+    assert "Contoh komentar:" in perbaikan[0] and "Asep" not in " ".join(perbaikan)
+    assert not any("ebersihan" in p for p in perbaikan)
+    assert positive_points(stats) == ["Rasa paling sering dipuji: 12 dari 12 respons positif menyinggung hal ini.",
+                                      "Rata-rata nilai aspek rasa 5 dari 5."]
+
+
+def test_points_for_a_week_without_complaints():
+    frame = survey_frame([{"rating": 5, "komentar": "ok", "sentimen": "positif", "kategori": ["pelayanan"],
+                           "waktu": "2026-12-08T05:00:00Z"} for _ in range(4)])
+    stats = compute_stats(frame, WEEK)
+    assert improvement_points(stats) == [] and positive_points(stats)[0].startswith("Pelayanan paling sering dipuji")
+    summary = template_narrative(stats)
+    assert "Tidak ada respons negatif" in summary and validate_narrative(summary, stats) == []
 
 
 # --------------------------------------------------------------------------- validasi narasi
-def good_narrative(stats):
-    return template_narrative(stats)
-
-
 def test_template_narrative_passes_its_own_validation(stats, survey):
-    summary, actions = good_narrative(stats)
-    assert validate_narrative(summary, actions, stats) == []
-    assert MIN_WORDS <= len(summary.split()) <= MAX_WORDS and len(actions) == 3
-    for week in (date(2026, 11, 30), date(2026, 12, 14)):  # hanya keluhan kebersihan / minggu kosong
-        other = compute_stats(survey, week)
-        if other["total"]:
-            text, acts = template_narrative(other)
-            assert validate_narrative(text, acts, other) == [], week
-
-
-def test_template_narrative_without_complaints_or_previous_week():
-    frame = prepare_survey(pd.DataFrame([{"response_id": f"p{i}", "tanggal": "2026-12-08", "rating": 5, "komentar": "ok",
-                                          "pred_sentiment": "positif", "pred_categories": "rasa"} for i in range(4)]).astype(str))
-    stats = compute_stats(frame, WEEK)
-    summary, actions = template_narrative(stats)
-    assert stats["top_complaints"] == [] and validate_narrative(summary, actions, stats) == []
-    assert "Tidak ada respons negatif" in summary
+    summary = template_narrative(stats)
+    assert validate_narrative(summary, stats) == []
+    assert MIN_WORDS <= len(summary.split()) <= MAX_WORDS
+    other = compute_stats(survey, date(2026, 11, 30))  # hanya keluhan kebersihan
+    assert validate_narrative(template_narrative(other), other) == []
 
 
 def test_numbers_not_in_statistics_are_rejected(stats):
-    summary, actions = good_narrative(stats)
-    problems = validate_narrative(summary.replace("20 respons", "45 respons"), actions, stats)
+    summary = template_narrative(stats)
+    problems = validate_narrative(summary.replace("20 respons", "45 respons"), stats)
     assert any("angka tidak ada di statistik" in p and "45.0" in p for p in problems)
-    assert validate_narrative(summary + " Sebanyak 73% pelanggan ingin kembali.", actions, stats)
+    assert validate_narrative(summary + " Sebanyak 73% pelanggan ingin kembali.", stats)
 
 
 def test_complaints_not_in_data_are_rejected(stats):
-    summary, actions = good_narrative(stats)
-    problems = validate_narrative(summary + " Banyak pelanggan mengeluhkan kebersihan toilet.", actions, stats)
+    summary = template_narrative(stats)
+    problems = validate_narrative(summary + " Banyak pelanggan mengeluhkan kebersihan toilet.", stats)
     assert any("kebersihan" in p for p in problems)
-    problems = validate_narrative(summary, actions[:2] + ["Perbaiki kebersihan meja."], stats)
-    assert any("kebersihan" in p for p in problems)
+    # kategori yang memang dipuji boleh disebut di kalimat pujian
+    assert validate_narrative(summary.replace("Ringkasan ini", "Rasa banyak dipuji. Ringkasan ini"), stats) == []
 
 
-def test_length_and_action_count_are_enforced(stats):
-    summary, actions = good_narrative(stats)
-    assert any("panjang narasi" in p for p in validate_narrative("Terlalu pendek.", actions, stats))
-    assert any("panjang narasi" in p for p in validate_narrative(summary + " kata" * 150, actions, stats))
-    assert any("tepat tiga saran" in p for p in validate_narrative(summary, actions[:2], stats))
+def test_praised_category_cannot_be_turned_into_a_complaint():
+    frame = survey_frame([{"rating": 5, "sentimen": "positif", "kategori": ["kebersihan"], "waktu": "2026-12-08T05:00:00Z"},
+                          {"rating": 1, "sentimen": "negatif", "kategori": ["rasa"], "waktu": "2026-12-08T05:00:00Z"}])
+    stats = compute_stats(frame, WEEK)
+    summary = template_narrative(stats)
+    assert validate_narrative(summary, stats) == []
+    for complaint in (" Beberapa pelanggan mengeluhkan kebersihan meja.", " Ada keluhan soal kebersihan.",
+                      " Kebersihan mengecewakan sebagian tamu."):
+        problems = validate_narrative(summary + complaint, stats)
+        assert any("kebersihan" in p for p in problems), complaint
+
+
+def test_length_is_enforced(stats):
+    summary = template_narrative(stats)
+    assert any("panjang narasi" in p for p in validate_narrative("Terlalu pendek.", stats))
+    assert any("panjang narasi" in p for p in validate_narrative(summary + " kata" * 150, stats))
 
 
 def test_allowed_numbers_cover_statistics(stats):
@@ -147,17 +187,15 @@ def test_allowed_numbers_cover_statistics(stats):
 
 # --------------------------------------------------------------------------- summarizer
 def llm_narrative(stats, extra=""):
-    summary, actions = template_narrative(stats)
-    return {"summary_text": summary + extra, "actions": actions}
+    return {"ringkasan": template_narrative(stats) + extra}
 
 
 def test_llm_narrative_is_used_when_valid(survey, stats):
     mock = MockLLM(responses=[llm_narrative(stats)])
     result = WeeklySummarizer(LLMClient(mock)).summarize(survey, WEEK)
-    assert set(result) >= {"week_start", "week_end", "total", "avg_rating", "sentiment_share", "top_complaints",
-                           "summary_text", "actions"}
-    assert result["generated_by"] == "mock" and len(mock.calls) == 1 and len(result["actions"]) == 3
-    assert result["total"] == 20 and result["avg_rating"] == stats["avg_rating"]
+    assert set(result) == {"ringkasan", "poin_positif", "poin_perbaikan", "model_versi", "statistik"}
+    assert result["model_versi"] == "mock:mock-1" and len(mock.calls) == 1 and len(result["poin_perbaikan"]) == 3
+    assert result["statistik"]["total"] == 20
     prompt = mock.calls[0]["prompt"]
     assert '"total": 20' in prompt and "waktu_tunggu" in prompt and "Asep" not in prompt  # kutipan sudah anonim
 
@@ -165,7 +203,7 @@ def test_llm_narrative_is_used_when_valid(survey, stats):
 def test_narrative_is_regenerated_when_numbers_do_not_match(survey, stats):
     mock = MockLLM(responses=[llm_narrative(stats, " Kepuasan naik 99 persen."), llm_narrative(stats)])
     result = WeeklySummarizer(LLMClient(mock)).summarize(survey, WEEK)
-    assert len(mock.calls) == 2 and "99" not in result["summary_text"] and result["generated_by"] == "mock"
+    assert len(mock.calls) == 2 and "99" not in result["ringkasan"] and result["model_versi"] == "mock:mock-1"
     assert "PERBAIKAN WAJIB" in mock.calls[1]["prompt"] and "99.0" in mock.calls[1]["prompt"]
 
 
@@ -173,40 +211,38 @@ def test_template_is_used_after_repeated_invalid_narratives(survey, stats):
     bad = llm_narrative(stats, " Pelanggan juga mengeluhkan kebersihan toilet.")
     mock = MockLLM(responses=[bad, bad, bad])
     result = WeeklySummarizer(LLMClient(mock)).summarize(survey, WEEK)
-    assert len(mock.calls) == 3 and result["generated_by"] == "template" and "kebersihan" not in result["summary_text"]
-    assert validate_narrative(result["summary_text"], result["actions"], stats) == []
+    assert len(mock.calls) == 3 and result["model_versi"] == "templat" and "kebersihan" not in result["ringkasan"]
+    assert validate_narrative(result["ringkasan"], stats) == []
 
 
-def test_template_is_used_when_llm_fails_or_is_absent(survey, stats):
+def test_template_is_used_when_llm_fails_or_is_absent(survey):
     def boom(*args):
         raise LLMError("kuota habis")
 
     failed = WeeklySummarizer(LLMClient(MockLLM(handler=boom))).summarize(survey, WEEK)
     offline = WeeklySummarizer(None).summarize(survey, WEEK)
-    assert failed["generated_by"] == offline["generated_by"] == "template"
-    assert failed["summary_text"] == offline["summary_text"] and MIN_WORDS <= len(offline["summary_text"].split()) <= MAX_WORDS
+    assert failed["model_versi"] == offline["model_versi"] == "templat"
+    assert failed["ringkasan"] == offline["ringkasan"] and MIN_WORDS <= len(offline["ringkasan"].split()) <= MAX_WORDS
 
 
 def test_default_mock_output_never_reaches_the_user(survey, stats):
-    """MockLLM bawaan menyalin data mentah; validasi harus menolaknya dan memakai templat."""
+    """MockLLM bawaan tidak mengisi `ringkasan`; validasi harus menolaknya dan memakai templat."""
     result = WeeklySummarizer(LLMClient(MockLLM())).summarize(survey, WEEK)
-    assert result["generated_by"] == "template" and validate_narrative(result["summary_text"], result["actions"], stats) == []
+    assert result["model_versi"] == "templat" and validate_narrative(result["ringkasan"], stats) == []
 
 
 def test_week_without_data(survey):
     mock = MockLLM()
     result = WeeklySummarizer(LLMClient(mock)).summarize(survey, date(2026, 10, 5))
-    assert result == {"week_start": "2026-10-05", "week_end": "2026-10-11", "total": 0, "avg_rating": None,
-                      "sentiment_share": {}, "top_complaints": [], "summary_text": EMPTY_MESSAGE, "actions": [],
-                      "changes": None, "generated_by": "none"}
+    assert {k: result[k] for k in ("ringkasan", "poin_positif", "poin_perbaikan", "model_versi")} == {
+        "ringkasan": EMPTY_MESSAGE, "poin_positif": [], "poin_perbaikan": [], "model_versi": "templat"}
     assert EMPTY_MESSAGE == "Belum ada data survei untuk minggu ini" and mock.calls == []
+    assert WeeklySummarizer(None).summarize(survey_frame([]), WEEK)["ringkasan"] == EMPTY_MESSAGE
 
 
 def test_output_is_json_serializable(survey):
-    import json
-
     result = WeeklySummarizer(None).summarize(survey, WEEK)
-    assert json.loads(json.dumps(result, ensure_ascii=False))["total"] == 20
+    assert json.loads(json.dumps(result, ensure_ascii=False, default=str))["statistik"]["total"] == 20
 
 
 # --------------------------------------------------------------------------- konverter ulasan -> survei
@@ -216,7 +252,7 @@ def test_reviews_to_survey_converter():
                          "teks_ulasan": ["Enak", "Lama", "x"], "sentimen_lemah": ["positif", "negatif", "positif"],
                          "kategori_lemah": ["rasa", "waktu_tunggu", "rasa"]})
     survey = reviews_to_survey(clean, weak)
-    assert list(survey.columns) == ["response_id", "tanggal", "rating", "komentar", "pred_sentiment", "pred_categories"]
-    assert list(survey["response_id"]) == ["a"] and survey.at[0, "tanggal"].startswith("2026-10-")
+    assert list(survey.columns) == ["tanggal", "rating", "komentar", "sentimen", "kategori"]
+    assert len(survey) == 1 and survey.at[0, "tanggal"].startswith("2026-10-")
     assert 1 <= int(survey.at[0, "tanggal"][-2:]) <= 28
     assert len(prepare_survey(survey.astype(str))) == 1

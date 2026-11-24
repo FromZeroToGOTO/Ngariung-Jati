@@ -43,7 +43,7 @@ def slugify(text: str) -> str:
 
 def menu_item_chunk(item: MenuItem) -> Chunk:
     lines = [f"Menu: {item.nama}", f"Kategori: {item.kategori}", f"Harga: {item.price_text}"]
-    if item.varian and item.harga is not None:
+    if item.varian:
         lines.append(f"Varian: {item.varian}")
     tags = [t for t in item.tags if t not in INTERNAL_TAGS]
     if tags:

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sumping-ai"
-version = "0.1.0"
-description = "Bagian Gen AI Roy untuk Sumping.ai: asisten RAG, guardrail, pipeline ulasan, ringkasan survei"
+version = "0.2.0"
+description = "Asisten RAG, guardrail, pipeline ulasan, dan ringkasan survei untuk Sumping.ai"
 requires-python = ">=3.11"
 dynamic = ["dependencies"]
 

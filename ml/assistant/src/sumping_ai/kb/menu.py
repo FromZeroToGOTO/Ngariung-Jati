@@ -1,4 +1,9 @@
-"""Katalog menu dari menu.csv: sumber kebenaran harga untuk KB, tool, dan guardrail harga."""
+"""Katalog menu dari menu.csv: sumber kebenaran harga untuk KB, tool, dan guardrail harga.
+
+Menu dengan harga per ukuran/varian (Bakakak, Nila, Lemon Tea) memakai kolom `varian_harga`
+berformat `Sedang=120000;Besar=125000`, sama dengan tabel `menu_variants` di backend
+(docs/skema-database.md bagian 6). Nama varian dipakai untuk mencocokkan `menu_habis` dari live-status.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +16,8 @@ from typing import Optional
 
 from rapidfuzz import fuzz
 
-SIZE_PRICE_TEXT = "harga sesuai ukuran, silakan tanyakan ke staf"
+# Hanya untuk menu tanpa harga sama sekali (mis. menu.csv baru dari Devario yang belum lengkap).
+PRICE_UNKNOWN_TEXT = "harga belum tercantum, silakan tanyakan ke staf"
 INTERNAL_TAGS = {"perlu_dicek"}
 # Kata pada nama menu yang terlalu umum untuk dijadikan penanda menu saat berdiri sendiri.
 GENERIC_TOKENS = {"goreng", "tumis", "panas", "manis", "air", "hitam", "murni", "campur", "asin",
@@ -28,6 +34,19 @@ def format_rupiah(value: int) -> str:
     return "Rp" + f"{value:,}".replace(",", ".")
 
 
+def parse_variant_prices(raw: str, item_id: str = "") -> tuple[tuple[str, int], ...]:
+    """`Sedang=120000;Besar=125000` -> (("Sedang", 120000), ("Besar", 125000))."""
+    variants = []
+    for part in (raw or "").split(";"):
+        if not part.strip():
+            continue
+        name, sep, price = part.partition("=")
+        if not sep or not name.strip() or not price.strip().isdigit():
+            raise ValueError(f"varian_harga tidak valid untuk {item_id or 'menu'}: {part!r} (format Nama=harga)")
+        variants.append((name.strip(), int(price.strip())))
+    return tuple(variants)
+
+
 @dataclass(frozen=True)
 class MenuItem:
     id: str
@@ -41,12 +60,29 @@ class MenuItem:
     terlaris: bool
     sering_habis: bool
     deskripsi: str = ""
+    variants: tuple[tuple[str, int], ...] = ()  # (nama varian, harga), mis. (("Sedang", 120000), ("Besar", 125000))
+
+    @property
+    def prices(self) -> frozenset[int]:
+        """Semua harga sah untuk menu ini (harga tunggal dan/atau harga tiap varian)."""
+        values = {price for _, price in self.variants}
+        if self.harga is not None:
+            values.add(self.harga)
+        return frozenset(values)
+
+    @property
+    def has_size_prices(self) -> bool:
+        return len({price for _, price in self.variants}) > 1
 
     @property
     def price_text(self) -> str:
-        if self.harga is None:
-            return SIZE_PRICE_TEXT
-        return f"{format_rupiah(self.harga)} per {self.satuan}" if self.satuan else format_rupiah(self.harga)
+        unit = f" per {self.satuan}" if self.satuan else ""
+        if self.has_size_prices:
+            return " / ".join(f"{name} {format_rupiah(price)}" for name, price in self.variants) + unit
+        prices = self.prices
+        if not prices:
+            return PRICE_UNKNOWN_TEXT
+        return format_rupiah(self.harga if self.harga is not None else min(prices)) + unit
 
     @property
     def norm_name(self) -> str:
@@ -97,6 +133,7 @@ class MenuCatalog:
                     terlaris=(row.get("terlaris") or "").strip().lower() == "true",
                     sering_habis=(row.get("sering_habis") or "").strip().lower() == "true",
                     deskripsi=descriptions.get(item_id, ""),
+                    variants=parse_variant_prices(row.get("varian_harga") or "", item_id),
                 ))
         if not items:
             raise ValueError(f"menu kosong: {menu_path}")
@@ -105,7 +142,7 @@ class MenuCatalog:
     # ------------------------------------------------------------------ harga
     @property
     def prices(self) -> set[int]:
-        return {item.harga for item in self.items if item.harga is not None}
+        return {price for item in self.items for price in item.prices}
 
     @property
     def categories(self) -> list[str]:
@@ -114,6 +151,11 @@ class MenuCatalog:
     def name_of(self, item_id: str) -> Optional[str]:
         item = self.by_id.get(item_id)
         return item.nama if item else None
+
+    def by_name(self, name: str) -> Optional[MenuItem]:
+        """Menu dengan nama yang sama persis (setelah normalisasi), mis. nama dari `menu_habis` backend."""
+        norm = normalize(name or "")
+        return next((item for item in self.items if item.norm_name == norm), None)
 
     # ------------------------------------------------------------------ pencocokan
     def find_exact(self, text: str) -> list[tuple[MenuItem, int]]:

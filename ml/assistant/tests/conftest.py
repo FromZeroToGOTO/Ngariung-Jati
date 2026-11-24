@@ -52,7 +52,7 @@ def home(tmp_path_factory) -> Path:
 
 def make_settings(home: Path, **env):
     base = {"SUMPING_AI_HOME": str(home), "LLM_PROVIDER": "mock", "LIVE_STATUS_MODE": "mock",
-            "AI_API_KEY": "kunci-test", "LLM_CACHE_ENABLED": "false"}
+            "AI_SERVICE_API_KEY": "kunci-test", "LLM_CACHE_ENABLED": "false"}
     base.update({k: str(v) for k, v in env.items()})
     return load_settings(base)
 

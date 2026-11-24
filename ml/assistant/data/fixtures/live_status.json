@@ -1,4 +1,16 @@
-{"timestamp": "2026-12-06T12:30:00+07:00",
- "tables": {"total": 27, "empty": 3, "empty_by_capacity": {"2": 1, "4": 2, "6": 0, "8": 0}},
- "queue": {"waiting_groups": 12, "waiting_people": 46, "est_wait_new_group_minutes": 35},
- "menu_unavailable": ["M10", "M11"]}
+{
+  "status": "success",
+  "data": {
+    "waktu": "2026-12-06T05:30:00.000Z",
+    "restoran": {"buka": true, "jam_buka": "09:00", "jam_tutup": "18:00"},
+    "meja": {
+      "total": 27,
+      "kosong": 3,
+      "per_area": {"indoor": {"total": 18, "kosong": 2}, "saung": {"total": 9, "kosong": 1}},
+      "kosong_per_kapasitas": {"4": 3, "6": 0}
+    },
+    "antrean": {"grup_menunggu": 12, "orang_menunggu": 46, "estimasi_menit": {"min": 30, "max": 40}},
+    "menu_habis": [{"menu": "Goreng Belut", "varian": null}, {"menu": "Cobek Belut", "varian": null}],
+    "booking_hari_ini": {"bisa_booking": false, "sisa_kuota": 0}
+  }
+}

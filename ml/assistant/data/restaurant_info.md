@@ -1,6 +1,6 @@
 # Informasi Warung Pengkolan Jati Cabang 2
 
-Sumber: jawaban PIC (General Manager) dan Project Plan final. Satu topik per judul `##`; setiap topik menjadi satu chunk knowledge base. Nilai `BELUM_DIKONFIRMASI` berarti belum ada jawaban PIC dan asisten tidak boleh mengarangnya.
+Sumber: jawaban PIC (General Manager), Project Plan final, dan data awal backend yang disepakati tim pada 22 Nov 2026 (`docs/skema-database.md`). Satu topik per judul `##`; setiap topik menjadi satu chunk knowledge base. Nilai `BELUM_DIKONFIRMASI` berarti belum ada jawaban PIC dan asisten tidak boleh mengarangnya.
 
 ## Nama dan profil
 Warung Pengkolan Jati Cabang 2 adalah restoran khas Sunda di Sumedang. Restoran ini banyak dikunjungi wisatawan dan keluarga. Aplikasi yang dipakai untuk antrean, pemesanan, dan pembayaran bernama Sumping.ai, dan asisten virtualnya bernama Asisten Sumping.ai.
@@ -12,7 +12,7 @@ Alamat: Sawah Pojok, Naluk, Cimalaka, Sumedang, Jawa Barat. Untuk petunjuk arah,
 WhatsApp: 081-38-935-935. Instagram: @warungpengkolanjati2. Untuk pertanyaan yang tidak bisa dijawab asisten, hubungi WhatsApp tersebut atau tanyakan langsung ke staf.
 
 ## Jam buka
-Jam buka: BELUM_DIKONFIRMASI. Jam buka dan hari libur restoran belum dikonfirmasi oleh pengelola. Untuk jam buka terbaru, hubungi WhatsApp 081-38-935-935 atau Instagram @warungpengkolanjati2.
+Jam buka dan jam tutup diatur pengelola di sistem Sumping.ai dan bisa berubah, misalnya saat hari libur. Jam buka hari ini dan status buka atau tutup saat ini dibaca dari data real-time sistem restoran. Jika data real-time sedang tidak tersedia, jam buka belum bisa dipastikan: silakan hubungi WhatsApp 081-38-935-935 atau Instagram @warungpengkolanjati2.
 
 ## Fasilitas
 Fasilitas yang tersedia: area parkir, mushola, toilet, dan baby chair (kursi bayi). Fasilitas lain di luar daftar ini belum dikonfirmasi; silakan tanyakan ke staf.
@@ -33,7 +33,7 @@ Setelah duduk, pindai (scan) QR yang ada di meja. QR membuka menu digital untuk 
 Tagihan bisa dilihat di HP dari halaman meja. Pembayaran dilakukan dengan QRIS atau split bill (membagi tagihan) dari meja, atau langsung di kasir. Pada versi prototype, pembayaran QRIS hanya berupa simulasi, tanpa uang sungguhan. Setelah membayar, pelanggan bisa mengisi survei kepuasan singkat.
 
 ## Booking
-Booking (reservasi) hanya diterima pada hari biasa. Pada akhir pekan (weekend) tidak menerima booking. Tidak ada minimal jumlah orang dan tidak ada uang muka (DP). Toleransi keterlambatan booking 15 menit. Pelanggan yang datang langsung (walk-in) diprioritaskan. Aturan booking saat libur nasional: BELUM_DIKONFIRMASI, silakan hubungi WhatsApp 081-38-935-935.
+Booking (reservasi) hanya diterima pada hari biasa. Pada akhir pekan (weekend) tidak menerima booking. Tidak ada minimal jumlah orang dan tidak ada uang muka (DP). Toleransi keterlambatan booking 15 menit. Pelanggan yang datang langsung (walk-in) diprioritaskan. Booking dilakukan lewat halaman Booking di aplikasi; jam, kuota harian, dan batas waktu booking mengikuti pengaturan restoran yang tampil di halaman itu. Aturan booking saat libur nasional: BELUM_DIKONFIRMASI, silakan hubungi WhatsApp 081-38-935-935.
 
 ## Saat ramai
 Akhir pekan (weekend) dan libur nasional bisa sangat ramai dan waktu tunggu bisa lama. Disarankan memantau halaman status antrean di HP, atau menanyakan ketersediaan meja terkini ke asisten atau staf sebelum datang.
@@ -41,5 +41,5 @@ Akhir pekan (weekend) dan libur nasional bisa sangat ramai dan waktu tunggu bisa
 ## Menu andalan dan terlaris
 Menu andalan restoran adalah Bakakak Ayam Kampung. Menu terlaris: Bakakak Ayam Kampung, Nila Bakar, Cobek Belut, Karedok, dan Nila Cobek. Menu yang sering dipesan bersama: Bakakak Ayam Kampung dengan Nasi, sambal, dan Karedok. Menu belut (Goreng Belut dan Cobek Belut) sering cepat habis.
 
-## Harga sesuai ukuran
-Bakakak Ayam Kampung, Nila Bakar, Nila Cobek, dan Nila Goreng tidak memiliki harga tetap di daftar menu: harga sesuai ukuran. Rincian harga per ukuran BELUM_DIKONFIRMASI, silakan tanyakan ke staf.
+## Harga per ukuran
+Beberapa menu harganya berbeda per ukuran. Bakakak Ayam Kampung: ukuran Sedang Rp120.000 dan Besar Rp125.000 per ekor. Nila Bakar, Nila Cobek, dan Nila Goreng: ukuran Sedang (±300 gr) Rp50.000 dan Besar (±750 gr) Rp85.000 per ekor. Lemon Tea tersedia es atau panas dengan harga sama, Rp15.000 per gelas. Ukuran yang sedang habis bisa ditanyakan ke asisten atau staf.

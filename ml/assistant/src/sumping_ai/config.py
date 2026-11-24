@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
@@ -57,7 +58,7 @@ class Settings:
     llm_cache_enabled: bool
     llm_temperature: float
 
-    # Backend (live status) dan intent Daffa
+    # Backend (live status) dan intent Daffa. backend_api_key = INTERNAL_API_KEY (kunci arah AI -> backend).
     backend_base_url: str
     backend_api_key: str
     live_status_mode: str
@@ -68,7 +69,7 @@ class Settings:
     intent_timeout_seconds: float
     intent_min_confidence: float
 
-    # API
+    # API: ai_api_key = AI_SERVICE_API_KEY (kunci yang dikirim backend saat memanggil layanan AI)
     ai_api_key: str
 
     # Asisten
@@ -129,6 +130,14 @@ class Settings:
     @property
     def pricing_path(self) -> Path:
         return self.home / "config" / "pricing.yaml"
+
+    @property
+    def whatsapp_link(self) -> str:
+        """Tautan wa.me outlet untuk `tindakan` asisten (081-38-935-935 -> https://wa.me/628138935935)."""
+        digits = re.sub(r"\D", "", self.restaurant_whatsapp)
+        if digits.startswith("0"):
+            digits = "62" + digits[1:]
+        return f"https://wa.me/{digits}"
 
     @property
     def effective_min_score(self) -> float:
@@ -203,15 +212,16 @@ def load_settings(env: Optional[Mapping[str, str]] = None, *, load_dotenv_file: 
         llm_cache_enabled=_bool(get("LLM_CACHE_ENABLED"), True),
         llm_temperature=_num(get("LLM_TEMPERATURE"), 0.2),
         backend_base_url=get("BACKEND_BASE_URL", "http://localhost:3000").rstrip("/"),
-        backend_api_key=get("BACKEND_API_KEY"),
+        # Nama env mengikuti api/.env.example; nama lama tetap diterima agar .env lama tidak rusak.
+        backend_api_key=get("INTERNAL_API_KEY") or get("BACKEND_API_KEY"),
         live_status_mode=live_mode,
-        live_status_path=get("LIVE_STATUS_PATH", "/api/v1/live-status"),
+        live_status_path=get("LIVE_STATUS_PATH", "/api/v1/internal/live-status"),
         live_status_timeout_seconds=_num(get("LIVE_STATUS_TIMEOUT_SECONDS"), 3.0),
         live_status_fixture=get("LIVE_STATUS_FIXTURE", "live_status.json"),
         intent_url=get("INTENT_URL"),
         intent_timeout_seconds=_num(get("INTENT_TIMEOUT_SECONDS"), 2.0),
         intent_min_confidence=_num(get("INTENT_MIN_CONFIDENCE"), 0.6),
-        ai_api_key=get("AI_API_KEY"),
+        ai_api_key=get("AI_SERVICE_API_KEY") or get("AI_API_KEY"),
         assistant_tool_mode=tool_mode,
         retrieval_top_k=_num(get("RETRIEVAL_TOP_K"), 5, int),
         retrieval_min_score=_num(min_score, None, float),

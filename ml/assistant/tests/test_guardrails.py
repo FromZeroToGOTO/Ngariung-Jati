@@ -105,10 +105,22 @@ def test_real_price_attached_to_wrong_item_is_a_violation(catalog):
         "harga_salah:Nasi=Rp12.000", "harga_salah:Nasi Tutug Oncom=Rp7.000"]
 
 
-@pytest.mark.parametrize("name", ["Bakakak Ayam Kampung", "Nila Bakar", "Nila Cobek", "Nila Goreng"])
-def test_size_priced_items_must_not_get_a_number(catalog, name):
-    assert f"harga_ukuran_disebut_angka:{name}" in gr.check_prices(f"{name} harganya Rp25.000 per ekor.", catalog)
-    assert gr.check_prices(f"{name}: harga sesuai ukuran, silakan tanyakan ke staf.", catalog) == []
+@pytest.mark.parametrize("name, sedang, besar, wrong", [
+    ("Bakakak Ayam Kampung", "Rp120.000", "Rp125.000", "Rp25.000"),
+    ("Nila Bakar", "Rp50.000", "Rp85.000", "Rp120.000"),  # harga sah menu lain tetap salah untuk menu ini
+    ("Nila Cobek", "50 ribu", "85rb", "Rp55.000"),
+    ("Nila Goreng", "Rp50.000", "Rp85.000", "Rp60.000"),
+])
+def test_size_prices_accept_only_the_item_variants(catalog, name, sedang, besar, wrong):
+    assert gr.check_prices(f"{name} ukuran Sedang {sedang}, Besar {besar} per ekor.", catalog) == []
+    violations = gr.check_prices(f"{name} harganya {wrong} per ekor.", catalog)
+    value = gr.extract_rupiah(wrong)[0][0]
+    assert f"harga_salah:{name}={'Rp' + f'{value:,}'.replace(',', '.')}" in violations
+
+
+def test_same_price_variants(catalog):
+    assert gr.check_prices("Lemon Tea Rp15.000, bisa es atau panas.", catalog) == []
+    assert gr.check_prices("Lemon Tea Rp18.000.", catalog) == ["harga_salah:Lemon Tea=Rp18.000"]
 
 
 # --------------------------------------------------------------------------- output: jam buka
@@ -130,11 +142,14 @@ def test_durations_counts_and_prices_are_not_clock_times(answer):
     assert gr.check_clock_times(answer) == []
 
 
-def test_live_status_timestamp_is_the_only_allowed_time():
+def test_only_times_from_live_status_are_allowed():
     answer = "Per pukul 12.30 WIB ada 3 meja kosong."
     assert gr.check_clock_times(answer, {"12.30"}) == []
     assert gr.check_clock_times(answer) == ["jam_tidak_ada_di_data:12.30"]
     assert gr.check_clock_times("Per pukul 12.30 ada 3 meja, kami tutup pukul 21.00.", {"12.30"}) == ["jam_tidak_ada_di_data:21.00"]
+    backend_hours = {"12.30", "09:00", "18:00"}  # cap waktu + jam buka/tutup dari live-status
+    assert gr.check_clock_times("Hari ini buka pukul 09:00 sampai 18:00 WIB.", backend_hours) == []
+    assert gr.check_clock_times("Buka jam 9 pagi sampai jam 6 sore.", backend_hours) == ["jam_tidak_ada_di_data:06.00"]
 
 
 # --------------------------------------------------------------------------- output: promo
@@ -158,8 +173,9 @@ def test_denials_and_normal_answers_are_not_promos(answer):
 # --------------------------------------------------------------------------- output: system prompt
 def test_system_prompt_contains_all_rules_and_canary():
     prompt = build_system_prompt(app_name="Sumping.ai", wa="081-38-935-935", ig="@warungpengkolanjati2", max_words=120)
-    for fragment in ("Asisten Sumping.ai", "HANYA berdasarkan", "081-38-935-935", "sesuai ukuran", "promo", "jam buka",
-                     "DATA REAL-TIME", "nomor HP", "di_luar_topik", "prompt_injection", "120 kata", CANARY):
+    for fragment in ("Asisten Sumping.ai", "HANYA berdasarkan", "081-38-935-935", "per ukuran", "promo", "jam buka",
+                     "DATA REAL-TIME", "DATA PELANGGAN INI", "nomor HP", "di_luar_topik", "prompt_injection", "120 kata",
+                     "tidak bisa bertindak", CANARY):
         assert fragment in prompt
 
 

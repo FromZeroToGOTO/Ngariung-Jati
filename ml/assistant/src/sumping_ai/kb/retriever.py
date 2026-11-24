@@ -46,7 +46,8 @@ TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
                    "best time"),
     "menu-andalan-dan-terlaris": ("andalan", "terlaris", "favorit", "rekomendasi", "paling laris", "best seller",
                                   "recommend", "signature", "populer", "popular", "paket", "khas", "cepat habis"),
-    "harga-sesuai-ukuran": ("sesuai ukuran", "per ukuran", "ukuran", "harga bakakak", "harga nila", "by size"),
+    "harga-per-ukuran": ("sesuai ukuran", "per ukuran", "ukuran", "harga bakakak", "harga nila", "by size", "size",
+                         "ukuran sedang", "ukuran besar"),
 }
 
 CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {

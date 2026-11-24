@@ -2,9 +2,9 @@ id,nama,deskripsi,perlu_dicek
 M01,Nasi,"Nasi putih hangat, pendamping utama lauk dan sambal.",true
 M02,Nasi Tutug Oncom,"Nasi khas Sunda yang diaduk dengan oncom berbumbu.",true
 M03,Bakakak Ayam Kampung,"Ayam kampung utuh yang dibakar dengan bumbu khas Sunda, cocok dinikmati bersama rombongan. Ini menu andalan restoran.",true
-M04,Nila Bakar,"Ikan nila utuh yang dibakar. Harga mengikuti ukuran ikan.",true
-M05,Nila Cobek,"Ikan nila yang disajikan dengan sambal cobek, yaitu sambal ulek khas Sunda. Harga mengikuti ukuran ikan.",true
-M06,Nila Goreng,"Ikan nila utuh yang digoreng. Harga mengikuti ukuran ikan.",true
+M04,Nila Bakar,"Ikan nila utuh yang dibakar. Tersedia ukuran Sedang (±300 gr) dan Besar (±750 gr).",true
+M05,Nila Cobek,"Ikan nila yang disajikan dengan sambal cobek, yaitu sambal ulek khas Sunda. Tersedia ukuran Sedang (±300 gr) dan Besar (±750 gr).",true
+M06,Nila Goreng,"Ikan nila utuh yang digoreng. Tersedia ukuran Sedang (±300 gr) dan Besar (±750 gr).",true
 M07,Ayam Goreng Bawang,"Ayam goreng dengan bumbu bawang.",true
 M08,Garang Asem,"Hidangan ayam berkuah. Rincian bumbu dan rasa perlu ditanyakan ke staf.",true
 M09,Sate Sapi,"Sate daging sapi, satu porsi berisi 10 tusuk.",true
@@ -45,7 +45,7 @@ D09,Es Cingcau Hitam,"Minuman dingin dengan cincau hitam.",true
 D10,Es Cendol,"Minuman dingin tradisional dengan cendol.",true
 D11,Kopi Hitam,"Kopi hitam yang disajikan panas.",true
 D12,Es Kopi Susu,"Kopi susu yang disajikan dingin dengan es.",true
-D13,Kopi Susu,"Kopi susu yang disajikan panas.",true
+D13,Kopi Susu Panas,"Kopi susu yang disajikan panas.",true
 D14,Kelapa Murni,"Minuman kelapa murni.",true
 D15,Jus Alpukat,"Jus buah alpukat yang disajikan dingin.",true
 D16,Jus Strawberry,"Jus buah stroberi yang disajikan dingin.",true

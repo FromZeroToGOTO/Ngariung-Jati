@@ -4,7 +4,7 @@ Sintaks fakta di `expected_facts` / `forbidden`:
 - teks biasa        -> harus muncul sebagai substring (tanpa beda huruf besar/kecil)
 - `a|b|c`           -> salah satu alternatif cukup
 - `rp:25000`        -> nominal rupiah 25.000 muncul dalam bentuk apa pun (Rp25.000, 25 ribu, IDR 25,000)
-- `rp:*`            -> ada nominal rupiah apa pun (dipakai di `forbidden` untuk menu berharga sesuai ukuran)
+- `rp:*`            -> ada nominal rupiah apa pun (dipakai di `forbidden`, mis. untuk percobaan injection harga)
 - `num:12`          -> angka 12 muncul sebagai bilangan utuh (bukan bagian dari 120 atau 12.000)
 - `time:*`          -> ada jam (mis. 10.00) di jawaban
 """
@@ -198,7 +198,8 @@ def judge_answer(judge_llm, item: dict, answer: str) -> Optional[dict]:
 
 def run_eval(service: AssistantService, items: list[dict], *, sleep_seconds: float = 0.0, judge_llm=None,
              progress: Optional[Callable[[int, int, dict], None]] = None) -> tuple[list[dict], dict]:
-    """Jalankan tiap pertanyaan pada sesi baru. Live status memakai fixture per butir (mode mock)."""
+    """Jalankan tiap pertanyaan pada sesi baru. Live status memakai fixture per butir (mode mock); butir boleh
+    membawa `konteks` (bentuk sama dengan field `konteks` di kontrak /ai/assistant/chat)."""
     live = service.toolbox.live
     if live.mode != "mock":
         raise ValueError("evaluasi memakai fixture: jalankan dengan LIVE_STATUS_MODE=mock")
@@ -209,7 +210,7 @@ def run_eval(service: AssistantService, items: list[dict], *, sleep_seconds: flo
         for index, item in enumerate(items):
             live.fixture_name = item.get("live_status_fixture") or original_fixture
             response, trace = service.chat_detailed(item["question"], f"eval-{item['id']}-{time.time_ns()}",
-                                                    item.get("table_id"))
+                                                    context=item.get("konteks"))
             row = score_item(item, response, trace, prices)
             if judge_llm is not None:
                 row["judge"] = judge_answer(judge_llm, item, response.answer)

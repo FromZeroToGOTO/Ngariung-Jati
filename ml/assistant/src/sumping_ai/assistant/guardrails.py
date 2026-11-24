@@ -134,7 +134,11 @@ def extract_rupiah(text: str) -> list[tuple[int, int, int]]:
 
 
 def check_prices(answer: str, catalog: MenuCatalog) -> list[str]:
-    """Setiap nominal rupiah harus ada di menu.csv dan cocok dengan menu yang disebut di kalimat yang sama."""
+    """Setiap nominal rupiah harus ada di menu.csv dan cocok dengan menu yang disebut di kalimat yang sama.
+
+    Menu berharga per ukuran (mis. Bakakak Sedang Rp120.000 / Besar Rp125.000) boleh disebut dengan harga
+    varian mana pun yang sah; angka di luar daftar harga menu itu tetap pelanggaran.
+    """
     violations: list[str] = []
     allowed = catalog.prices
     text = re.sub(r"\b(rp|idr)\.\s*", r"\1 ", answer, flags=re.IGNORECASE)  # "Rp. 7.000" jangan terpotong
@@ -153,9 +157,7 @@ def check_prices(answer: str, catalog: MenuCatalog) -> list[str]:
         else:
             pairs = []
         for item, value in pairs:
-            if item.harga is None:
-                violations.append(f"harga_ukuran_disebut_angka:{item.nama}")
-            elif item.harga != value:
+            if value not in item.prices:
                 violations.append(f"harga_salah:{item.nama}={format_rupiah(value)}")
     return list(dict.fromkeys(violations))
 
@@ -177,7 +179,8 @@ def _blank_rupiah(text: str) -> str:
 
 
 def check_clock_times(answer: str, allowed_times: Iterable[str] = ()) -> list[str]:
-    """Jam buka tidak ada di data, jadi jawaban tidak boleh memuat jam (kecuali cap waktu data real-time)."""
+    """Jawaban hanya boleh memuat jam yang berasal dari data real-time backend (cap waktu status dan jam
+    buka/tutup hari ini). Dokumen restoran tidak memuat jam, jadi jam lain dianggap karangan."""
     allowed = {t.replace(":", ".") for t in allowed_times}
     violations = []
     for m in _CLOCK_RE.finditer(_blank_rupiah(answer)):

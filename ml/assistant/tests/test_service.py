@@ -7,7 +7,7 @@ import httpx
 
 from sumping_ai.assistant.intent import RemoteIntentClient
 from sumping_ai.assistant.prompts import CANARY
-from sumping_ai.assistant.service import AssistantResponse, SessionStore, build_assistant
+from sumping_ai.assistant.service import AssistantResponse, SessionStore, build_assistant, history_from_messages
 from sumping_ai.assistant.tools import ERROR_FIXTURE, LiveStatusClient
 from sumping_ai.llm.client import LLMClient, LLMError, MockLLM, ToolCall
 from tests.conftest import answer_json, make_settings
@@ -28,11 +28,13 @@ def test_response_schema_and_first_turn_greeting(make_service):
     response = service.chat("Berapa harga Cobek Belut?", "s1")
     assert isinstance(response, AssistantResponse)
     assert set(response.model_dump()) == {"answer", "language", "intent", "sources", "tools_used", "refused",
-                                          "refusal_reason", "provider", "latency_ms"}
+                                          "refusal_reason", "provider", "latency_ms", "actions", "model_version"}
     assert response.answer == GREETING + "Cobek Belut harganya Rp25.000 per porsi."
     assert (response.language, response.intent, response.refused, response.refusal_reason) == ("id", "menu_harga", False, None)
     assert response.model_dump()["sources"] == [{"source": "menu.csv", "id": "M11"}]
     assert response.tools_used == [] and response.provider == "mock" and response.latency_ms >= 0
+    assert response.model_version == "mock:mock-1"
+    assert response.model_dump()["actions"] == [{"label": "Lihat menu", "link": "/menu"}]
 
 
 def test_greeting_only_on_first_turn_and_identity(make_service):
@@ -54,11 +56,33 @@ def test_answers_in_english_for_english_questions(make_service):
 # --------------------------------------------------------------------------- hanya dari data
 def test_prompt_contains_retrieved_context_and_question(make_service):
     service = make_service()
-    service.chat("Berapa harga Cobek Belut?", "s1", table_id="12")
+    service.chat("Berapa harga Cobek Belut?", "s1")
     call = service.mock.calls[0]
     assert "[sumber: menu.csv#M11]" in call["prompt"] and "Rp25.000" in call["prompt"]
     assert "<pertanyaan>\nBerapa harga Cobek Belut?\n</pertanyaan>" in call["prompt"]
-    assert "meja 12" in call["prompt"] and CANARY in call["system"] and call["json_schema"] is not None
+    assert CANARY in call["system"] and call["json_schema"] is not None
+    assert "DATA PELANGGAN INI" not in call["prompt"]
+
+
+def test_customer_context_reaches_prompt_only_for_status_and_order_questions(make_service):
+    context = {"kunjungan": {"meja": ["M12"], "pesanan": [{"status": "dimasak", "menu": ["Bakakak Ayam Kampung"]}]}}
+    service = make_service()
+    service.chat("Pesanan saya sudah sampai mana?", context=context)
+    prompt = service.mock.calls[0]["prompt"]
+    assert "DATA PELANGGAN INI" in prompt and "Meja penanya: M12" in prompt
+    assert "Pesanan 1: status dimasak; menu: Bakakak Ayam Kampung" in prompt
+    other = make_service()
+    other.chat("Berapa harga karedok?", context=context)
+    assert "M12" not in other.mock.calls[0]["prompt"]  # tidak relevan untuk pertanyaan harga
+
+
+def test_request_date_is_given_without_clock_time(make_service):
+    from datetime import datetime, timezone
+
+    service = make_service()
+    service.chat("Bisa booking hari Senin?", now=datetime(2026, 12, 12, 5, 45, tzinfo=timezone.utc))
+    prompt = service.mock.calls[0]["prompt"]
+    assert "Hari ini: Sabtu, 12 Desember 2026 (akhir pekan)" in prompt and "12.45" not in prompt
 
 
 def test_no_data_means_refusal_without_calling_llm(make_service):
@@ -134,12 +158,14 @@ def test_price_still_wrong_after_regeneration_is_replaced_from_menu(make_service
     assert response.model_dump()["sources"] == [{"source": "menu.csv", "id": "M23"}]
 
 
-def test_size_priced_item_never_gets_a_number(make_service):
+def test_size_prices_are_accepted_and_wrong_size_price_is_replaced(make_service):
+    good = answer_json("Bakakak Ayam Kampung ukuran Sedang Rp120.000 dan Besar Rp125.000 per ekor.", ["menu.csv#M03"])
+    ok, trace = make_service(MockLLM(responses=[good])).chat_detailed("Berapa harga bakakak ayam kampung?", "s1")
+    assert "Rp120.000" in ok.answer and "Rp125.000" in ok.answer and not trace.violations
     bad = answer_json("Bakakak Ayam Kampung harganya Rp25.000 per ekor.", ["menu.csv#M03"])
-    service = make_service(MockLLM(responses=[bad, bad]))
-    response = service.chat("Berapa harga bakakak ayam kampung?", "s1")
-    assert "Rp" not in response.answer and "25.000" not in response.answer
-    assert "Bakakak Ayam Kampung: harga sesuai ukuran, silakan tanyakan ke staf" in response.answer
+    response = make_service(MockLLM(responses=[bad, bad])).chat("Berapa harga bakakak ayam kampung?", "s1")
+    assert "Rp25.000" not in response.answer
+    assert "Bakakak Ayam Kampung: Sedang Rp120.000 / Besar Rp125.000 per ekor" in response.answer
 
 
 # --------------------------------------------------------------------------- promo & jam buka
@@ -150,28 +176,44 @@ def test_invented_promo_is_regenerated(make_service):
     assert "diskon" not in response.answer and "20%" not in response.answer and "promo_karangan" in trace.violations
 
 
-def test_opening_hours_are_never_invented(make_service):
+def test_opening_hours_come_from_live_status(make_service):
+    good = answer_json("Hari ini kami buka pukul 09:00 sampai 18:00 WIB.")
+    response, trace = make_service(MockLLM(responses=[good])).chat_detailed("Jam buka jam berapa?", "s1")
+    assert response.tools_used == ["get_live_status"] and response.intent == "info_outlet" and not trace.violations
+    assert "09:00" in response.answer and "18:00" in response.answer
+
+
+def test_invented_opening_hours_are_replaced_by_backend_hours(make_service):
     bad = answer_json("Kami buka setiap hari pukul 10.00 sampai 21.00 WIB.", ["restaurant_info.md#jam-buka"])
-    service = make_service(MockLLM(responses=[bad, bad]))
+    response, trace = make_service(MockLLM(responses=[bad, bad])).chat_detailed("Jam buka jam berapa?", "s1")
+    assert "10.00" not in response.answer and "21.00" not in response.answer
+    assert "jam buka hari ini 09:00–18:00 WIB" in response.answer and trace.template_fallback and not response.refused
+
+
+def test_opening_hours_without_backend_are_never_invented(make_service):
+    bad = answer_json("Kami buka setiap hari pukul 10.00 sampai 21.00 WIB.", ["restaurant_info.md#jam-buka"])
+    service = make_service(MockLLM(responses=[bad, bad]), fixture=ERROR_FIXTURE)
     response = service.chat("Jam buka jam berapa?", "s1")
     assert "10.00" not in response.answer and "21.00" not in response.answer
-    assert "belum dikonfirmasi" in response.answer and WA in response.answer and "@warungpengkolanjati2" in response.answer
+    assert "belum bisa saya pastikan" in response.answer and WA in response.answer and "@warungpengkolanjati2" in response.answer
     assert not response.refused and response.model_dump()["sources"] == [{"source": "restaurant_info.md", "id": "jam-buka"}]
+    plain = make_service(fixture=ERROR_FIXTURE).chat("Jam buka jam berapa?", "s2")  # mock menyalin dokumen apa adanya
+    assert not plain.refused and WA in plain.answer and not any(t in plain.answer for t in ("09:00", "10.00"))
 
 
 def test_unconfirmed_marker_is_not_shown_raw(make_service):
-    response = make_service().chat("Jam buka jam berapa?", "s1")  # mock menyalin konteks apa adanya
+    response = make_service().chat("Kapasitas mejanya berapa orang?", "s1")  # mock menyalin konteks apa adanya
     assert "BELUM_DIKONFIRMASI" not in response.answer and "belum dikonfirmasi" in response.answer
 
 
 # --------------------------------------------------------------------------- real-time
 def test_live_status_question_uses_tool_and_fixture_numbers(make_service):
-    service = make_service(MockLLM(responses=[answer_json("Per pukul 12.30 WIB ada 3 meja kosong dari 27; 12 rombongan menunggu, estimasi 35 menit.")]))
+    service = make_service(MockLLM(responses=[answer_json("Per pukul 12.30 WIB ada 3 meja kosong dari 27; 12 rombongan menunggu, estimasi 30–40 menit.")]))
     response, trace = service.chat_detailed("Apakah ada space kosong?", "s1")
     prompt = service.mock.calls[0]["prompt"]
     assert response.intent == "status_antrean_meja" and response.tools_used == ["get_live_status"] and not response.refused
     assert "DATA REAL-TIME" in prompt and "Meja kosong: 3 dari 27" in prompt and "12 rombongan (46 orang)" in prompt
-    assert "3 meja kosong" in response.answer and trace.tool_results["get_live_status"]["tables"]["empty"] == 3
+    assert "3 meja kosong" in response.answer and trace.tool_results["get_live_status"]["meja"]["kosong"] == 3
 
 
 def test_live_status_follows_current_backend_state(make_service):
@@ -184,9 +226,18 @@ def test_menu_availability_tool(make_service):
     service = make_service()
     response, trace = service.chat_detailed("Cobek belut masih ada?", "s1")
     assert response.tools_used == ["get_menu_availability"]
-    assert trace.tool_results["get_menu_availability"]["items"] == [{"id": "M11", "nama": "Cobek Belut", "available": False}]
+    assert trace.tool_results["get_menu_availability"]["items"] == [{"id": "M11", "nama": "Cobek Belut", "available": False,
+                                                                     "varian_habis": []}]
     assert "Cobek Belut: HABIS" in service.mock.calls[0]["prompt"]
     assert make_service().chat("Menu apa yang lagi habis?", "s2").tools_used == ["get_live_status"]
+
+
+def test_booking_today_uses_live_status_but_booking_rules_do_not(make_service):
+    today = make_service(fixture="live_status_lengang.json").chat("Bisa booking hari ini?", "s1")
+    assert today.tools_used == ["get_live_status"] and "sisa kuota 7 rombongan" in today.answer
+    assert today.model_dump()["actions"] == [{"label": "Booking meja", "link": "/booking"}]
+    rules = make_service().chat("Bisa booking hari sabtu?", "s2")
+    assert rules.tools_used == [] and rules.intent == "info_outlet"
 
 
 def test_backend_error_gives_polite_answer_without_numbers(make_service):
@@ -200,7 +251,7 @@ def test_backend_error_gives_polite_answer_without_numbers(make_service):
 
 def test_only_aggregates_reach_the_model(make_service, home, catalog):
     payload = json.loads((home / "data" / "fixtures" / "live_status.json").read_text(encoding="utf-8"))
-    payload["queue"]["entries"] = [{"name": "Budi Santoso", "phone": "081234567890"}]
+    payload["data"]["antrean"]["daftar"] = [{"nama": "Budi Santoso", "no_hp": "081234567890"}]
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
     live = LiveStatusClient("http", base_url="http://backend.test", http_client=httpx.Client(transport=transport))
     mock = MockLLM()
@@ -312,6 +363,28 @@ def test_history_expires_after_30_minutes():
     assert store.snapshot("s1")[0] == [("halo", "hai")]
     now[0] += 2
     assert store.snapshot("s1") == ([], None) and len(store) == 0
+
+
+def test_backend_history_is_used_without_storing_it(make_service):
+    history = history_from_messages([{"peran": "asisten", "isi": "Halo! Ada yang bisa dibantu?"},
+                                     {"peran": "pengguna", "isi": "Berapa harga Cobek Belut?"},
+                                     {"peran": "asisten", "isi": "Cobek Belut Rp25.000 per porsi."},
+                                     {"peran": "pengguna", "isi": "Kalau karedok?"}])
+    assert history == [("", "Halo! Ada yang bisa dibantu?"),
+                       ("Berapa harga Cobek Belut?", "Cobek Belut Rp25.000 per porsi."), ("Kalau karedok?", "")]
+    service = make_service()
+    follow_up = service.chat("yang itu berapa?", history=history[:2])
+    assert follow_up.intent == "menu_harga" and not follow_up.answer.startswith("Sampurasun")  # bukan giliran pertama
+    assert "menu.csv#M11" in service.mock.calls[-1]["prompt"] and len(service.sessions) == 0
+    assert service.chat("Berapa harga karedok?", history=[]).answer.startswith("Sampurasun")
+
+
+def test_template_answers_report_template_version_and_no_actions_for_refusals(make_service):
+    refused = make_service().chat("Siapa presiden Indonesia sekarang?")
+    assert refused.model_version == "templat" and refused.actions == []
+    down = make_service(failing_llm()).chat("Berapa harga karedok?")
+    assert down.model_version == "templat" and down.provider == "template"
+    assert [a.link for a in down.actions] == ["/menu"]
 
 
 # --------------------------------------------------------------------------- intent Daffa
