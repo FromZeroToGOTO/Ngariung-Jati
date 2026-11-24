@@ -13,7 +13,8 @@ from sumping_ai.reviews.clean import (CLEAN_COLUMNS, RAW_COLUMNS, clean_reviews,
                                       normalize_text)
 from sumping_ai.reviews.data_dictionary import render_data_dictionary
 from sumping_ai.reviews.gmaps_parser import (OUTPUT_COLUMNS, find_relative_date, hash_review_id, load_selectors,
-                                             looks_blocked, parse_rating, parse_reviews_html, relative_to_month)
+                                             looks_blocked, looks_limited, parse_rating, parse_reviews_html,
+                                             relative_to_month)
 from sumping_ai.reviews.validate import render_validation_report, validate_reviews
 from sumping_ai.reviews.weak_labels import (augment_minority, build_weak_labels, categories_by_llm, categories_by_rules,
                                             class_shares, sentiment_from_rating)
@@ -94,6 +95,13 @@ def test_captcha_and_block_pages_are_detected(selectors):
     assert looks_blocked("https://www.google.com/maps", "Sistem kami mendeteksi lalu lintas yang tidak biasa", selectors)
     assert looks_blocked("https://www.google.com/maps", "Our systems have detected unusual traffic", selectors)
     assert not looks_blocked("https://www.google.com/maps/place/x", "Ulasan Terbaru Urutkan", selectors)
+
+
+def test_limited_view_is_detected_separately_from_blocks(selectors):
+    banner = "Lihat ulasan lainnya (265)\nAnda melihat tampilan terbatas dari Google Maps. Lihat lainnya\nLogin"
+    assert looks_limited(banner, selectors) and looks_limited("You're seeing a limited view of Google Maps", selectors)
+    assert not looks_blocked("https://www.google.com/maps/place/x", banner, selectors)  # bukan CAPTCHA
+    assert not looks_limited("Ulasan Terbaru Urutkan", selectors)
 
 
 def test_selectors_file_has_alternatives_and_blocks_identity(selectors):
@@ -458,3 +466,23 @@ def test_test_ids_come_from_manifest(tmp_path):
     assert sampling.load_test_ids(tmp_path) == set()
     (tmp_path / "label_manifest.json").write_text(json.dumps({"test_ids": ["a", "b"]}), encoding="utf-8")
     assert sampling.load_test_ids(tmp_path) == {"a", "b"}
+
+
+# =========================================================================== direktori CLI
+def test_custom_reports_dir_keeps_data_dictionary_out_of_repo_docs(tmp_path, monkeypatch):
+    import argparse
+
+    import _reviews_cli
+
+    monkeypatch.setattr(_reviews_cli, "get_settings", lambda: make_settings_for_cli(tmp_path))
+    args = argparse.Namespace(demo=False, data_dir=str(tmp_path / "d"), reports_dir=str(tmp_path / "r"))
+    dirs = _reviews_cli.resolve_dirs(args)
+    assert dirs.docs == dirs.reports == tmp_path / "r" and dirs.raw == tmp_path / "d" / "raw"
+    default = _reviews_cli.resolve_dirs(argparse.Namespace(demo=False, data_dir=None, reports_dir=None))
+    assert default.docs == tmp_path / "home" / "docs"
+
+
+def make_settings_for_cli(tmp_path):
+    from tests.conftest import make_settings
+
+    return make_settings(tmp_path / "home")

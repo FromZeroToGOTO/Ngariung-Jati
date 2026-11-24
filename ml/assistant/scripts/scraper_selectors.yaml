@@ -101,6 +101,12 @@ block_text_markers:           # dicocokkan dengan teks yang terlihat di halaman
   - 'unusual traffic'
   - 'saya bukan robot'
   - "i'm not a robot"
+# "Tampilan terbatas" Google Maps (tanpa login): hanya beberapa ulasan terlihat (per 24 Nov 2026: 5), tombol
+# "Lihat ulasan lainnya" meminta login. Skrip berhenti dengan alasan jelas; data selengkapnya lewat ekspor pemilik
+# (scripts/import_owner_reviews.py) atau template manual. Jangan dilewati dengan login otomatis.
+limited_view_text_markers:
+  - 'tampilan terbatas dari google maps'
+  - 'limited view of google maps'
 block_dom_selectors:          # elemen CAPTCHA di DOM
   - 'form#captcha-form'
   - 'iframe[src*="recaptcha"]'

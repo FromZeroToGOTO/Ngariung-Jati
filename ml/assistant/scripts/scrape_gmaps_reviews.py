@@ -30,7 +30,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import _bootstrap  # noqa: F401
 
 from sumping_ai.config import get_settings
-from sumping_ai.reviews.gmaps_parser import OUTPUT_COLUMNS, load_selectors, looks_blocked, parse_reviews_html
+from sumping_ai.reviews.gmaps_parser import (OUTPUT_COLUMNS, load_selectors, looks_blocked, looks_limited,
+                                             parse_reviews_html)
 
 SCROLL_PAUSE_RANGE = (1.5, 3.5)
 MAX_IDLE_SCROLLS = 8
@@ -68,12 +69,15 @@ def first_visible(page, selectors: list[str], timeout_ms: int = 2500):
     return None
 
 
-def is_blocked(page, selectors: dict) -> bool:
+def visible_text(page) -> str:
     try:
-        text = page.inner_text("body", timeout=3000)
+        return page.inner_text("body", timeout=3000)
     except Exception:  # noqa: BLE001
-        text = ""
-    if looks_blocked(page.url, text, selectors):
+        return ""
+
+
+def is_blocked(page, selectors: dict) -> bool:
+    if looks_blocked(page.url, visible_text(page), selectors):
         return True
     return any(page.locator(sel).count() > 0 for sel in selectors.get("block_dom_selectors", []))
 
@@ -161,6 +165,9 @@ def scrape(args, selectors: dict, out_path: Path) -> tuple[list[dict], str]:
 
             tab = first_visible(page, selectors["reviews_tab"], timeout_ms=15000)
             if tab is None:
+                if looks_limited(visible_text(page), selectors):
+                    return rows, ("tampilan_terbatas_google (tab ulasan tidak tersedia; mode headless mendapat tampilan "
+                                  "terbatas, jalankan tanpa --headless)")
                 return rows, "tab_ulasan_tidak_ditemukan (periksa URL atau selector reviews_tab)"
             tab.click()
             pause()
@@ -173,6 +180,12 @@ def scrape(args, selectors: dict, out_path: Path) -> tuple[list[dict], str]:
                 page.wait_for_selector(selectors["review_item"][0], timeout=20000)
             except Exception:  # noqa: BLE001
                 return rows, "kartu_ulasan_tidak_ditemukan (periksa selector review_item)"
+            if looks_limited(visible_text(page), selectors):
+                # Tanpa login Google hanya menampilkan beberapa ulasan; ambil yang terlihat lalu berhenti.
+                expand_truncated(page, selectors)
+                rows = collect(page)[:args.max_reviews]
+                return rows, (f"tampilan_terbatas_google (tanpa login hanya {len(rows)} ulasan terlihat; pakai ekspor "
+                              "pemilik lewat scripts/import_owner_reviews.py atau template manual)")
             container = find_scroll_container(page, selectors)
             if container is None:
                 return rows, "panel_gulir_tidak_ditemukan (periksa selector scroll_container)"
@@ -225,7 +238,8 @@ def main() -> int:
     parser.add_argument("--cabang", required=True, choices=["cabang2", "cabang1"])
     parser.add_argument("--max-reviews", type=int, default=1500)
     parser.add_argument("--sort", choices=["newest", "lowest", "highest", "relevant"], default="newest")
-    parser.add_argument("--headless", action=argparse.BooleanOptionalAction, default=True)
+    # Bawaan: browser terlihat. Mode headless mendapat "tampilan terbatas" tanpa tab Ulasan (dicek 24 Nov 2026).
+    parser.add_argument("--headless", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--out", help="bawaan: data/reviews/raw/gmaps_<cabang>_<YYYYMMDD>.csv")
     parser.add_argument("--allow-rerun", action="store_true",
                         help="izinkan jalan lagi walau sudah ada hasil untuk cabang ini (mis. selector baru diperbaiki)")

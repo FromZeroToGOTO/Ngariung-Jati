@@ -159,3 +159,11 @@ def looks_blocked(url: str, visible_text: str, selectors: dict) -> bool:
         return True
     low = (visible_text or "").lower()
     return any(marker.lower() in low for marker in selectors.get("block_text_markers", []))
+
+
+def looks_limited(visible_text: str, selectors: dict) -> bool:
+    """True bila Google Maps menampilkan "tampilan terbatas": tanpa login hanya beberapa ulasan yang terlihat,
+    tombol urutan dan guliran tidak memuat ulasan lain. Ini pembatasan akses, jadi skrip berhenti; jangan dilewati
+    dengan login otomatis atau penyamaran browser."""
+    low = (visible_text or "").lower()
+    return any(marker.lower() in low for marker in selectors.get("limited_view_text_markers", []))

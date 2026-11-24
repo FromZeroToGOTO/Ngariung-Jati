@@ -46,9 +46,9 @@ def resolve_dirs(args: argparse.Namespace) -> Dirs:
     if args.data_dir:
         dirs.data = Path(args.data_dir)
     if args.reports_dir:
+        # Folder laporan khusus (mis. uji coba di folder sementara): kamus data ikut ke sana, bukan ke docs/ repo.
         dirs.reports = Path(args.reports_dir)
-        if args.demo:
-            dirs.docs = dirs.reports
+        dirs.docs = dirs.reports
     for path in (dirs.raw, dirs.processed, dirs.labeling, dirs.reports, dirs.docs):
         path.mkdir(parents=True, exist_ok=True)
     return dirs
