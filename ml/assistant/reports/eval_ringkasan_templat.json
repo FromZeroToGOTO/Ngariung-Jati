@@ -1,0 +1,199 @@
+{
+ "meta": {
+  "timestamp": "2026-11-24T10:01:36+07:00",
+  "input": "survey_demo_dari_ulasan.csv",
+  "n_rows": 136,
+  "narrator": "templat (tanpa LLM)",
+  "provider": null,
+  "demo": true
+ },
+ "summary": {
+  "weeks_with_data": 8,
+  "empty_weeks": 1,
+  "final_valid_rate": 1.0,
+  "complaints_from_data_rate": 1.0,
+  "length_ok_rate": 1.0,
+  "empty_ok_rate": 1.0,
+  "llm_weeks": 0,
+  "llm_first_attempt_ok_rate": null,
+  "llm_accepted_rate": null,
+  "template_fallbacks": 8,
+  "llm_errors": 0,
+  "avg_attempts": null,
+  "latency_p50_ms": null
+ },
+ "weeks": [
+  {
+   "week": "2025-11-24",
+   "total": 4,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 2,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 84,
+   "length_ok": true,
+   "top_complaints": [
+    "pelayanan",
+    "waktu_tunggu"
+   ]
+  },
+  {
+   "week": "2026-01-26",
+   "total": 4,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 3,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 95,
+   "length_ok": true,
+   "top_complaints": [
+    "kebersihan",
+    "waktu_tunggu",
+    "pelayanan"
+   ]
+  },
+  {
+   "week": "2026-02-09",
+   "total": 6,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 2,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 92,
+   "length_ok": true,
+   "top_complaints": [
+    "rasa"
+   ]
+  },
+  {
+   "week": "2026-04-20",
+   "total": 4,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 3,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 96,
+   "length_ok": true,
+   "top_complaints": [
+    "rasa",
+    "waktu_tunggu"
+   ]
+  },
+  {
+   "week": "2026-06-22",
+   "total": 4,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 2,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 96,
+   "length_ok": true,
+   "top_complaints": [
+    "rasa",
+    "waktu_tunggu"
+   ]
+  },
+  {
+   "week": "2026-07-20",
+   "total": 5,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 2,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 93,
+   "length_ok": true,
+   "top_complaints": []
+  },
+  {
+   "week": "2026-08-17",
+   "total": 5,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 2,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 98,
+   "length_ok": true,
+   "top_complaints": [
+    "rasa",
+    "waktu_tunggu",
+    "pelayanan"
+   ]
+  },
+  {
+   "week": "2026-08-31",
+   "total": 5,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 1,
+   "llm_used": false,
+   "first_attempt_ok": false,
+   "first_attempt_problems": [],
+   "final_valid": true,
+   "final_problems": [],
+   "complaints_from_data": true,
+   "at_most_three": true,
+   "words": 81,
+   "length_ok": true,
+   "top_complaints": []
+  },
+  {
+   "week": "2026-11-30",
+   "total": 0,
+   "model_versi": "templat",
+   "attempts": 0,
+   "llm_error": null,
+   "latency_ms": 0,
+   "empty_ok": true
+  }
+ ]
+}

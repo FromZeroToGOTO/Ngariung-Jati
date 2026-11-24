@@ -17,6 +17,7 @@ import ast
 import json
 import logging
 import re
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
@@ -381,10 +382,18 @@ class WeeklySummarizer:
 
     def summarize(self, df: pd.DataFrame, start: date, end: Optional[date] = None) -> dict:
         """`df` sudah melalui prepare_survey()/survey_frame(). Kembalian = field kontrak + `statistik`."""
+        return self.summarize_detailed(df, start, end)[0]
+
+    def summarize_detailed(self, df: pd.DataFrame, start: date,
+                           end: Optional[date] = None) -> tuple[dict, dict]:
+        """Seperti summarize(), ditambah jejak untuk evaluasi: jumlah percobaan LLM, alasan penolakan tiap
+        percobaan, apakah LLM gagal dipanggil, dan latensi total (ms)."""
+        started = time.perf_counter()
+        trace = {"attempts": 0, "problems": [], "llm_error": None, "latency_ms": 0}
         stats = compute_stats(df, start, end)
         if stats["total"] == 0:
-            return {"ringkasan": EMPTY_MESSAGE, "poin_positif": [], "poin_perbaikan": [],
-                    "model_versi": TEMPLATE_VERSION, "statistik": stats}
+            return ({"ringkasan": EMPTY_MESSAGE, "poin_positif": [], "poin_perbaikan": [],
+                     "model_versi": TEMPLATE_VERSION, "statistik": stats}, trace)
 
         summary, version = None, TEMPLATE_VERSION
         problems: Optional[list[str]] = None
@@ -395,18 +404,22 @@ class WeeklySummarizer:
                                              json_schema=NARRATIVE_SCHEMA, temperature=0.3, use_cache=attempt == 0)
                 except Exception as exc:  # noqa: BLE001 - LLM gagal: pakai templat
                     logger.warning("narasi LLM gagal (%s); memakai templat", type(exc).__name__)
+                    trace["llm_error"] = type(exc).__name__
                     break
+                trace["attempts"] += 1
                 data = resp.data if isinstance(resp.data, dict) else {}
                 candidate = " ".join(str(data.get("ringkasan", "")).split())
                 problems = validate_narrative(candidate, stats)
+                trace["problems"].append(problems)
                 if not problems:
                     summary, version = candidate, f"{resp.provider}:{resp.model}"
                     break
                 logger.info("narasi ditolak validasi (percobaan %d): %s", attempt + 1, problems)
         if summary is None:
             summary = template_narrative(stats)
-        return {"ringkasan": summary, "poin_positif": positive_points(stats),
-                "poin_perbaikan": improvement_points(stats), "model_versi": version, "statistik": stats}
+        trace["latency_ms"] = int((time.perf_counter() - started) * 1000)
+        return ({"ringkasan": summary, "poin_positif": positive_points(stats),
+                 "poin_perbaikan": improvement_points(stats), "model_versi": version, "statistik": stats}, trace)
 
 
 # --------------------------------------------------------------------------- konverter untuk testing
