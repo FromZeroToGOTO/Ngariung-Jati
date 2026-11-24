@@ -1,0 +1,9 @@
+**/.venv
+**/.env
+**/__pycache__
+**/.pytest_cache
+assistant/cache
+assistant/storage
+assistant/data/reviews/raw
+assistant/tests
+service/tests

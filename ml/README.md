@@ -2,8 +2,14 @@
 
 Pemilik: Daffa (serving), Roy (asisten & fitur generatif), Rayhan & Devario (model prediktif).
 
-Folder ini diisi oleh tim Gen-AI dan Data Science; saat ini baru berisi `assistant/` (asisten AI dan ringkasan
-survei, siap di-mount ke layanan induk). Kesepakatan dengan backend:
+Folder ini diisi oleh tim Gen-AI dan Data Science:
+
+| Folder | Isi | Pemilik |
+|---|---|---|
+| `service/` | **Layanan FastAPI induk**: semua endpoint `/ai/...`, `/health`, API key, log latensi, test, Dockerfile. Lihat [`service/README.md`](service/README.md) | Daffa |
+| `assistant/` | Asisten AI (RAG) dan ringkasan survei, package `sumping_ai`; di-mount oleh `service/` | Roy |
+
+Cara menjalankan: `cd ml/service`, lalu ikuti `service/README.md` (port 8001). Kesepakatan dengan backend:
 
 - Hanya **backend** (`api/`) yang memanggil layanan ini, lewat REST dengan header `X-API-Key`.
 - Prefix endpoint `/ai/...` sesuai kontrak di [`docs/kontrak-api.md`](../docs/kontrak-api.md#kontrak-layanan-ai-ai)

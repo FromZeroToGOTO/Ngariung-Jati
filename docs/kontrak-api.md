@@ -1358,6 +1358,7 @@ Hanya **backend** yang memanggil layanan AI. Layanan AI **tidak menyentuh databa
 | 6 | `POST /ai/crowd-forecast` | K. prediksi | 10 dtk | Rata-rata 4 minggu | Rayhan |
 | 7 | `POST /ai/simulate` | K. simulasi | 15 dtk | `tersedia: false` | Devario |
 | 8 | `GET /health` | Health check | 2 dtk | — | Daffa (serving) |
+| 9 | `POST /ai/intent` | Dipakai asisten (internal layanan AI) | 2 dtk | Router aturan milik asisten | Daffa |
 
 ### 1. `POST /ai/wait-time`
 
@@ -1451,9 +1452,22 @@ Terima:
 
 ### 8. `GET /health`
 
+Tanpa API key.
 ```json
-{ "status": "ok", "model": { "wait_time": "dummy", "recommend": "dummy", "assistant": "siap", "survey": "dummy", "crowd_forecast": "dummy", "simulate": "dummy" } }
+{ "status": "ok", "model": { "wait_time": "dummy", "recommend": "dummy", "assistant": "siap", "survey": "dummy", "survey_summary": "siap", "intent": "dummy", "crowd_forecast": "dummy", "simulate": "dummy" } }
 ```
+Nilai `assistant`: `siap`, `terbatas` (tetap menjawab, tetapi sebagian komponen mati), atau `belum_terpasang`.
+Bila asisten gagal dimuat, ada field tambahan `catatan` berisi penyebabnya.
+
+### 9. `POST /ai/intent`
+
+Tidak dipanggil backend; dipakai asisten AI untuk mengenali maksud pertanyaan (`INTENT_URL`).
+
+Kirim: `{ "text": "Masih ada meja kosong buat 4 orang?" }` (1–500 karakter)
+
+Terima: `{ "intent": "status_antrean_meja", "confidence": 0.7, "model_versi": "dummy" }`
+
+`intent` ∈ `menu_harga` / `status_antrean_meja` / `info_outlet` / `cara_pesan_bayar` / `di_luar_topik`; `confidence` 0–1.
 
 ---
 

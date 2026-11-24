@@ -1,0 +1,30 @@
+# Layanan AI Sumping.ai. Build dari folder ml/ (karena ikut memasang ml/assistant milik Roy):
+#   cd ml
+#   docker build -f service/Dockerfile -t sumping-ai .
+#   docker run --env-file service/.env -p 8001:8001 sumping-ai
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    SUMPING_AI_HOME=/app/assistant \
+    PORT=8001
+
+WORKDIR /app
+
+# Package asisten Roy (sumping_ai) beserta data knowledge base-nya
+COPY assistant/pyproject.toml assistant/requirements.txt assistant/README.md ./assistant/
+COPY assistant/src ./assistant/src
+COPY assistant/data ./assistant/data
+COPY assistant/config ./assistant/config
+RUN pip install -e ./assistant
+
+# Layanan induk
+COPY service/requirements.txt ./service/
+RUN pip install -r ./service/requirements.txt
+COPY service/app ./service/app
+
+WORKDIR /app/service
+EXPOSE 8001
+# Index knowledge base dibangun otomatis pada request asisten pertama
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
