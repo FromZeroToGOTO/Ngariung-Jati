@@ -19,3 +19,7 @@ data/reviews/raw/*.csv
 
 # Log pengambil ulasan
 data/reviews/raw/*.log
+
+# Hasil mentah evaluasi per butir (dibuat ulang oleh skrip, dipakai compare_llm.py --reuse);
+# yang di-commit hanya laporan .md
+reports/eval_*.json
