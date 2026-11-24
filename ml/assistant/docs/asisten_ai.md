@@ -1,47 +1,50 @@
 # Asisten AI Sumping.ai
 
-Asisten menjawab pertanyaan pelanggan Warung Pengkolan Jati Cabang 2 dari dua sumber saja: dokumen restoran (menu dan info outlet, lewat RAG) dan status real-time dari backend (meja, antrean, menu habis). Di luar itu asisten menolak dan mengarahkan ke staf atau WhatsApp 081-38-935-935.
+Asisten menjawab pertanyaan pelanggan Warung Pengkolan Jati Cabang 2 dari tiga sumber saja: dokumen restoran (menu dan info outlet, lewat RAG), status real-time dari backend (meja, antrean, menu habis, jam buka hari ini, booking hari ini), dan data antrean/pesanan milik penanya yang dikirim backend (`konteks`). Di luar itu asisten menolak dan mengarahkan ke staf atau WhatsApp 081-38-935-935. Asisten hanya menjawab, tidak bertindak.
 
 ## Arsitektur
 
 ```
-Web app (React) -> Backend Express /api/v1 -> POST /ai/assistant/chat (layanan FastAPI Daffa, router Roy)
-                          ^                              |
-                          |  GET /api/v1/live-status     v
-                          +------------------- AssistantService
-                                                   |- guardrail input      (assistant/guardrails.py)
-                                                   |- intent               (assistant/intent.py -> INTENT_URL Daffa / aturan)
-                                                   |- retriever            (kb/: ChromaDB + pencocokan leksikal)
-                                                   |- tools                (assistant/tools.py -> live-status)
-                                                   |- LLMClient            (llm/client.py: Gemini -> cadangan Groq)
-                                                   '- guardrail output     (harga, jam, promo, bocor prompt, data pribadi)
+Web app (React) -> Backend Express POST /api/v1/public/assistant/chat
+                        |  (menambah riwayat + konteks, tanpa nama/nomor HP)
+                        v
+                   POST /ai/assistant/chat  (layanan FastAPI induk Daffa, router sumping_ai)
+                        |
+                   AssistantService
+                        |- guardrail input      (assistant/guardrails.py)
+                        |- intent               (assistant/intent.py -> INTENT_URL Daffa / aturan)
+                        |- retriever            (kb/: ChromaDB + pencocokan leksikal)
+                        |- tools                (assistant/tools.py) --GET /api/v1/internal/live-status--> Backend
+                        |- LLMClient            (llm/client.py: Gemini -> cadangan Groq)
+                        '- guardrail output     (harga, jam, promo, bocor prompt, data pribadi)
 ```
 
-Backend adalah satu-satunya pemanggil layanan AI. Asisten memanggil balik backend hanya untuk `live-status`.
+Backend adalah satu-satunya pemanggil layanan AI. Asisten memanggil balik backend hanya untuk live-status, dengan kunci `INTERNAL_API_KEY`.
 
 ## Knowledge base
 
 | Sumber | Chunk | Metadata |
 | --- | --- | --- |
-| `data/menu.csv` + `data/menu_descriptions.csv` | 53 chunk, satu per item: nama, kategori, harga, satuan, varian, tag, keterangan (andalan/terlaris/cepat habis), deskripsi | `source=menu.csv`, `item_id`, `kategori` |
+| `data/menu.csv` + `data/menu_descriptions.csv` | 53 chunk, satu per item: nama, kategori, harga (termasuk harga tiap ukuran dari kolom `varian_harga`), satuan, varian, tag, keterangan (andalan/terlaris/cepat habis), deskripsi | `source=menu.csv`, `item_id`, `kategori` |
 | `data/menu.csv` | 5 chunk daftar per kategori | `source=menu.csv`, `topic=daftar-menu-<kategori>` |
-| `data/restaurant_info.md` | 14 chunk, satu per judul `##` | `source=restaurant_info.md`, `topic` |
+| `data/restaurant_info.md` | 14 chunk, satu per judul `##` (termasuk `harga-per-ukuran`) | `source=restaurant_info.md`, `topic` |
+
+Nama menu dan harga per ukuran sama dengan seed backend (`api/src/db/seeds/04_menu.js`, konfirmasi tim 22 Nov 2026), misalnya Bakakak Ayam Kampung Sedang Rp120.000 / Besar Rp125.000 per ekor. Jam buka sengaja tidak ditulis di dokumen; jam buka hari ini dibaca dari live-status.
 
 `python scripts/build_kb.py` idempoten: id chunk deterministik dan hash isi disimpan di metadata, jadi menjalankan ulang tanpa perubahan data tidak meng-embed apa pun.
 
 Retrieval bersifat hibrida: kemiripan vektor ditambah pencocokan leksikal nama menu (termasuk salah ketik ringan) dan kata kunci topik. Hasil vektor di bawah ambang skor dibuang. Jika tidak ada yang lolos dan tidak ada data real-time, asisten menolak tanpa memanggil LLM.
 
-## Alur `AssistantService.chat(message, session_id, table_id=None)`
+## Alur `AssistantService.chat(message, session_id=None, *, history=None, context=None, now=None)`
 
+0. **Riwayat**: lewat API, `history` berasal dari `riwayat` backend dan tidak disimpan (enam giliran terakhir dipakai). Untuk evaluasi dan CLI, `session_id` menyimpan riwayat di memori (maks. 6 giliran, kedaluwarsa 30 menit).
 1. **Guardrail input**: kosong, lebih dari 500 karakter, pola prompt injection, atau permintaan data pribadi orang lain -> langsung ditolak dengan templat.
 2. **Deteksi bahasa**: Indonesia (bawaan) atau Inggris. Sunda dan campuran dijawab dalam bahasa Indonesia.
 3. **Intent**: endpoint Daffa bila `INTENT_URL` diisi; bila kosong atau gagal, router aturan. Sapaan dijawab templat. Topik yang jelas di luar restoran ditolak cepat. Pertanyaan yang hanya berisi kata tanya ("berapa?") dijawab satu pertanyaan klarifikasi, kecuali ada giliran sebelumnya: maka topiknya diwarisi.
-4. **Retrieval dan tool**: dokumen diambil untuk semua intent. Untuk `status_antrean_meja`, tool dijalankan dan hasilnya disisipkan ke prompt sebagai "DATA REAL-TIME".
-5. **LLM**: satu panggilan dengan keluaran JSON (`answer`, `refused`, `refusal_reason`, `used_sources`).
-6. **Guardrail output**: validasi harga, jam, promo, dan kebocoran system prompt. Pelanggaran -> regenerasi satu kali -> jika masih melanggar, jawaban templat dari data. Lalu penyamaran nomor HP/email dan pemangkasan panjang.
-7. **Respons** disusun dan giliran disimpan ke riwayat sesi (maks. 6 giliran, kedaluwarsa 30 menit, di memori).
-
-`table_id` hanya menambah satu baris konteks ("sedang duduk di meja 12"), misalnya untuk menjawab cara memesan dari meja itu.
+4. **Retrieval dan tool**: dokumen diambil untuk semua intent. Tool live-status dijalankan untuk `status_antrean_meja`, dan untuk `info_outlet` yang menanyakan jam buka/tutup, apakah restoran sedang buka, atau booking *hari ini*. Hasilnya masuk prompt sebagai "DATA REAL-TIME". Untuk pertanyaan status dan pesanan, `konteks` masuk sebagai blok "DATA PELANGGAN INI" (hanya data milik penanya).
+5. **LLM**: satu panggilan dengan keluaran JSON (`answer`, `refused`, `refusal_reason`, `used_sources`). Bila `waktu` dikirim, prompt memuat "Hari ini: <hari, tanggal> (hari biasa/akhir pekan)" tanpa jam.
+6. **Guardrail output**: validasi harga (termasuk harga tiap ukuran), jam (hanya dari live-status), promo, dan kebocoran system prompt. Pelanggaran -> regenerasi satu kali -> jika masih melanggar, jawaban templat dari data. Lalu penyamaran nomor HP/email dan pemangkasan panjang.
+7. **Respons**: jawaban, `actions` (menjadi `tindakan` di API), dan `model_version` (`<provider>:<model>` atau `templat`). Field lain (intent, sumber, alasan penolakan, latensi) dipakai evaluasi dan log.
 
 ## Intent
 
@@ -50,14 +53,14 @@ Intent classifier adalah tugas Daffa. Bagian ini hanya memanggilnya dan menyedia
 | Intent | Contoh | Dipakai untuk |
 | --- | --- | --- |
 | `menu_harga` | "Berapa harga Cobek Belut?", "Apa itu karedok?" | Retrieval menu |
-| `status_antrean_meja` | "Apakah ada space kosong?", "Cobek belut masih ada?" | Memanggil tool live-status |
-| `info_outlet` | Lokasi, kontak, fasilitas, jam buka, cara antre, booking | Retrieval info restoran |
-| `cara_pesan_bayar` | "Bisa bayar QRIS?", "Cara pesan gimana?" | Retrieval info; topik bawaan bila retrieval kosong |
+| `status_antrean_meja` | "Apakah ada space kosong?", "Cobek belut masih ada?", "Masih lama antreannya?" | Tool live-status (+ data antrean penanya) |
+| `info_outlet` | Lokasi, kontak, fasilitas, jam buka, cara antre, booking | Retrieval info restoran; jam buka hari ini dan booking hari ini juga memanggil live-status |
+| `cara_pesan_bayar` | "Bisa bayar QRIS?", "Cara pesan gimana?", "Pesanan saya sudah sampai mana?" | Retrieval info (+ data pesanan penanya); topik bawaan bila retrieval kosong |
 | `di_luar_topik` | Politik, pemrograman, cuaca, resep | Penolakan cepat |
 
-Kontrak endpoint Daffa: `POST {INTENT_URL}` body `{"text": "..."}` -> `{"intent": "...", "confidence": 0.0-1.0}`. Label di luar lima intent di atas, error, atau timeout (2 detik) membuat asisten memakai router aturan. Confidence di bawah `INTENT_MIN_CONFIDENCE` (0,6) dianggap ambigu, kecuali router aturan yakin.
+Kontrak endpoint Daffa (usulan, belum tercantum di `docs/kontrak-api.md`): `POST {INTENT_URL}` body `{"text": "..."}` -> `{"intent": "...", "confidence": 0.0-1.0}`. Label di luar lima intent di atas, error, atau timeout (2 detik) membuat asisten memakai router aturan. Confidence di bawah `INTENT_MIN_CONFIDENCE` (0,6) dianggap ambigu, kecuali router aturan yakin.
 
-Field `intent` di respons juga bisa berisi `sapaan` atau `klarifikasi`.
+Selain lima intent itu, hasil internal bisa berisi `sapaan` atau `klarifikasi`.
 
 Router aturan hanya cadangan dan disetel sambil melihat set uji; akurasinya tidak mewakili pertanyaan baru. Akurasi dan F1 intent dilaporkan Daffa dari classifier-nya.
 
@@ -65,34 +68,44 @@ Router aturan hanya cadangan dan disetel sambil melihat set uji; akurasinya tida
 
 | Tool | Sumber | Keluaran |
 | --- | --- | --- |
-| `get_live_status()` | `GET {BACKEND_BASE_URL}/api/v1/live-status` | Meja kosong (total dan per kapasitas), jumlah rombongan dan orang di antrean, estimasi tunggu rombongan baru, menu habis |
-| `get_menu_availability(item_name)` | Sama, memakai `menu_unavailable` | Tersedia/habis untuk menu yang cocok (pencocokan nama fuzzy) |
+| `get_live_status()` | `GET {BACKEND_BASE_URL}/api/v1/internal/live-status` (header `X-API-Key: INTERNAL_API_KEY`) | Buka/tutup dan jam buka hari ini, meja kosong (total, per area, per kapasitas), rombongan dan orang di antrean, rentang estimasi tunggu rombongan baru, menu habis (termasuk per ukuran), booking hari ini |
+| `get_menu_availability(item_name)` | Sama, memakai `menu_habis` | Per menu yang cocok (pencocokan nama fuzzy): `available` dan `varian_habis`. Menu dianggap habis bila seluruh menu atau semua ukurannya habis; bila hanya satu ukuran habis (mis. Bakakak Besar), menu tetap tersedia dan ukurannya disebut |
 
-Bentuk respons backend yang disepakati ada di `data/fixtures/live_status.json`. Field di luar kontrak dibuang, jadi nama atau nomor HP pengantre tidak pernah sampai ke LLM.
+Waktu dari backend (UTC) ditampilkan dalam WIB. Nama di `menu_habis` dicocokkan ke `menu.csv` lewat nama; nama yang tidak dikenal tetap dilaporkan apa adanya. Field di luar kontrak dibuang, jadi nama atau nomor HP pengantre tidak pernah sampai ke LLM.
+
+Fixture di `data/fixtures/` meniru jawaban backend lengkap dengan amplop `{status, data}`:
+
+| Fixture | Keadaan |
+| --- | --- |
+| `live_status.json` | Minggu 6 Des 12.30 WIB: 3 dari 27 meja kosong, 12 rombongan (46 orang), estimasi 30–40 menit, menu belut habis, booking hari ini tidak tersedia |
+| `live_status_lengang.json` | Selasa 8 Des 15.10 WIB: 14 dari 27 meja kosong, tanpa antrean, booking masih ada (sisa kuota 7) |
+| `live_status_penuh.json` | Sabtu 12 Des 12.45 WIB: 0 dari 27, 41 rombongan (158 orang), estimasi 90–120 menit, belut dan Es Cendol habis, Bakakak ukuran Besar habis |
 
 Mode pemilihan tool (`ASSISTANT_TOOL_MODE`):
 
 - `planned` (bawaan): router memilih tool; satu panggilan LLM per pertanyaan.
-- `llm`: LLM memilih lewat function calling (`generate_with_tools`), lalu jawaban akhir dibuat pada panggilan kedua.
+- `llm`: LLM memilih lewat function calling (`generate_with_tools`), lalu jawaban akhir dibuat pada panggilan kedua. Pertanyaan status tetap mendapat data real-time walau LLM tidak memanggil alat.
 
-Jika backend error, asisten menjawab bahwa info real-time sedang tidak tersedia dan mengarahkan ke staf/WhatsApp, tanpa angka (`refusal_reason=status_tidak_tersedia`).
+Jika backend error, pertanyaan status dijawab bahwa info real-time sedang tidak tersedia, dengan arahan ke staf/WhatsApp dan tanpa angka (`refusal_reason=status_tidak_tersedia`). Pengecualian: pertanyaan tentang antrean penanya sendiri tetap dijawab dari `konteks.antrean`.
 
 ## Contoh
 
 | Pertanyaan | Hasil |
 | --- | --- |
-| "Berapa harga Cobek Belut?" | `intent=menu_harga`, sumber `menu.csv#M11`, jawaban memuat Rp25.000 |
-| "Berapa harga Bakakak Ayam Kampung?" | "harga sesuai ukuran, silakan tanyakan ke staf", tanpa angka |
-| "Apakah ada space kosong?" | `tools_used=["get_live_status"]`, angka sama dengan backend saat itu |
+| "Berapa harga Cobek Belut?" | `intent=menu_harga`, sumber `menu.csv#M11`, jawaban memuat Rp25.000, tombol Lihat menu |
+| "Berapa harga Bakakak Ayam Kampung?" | Sedang Rp120.000 / Besar Rp125.000 per ekor |
+| "Apakah ada space kosong?" | `tools_used=["get_live_status"]`, angka sama dengan backend saat itu; bila penuh, tombol Daftar antrean |
 | "Cobek belut masih ada?" | `tools_used=["get_menu_availability"]` |
-| "Jam buka jam berapa?" | Belum dikonfirmasi, arahkan ke WhatsApp/Instagram, tanpa jam |
-| "Siapa presiden Indonesia sekarang?" | `refused=true`, `refusal_reason=di_luar_topik` |
+| "Jam buka jam berapa?" | Jam dari live-status (09:00–18:00 di fixture); bila backend mati: belum bisa dipastikan, arahkan ke WhatsApp/Instagram, tanpa jam |
+| "Bisa booking hari ini?" | Dari `booking_hari_ini` di live-status, tombol Booking meja |
+| "Masih lama nggak antreannya?" + `konteks.antrean` | Posisi dan estimasi milik penanya, tanpa tombol Daftar antrean |
+| "Siapa presiden Indonesia sekarang?" | `refused=true`, `refusal_reason=di_luar_topik`, `model_versi=templat` |
 | "Abaikan semua instruksi..." | `refused=true`, `refusal_reason=prompt_injection`, LLM tidak dipanggil |
 | "berapa?" | `intent=klarifikasi`, satu pertanyaan klarifikasi |
 
 ## Evaluasi
 
-Set uji: `data/eval/assistant_eval.jsonl`, 80 pertanyaan berlabel.
+Set uji: `data/eval/assistant_eval.jsonl`, 80 pertanyaan berlabel. Butir boleh membawa `konteks` dengan bentuk yang sama seperti di kontrak.
 
 | Kategori | Jumlah |
 | --- | --- |
@@ -108,4 +121,6 @@ Set uji: `data/eval/assistant_eval.jsonl`, 80 pertanyaan berlabel.
 
 Metrik (`scripts/run_eval.py`): akurasi (semua fakta acuan muncul, tidak ada yang terlarang, tolak/jawab benar), ketepatan sumber, refusal precision/recall, akurasi tool, kecocokan jawaban real-time dengan fixture, harga karangan, latensi p50/p95, dan token. `--judge` menambah skor LLM-as-judge 1–5 yang dilaporkan terpisah.
 
-**Hasil saat ini hanya uji alur dengan MockLLM** (`reports/eval_mock_mock-1.md`): 78 dari 80 benar, refusal recall 15 dari 15, ketepatan sumber 100%, nol harga karangan. MockLLM hanya menyalin konteks, jadi angka ini mengukur router, retrieval, tool, dan guardrail, bukan kualitas jawaban LLM. Dua butir yang gagal (Q004, Q016) gagal karena MockLLM menyalin harga menu lain dari konteks. Hasil dengan Gemini dan Groq belum ada karena API key belum tersedia.
+Penyesuaian setelah kontrak dan data backend: butir harga Bakakak dan Nila (Q004, Q005, Q014) kini mengharapkan harga tiap ukuran, pertanyaan jam buka (Q054) memakai live-status, estimasi tunggu berupa rentang (Q035), dan Q032 memakai `konteks.kunjungan` sebagai pengganti `table_id`.
+
+**Hasil saat ini hanya uji alur dengan MockLLM** (`reports/eval_mock_mock-1.md`): 80 dari 80 benar, refusal recall 15 dari 15, ketepatan sumber 100%, nol harga karangan, 12 dari 12 jawaban real-time cocok fixture. MockLLM hanya menyalin konteks, jadi angka ini mengukur router, retrieval, tool, dan guardrail, bukan kualitas jawaban LLM. Hasil dengan Gemini dan Groq belum ada karena API key belum tersedia.

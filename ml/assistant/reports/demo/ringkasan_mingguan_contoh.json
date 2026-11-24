@@ -1,34 +1,68 @@
 {
-  "week_start": "2026-02-09",
-  "week_end": "2026-02-15",
-  "total": 6,
-  "avg_rating": 3.83,
-  "sentiment_share": {
-    "positif": 0.667,
-    "netral": 0.167,
-    "negatif": 0.167
-  },
-  "top_complaints": [
-    {
-      "category": "rasa",
-      "count": 1,
-      "quotes": [
-        "Sayang sekali. Ikannya terasa amis."
-      ]
+  "ringkasan": "Pada periode 2026-02-09 sampai 2026-02-15 terkumpul 6 respons survei dengan rata-rata rating 3,83 dari 5. Dari respons yang sudah dianalisis, 66,7% bernada positif, 16,7% netral, dan 16,7% negatif. Hal yang paling sering dipuji: rasa (3 respons); waktu tunggu (1 respons); pelayanan (1 respons). Rata-rata rating turun 1,17 poin dibanding periode sebelumnya, yang mencatat 2 respons. Dari 1 respons negatif, topik yang paling sering muncul adalah: rasa (1 respons). Ringkasan ini disusun otomatis dari hasil klasifikasi komentar, sehingga angka di atas mengikuti label model dan sebaiknya dibaca bersama komentar aslinya sebelum mengambil keputusan.",
+  "poin_positif": [
+    "Rasa paling sering dipuji: 3 dari 4 respons positif menyinggung hal ini.",
+    "Waktu tunggu juga dipuji: 1 dari 4 respons positif menyinggung hal ini."
+  ],
+  "poin_perbaikan": [
+    "Rasa (1 dari 1 respons negatif): Tinjau konsistensi rasa dan suhu sajian bersama tim dapur, terutama pada menu yang dikeluhkan. Contoh komentar: \"Sayang sekali. Ikannya terasa amis.\""
+  ],
+  "model_versi": "templat",
+  "statistik": {
+    "dari": "2026-02-09",
+    "sampai": "2026-02-15",
+    "total": 6,
+    "avg_rating": 3.83,
+    "sentiment_counts": {
+      "positif": 4,
+      "netral": 1,
+      "negatif": 1
+    },
+    "pending_analysis": 0,
+    "sentiment_share": {
+      "positif": 0.667,
+      "netral": 0.167,
+      "negatif": 0.167
+    },
+    "aspect_ratings": {},
+    "complaint_total": 1,
+    "complaints_by_category": {
+      "rasa": 1,
+      "waktu_tunggu": 0,
+      "pelayanan": 0,
+      "kebersihan": 0,
+      "lainnya": 0
+    },
+    "top_complaints": [
+      {
+        "category": "rasa",
+        "count": 1,
+        "quotes": [
+          "Sayang sekali. Ikannya terasa amis."
+        ]
+      }
+    ],
+    "praise_total": 4,
+    "top_praises": [
+      {
+        "category": "rasa",
+        "count": 3
+      },
+      {
+        "category": "waktu_tunggu",
+        "count": 1
+      },
+      {
+        "category": "pelayanan",
+        "count": 1
+      }
+    ],
+    "changes": {
+      "prev_total": 2,
+      "prev_avg_rating": 5.0,
+      "total_delta": 4,
+      "avg_rating_delta": -1.17,
+      "negative_share_delta_pp": 16.7
     }
-  ],
-  "summary_text": "Pada periode 2026-02-09 sampai 2026-02-15 terkumpul 6 respons survei dengan rata-rata rating 3,83 dari 5. Sebanyak 66,7% respons bernada positif, 16,7% netral, dan 16,7% negatif. Rata-rata rating turun 1,17 poin dibanding minggu sebelumnya, yang mencatat 2 respons. Dari 1 respons negatif, topik yang paling sering muncul adalah: rasa (1 respons). Kutipan pelanggan untuk tiap topik tersedia di daftar keluhan teratas sebagai bahan tindak lanjut. Ringkasan ini disusun otomatis dari hasil klasifikasi komentar, sehingga angka di atas mengikuti label model dan sebaiknya dibaca bersama komentar aslinya sebelum mengambil keputusan.",
-  "actions": [
-    "Tinjau konsistensi rasa dan suhu sajian bersama tim dapur, terutama pada menu yang dikeluhkan.",
-    "Pertahankan hal yang sudah dinilai baik dan sampaikan apresiasi kepada tim.",
-    "Ajak lebih banyak pelanggan mengisi survei agar gambaran minggu berikutnya lebih lengkap."
-  ],
-  "changes": {
-    "prev_total": 2,
-    "prev_avg_rating": 5.0,
-    "total_delta": 4,
-    "avg_rating_delta": -1.17,
-    "negative_share_delta_pp": 16.7
-  },
-  "generated_by": "template"
+  }
 }

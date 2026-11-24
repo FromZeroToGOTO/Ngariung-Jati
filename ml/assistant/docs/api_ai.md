@@ -1,15 +1,19 @@
-# API AI bagian Roy
+# API layanan AI: asisten dan ringkasan survei
 
-`APIRouter` dengan prefix `/ai`, untuk di-mount ke layanan FastAPI induk milik Daffa. Dipanggil hanya oleh backend Express.
+`APIRouter` dengan prefix `/ai`, untuk di-mount ke layanan FastAPI induk milik Daffa. Dipanggil hanya oleh backend Express. Sumber kebenaran kontrak: [`docs/kontrak-api.md`](../../../docs/kontrak-api.md) bagian "Kontrak layanan AI" dan "J. Asisten AI dan status langsung" (draf v1 milik Juanda). Dokumen ini menjelaskan cara bagian asisten dan ringkasan survei memenuhinya.
 
-## Cara mount (Daffa)
+## Cara mount (layanan induk)
 
 ```python
 from fastapi import FastAPI
-from sumping_ai.api.router import router as roy_router
+from sumping_ai.api.router import router as assistant_router, assistant_model_status
 
 app = FastAPI()
-app.include_router(roy_router)
+app.include_router(assistant_router)   # POST /ai/assistant/chat, POST /ai/survey/summary, GET /ai/assistant/health
+
+@app.get("/health")                    # GET /health di kontrak milik layanan induk
+def health():
+    return {"status": "ok", "model": {"assistant": assistant_model_status(), "wait_time": "dummy"}}  # dst.
 ```
 
 1. `pip install -e ml/assistant` di environment layanan (atau salin `ml/assistant/` ke image dan pasang).
@@ -17,19 +21,21 @@ app.include_router(roy_router)
 3. Jalankan `python scripts/build_kb.py` saat deploy. Bila terlewat, index dibangun otomatis pada request pertama (request itu jadi lebih lambat).
 4. `storage/` (ChromaDB) dan `cache/` harus bisa ditulis.
 
-Menjalankan sendiri untuk pengujian: `uvicorn sumping_ai.api.app:app --reload --port 8001`, Swagger di `/docs` (klik Authorize, isi nilai `AI_API_KEY`).
+Menjalankan sendiri untuk pengujian: `uvicorn sumping_ai.api.app:app --reload --port 8001`. Port 8001 sama dengan `AI_SERVICE_URL` bawaan di `api/.env.example`, jadi backend lokal bisa langsung memanggilnya. Swagger di `/docs` (klik Authorize, isi nilai `AI_SERVICE_API_KEY`).
 
-Service dibuat sekali per proses. Riwayat percakapan disimpan di memori proses, jadi tidak dibagi antarworker; untuk prototype jalankan satu worker.
+Layanan ini **tidak menyimpan obrolan**: riwayat dikirim backend di setiap request, jadi aman dijalankan dengan beberapa worker. Satu-satunya keadaan di memori adalah cache hasil ringkasan survei (optimasi per proses).
 
-## Autentikasi
+## Autentikasi dan format
 
-Semua endpoint memerlukan header `X-API-Key` yang sama dengan env `AI_API_KEY`.
+Semua endpoint `/ai/...` memerlukan header `X-API-Key` bernilai env `AI_SERVICE_API_KEY`, nilai yang sama dengan `AI_SERVICE_API_KEY` di `api/.env` backend. Nama lama `AI_API_KEY` masih dibaca bila nama baru kosong.
 
 | Kondisi | Status |
 | --- | --- |
-| Header tidak ada atau salah | 401 |
-| `AI_API_KEY` belum diisi di layanan AI | 503 (semua request ditolak) |
-| Input tidak valid | 422 |
+| Header tidak ada atau salah | 401 `{"detail": "API key tidak valid"}` |
+| `AI_SERVICE_API_KEY` belum diisi di layanan AI | 503 (semua request ditolak) |
+| Input tidak valid | 422 (format bawaan FastAPI) |
+
+Sesuai kontrak: JSON polos tanpa amplop `status/data`, nama field bahasa Indonesia, `model_versi` di setiap jawaban, error `{"detail": "..."}`.
 
 ## `POST /ai/assistant/chat`
 
@@ -37,93 +43,128 @@ Request:
 
 | Field | Tipe | Aturan |
 | --- | --- | --- |
-| `message` | string | Wajib, 1–500 karakter, tidak boleh hanya spasi |
-| `session_id` | string | Wajib, 1–64 karakter, hanya `A-Z a-z 0-9 _ . : -`. Jangan memuat data pribadi |
-| `table_id` | string / null | Opsional, maks. 16 karakter, `A-Z a-z 0-9 _ -`. Diisi bila dibuka dari halaman QR meja |
+| `pesan` | string | Wajib, 1–500 karakter, tidak boleh hanya spasi |
+| `riwayat` | array | Opsional, maks. 10 pesan `{"peran": "pengguna" \| "asisten", "isi": "..."}` (isi 1–2000 karakter), terlama di depan |
+| `konteks` | object / null | Opsional. `antrean`: `{nomor, status, posisi, estimasi_min, estimasi_max}`, atau `kunjungan`: `{meja: [...], pesanan: [{status, menu: [...]}]}`. Diisi backend dari `queue_token`/`session_token`, tanpa nama dan nomor HP |
+| `waktu` | string / null | Opsional, ISO 8601 UTC. Diteruskan ke LLM sebagai hari dan tanggal WIB saja (mis. "Sabtu, 12 Desember 2026 (akhir pekan)"), tanpa jam |
 
 ```json
-{"message": "Apakah ada space kosong?", "session_id": "web-7f3a2c", "table_id": null}
+{"pesan": "Masih lama nggak antreannya?",
+ "riwayat": [{"peran": "pengguna", "isi": "Halo"}, {"peran": "asisten", "isi": "Halo! Ada yang bisa dibantu?"}],
+ "konteks": {"antrean": {"nomor": "A037", "status": "menunggu", "posisi": 3, "estimasi_min": 20, "estimasi_max": 35}},
+ "waktu": "2026-11-22T05:30:00.000Z"}
 ```
 
 Response 200:
 
 ```json
-{"answer": "Sampurasun! Wilujeng sumping di Warung Pengkolan Jati. Per pukul 12.30 WIB ada 3 meja kosong dari 27. ...",
- "language": "id", "intent": "status_antrean_meja", "sources": [],
- "tools_used": ["get_live_status"], "refused": false, "refusal_reason": null,
- "provider": "gemini", "latency_ms": 820}
+{"jawaban": "Antrean Anda nomor A037 ada di posisi ke-3, estimasi tunggu sekitar 20–35 menit.",
+ "tindakan": [],
+ "model_versi": "gemini:gemini-3.6-flash"}
 ```
 
 | Field | Isi |
 | --- | --- |
-| `answer` | Teks untuk ditampilkan. Giliran pertama sesi diawali salam Sunda |
-| `language` | `id` atau `en` |
-| `intent` | `menu_harga`, `status_antrean_meja`, `info_outlet`, `cara_pesan_bayar`, `di_luar_topik`, `sapaan`, `klarifikasi` |
-| `sources` | `[{"source": "menu.csv", "id": "M03"}]` atau `{"source": "restaurant_info.md", "id": "jam-buka"}`. Kosong bila ditolak |
-| `tools_used` | `get_live_status` dan/atau `get_menu_availability` |
-| `refused`, `refusal_reason` | Lihat daftar kode di `docs/guardrail.md` |
-| `provider` | `gemini`, `groq`, `mock`, atau `template` (jawaban tanpa LLM) |
-| `latency_ms` | Waktu total di layanan AI |
+| `jawaban` | Teks untuk pelanggan, dalam bahasa penanya (Indonesia atau Inggris). Bila `riwayat` kosong, diawali salam Sunda |
+| `tindakan` | Maks. 2 tombol `{label, link}`. `link` hanya `/menu`, `/antrean/daftar`, `/booking`, atau `https://wa.me/628138935935`; label mengikuti bahasa jawaban |
+| `model_versi` | `<provider>:<model>` (mis. `gemini:gemini-3.6-flash`) bila dijawab LLM; `templat` bila dijawab aturan atau templat (penolakan, LLM gagal, backend gagal) |
 
-Endpoint ini selalu membalas 200 untuk input yang valid. Bila LLM atau backend bermasalah, `answer` berupa templat yang mengarahkan ke staf/WhatsApp dan `refused=true`.
+Aturan `tindakan` (deterministik, bukan dari LLM):
 
-Saran untuk backend/frontend: timeout sekitar 25 detik; saat layanan AI mati (timeout/5xx), tampilkan pesan cadangan sendiri.
+| Situasi | Tombol |
+| --- | --- |
+| Pertanyaan menu/harga; cara pesan; ketersediaan menu tertentu | Lihat menu (`/menu`) |
+| Status meja saat semua meja terisi (`meja.kosong = 0`) dan penanya belum antre | Daftar antrean (`/antrean/daftar`) |
+| Info outlet tentang booking / tentang waiting list | Booking meja (`/booking`) / Daftar antrean |
+| Ditolak karena data tidak ada, status real-time tidak tersedia, atau layanan tidak tersedia | Hubungi WhatsApp |
+| Di luar topik, prompt injection, data pribadi, input salah, sapaan | Tidak ada |
 
-## `GET /ai/survey/summary?week_start=YYYY-MM-DD`
+Perilaku:
 
-`week_start` wajib, tanggal valid. Rentang = 7 hari mulai tanggal itu.
+- Untuk input yang valid endpoint selalu membalas 200. Bila LLM atau backend bermasalah, `jawaban` berupa templat yang mengarahkan ke staf/WhatsApp dan `model_versi` bernilai `templat`.
+- Asisten hanya menjawab, tidak bertindak: tidak bisa memesan, membatalkan, atau mendaftarkan antrean.
+- Enam giliran terakhir `riwayat` dipakai sebagai konteks. Pertanyaan lanjutan ("yang itu berapa?") mewarisi topik giliran terakhir.
+- Batas waktu backend 10 detik (kontrak); bila lewat, backend memakai jawaban templat miliknya sendiri.
+- Diagnostik (intent, sumber, alasan penolakan, latensi) tidak dikirim. Diagnostik dicatat sebagai log JSON tanpa isi pesan (`event=assistant_chat`) dan tersedia lewat `AssistantService.chat_detailed` untuk evaluasi.
+
+Rincian cara kerja: `docs/asisten_ai.md`.
+
+## `POST /ai/survey/summary`
+
+Menggantikan `GET /ai/survey/summary?week_start=` versi lama yang membaca CSV. Layanan AI tidak menyentuh database; backend mengirim survei periode yang diminta.
+
+| Field | Aturan |
+| --- | --- |
+| `dari`, `sampai` | `YYYY-MM-DD`, `sampai` tidak boleh sebelum `dari` |
+| `survei` | Maks. 500 item. `rating` wajib 1–5; `rating_rasa`, `rating_waktu_tunggu`, `rating_pelayanan` opsional 1–5; `komentar` ≤ 1000 karakter atau null; `sentimen` `positif`/`netral`/`negatif` atau null (belum dianalisis); `kategori` himpunan bagian dari `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`, `lainnya` atau null; `waktu` wajib, ISO 8601 UTC |
+
+```json
+{"dari": "2026-11-16", "sampai": "2026-11-22",
+ "survei": [{"rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4,
+             "komentar": "Bakakaknya enak banget, tapi nunggu makanannya agak lama", "sentimen": "netral",
+             "kategori": ["rasa", "waktu_tunggu"], "waktu": "2026-11-22T06:45:00.000Z"}]}
+```
 
 Response 200:
 
 ```json
-{"week_start": "2026-12-07", "week_end": "2026-12-13", "total": 86, "avg_rating": 4.12,
- "sentiment_share": {"positif": 0.698, "netral": 0.116, "negatif": 0.186},
- "top_complaints": [{"category": "waktu_tunggu", "count": 11, "quotes": ["Nunggu meja hampir dua jam."]}],
- "summary_text": "...", "actions": ["...", "...", "..."],
- "changes": {"prev_total": 74, "prev_avg_rating": 4.2, "total_delta": 12, "avg_rating_delta": -0.08, "negative_share_delta_pp": 2.4},
- "generated_by": "gemini"}
+{"ringkasan": "Pada periode 2026-11-16 sampai 2026-11-22 terkumpul 38 respons survei dengan rata-rata rating 4,3 dari 5. ...",
+ "poin_positif": ["Rasa paling sering dipuji: 21 dari 27 respons positif menyinggung hal ini.", "Rata-rata nilai aspek rasa 4,6 dari 5."],
+ "poin_perbaikan": ["Waktu tunggu (3 dari 3 respons negatif): Pantau waktu tunggu meja dan pesanan pada jam sibuk, lalu sesuaikan jumlah petugas atau alur dapur. Contoh komentar: \"Nunggu makanannya hampir satu jam.\""],
+ "model_versi": "templat"}
 ```
 
-- Minggu tanpa data, atau file hasil klasifikasi belum ada: `total=0`, `avg_rating=null`, `summary_text="Belum ada data survei untuk minggu ini"`, `actions=[]`.
-- `sentiment_share` berupa proporsi 0–1. `top_complaints` paling banyak tiga.
-- `changes` dan `generated_by` adalah field tambahan di luar kontrak inti; aman diabaikan.
-- Sumber data: CSV di `SURVEY_RESULTS_PATH` dengan kolom `response_id, tanggal, rating, komentar, pred_sentiment, pred_categories`. Hasil per minggu disimpan di memori selama file tidak berubah.
-- CSV tidak sesuai format: 500 dengan `detail` yang menyebut kolom yang hilang.
+- Survei dikelompokkan per tanggal WIB; survei di luar `dari`..`sampai` diabaikan.
+- Periode tanpa data: `{"ringkasan": "Belum ada data survei untuk minggu ini", "poin_positif": [], "poin_perbaikan": [], "model_versi": "templat"}`, tanpa memanggil LLM.
+- `poin_perbaikan` (paling banyak tiga keluhan teratas) dan `poin_positif` disusun deterministik dari statistik. Hanya `ringkasan` yang ditulis LLM, lalu divalidasi.
+- Request yang sama persis dijawab dari cache memori (64 entri terakhir) tanpa memanggil LLM lagi.
+- 422 untuk tanggal salah format, `sampai` < `dari`, rating di luar 1–5, `sentimen`/`kategori` di luar daftar, `waktu` hilang, atau lebih dari 500 survei.
+- Batas waktu backend 15 detik (kontrak); cadangan backend: statistik + komentar terendah.
 
 Rincian cara kerja: `docs/ringkasan_survei.md`.
 
-## `GET /ai/roy/health`
+## `GET /ai/assistant/health`
+
+Menggantikan `GET /ai/roy/health`.
 
 ```json
-{"status": "ok", "app_name": "Sumping.ai", "version": "0.1.0",
+{"status": "ok", "app_name": "Sumping.ai", "version": "0.2.0",
  "llm": {"provider": "gemini", "model": "gemini-3.6-flash", "fallback": "groq", "api_key_set": true},
  "kb": {"indexed": true, "chunks": 72, "embed_model": "gemini-embedding-2"},
  "live_status": {"mode": "http", "reachable": true},
- "intent": {"mode": "remote", "url_set": true},
- "survey": {"data_file_found": true}}
+ "intent": {"mode": "remote", "url_set": true}}
 ```
 
-`status` menjadi `degraded` bila index kosong, backend live-status tidak terjangkau, atau API key provider utama belum diisi. Endpoint ini tidak memanggil LLM, tetapi dalam mode `http` memanggil `live-status` satu kali.
+`status` menjadi `degraded` bila index kosong, backend live-status tidak terjangkau, atau API key provider utama belum diisi. Endpoint ini tidak memanggil LLM, tetapi dalam mode `http` memanggil live-status satu kali.
+
+`assistant_model_status()` meringkasnya menjadi `siap` atau `terbatas` (tetap menjawab, tetapi sebagian komponen mati) untuk `model.assistant` di `GET /health` layanan induk. Aplikasi mandiri menyediakan `GET /health` tanpa API key dengan bentuk kontrak: `{"status": "ok", "model": {"assistant": "siap", "survey_summary": "siap"}}`.
 
 ## Yang dipanggil layanan ini
 
 | Tujuan | Panggilan | Pemilik |
 | --- | --- | --- |
-| Status real-time | `GET {BACKEND_BASE_URL}/api/v1/live-status` (path bisa diubah lewat `LIVE_STATUS_PATH`; header `X-API-Key: {BACKEND_API_KEY}` bila diisi) | Farrel |
-| Intent | `POST {INTENT_URL}` body `{"text": "..."}` -> `{"intent": "...", "confidence": 0.9}` | Daffa |
+| Status real-time | `GET {BACKEND_BASE_URL}/api/v1/internal/live-status` dengan header `X-API-Key: {INTERNAL_API_KEY}` (kunci berbeda dari `AI_SERVICE_API_KEY`; nama lama `BACKEND_API_KEY` masih dibaca), timeout 3 detik. Path bisa diubah lewat `LIVE_STATUS_PATH` | Backend |
+| Intent | `POST {INTENT_URL}` body `{"text": "..."}` -> `{"intent": "...", "confidence": 0.9}`. Opsional; usulan, belum tercantum di `kontrak-api.md` | Daffa |
 | LLM | Gemini API, cadangan Groq API | — |
 
-Bentuk respons `live-status` yang disepakati:
+Bentuk respons live-status (kontrak bagian J):
 
 ```json
-{"timestamp": "2026-12-06T12:30:00+07:00",
- "tables": {"total": 27, "empty": 3, "empty_by_capacity": {"2": 1, "4": 2, "6": 0, "8": 0}},
- "queue": {"waiting_groups": 12, "waiting_people": 46, "est_wait_new_group_minutes": 35},
- "menu_unavailable": ["M10", "M11"]}
+{"status": "success",
+ "data": {"waktu": "2026-11-22T06:00:00.000Z",
+          "restoran": {"buka": true, "jam_buka": "09:00", "jam_tutup": "18:00"},
+          "meja": {"total": 27, "kosong": 5, "per_area": {"indoor": {"total": 18, "kosong": 3}, "saung": {"total": 9, "kosong": 2}},
+                   "kosong_per_kapasitas": {"4": 3, "6": 2}},
+          "antrean": {"grup_menunggu": 3, "orang_menunggu": 11, "estimasi_menit": {"min": 15, "max": 30}},
+          "menu_habis": [{"menu": "Goreng Belut", "varian": null}, {"menu": "Bakakak Ayam Kampung", "varian": "Besar"}],
+          "booking_hari_ini": {"bisa_booking": true, "sisa_kuota": 7}}}
 ```
 
-`menu_unavailable` berisi `id` menu yang sama dengan `menu.csv`. Amplop `{"data": {...}}` juga diterima. Field lain diabaikan.
+- Amplop `{status, data}` dibuka; payload tanpa amplop juga diterima.
+- `waktu` (UTC) ditampilkan dalam WIB. `menu_habis` memakai nama menu dan dicocokkan ke `menu.csv` lewat nama; `varian: null` berarti semua ukuran habis.
+- `restoran`, `booking_hari_ini`, `per_area`, `kosong_per_kapasitas`, dan `estimasi_menit` boleh tidak ada. Field lain dibuang.
+- 401, 5xx, timeout, atau bentuk yang tidak sesuai dianggap "status tidak tersedia".
 
 ## Hasil uji
 
-`pytest tests/test_api.py`: 30 test lolos (skema, 401/503, 422 untuk tiap jenis input salah, minggu kosong, health, dan isi OpenAPI). Server `uvicorn` juga dijalankan sungguhan dan ketiga endpoint dipanggil lewat HTTP dengan MockLLM. Belum diuji bersama backend Express dan layanan induk Daffa.
+`pytest tests/test_api.py`: 40 test lolos (skema kontrak, 401/503, 422 untuk tiap jenis input salah, riwayat tanpa disimpan, konteks antrean saat backend mati, batas link `tindakan`, cache dan periode kosong ringkasan, health, isi OpenAPI, aplikasi mandiri). Belum diuji bersama backend Express dan layanan induk Daffa yang sesungguhnya.

@@ -1,62 +1,63 @@
 # Ringkasan survei mingguan
 
-Menghasilkan ringkasan statistik dan tiga keluhan teratas untuk manager, dari komentar survei yang sudah diklasifikasikan model Daffa. Kode: `src/sumping_ai/survey/weekly_summary.py`.
+Menghasilkan ringkasan statistik, hal yang paling sering dipuji, dan tiga keluhan teratas untuk dashboard manager, dari survei yang sudah diklasifikasikan model Daffa. Kode: `src/sumping_ai/survey/weekly_summary.py`. Endpoint: `POST /ai/survey/summary` (kontrak di `docs/kontrak-api.md`; rincian API di `docs/api_ai.md`).
 
 ## Masukan
 
-CSV hasil klasifikasi (`SURVEY_RESULTS_PATH`, bawaan `data/survey/survey_classified.csv`):
+Backend mengirim survei periode `dari`..`sampai` (maks. 500), dengan field yang sama seperti tabel `surveys`:
 
-| Kolom | Isi |
+| Field | Isi |
 | --- | --- |
-| `response_id` | ID respons survei |
-| `tanggal` | `YYYY-MM-DD` |
-| `rating` | 1–5 |
-| `komentar` | Teks komentar (boleh kosong) |
-| `pred_sentiment` | `positif`, `netral`, atau `negatif` |
-| `pred_categories` | `rasa;pelayanan`, `rasa, pelayanan`, atau `["rasa", "pelayanan"]` |
+| `rating` | 1–5, wajib |
+| `rating_rasa`, `rating_waktu_tunggu`, `rating_pelayanan` | 1–5, opsional (aspek dari PIC) |
+| `komentar` | Teks komentar, boleh kosong |
+| `sentimen` | `positif`, `netral`, `negatif`, atau null (belum dianalisis) |
+| `kategori` | Daftar dari `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`, `lainnya`, boleh null |
+| `waktu` | ISO 8601 UTC; dikelompokkan per tanggal WIB |
 
-Baris dengan tanggal, rating, atau sentimen tidak valid dilewati. Kolom wajib yang hilang membuat endpoint membalas error yang menyebut kolomnya.
+CLI juga menerima CSV dengan kolom yang sama (`tanggal` `YYYY-MM-DD` boleh menggantikan `waktu`), atau CSV hasil klasifikasi format lama (`response_id, tanggal, rating, komentar, pred_sentiment, pred_categories`; kategori boleh `rasa;pelayanan`, `rasa, pelayanan`, atau `["rasa"]`). Baris dengan tanggal atau rating tidak valid dilewati; sentimen di luar tiga nilai dianggap belum dianalisis.
 
 ## Cara kerja
 
-1. **Statistik dihitung pandas, bukan LLM**: jumlah respons, rata-rata rating, distribusi sentimen, keluhan per kategori, perubahan dari minggu sebelumnya, dan maksimal 2 kutipan per keluhan teratas. Keluhan = kategori pada respons bersentimen negatif. Kutipan dianonimkan (`[NAMA]`, `[KONTAK]`) dan dipotong 160 karakter.
-2. **LLM hanya menulis narasi** 80–150 kata dan tepat tiga saran tindakan, dari statistik tersebut.
-3. **Validasi narasi**: setiap angka harus ada di statistik; kategori dengan nol keluhan tidak boleh disebut; panjang 80–150 kata; tepat tiga saran.
-4. Tidak lolos -> regenerasi dengan daftar pelanggarannya (maksimal 2 kali) -> jika tetap tidak lolos atau LLM gagal, dipakai **narasi templat deterministik** yang hanya memuat angka dan kategori dari statistik.
-5. Minggu tanpa data -> `total=0` dan `summary_text="Belum ada data survei untuk minggu ini"`, tanpa memanggil LLM.
-
-Minggu = `week_start` sampai 6 hari berikutnya.
+1. **Statistik dihitung pandas, bukan LLM**: jumlah respons, rata-rata rating, distribusi sentimen (dari respons yang sudah dianalisis), jumlah yang belum dianalisis, rata-rata tiap aspek, keluhan per kategori, pujian per kategori, dan perubahan dari periode sebelumnya dengan panjang yang sama (bila datanya ikut tersedia). Keluhan = kategori pada respons bersentimen negatif; pujian = kategori pada respons positif.
+2. **Poin disusun deterministik**:
+   - `poin_perbaikan`: paling banyak tiga keluhan teratas, masing-masing dengan jumlah respons, saran tindakan baku per kategori, dan satu kutipan. Kutipan dianonimkan (`[NAMA]`, `[KONTAK]`) dan dipotong 160 karakter.
+   - `poin_positif`: kategori yang paling sering dipuji (maks. dua) dan aspek dengan rata-rata tertinggi bila ≥ 4.
+3. **LLM hanya menulis `ringkasan`**: satu paragraf 80–150 kata dari statistik tersebut.
+4. **Validasi `ringkasan`**: setiap angka harus ada di statistik; kalimat yang membicarakan keluhan (memuat kata seperti "keluhan", "mengeluhkan", "kurang", "lama", "mengecewakan", "negatif") hanya boleh menyebut kategori keluhan teratas; kalimat lain hanya boleh menyebut kategori yang ada di keluhan, pujian, atau aspek; panjang 80–150 kata.
+5. Tidak lolos -> regenerasi dengan daftar pelanggarannya (maksimal 2 kali) -> jika tetap tidak lolos atau LLM gagal, dipakai **narasi templat deterministik** yang hanya memuat angka dan kategori dari statistik.
+6. Periode tanpa data -> `ringkasan="Belum ada data survei untuk minggu ini"`, kedua daftar poin kosong, tanpa memanggil LLM.
 
 ## Keluaran
 
 ```json
-{"week_start": "2026-12-07", "week_end": "2026-12-13", "total": 86, "avg_rating": 4.12,
- "sentiment_share": {"positif": 0.698, "netral": 0.116, "negatif": 0.186},
- "top_complaints": [{"category": "waktu_tunggu", "count": 11, "quotes": ["...", "..."]}],
- "summary_text": "...", "actions": ["...", "...", "..."],
- "changes": {"prev_total": 74, "prev_avg_rating": 4.2, "total_delta": 12, "avg_rating_delta": -0.08, "negative_share_delta_pp": 2.4},
- "generated_by": "gemini"}
+{"ringkasan": "Pada periode 2026-12-07 sampai 2026-12-13 terkumpul 20 respons survei dengan rata-rata rating 3,85 dari 5. ...",
+ "poin_positif": ["Rasa paling sering dipuji: 12 dari 12 respons positif menyinggung hal ini.", "Rata-rata nilai aspek rasa 5 dari 5."],
+ "poin_perbaikan": ["Waktu tunggu (4 dari 5 respons negatif): Pantau waktu tunggu meja dan pesanan pada jam sibuk, lalu sesuaikan jumlah petugas atau alur dapur. Contoh komentar: \"...\"",
+                    "Pelayanan (2 dari 5 respons negatif): ...", "Rasa (1 dari 5 respons negatif): ..."],
+ "model_versi": "templat"}
 ```
 
-`changes` dan `generated_by` adalah tambahan di luar kontrak inti (`generated_by`: nama provider, `template`, atau `none`).
+`model_versi` berisi `<provider>:<model>` bila `ringkasan` ditulis LLM, atau `templat`. CLI menambahkan `statistik` (semua angka di atas) agar bisa diperiksa; API hanya mengirim empat field kontrak.
 
 ## Menguji tanpa data survei asli
 
 ```powershell
-python scripts/weekly_summary.py --from-reviews           # ulasan bersih + label latih -> data/survey/survey_dari_ulasan.csv
-python scripts/weekly_summary.py --week-start 2026-12-07 --input data/survey/survey_dari_ulasan.csv
+python scripts/weekly_summary.py --from-reviews --demo      # ulasan demo + label latih -> data/survey/survey_demo_dari_ulasan.csv
+python scripts/weekly_summary.py --dari 2026-02-09 --input data/survey/survey_demo_dari_ulasan.csv --no-llm
 ```
 
-Konverter memberi tiap ulasan tanggal di dalam bulan ulasannya (hari diturunkan dari hash ID), karena Google Maps tidak memberi tanggal pasti.
+`--sampai` bawaannya `--dari` + 6 hari; `--week-start` masih diterima sebagai nama lain `--dari`. Konverter memberi tiap ulasan tanggal di dalam bulan ulasannya (hari diturunkan dari hash ID), karena Google Maps tidak memberi tanggal pasti.
 
 ## Hasil uji
 
-`pytest tests/test_weekly_summary.py`: 19 test lolos, mencakup statistik, kutipan anonim, perubahan mingguan, penolakan angka dan keluhan yang tidak ada di data, regenerasi, templat cadangan, dan minggu kosong. Contoh keluaran dari data demo sintetis: `reports/demo/ringkasan_mingguan_contoh.json`.
+`pytest tests/test_weekly_summary.py`: 23 test lolos, mencakup statistik, survei belum dianalisis, pengelompokan tanggal WIB, kutipan anonim, perubahan periode, poin deterministik, penolakan angka dan keluhan yang tidak ada di data (termasuk kata berimbuhan seperti "mengeluhkan"), regenerasi, templat cadangan, periode kosong, dan CSV format lama. `tests/test_api.py` menguji endpoint, cache, dan validasi 422. Contoh keluaran dari data demo sintetis: `reports/demo/ringkasan_mingguan_contoh.json`.
 
-Belum diuji dengan narasi dari model sungguhan (API key belum tersedia) maupun dengan keluaran classifier Daffa.
+Belum diuji dengan narasi dari model sungguhan (API key belum tersedia) maupun dengan survei dan keluaran classifier Daffa yang sesungguhnya.
 
 ## Keterbatasan
 
 - Mutu ringkasan mengikuti mutu klasifikasi: label yang salah menghasilkan statistik yang salah.
-- Pemeriksaan kategori berbasis kata kunci, jadi narasi yang memuji suatu aspek yang tidak punya keluhan juga ditolak (lalu jatuh ke templat).
-- Kalimat tanpa angka dan tanpa nama kategori tidak diverifikasi.
+- "Keluhan" hanya dihitung dari respons negatif; keluhan di respons netral tidak masuk `poin_perbaikan`.
+- Lewat API, backend hanya mengirim survei periode berjalan, jadi perbandingan dengan periode sebelumnya tidak muncul (hanya di CLI bila CSV memuat periode sebelumnya).
+- Deteksi kalimat keluhan berbasis kata kunci: keluhan yang ditulis tanpa kata isyarat tentang kategori yang dipuji bisa lolos. Kalimat tanpa angka dan tanpa nama kategori tidak diverifikasi.

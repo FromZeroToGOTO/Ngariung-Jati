@@ -2,7 +2,8 @@
 
 Pemilik: Daffa (serving), Roy (asisten & fitur generatif), Rayhan & Devario (model prediktif).
 
-Folder ini masih kosong; diisi oleh tim Gen-AI dan Data Science. Kesepakatan dengan backend:
+Folder ini diisi oleh tim Gen-AI dan Data Science; saat ini baru berisi `assistant/` (asisten AI dan ringkasan
+survei, siap di-mount ke layanan induk). Kesepakatan dengan backend:
 
 - Hanya **backend** (`api/`) yang memanggil layanan ini, lewat REST dengan header `X-API-Key`.
 - Prefix endpoint `/ai/...` sesuai kontrak di [`docs/kontrak-api.md`](../docs/kontrak-api.md#kontrak-layanan-ai-ai)
