@@ -1461,13 +1461,20 @@ Bila asisten gagal dimuat, ada field tambahan `catatan` berisi penyebabnya.
 
 ### 9. `POST /ai/intent`
 
-Tidak dipanggil backend; dipakai asisten AI untuk mengenali maksud pertanyaan (`INTENT_URL`).
+Tidak dipanggil backend; dipakai asisten AI untuk mengenali maksud pertanyaan. Rancangan lengkap:
+[`ml/service/docs/rancangan_intent.md`](../ml/service/docs/rancangan_intent.md).
 
-Kirim: `{ "text": "Masih ada meja kosong buat 4 orang?" }` (1–500 karakter)
+Kirim: `{ "text": "Bisa booking Sabtu? Terus bakakak berapa?" }` (1–500 karakter)
 
-Terima: `{ "intent": "status_antrean_meja", "confidence": 0.7, "model_versi": "dummy" }`
+Terima:
+```json
+{ "intents": [ { "intent": "booking", "confidence": 0.86 }, { "intent": "menu_harga", "confidence": 0.74 } ], "ambigu": false, "model_versi": "dummy" }
+```
 
-`intent` ∈ `menu_harga` / `status_antrean_meja` / `info_outlet` / `cara_pesan_bayar` / `di_luar_topik`; `confidence` 0–1.
+- `intents`: 1–2 item, urut dari `confidence` tertinggi (0–1). `intent` ∈ `menu_harga` / `ketersediaan_menu` /
+  `status_antrean_meja` / `status_pesanan` / `info_outlet` / `booking` / `cara_pesan_bayar` / `keluhan` / `sapaan` /
+  `di_luar_topik`.
+- `ambigu: true` = maksud pesan tidak jelas; asisten balik bertanya.
 
 ---
 

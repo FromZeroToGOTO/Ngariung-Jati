@@ -161,15 +161,22 @@ class SimulateResponse(BaseModel):
     model_versi: str = MODEL_VERSI
 
 
-# ---------- Intent (dipakai asisten Roy lewat INTENT_URL) ----------
-Intent = Literal["menu_harga", "status_antrean_meja", "info_outlet", "cara_pesan_bayar", "di_luar_topik"]
+# ---------- Intent (dipakai asisten; rancangan di docs/rancangan_intent.md) ----------
+Intent = Literal["menu_harga", "ketersediaan_menu", "status_antrean_meja", "status_pesanan", "info_outlet",
+                 "booking", "cara_pesan_bayar", "keluhan", "sapaan", "di_luar_topik"]
 
 
 class IntentRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=500, examples=["Masih ada meja kosong buat 4 orang?"])
+    text: str = Field(min_length=1, max_length=500, examples=["Bisa booking Sabtu? Terus bakakak berapa?"])
+
+
+class IntentItem(BaseModel):
+    intent: Intent
+    confidence: float = Field(ge=0, le=1)
 
 
 class IntentResponse(BaseModel):
-    intent: Intent
-    confidence: float = Field(ge=0, le=1)
+    intents: list[IntentItem] = Field(min_length=1, max_length=2,
+                                      description="1-2 intent, urut dari keyakinan tertinggi")
+    ambigu: bool = Field(description="true = maksud tidak jelas; asisten balik bertanya")
     model_versi: str = MODEL_VERSI

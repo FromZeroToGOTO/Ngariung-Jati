@@ -27,11 +27,48 @@ def test_survey_analyze_label_sesuai_daftar(client):
     assert 0 <= body["skor_sentimen"] <= 1
 
 
-def test_intent_label_sesuai_daftar_roy(client):
-    body = client.post("/ai/intent", json=CONTOH["/ai/intent"], headers=KUNCI).json()
-    assert body["intent"] in {"menu_harga", "status_antrean_meja", "info_outlet", "cara_pesan_bayar",
-                              "di_luar_topik"}
-    assert 0 <= body["confidence"] <= 1
+INTENT_SAH = {"menu_harga", "ketersediaan_menu", "status_antrean_meja", "status_pesanan", "info_outlet", "booking",
+              "cara_pesan_bayar", "keluhan", "sapaan", "di_luar_topik"}
+
+
+def _intent(client, teks):
+    r = client.post("/ai/intent", json={"text": teks}, headers=KUNCI)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_intent_bentuk_jawaban(client):
+    body = _intent(client, CONTOH["/ai/intent"]["text"])
+    assert set(body) == {"intents", "ambigu", "model_versi"}
+    assert 1 <= len(body["intents"]) <= 2
+    for item in body["intents"]:
+        assert item["intent"] in INTENT_SAH
+        assert 0 <= item["confidence"] <= 1
+    conf = [i["confidence"] for i in body["intents"]]
+    assert conf == sorted(conf, reverse=True)  # urut dari keyakinan tertinggi
+
+
+def test_intent_pertanyaan_ganda_dua_intent(client):
+    body = _intent(client, "Bisa booking Sabtu? Terus bakakak berapa?")
+    assert {i["intent"] for i in body["intents"]} == {"booking", "menu_harga"}
+
+
+def test_intent_salam_dengan_pertanyaan_tidak_dihitung_sapaan(client):
+    body = _intent(client, "Halo, bakakak berapa?")
+    assert [i["intent"] for i in body["intents"]] == ["menu_harga"]
+
+
+def test_intent_salam_saja(client):
+    assert [i["intent"] for i in _intent(client, "Makasih ya")["intents"]] == ["sapaan"]
+
+
+def test_intent_ambigu(client):
+    assert _intent(client, "Masih?")["ambigu"] is True
+
+
+def test_intent_di_luar_topik(client):
+    body = _intent(client, "Siapa presiden Indonesia?")
+    assert body["intents"][0]["intent"] == "di_luar_topik" and body["ambigu"] is False
 
 
 def test_crowd_forecast_batas_mengapit_prediksi(client):

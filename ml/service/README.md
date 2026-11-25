@@ -13,7 +13,7 @@ Pemilik: **Daffa** (serving). Satu aplikasi FastAPI yang menyatukan **semua endp
 | `POST /ai/crowd-forecast` | Dummy (rata-rata riwayat per jam) | Rayhan |
 | `POST /ai/simulate` | Dummy (rumus sederhana) | Devario |
 | `POST /ai/survey/analyze` | Dummy (sentimen dari rating) | Daffa |
-| `POST /ai/intent` | Dummy (kata kunci) | Daffa |
+| `POST /ai/intent` | Dummy (kata kunci), maksimal 2 intent + tanda ambigu. Rancangan: [`docs/rancangan_intent.md`](docs/rancangan_intent.md) | Daffa |
 | `POST /ai/assistant/chat` | **Asli**, dari `ml/assistant` | Roy |
 | `POST /ai/survey/summary` | **Asli**, dari `ml/assistant` | Roy |
 
@@ -46,7 +46,7 @@ macOS/Linux: `source .venv/bin/activate` lalu `uvicorn app.main:app --reload --p
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-38 test, tanpa internet: setiap endpoint diuji dengan input valid (200), input salah (422), tanpa API key (401),
+43 test, tanpa internet: setiap endpoint diuji dengan input valid (200), input salah (422), tanpa API key (401),
 dan API key salah (401), ditambah aturan isi jawaban dari kontrak (urutan estimasi, label sentimen/intent yang sah,
 rekomendasi hanya dari menu tersedia).
 
@@ -76,6 +76,8 @@ ml/service/
 │  └─ routers/
 │     ├─ prediktif.py       wait-time, recommend, crowd-forecast, simulate
 │     └─ survei_intent.py   survey/analyze, intent
+├─ docs/                rancangan_intent.md
+├─ data/intent/         kalimat latih dan uji intent
 ├─ tests/               pytest
 ├─ Dockerfile           image untuk deploy (build dari folder ml/)
 ├─ jalankan.bat         menyalakan server di Windows
