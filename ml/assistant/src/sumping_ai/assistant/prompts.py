@@ -123,6 +123,11 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "id": " Silakan tanyakan ke staf kami atau hubungi WhatsApp {wa}.",
         "en": " Please ask our staff or contact WhatsApp {wa}.",
     },
+    "menu_belum_dikonfirmasi_suffix": {
+        "id": " Rincian {nama} (bahan, cara masak, dan rasa) belum dikonfirmasi restoran, silakan tanyakan ke staf kami.",
+        "en": (" Details of {nama} (ingredients, cooking method, and taste) are not yet confirmed by the restaurant, "
+               "please ask our staff."),
+    },
 }
 
 

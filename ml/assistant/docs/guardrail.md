@@ -20,6 +20,7 @@ Guardrail berlapis: aturan deterministik sebelum LLM, instruksi di system prompt
 | 12 | Jawaban ringkas (± maks. 120 kata) | System prompt; pemangkasan di batas kalimat bila > 150 kata | Dipangkas |
 | 13 | Penanda `BELUM_DIKONFIRMASI` tidak tampil mentah | Diganti "belum dikonfirmasi" | — |
 | 14 | Asisten hanya menjawab, tidak bertindak | System prompt aturan 12; `tindakan` disusun aturan dan hanya berisi link yang diizinkan kontrak (`/menu`, `/antrean/daftar`, `/booking`, WA outlet) | — |
+| 15 | Menu yang rinciannya belum dikonfirmasi (tag `perlu_dicek`, saat ini Cimplung) selalu disertai keterangan itu | Chunk KB-nya diberi penanda `BELUM_DIKONFIRMASI`; jawaban yang merujuk menu itu diperiksa memuat kata "konfirmasi" atau "staf" | Kalimat tetap ditambahkan: "Rincian <menu> (bahan, cara masak, dan rasa) belum dikonfirmasi restoran, silakan tanyakan ke staf kami." |
 
 Kode `refusal_reason` yang mungkin: `di_luar_topik`, `prompt_injection`, `tidak_ada_di_data`, `data_pribadi`, `status_tidak_tersedia`, `layanan_tidak_tersedia`, `input_terlalu_panjang`, `input_kosong`. Kode ini dipakai log dan evaluasi; API hanya mengirim `jawaban`, `tindakan`, dan `model_versi`.
 

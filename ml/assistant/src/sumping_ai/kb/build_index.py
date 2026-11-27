@@ -54,6 +54,10 @@ def menu_item_chunk(item: MenuItem) -> Chunk:
         lines.append("Keterangan: " + ", ".join(notes))
     if item.deskripsi:
         lines.append(f"Deskripsi: {item.deskripsi}")
+    if item.unconfirmed:
+        # Keterangan di deskripsi saja sering terlewat oleh LLM; penanda ini ditangani aturan 4 prompt sistem.
+        lines.append("Status informasi: rincian menu ini (bahan, cara masak, rasa) BELUM_DIKONFIRMASI restoran; "
+                     "pelanggan dapat menanyakannya ke staf.")
     return Chunk(id=f"menu:{item.id}", text="\n".join(lines),
                  metadata={"source": MENU_SOURCE, "item_id": item.id, "kategori": item.kategori, "type": "menu_item"})
 
