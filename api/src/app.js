@@ -9,6 +9,8 @@ export const createApp = () => {
   const app = express();
 
   app.disable('x-powered-by');
+  // Di server: Caddy ada di depan, jadi IP pengguna asli dibaca dari header proxy (lihat TRUST_PROXY)
+  app.set('trust proxy', env.trustProxy);
   app.use(helmet());
   // exposedHeaders: agar frontend di origin lain bisa membaca Retry-After dari jawaban 429
   app.use(cors({ origin: env.corsOrigin, credentials: true, exposedHeaders: ['Retry-After'] }));
