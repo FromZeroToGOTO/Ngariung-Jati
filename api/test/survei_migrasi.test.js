@@ -7,11 +7,14 @@ const { db } = await import('../src/db/knex.js');
 
 after(() => db.destroy());
 
-// Coba simpan satu survei di dalam transaksi yang selalu dibatalkan (tidak meninggalkan data)
+// Coba simpan satu survei di dalam transaksi yang selalu dibatalkan (tidak meninggalkan data).
+// Meja dibuat sendiri di transaksi karena CI hanya menjalankan migrate (tanpa seed), jadi tabel tables kosong.
 const cobaSimpan = async (kolom) => {
   const trx = await db.transaction();
   try {
-    const [meja] = await trx('tables').select('id').limit(1);
+    const [meja] = await trx('tables')
+      .insert({ nomor: 'UJI006', area: 'indoor', kapasitas: 4, qr_token: 'uji-migrasi-006-qr-acak' })
+      .returning('id');
     const [sesi] = await trx('dining_sessions')
       .insert({ table_id: meja.id, jumlah_orang: 2, token: 'uji-migrasi-006-token-acak' })
       .returning('id');
