@@ -1,1 +1,147 @@
 @import "tailwindcss";
+
+/* ================================================================
+   Tema Ngariung Jati — warna diambil dari mockup Figma.
+   Semua halaman memakai variabel dan kelas dasar di file ini.
+   ================================================================ */
+:root {
+  --cokelat-tua: #3a2416; /* teks utama, kepala halaman */
+  --cokelat-teks: #6b5240; /* teks keterangan */
+  --krem: #f7f1e6; /* latar halaman */
+  --krem-kartu: #fffcf6; /* latar kartu */
+  --krem-teks: #fbf3e4; /* teks di atas cokelat tua */
+  --garis: #e6d8c3;
+  --oranye: #b4531a; /* tombol utama */
+  --oranye-gelap: #9c4716;
+  --oranye-muda: #f3b36b;
+  --kuning: #f4c95d;
+  --hijau-latar: #e2ecd8;
+  --hijau-teks: #2f5d34;
+  --merah: #b3261e;
+  --merah-latar: #fbe9e4;
+
+  --huruf: "Plus Jakarta Sans", system-ui, sans-serif;
+  --huruf-judul: "Young Serif", Georgia, serif;
+}
+
+body {
+  min-height: 100svh;
+  background: var(--krem);
+  color: var(--cokelat-tua);
+  font-family: var(--huruf);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--oranye);
+  outline-offset: 2px;
+}
+
+/* ---------- Kartu ---------- */
+.kartu {
+  padding: 16px;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: 14px;
+}
+
+/* ---------- Tombol ---------- */
+.tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+
+.tombol--utama {
+  color: #fff;
+  background: var(--oranye);
+}
+
+.tombol--utama:hover:not(:disabled) {
+  background: var(--oranye-gelap);
+}
+
+.tombol--garis {
+  color: var(--cokelat-tua);
+  background: transparent;
+  border-color: var(--cokelat-tua);
+}
+
+.tombol--garis:hover:not(:disabled) {
+  background: var(--garis);
+}
+
+.tombol--penuh {
+  width: 100%;
+}
+
+/* ---------- Field formulir ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* font-size 16px supaya HP tidak auto-zoom saat input diketuk */
+.field input {
+  height: 46px;
+  padding: 0 14px;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: #fff;
+  border: 1px solid var(--garis);
+  border-radius: 10px;
+}
+
+.field input::placeholder {
+  color: #8a7868;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--merah);
+}
+
+.field__error {
+  font-size: 13px;
+  color: var(--merah);
+}
+
+.pesan-error {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--merah);
+  background: var(--merah-latar);
+  border-radius: 10px;
+}
+
+/* ---------- Teks bantu ---------- */
+.teks-redup {
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.merek {
+  font-family: var(--huruf-judul);
+  font-weight: 400;
+}

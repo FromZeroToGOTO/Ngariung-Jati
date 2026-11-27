@@ -1,21 +1,19 @@
+import KerangkaStaf from "../components/KerangkaStaf";
 import { useAuth } from "../context/AuthContext";
-import { NAMA_PERAN } from "../lib/peran";
+import { DESKRIPSI_PERAN } from "../lib/peran";
 
 // Halaman sementara untuk tiap peran, sampai halaman aslinya selesai dibuat
 export default function HalamanSementara({ judul }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
-    <main style={{ padding: 24, textAlign: "left" }}>
-      <h1>{judul}</h1>
-      <p>
-        Masuk sebagai <strong>{user?.nama}</strong> (
-        {NAMA_PERAN[user?.peran] ?? user?.peran})
-      </p>
-      <p>Halaman ini masih sementara. Nanti diganti dengan halaman aslinya.</p>
-      <button type="button" onClick={logout}>
-        Keluar
-      </button>
-    </main>
+    <KerangkaStaf judul={judul}>
+      <div className="kartu">
+        <p style={{ fontWeight: 700 }}>Halaman ini sedang dibuat</p>
+        <p className="teks-redup" style={{ marginTop: 4 }}>
+          Nanti berisi: {DESKRIPSI_PERAN[user?.peran] ?? judul}.
+        </p>
+      </div>
+    </KerangkaStaf>
   );
 }

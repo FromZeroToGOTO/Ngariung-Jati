@@ -1,0 +1,203 @@
+.antrean__waktu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.antrean__lencana-contoh {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px dashed var(--cokelat-teks);
+  border-radius: 6px;
+}
+
+.antrean__subjudul {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- Ringkasan ---------- */
+.antrean__ringkasan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.antrean__angka {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.antrean__angka strong {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.antrean__angka span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.antrean__angka small {
+  font-size: 11px;
+  color: var(--cokelat-teks);
+}
+
+.antrean__angka--hijau strong {
+  color: var(--hijau-teks);
+}
+
+.antrean__angka--kuning {
+  border-bottom: 3px solid var(--kuning);
+}
+
+/* ---------- Sedang dipanggil ---------- */
+.antrean__dipanggil {
+  border-left: 4px solid var(--oranye);
+}
+
+.antrean__dipanggil-atas {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.antrean__nomor-besar {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.antrean__sisa-waktu {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--oranye);
+  font-variant-numeric: tabular-nums;
+}
+
+.antrean__sisa-waktu--habis {
+  font-size: 14px;
+  color: var(--merah);
+}
+
+/* <progress>: Chrome/Edge/Safari memakai ::-webkit-*, Firefox ::-moz-* */
+.antrean__bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--garis);
+}
+
+.antrean__bar::-webkit-progress-bar {
+  background: var(--garis);
+}
+
+.antrean__bar::-webkit-progress-value {
+  background: var(--oranye);
+}
+
+.antrean__bar::-moz-progress-bar {
+  background: var(--oranye);
+}
+
+.antrean__saran {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.antrean__aksi {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.antrean__aksi .tombol {
+  padding: 0 8px;
+}
+
+/* ---------- Daftar berikutnya ---------- */
+.antrean__daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.antrean__baris {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.antrean__nomor {
+  flex: none;
+  width: 56px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.antrean__baris-isi {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.antrean__baris-isi .teks-redup {
+  font-size: 12px;
+}
+
+.antrean__lencana {
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cokelat-tua);
+  background: var(--kuning);
+  border-radius: 6px;
+}
+
+.antrean__panggil {
+  flex: none;
+  height: 36px;
+  font-size: 13px;
+}
+
+.antrean__info {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oranye);
+}
+
+.antrean__sisa {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.antrean__tambah {
+  margin: 16px 0 8px;
+}
+
+@media (max-width: 380px) {
+  .antrean__aksi {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .antrean__aksi .tombol--utama {
+    grid-column: 1 / -1;
+  }
+}

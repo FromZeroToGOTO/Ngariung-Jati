@@ -61,13 +61,13 @@ export default function HalamanLogin() {
 
   return (
     <main className="login">
-      <div className="login__kartu">
-        <h1 className="login__judul">Masuk Staf</h1>
-        <p className="login__sub">Khusus staf Warung Pengkolan Jati</p>
+      <div className="login__kartu kartu">
+        <p className="login__label">Khusus staf · Cabang 2</p>
+        <h1 className="login__judul merek">Ngariung Jati</h1>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="login__field">
-            <label htmlFor="username">Username</label>
+        <form className="login__form" onSubmit={handleSubmit} noValidate>
+          <div className="field">
+            <label htmlFor="username">Nama pengguna</label>
             <input
               id="username"
               name="username"
@@ -79,12 +79,12 @@ export default function HalamanLogin() {
               aria-invalid={Boolean(errorField.username)}
             />
             {errorField.username && (
-              <p className="login__error-field">{errorField.username}</p>
+              <p className="field__error">{errorField.username}</p>
             )}
           </div>
 
-          <div className="login__field">
-            <label htmlFor="password">Password</label>
+          <div className="field">
+            <label htmlFor="password">Kata sandi</label>
             <input
               id="password"
               name="password"
@@ -96,18 +96,18 @@ export default function HalamanLogin() {
               aria-invalid={Boolean(errorField.password)}
             />
             {errorField.password && (
-              <p className="login__error-field">{errorField.password}</p>
+              <p className="field__error">{errorField.password}</p>
             )}
           </div>
 
           {pesanError && (
-            <p className="login__error" role="alert">
+            <p className="pesan-error" role="alert">
               {pesanError}
             </p>
           )}
 
           <button
-            className="login__tombol"
+            className="tombol tombol--utama tombol--penuh"
             type="submit"
             disabled={sedangMasuk}
           >
