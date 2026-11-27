@@ -28,10 +28,13 @@ from ..reviews.anonymize import anonymize_text
 
 logger = logging.getLogger("sumping_ai.survey")
 
-SENTIMENTS = ("positif", "netral", "negatif")
+SENTIMENTS = ("positif", "campuran", "negatif")
 PENDING = "belum_dianalisis"
-CATEGORIES = ("rasa", "waktu_tunggu", "pelayanan", "kebersihan", "lainnya")
-ASPECT_COLUMNS = {"rasa": "rating_rasa", "waktu_tunggu": "rating_waktu_tunggu", "pelayanan": "rating_pelayanan"}
+# Kategori = topik yang dibahas komentar (ml/service/docs/rancangan_analisis_survei.md). Keluhan dihitung dari
+# survei bersentimen negatif, pujian dari survei positif; survei campuran hanya masuk persentase sentimen.
+CATEGORIES = ("rasa_makanan", "waktu_tunggu", "pelayanan", "harga", "suasana_tempat", "fasilitas_kebersihan",
+              "lokasi_akses", "lainnya")
+ASPECT_COLUMNS = {"rasa_makanan": "rating_rasa", "waktu_tunggu": "rating_waktu_tunggu", "pelayanan": "rating_pelayanan"}
 EMPTY_MESSAGE = "Belum ada data survei untuk minggu ini"
 MAX_SURVEYS = 500
 MIN_WORDS, MAX_WORDS = 80, 150
@@ -40,25 +43,33 @@ QUOTE_MAX_CHARS = 160
 WIB = timezone(timedelta(hours=7))
 TEMPLATE_VERSION = "templat"
 
-CATEGORY_LABELS = {"rasa": "rasa", "waktu_tunggu": "waktu tunggu", "pelayanan": "pelayanan",
-                   "kebersihan": "kebersihan", "lainnya": "hal lain"}
+CATEGORY_LABELS = {"rasa_makanan": "rasa dan makanan", "waktu_tunggu": "waktu tunggu", "pelayanan": "pelayanan",
+                   "harga": "harga", "suasana_tempat": "suasana dan tempat",
+                   "fasilitas_kebersihan": "fasilitas dan kebersihan", "lokasi_akses": "lokasi dan akses",
+                   "lainnya": "hal lain"}
 # Kata yang menandakan suatu kategori disebut di narasi (dipakai untuk menolak keluhan yang tidak ada di data).
 CATEGORY_MENTIONS = {
-    "rasa": r"\brasa\b|\bcita rasa\b|\bmasakan\b",
+    "rasa_makanan": r"\brasa\b|\bcita rasa\b|\bmasakan\b|\bmakanan\b",
     "waktu_tunggu": r"waktu[ _]tunggu|\bmenunggu\b|\bantrean\b|\bantrian\b|\bantre\b|\bantri\b",
     "pelayanan": r"\bpelayanan\b|\blayanan\b|\bpelayan\b|\bstaf\b|\bwaiters?\b",
-    "kebersihan": r"\bkebersihan\b|\bbersih\b|\bkotor\b|\btoilet\b",
+    "harga": r"\bharga\b|\bmahal\b|\bmurah\b|\btagihan\b",
+    "suasana_tempat": r"\bsuasana\b|\bpemandangan\b|\btempat\b|\bgerah\b|\bsempit\b|\bberisik\b",
+    "fasilitas_kebersihan": r"\bkebersihan\b|\bbersih\b|\bkotor\b|\btoilet\b|\bparkir\b|\bmushola\b|\bfasilitas\b",
+    "lokasi_akses": r"\blokasi\b|\bakses\b|\bjalan menuju\b|\brute\b",
 }
 # Kalimat yang memuat kata ini dianggap membicarakan keluhan: kategorinya harus ada di keluhan teratas.
 # (?:k|ng): huruf k luluh setelah awalan meng- ("mengeluhkan", "mengecewakan").
 COMPLAINT_CUES = re.compile(r"(?:k|ng)eluh|kurang|lambat|\blama\b|buruk|(?:k|ng)ecewa|masalah|perbaik|negatif|kritik|"
                             r"komplain|protes|tidak puas|jelek", re.IGNORECASE)
 ACTION_HINTS = {
-    "rasa": "Tinjau konsistensi rasa dan suhu sajian bersama tim dapur, terutama pada menu yang dikeluhkan.",
+    "rasa_makanan": "Tinjau konsistensi rasa, kematangan, dan suhu sajian bersama tim dapur, terutama pada menu yang dikeluhkan.",
     "waktu_tunggu": "Pantau waktu tunggu meja dan pesanan pada jam sibuk, lalu sesuaikan jumlah petugas atau alur dapur.",
     "pelayanan": "Lakukan pengarahan singkat tim pelayanan tentang kesigapan, keramahan, dan pengecekan ulang pesanan.",
-    "kebersihan": "Tambah jadwal pengecekan kebersihan meja, area makan, dan toilet pada jam ramai.",
-    "lainnya": "Baca komentar kategori lain satu per satu untuk menemukan masalah di luar empat kategori utama.",
+    "harga": "Pastikan harga di menu dan tagihan jelas dan sama, serta tinjau menu yang paling sering dianggap tidak sepadan.",
+    "suasana_tempat": "Periksa kenyamanan area makan saat ramai: sirkulasi udara, kepadatan meja, dan area tunggu.",
+    "fasilitas_kebersihan": "Tambah jadwal pengecekan kebersihan meja, area makan, toilet, dan pengaturan parkir pada jam ramai.",
+    "lokasi_akses": "Perjelas petunjuk arah dan akses menuju lokasi di peta, media sosial, dan papan penunjuk jalan.",
+    "lainnya": "Baca komentar kategori lain satu per satu untuk menemukan masalah di luar kategori utama.",
 }
 NARRATIVE_SCHEMA = {
     "type": "object",
@@ -329,7 +340,7 @@ def template_narrative(stats: dict) -> str:
                          "masuk hitungan sentimen.")
     if share:
         sentences.append(f"Dari respons yang sudah dianalisis, {_pct(share['positif'])} bernada positif, "
-                         f"{_pct(share['netral'])} netral, dan {_pct(share['negatif'])} negatif.")
+                         f"{_pct(share['campuran'])} campuran, dan {_pct(share['negatif'])} negatif.")
     if stats["aspect_ratings"]:
         listed = ", ".join(f"{CATEGORY_LABELS[k]} {_fmt(v)}" for k, v in stats["aspect_ratings"].items())
         sentences.append(f"Rata-rata nilai per aspek dari 5: {listed}.")

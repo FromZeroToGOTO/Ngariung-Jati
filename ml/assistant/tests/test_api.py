@@ -137,8 +137,8 @@ def test_survey_summary_contract_and_cache(api):
     assert first.status_code == 200
     assert set(body) == {"ringkasan", "poin_positif", "poin_perbaikan", "model_versi"}
     assert 80 <= len(body["ringkasan"].split()) <= 150 and "20 respons" in body["ringkasan"]
-    assert [p.split(" (")[0] for p in body["poin_perbaikan"]] == ["Waktu tunggu", "Pelayanan", "Rasa"]
-    assert body["poin_positif"][0].startswith("Rasa paling sering dipuji") and body["model_versi"] == "templat"
+    assert [p.split(" (")[0] for p in body["poin_perbaikan"]] == ["Waktu tunggu", "Pelayanan", "Rasa dan makanan"]
+    assert body["poin_positif"][0].startswith("Rasa dan makanan paling sering dipuji") and body["model_versi"] == "templat"
     calls = len(api.summary_mock.calls)
     assert api.post("/ai/survey/summary", headers=KEY, json=summary_body()).json() == body
     assert len(api.summary_mock.calls) == calls  # request yang sama tidak memanggil LLM lagi
@@ -155,7 +155,8 @@ def test_survey_summary_empty_period(api):
     {"dari": "07-12-2026"}, {"sampai": "bukan-tanggal"}, {"dari": "2026-12-13", "sampai": "2026-12-07"},
     {"survei": [{"rating": 6, "waktu": "2026-12-08T05:00:00Z"}]},
     {"survei": [{"rating": 4, "sentimen": "senang", "waktu": "2026-12-08T05:00:00Z"}]},
-    {"survei": [{"rating": 4, "kategori": ["harga"], "waktu": "2026-12-08T05:00:00Z"}]},
+    {"survei": [{"rating": 4, "kategori": ["kebersihan"], "waktu": "2026-12-08T05:00:00Z"}]},  # kategori lama
+    {"survei": [{"rating": 4, "sentimen": "netral", "waktu": "2026-12-08T05:00:00Z"}]},  # sentimen lama
     {"survei": [{"rating": 4}]},
     {"survei": [{"rating": 4, "waktu": "2026-12-08T05:00:00Z"}] * 501},
 ])

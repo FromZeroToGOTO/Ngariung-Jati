@@ -76,24 +76,28 @@ class RecommendResponse(BaseModel):
     model_versi: str = MODEL_VERSI
 
 
-# ---------- 4. Analisis survei ----------
-Sentimen = Literal["positif", "netral", "negatif"]
-Kategori = Literal["rasa", "waktu_tunggu", "pelayanan", "kebersihan", "lainnya"]
+# ---------- 4. Analisis survei (rancangan: docs/rancangan_analisis_survei.md) ----------
+# Sentimen dan kategori ditentukan dari TEKS komentar, bukan dari bintang.
+Sentimen = Literal["positif", "negatif", "campuran"]
+Kategori = Literal["rasa_makanan", "waktu_tunggu", "pelayanan", "harga", "suasana_tempat", "fasilitas_kebersihan",
+                   "lokasi_akses", "lainnya"]
 
 
 class SurveyAnalyzeRequest(BaseModel):
     survey_id: int = Field(ge=1, examples=[15])
+    # Rating tetap dikirim backend untuk kelengkapan, tetapi TIDAK dipakai untuk menentukan sentimen/kategori
     rating: int = Field(ge=1, le=5, examples=[4])
     rating_rasa: int | None = Field(default=None, ge=1, le=5, examples=[5])
     rating_waktu_tunggu: int | None = Field(default=None, ge=1, le=5, examples=[2])
     rating_pelayanan: int | None = Field(default=None, ge=1, le=5, examples=[4])
-    komentar: str | None = Field(default=None, max_length=1000, examples=["Bakakaknya enak, tapi nunggunya lama"])
+    # Survei tanpa komentar tidak dikirim ke AI (lihat kontrak), jadi komentar wajib ada di sini
+    komentar: str = Field(min_length=1, max_length=1000, examples=["Bakakaknya enak, tapi nunggunya lama"])
 
 
 class SurveyAnalyzeResponse(BaseModel):
     sentimen: Sentimen
-    kategori: list[Kategori] = Field(min_length=1)
-    skor_sentimen: float = Field(ge=0, le=1)
+    kategori: list[Kategori] = Field(min_length=1, description="Topik yang dibahas komentar, minimal 1")
+    skor_sentimen: float = Field(ge=0, le=1, description="Keyakinan model terhadap sentimen yang dipilih")
     model_versi: str = MODEL_VERSI
 
 

@@ -23,8 +23,8 @@ def test_week_selection_and_empty_week():
 
 
 def test_improvement_categories_are_read_from_points():
-    assert improvement_categories(["Waktu tunggu (4 dari 5 respons negatif): ...", "Rasa (1 dari 5 ...): ..."]) == {
-        "waktu_tunggu", "rasa"}
+    assert improvement_categories(["Waktu tunggu (4 dari 5 respons negatif): ...", "Rasa dan makanan (1 dari 5 ...): ..."]) == {
+        "waktu_tunggu", "rasa_makanan"}
     assert improvement_categories(["Bukan kategori"]) == set()
 
 
@@ -34,7 +34,7 @@ def test_template_only_evaluation_meets_project_plan_criteria():
     assert summary["weeks_with_data"] == 1 and summary["empty_weeks"] == 1
     assert summary["final_valid_rate"] == summary["complaints_from_data_rate"] == summary["empty_ok_rate"] == 1.0
     assert summary["llm_weeks"] == 0 and summary["template_fallbacks"] == 1 and summary["llm_first_attempt_ok_rate"] is None
-    assert rows[0]["top_complaints"] == ["waktu_tunggu", "pelayanan", "rasa"] and rows[1]["empty_ok"]
+    assert rows[0]["top_complaints"] == ["waktu_tunggu", "pelayanan", "rasa_makanan"] and rows[1]["empty_ok"]
 
 
 def test_llm_attempts_and_regeneration_are_counted():

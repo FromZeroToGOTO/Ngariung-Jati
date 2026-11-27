@@ -494,9 +494,9 @@ Satu baris = satu bagian pembayaran. Tidak dibagi = 1 baris. Split untuk 3 orang
 | `rating_waktu_tunggu` | INTEGER | — | 1–5, opsional |
 | `rating_pelayanan` | INTEGER | — | 1–5, opsional |
 | `komentar` | VARCHAR(1000) | — | |
-| `sentimen` | TEXT | — | Diisi AI (atau dari bintang kalau tanpa komentar): `positif` / `netral` / `negatif` |
-| `kategori` | TEXT[] | — | Diisi AI, bisa lebih dari satu, **hanya** dari: `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`, `lainnya` |
-| `status_analisis` | TEXT | ✅ | `menunggu` / `selesai` / `gagal`. Bawaan `menunggu`. Saat `selesai`, `sentimen` dan `waktu_dianalisis` wajib terisi |
+| `sentimen` | TEXT | — | Diisi AI dari teks komentar: `positif` / `negatif` / `campuran` (pujian dan keluhan sekaligus). Kosong kalau tanpa komentar |
+| `kategori` | TEXT[] | — | Topik yang dibahas komentar, diisi AI, bisa lebih dari satu, **hanya** dari: `rasa_makanan`, `waktu_tunggu`, `pelayanan`, `harga`, `suasana_tempat`, `fasilitas_kebersihan`, `lokasi_akses`, `lainnya` |
+| `status_analisis` | TEXT | ✅ | `menunggu` / `selesai` / `gagal` / `tanpa_komentar`. Bawaan `menunggu`. Saat `selesai`, `sentimen` dan `waktu_dianalisis` wajib terisi |
 | `percobaan_analisis` | INTEGER | ✅ | Bawaan `0`, `>= 0`. Bertambah setiap kali dikirim ke AI. Dicoba ulang hanya jika `< 3` |
 | `model_analisis` | VARCHAR(50) | — | Model yang menganalisis, misalnya `indobert-v1` |
 | `waktu_dianalisis` | TIMESTAMPTZ | — | |
@@ -512,8 +512,9 @@ Survei dikirim ─► langsung tersimpan (menunggu) ─► pelanggan lihat "Teri
                └── gagal    ─► status: gagal, dicoba ulang otomatis
 ```
 
-- **Tanpa komentar:** AI tidak dipanggil. Langsung disimpan dengan `status_analisis = selesai`, `sentimen` dari bintang
-  (4–5 positif, 3 netral, 1–2 negatif), `model_analisis = 'aturan_rating'`, `waktu_dianalisis = now()`.
+- **Tanpa komentar:** tidak dianalisis. AI tidak dipanggil, disimpan dengan `status_analisis = tanpa_komentar`,
+  `sentimen` dan `kategori` kosong. Bintang hanya dipakai sebagai rating, tidak menentukan sentimen
+  (migration 006).
 - **Dicoba ulang** oleh pengecek berkala: `gagal`, atau `menunggu` yang lebih dari 2 menit (server sempat mati sebelum
   memanggil AI), selama `percobaan_analisis < 3`.
 

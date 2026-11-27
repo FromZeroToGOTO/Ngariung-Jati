@@ -15,8 +15,9 @@ __all__ = ["ChatRequest", "ChatResponse", "Tindakan", "RiwayatPesan", "KonteksPe
            "SurveySummaryRequest", "SurveySummaryResponse", "HealthResponse", "ServiceHealthResponse",
            "ErrorResponse"]
 
-Sentimen = Literal["positif", "netral", "negatif"]
-Kategori = Literal["rasa", "waktu_tunggu", "pelayanan", "kebersihan", "lainnya"]
+Sentimen = Literal["positif", "campuran", "negatif"]
+Kategori = Literal["rasa_makanan", "waktu_tunggu", "pelayanan", "harga", "suasana_tempat", "fasilitas_kebersihan",
+                   "lokasi_akses", "lainnya"]
 
 
 # --------------------------------------------------------------------------- asisten
@@ -113,8 +114,8 @@ class SurveySummaryRequest(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [{
         "dari": "2026-11-16", "sampai": "2026-11-22",
         "survei": [{"rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4,
-                    "komentar": "Bakakaknya enak banget, tapi nunggu makanannya agak lama", "sentimen": "netral",
-                    "kategori": ["rasa", "waktu_tunggu"], "waktu": "2026-11-22T06:45:00.000Z"}],
+                    "komentar": "Bakakaknya enak banget, tapi nunggu makanannya agak lama", "sentimen": "campuran",
+                    "kategori": ["rasa_makanan", "waktu_tunggu"], "waktu": "2026-11-22T06:45:00.000Z"}],
     }]})
 
     dari: date

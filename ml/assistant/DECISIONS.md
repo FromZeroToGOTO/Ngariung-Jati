@@ -76,7 +76,7 @@ Keputusan kecil yang tidak diatur di spesifikasi tugas, beserta alasannya. Urut 
 
 | # | Keputusan | Alasan |
 | --- | --- | --- |
-| 41 | "Keluhan" = kategori pada respons bersentimen **negatif** saja. | Definisi paling sederhana; netral sering bercampur pujian. |
+| 41 | "Keluhan" = kategori pada respons bersentimen **negatif** saja (25 Nov 2026: sentimen `netral` diganti `campuran`, kategori jadi 8 topik). | Kategori tidak memuat sentimen per topik, jadi di respons `campuran` tidak diketahui topik mana yang dikeluhkan. |
 | 42 | Periode = `dari` sampai `sampai` dari backend (CLI: `--dari`, bawaan 7 hari). Survei dikelompokkan per tanggal WIB dari `waktu` (UTC). | Kontrak: backend yang menentukan periode dan mengirim datanya. |
 | 43 | API hanya mengirim field kontrak (`ringkasan`, `poin_positif`, `poin_perbaikan`, `model_versi`). Statistik lengkap (termasuk perubahan dari periode sebelumnya bila datanya ada) hanya muncul di keluaran CLI sebagai `statistik`. | Backend memvalidasi jawaban AI; field di luar kontrak berisiko ditolak. Backend menghitung `statistik` sendiri. |
 | 44 | `poin_perbaikan` (maks. 3 keluhan teratas + saran + satu kutipan anonim) dan `poin_positif` disusun deterministik. Hanya `ringkasan` yang ditulis LLM dan divalidasi (angka, 80-150 kata; kalimat berisi isyarat keluhan, termasuk bentuk berimbuhan seperti "mengeluhkan", hanya boleh menyebut kategori keluhan); maksimal 2 regenerasi, lalu templat. | Menjamin tidak ada keluhan di luar data, sambil tetap boleh menyebut hal yang dipuji. |

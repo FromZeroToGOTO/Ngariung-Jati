@@ -1,7 +1,8 @@
 """Endpoint milik Daffa: analisis survei (sentimen + kategori) dan intent classifier.
 
-MASIH DUMMY berbasis aturan sederhana. Model asli: klasifikasi survei dari ulasan Google Maps (NLP),
-intent dari data di data/intent/. Rancangan intent: docs/rancangan_intent.md.
+MASIH DUMMY berbasis kata kunci. Model asli: klasifikasi NLP dari ulasan Google Maps (sentimen dan kategori
+dari teks, bukan bintang), intent dari data di data/intent/.
+Rancangan: docs/rancangan_analisis_survei.md dan docs/rancangan_intent.md.
 """
 
 import re
@@ -13,16 +14,44 @@ from ..schemas import IntentItem, IntentRequest, IntentResponse, SurveyAnalyzeRe
 router = APIRouter()
 
 
+# ---- Analisis survei (dummy kata kunci; diganti model NLP dari ulasan asli) ----
+# Hanya membaca teks komentar. Bintang sengaja TIDAK dipakai (keputusan 25 Nov 2026).
+_KATA_POSITIF = r"enak|mantap|mantul|juara|lezat|ramah|cepat|cepet|bersih|nyaman|sejuk|bagus|indah|puas|recommended|" \
+                r"rekomen|worth|murah|terbaik|the best|suka|top|asri|adem|pas|nikmat|gurih|empuk"
+_KATA_NEGATIF = r"lama|lelet|lambat|kotor|jutek|judes|mahal|kecewa|hambar|keasinan|kemanisan|alot|keras|dingin|gosong|" \
+                r"basi|bau|gerah|panas|sempit|berisik|salah|kurang|parah|nyesel|ga enak|gak enak|nggak enak|" \
+                r"tidak enak|habis|lalat|susah|jauh|antri|antre|ngantri|nunggu"
+_KATEGORI = {
+    "rasa_makanan": r"rasa|enak|bumbu|lezat|hambar|asin|manis|pedas|pedes|gurih|alot|keras|empuk|matang|mateng|"
+                    r"porsi|ayam|bakakak|nila|belut|karedok|sambal|sambel|makanan|masakan|menu",
+    "waktu_tunggu": r"lama|nunggu|tunggu|antri|antre|ngantri|waiting|lelet|lambat|sejam|menit|cepat|cepet",
+    "pelayanan": r"pelayan|layanan|ramah|jutek|judes|waiter|staf|staff|karyawan|kasir|servis|service|salah pesan",
+    "harga": r"harga|mahal|murah|worth|ppn|pajak|tagihan|bayar|kembalian",
+    "suasana_tempat": r"suasana|pemandangan|view|sawah|sejuk|adem|gerah|panas|sempit|luas|ramai|rame|penuh|berisik|"
+                      r"saung|lesehan|nyaman|asri",
+    "fasilitas_kebersihan": r"parkir|toilet|wc|mushola|musholla|bersih|kotor|lalat|lengket|bau",
+    "lokasi_akses": r"lokasi|jalan|akses|tol|rute|sinyal|jauh|dekat|strategis",
+}
+
+
+def _hitung(pola: str, teks: str) -> int:
+    return len(re.findall(pola, teks))
+
+
 @router.post("/survey/analyze", response_model=SurveyAnalyzeResponse, tags=["Survei"],
              summary="Analisis sentimen dan kategori komentar survei (dummy, pemilik: Daffa)")
 def survey_analyze(body: SurveyAnalyzeRequest) -> SurveyAnalyzeResponse:
-    # Dummy: sentimen dari rating bintang, kategori dari sub-rating yang rendah (<= 2)
-    sentimen = "positif" if body.rating >= 4 else "netral" if body.rating == 3 else "negatif"
-    kategori = [nama for nama, nilai in (("rasa", body.rating_rasa),
-                                         ("waktu_tunggu", body.rating_waktu_tunggu),
-                                         ("pelayanan", body.rating_pelayanan)) if nilai is not None and nilai <= 2]
-    return SurveyAnalyzeResponse(sentimen=sentimen, kategori=kategori or ["lainnya"],
-                                 skor_sentimen=round(body.rating / 5, 2), model_versi="dummy")
+    teks = body.komentar.lower()
+    pos, neg = _hitung(_KATA_POSITIF, teks), _hitung(_KATA_NEGATIF, teks)
+    if pos and neg:
+        sentimen, skor = "campuran", 0.55
+    elif neg:
+        sentimen, skor = "negatif", 0.65
+    else:  # hanya kata positif, atau tanpa kata penilaian
+        sentimen, skor = "positif", 0.65 if pos else 0.5
+    kategori = [nama for nama, pola in _KATEGORI.items() if re.search(pola, teks)]
+    return SurveyAnalyzeResponse(sentimen=sentimen, kategori=kategori or ["lainnya"], skor_sentimen=skor,
+                                 model_versi="dummy")
 
 
 # ---- Intent (dummy kata kunci; diganti model asli) ----

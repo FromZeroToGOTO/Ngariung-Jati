@@ -11,15 +11,15 @@ Backend mengirim survei periode `dari`..`sampai` (maks. 500), dengan field yang 
 | `rating` | 1–5, wajib |
 | `rating_rasa`, `rating_waktu_tunggu`, `rating_pelayanan` | 1–5, opsional (aspek dari PIC) |
 | `komentar` | Teks komentar, boleh kosong |
-| `sentimen` | `positif`, `netral`, `negatif`, atau null (belum dianalisis) |
-| `kategori` | Daftar dari `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`, `lainnya`, boleh null |
+| `sentimen` | `positif`, `campuran`, `negatif`, atau null (belum dianalisis atau tanpa komentar) |
+| `kategori` | Daftar topik dari `rasa_makanan`, `waktu_tunggu`, `pelayanan`, `harga`, `suasana_tempat`, `fasilitas_kebersihan`, `lokasi_akses`, `lainnya`, boleh null |
 | `waktu` | ISO 8601 UTC; dikelompokkan per tanggal WIB |
 
-CLI juga menerima CSV dengan kolom yang sama (`tanggal` `YYYY-MM-DD` boleh menggantikan `waktu`), atau CSV hasil klasifikasi format lama (`response_id, tanggal, rating, komentar, pred_sentiment, pred_categories`; kategori boleh `rasa;pelayanan`, `rasa, pelayanan`, atau `["rasa"]`). Baris dengan tanggal atau rating tidak valid dilewati; sentimen di luar tiga nilai dianggap belum dianalisis.
+CLI juga menerima CSV dengan kolom yang sama (`tanggal` `YYYY-MM-DD` boleh menggantikan `waktu`), atau CSV hasil klasifikasi format lama (`response_id, tanggal, rating, komentar, pred_sentiment, pred_categories`; kategori boleh `rasa_makanan;pelayanan`, `rasa_makanan, pelayanan`, atau `["rasa_makanan"]`; nama kategori lama seperti `rasa` dan `kebersihan` tidak dikenali). Baris dengan tanggal atau rating tidak valid dilewati; sentimen di luar tiga nilai dianggap belum dianalisis.
 
 ## Cara kerja
 
-1. **Statistik dihitung pandas, bukan LLM**: jumlah respons, rata-rata rating, distribusi sentimen (dari respons yang sudah dianalisis), jumlah yang belum dianalisis, rata-rata tiap aspek, keluhan per kategori, pujian per kategori, dan perubahan dari periode sebelumnya dengan panjang yang sama (bila datanya ikut tersedia). Keluhan = kategori pada respons bersentimen negatif; pujian = kategori pada respons positif.
+1. **Statistik dihitung pandas, bukan LLM**: jumlah respons, rata-rata rating, distribusi sentimen (dari respons yang sudah dianalisis), jumlah yang belum dianalisis, rata-rata tiap aspek, keluhan per kategori, pujian per kategori, dan perubahan dari periode sebelumnya dengan panjang yang sama (bila datanya ikut tersedia). Keluhan = kategori pada respons bersentimen negatif; pujian = kategori pada respons positif. Respons `campuran` hanya masuk sebaran sentimen.
 2. **Poin disusun deterministik**:
    - `poin_perbaikan`: paling banyak tiga keluhan teratas, masing-masing dengan jumlah respons, saran tindakan baku per kategori, dan satu kutipan. Kutipan dianonimkan (`[NAMA]`, `[KONTAK]`) dan dipotong 160 karakter.
    - `poin_positif`: kategori yang paling sering dipuji (maks. dua) dan aspek dengan rata-rata tertinggi bila ≥ 4.
@@ -32,9 +32,9 @@ CLI juga menerima CSV dengan kolom yang sama (`tanggal` `YYYY-MM-DD` boleh mengg
 
 ```json
 {"ringkasan": "Pada periode 2026-12-07 sampai 2026-12-13 terkumpul 20 respons survei dengan rata-rata rating 3,85 dari 5. ...",
- "poin_positif": ["Rasa paling sering dipuji: 12 dari 12 respons positif menyinggung hal ini.", "Rata-rata nilai aspek rasa 5 dari 5."],
+ "poin_positif": ["Rasa dan makanan paling sering dipuji: 12 dari 12 respons positif menyinggung hal ini.", "Rata-rata nilai aspek rasa 5 dari 5."],
  "poin_perbaikan": ["Waktu tunggu (4 dari 5 respons negatif): Pantau waktu tunggu meja dan pesanan pada jam sibuk, lalu sesuaikan jumlah petugas atau alur dapur. Contoh komentar: \"...\"",
-                    "Pelayanan (2 dari 5 respons negatif): ...", "Rasa (1 dari 5 respons negatif): ..."],
+                    "Pelayanan (2 dari 5 respons negatif): ...", "Rasa dan makanan (1 dari 5 respons negatif): ..."],
  "model_versi": "templat"}
 ```
 
@@ -69,6 +69,6 @@ Belum diuji dengan survei asli dan keluaran classifier Daffa yang sesungguhnya; 
 ## Keterbatasan
 
 - Mutu ringkasan mengikuti mutu klasifikasi: label yang salah menghasilkan statistik yang salah.
-- "Keluhan" hanya dihitung dari respons negatif; keluhan di respons netral tidak masuk `poin_perbaikan`.
+- "Keluhan" hanya dihitung dari respons negatif; keluhan di dalam respons `campuran` tidak masuk `poin_perbaikan`, karena kategori tidak memuat sentimen per topik (tidak diketahui topik mana yang dipuji dan mana yang dikeluhkan).
 - Lewat API, backend hanya mengirim survei periode berjalan, jadi perbandingan dengan periode sebelumnya tidak muncul (hanya di CLI bila CSV memuat periode sebelumnya).
 - Deteksi kalimat keluhan berbasis kata kunci: keluhan yang ditulis tanpa kata isyarat tentang kategori yang dipuji bisa lolos. Kalimat tanpa angka dan tanpa nama kategori tidak diverifikasi.

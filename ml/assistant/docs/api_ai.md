@@ -96,20 +96,20 @@ Menggantikan `GET /ai/survey/summary?week_start=` versi lama yang membaca CSV. L
 | Field | Aturan |
 | --- | --- |
 | `dari`, `sampai` | `YYYY-MM-DD`, `sampai` tidak boleh sebelum `dari` |
-| `survei` | Maks. 500 item. `rating` wajib 1–5; `rating_rasa`, `rating_waktu_tunggu`, `rating_pelayanan` opsional 1–5; `komentar` ≤ 1000 karakter atau null; `sentimen` `positif`/`netral`/`negatif` atau null (belum dianalisis); `kategori` himpunan bagian dari `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`, `lainnya` atau null; `waktu` wajib, ISO 8601 UTC |
+| `survei` | Maks. 500 item. `rating` wajib 1–5; `rating_rasa`, `rating_waktu_tunggu`, `rating_pelayanan` opsional 1–5; `komentar` ≤ 1000 karakter atau null; `sentimen` `positif`/`campuran`/`negatif` atau null (belum dianalisis atau tanpa komentar); `kategori` himpunan bagian dari `rasa_makanan`, `waktu_tunggu`, `pelayanan`, `harga`, `suasana_tempat`, `fasilitas_kebersihan`, `lokasi_akses`, `lainnya` atau null; `waktu` wajib, ISO 8601 UTC |
 
 ```json
 {"dari": "2026-11-16", "sampai": "2026-11-22",
  "survei": [{"rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4,
-             "komentar": "Bakakaknya enak banget, tapi nunggu makanannya agak lama", "sentimen": "netral",
-             "kategori": ["rasa", "waktu_tunggu"], "waktu": "2026-11-22T06:45:00.000Z"}]}
+             "komentar": "Bakakaknya enak banget, tapi nunggu makanannya agak lama", "sentimen": "campuran",
+             "kategori": ["rasa_makanan", "waktu_tunggu"], "waktu": "2026-11-22T06:45:00.000Z"}]}
 ```
 
 Response 200:
 
 ```json
 {"ringkasan": "Pada periode 2026-11-16 sampai 2026-11-22 terkumpul 38 respons survei dengan rata-rata rating 4,3 dari 5. ...",
- "poin_positif": ["Rasa paling sering dipuji: 21 dari 27 respons positif menyinggung hal ini.", "Rata-rata nilai aspek rasa 4,6 dari 5."],
+ "poin_positif": ["Rasa dan makanan paling sering dipuji: 21 dari 27 respons positif menyinggung hal ini.", "Rata-rata nilai aspek rasa 4,6 dari 5."],
  "poin_perbaikan": ["Waktu tunggu (3 dari 3 respons negatif): Pantau waktu tunggu meja dan pesanan pada jam sibuk, lalu sesuaikan jumlah petugas atau alur dapur. Contoh komentar: \"Nunggu makanannya hampir satu jam.\""],
  "model_versi": "templat"}
 ```

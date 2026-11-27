@@ -31,15 +31,16 @@ CONTOH = {
     "/ai/intent": {"text": "Masih ada meja kosong buat 4 orang?"},
     "/ai/assistant/chat": {"pesan": "Berapa harga bakakak?"},
     "/ai/survey/summary": {"dari": "2026-11-16", "sampai": "2026-11-22", "survei": [
-        {"rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "Enak",
-         "sentimen": "positif", "kategori": ["rasa"], "waktu": "2026-11-22T06:45:00.000Z"}]},
+        {"rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4,
+         "komentar": "Enak, tapi nunggunya lama", "sentimen": "campuran", "kategori": ["rasa_makanan", "waktu_tunggu"],
+         "waktu": "2026-11-22T06:45:00.000Z"}]},
 }
 
 # Input yang salah untuk tiap endpoint -> harus 422
 SALAH = {
     "/ai/wait-time": {**CONTOH["/ai/wait-time"], "jumlah_orang": "lima"},
     "/ai/recommend": {**CONTOH["/ai/recommend"], "jumlah_orang": 0},
-    "/ai/survey/analyze": {**CONTOH["/ai/survey/analyze"], "rating": 9},
+    "/ai/survey/analyze": {**CONTOH["/ai/survey/analyze"], "komentar": ""},
     "/ai/crowd-forecast": {"tanggal": "2026-11-24", "riwayat": [
         {"tanggal": "2026-11-17", "jam": "25:00", "grup_datang": 14, "orang_datang": 52}]},
     "/ai/simulate": {**CONTOH["/ai/simulate"], "skenario": {"tambah_meja": -40}},

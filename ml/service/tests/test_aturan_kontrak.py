@@ -20,11 +20,45 @@ def test_recommend_hanya_dari_menu_tersedia_dan_bukan_isi_keranjang(client):
         assert r["menu_item_id"] not in di_keranjang
 
 
+SENTIMEN_SAH = {"positif", "negatif", "campuran"}
+KATEGORI_SAH = {"rasa_makanan", "waktu_tunggu", "pelayanan", "harga", "suasana_tempat", "fasilitas_kebersihan",
+                "lokasi_akses", "lainnya"}
+
+
+def _survei(client, komentar, rating=4):
+    body = {"survey_id": 1, "rating": rating, "komentar": komentar}
+    r = client.post("/ai/survey/analyze", json=body, headers=KUNCI)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 def test_survey_analyze_label_sesuai_daftar(client):
     body = client.post("/ai/survey/analyze", json=CONTOH["/ai/survey/analyze"], headers=KUNCI).json()
-    assert body["sentimen"] in {"positif", "netral", "negatif"}
-    assert set(body["kategori"]) <= {"rasa", "waktu_tunggu", "pelayanan", "kebersihan", "lainnya"}
+    assert body["sentimen"] in SENTIMEN_SAH
+    assert body["kategori"] and set(body["kategori"]) <= KATEGORI_SAH
     assert 0 <= body["skor_sentimen"] <= 1
+
+
+def test_survey_analyze_tidak_memakai_bintang(client):
+    # Komentar sama, bintang berbeda -> hasil harus sama (sentimen dari teks, bukan bintang)
+    komentar = "Bakakaknya enak, tapi nunggunya sejam"
+    assert _survei(client, komentar, rating=1) == _survei(client, komentar, rating=5)
+
+
+def test_survey_analyze_campuran(client):
+    body = _survei(client, "Bakakaknya enak, tapi nunggunya sejam lebih")
+    assert body["sentimen"] == "campuran"
+    assert {"rasa_makanan", "waktu_tunggu"} <= set(body["kategori"])
+
+
+def test_survey_analyze_rating_tidak_valid_tetap_ditolak(client):
+    r = client.post("/ai/survey/analyze", json={**CONTOH["/ai/survey/analyze"], "rating": 9}, headers=KUNCI)
+    assert r.status_code == 422
+
+
+def test_survey_analyze_tanpa_komentar_ditolak(client):
+    body = {k: v for k, v in CONTOH["/ai/survey/analyze"].items() if k != "komentar"}
+    assert client.post("/ai/survey/analyze", json=body, headers=KUNCI).status_code == 422
 
 
 INTENT_SAH = {"menu_harga", "ketersediaan_menu", "status_antrean_meja", "status_pesanan", "info_outlet", "booking",

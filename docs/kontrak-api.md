@@ -1046,9 +1046,10 @@ Langsung tersimpan; analisis AI berjalan di belakang layar.
 | 409 | `Survei untuk kunjungan ini sudah diisi` |
 | 409 | `Batas waktu pengisian survei sudah lewat` |
 
-Analisis: tanpa komentar → sentimen dari bintang (4–5 positif, 3 netral, 1–2 negatif), AI tidak dipanggil,
-langsung disimpan `status_analisis: "selesai"`, `model_analisis: "aturan_rating"`, `waktu_dianalisis` = sekarang.
-Ada komentar → `/ai/survey/analyze`. Gagal → dicoba ulang tiap 10 menit, **maks 3 kali**
+Analisis: tanpa komentar → **tidak dianalisis**: AI tidak dipanggil, `sentimen` dan `kategori` tetap `null`,
+disimpan `status_analisis: "tanpa_komentar"`. Bintang hanya dipakai sebagai rating, bukan penentu sentimen
+(bintang 3 bisa berisi keluhan, bintang 5 bisa berisi saran).
+Ada komentar → `/ai/survey/analyze` (sentimen dan kategori ditentukan dari teks komentar). Gagal → dicoba ulang tiap 10 menit, **maks 3 kali**
 (`percobaan_analisis`).
 
 ### `GET /surveys`
@@ -1062,8 +1063,8 @@ status_analisis, meja, waktu`. **Tanpa nama dan nomor HP.**
   "jumlah": 38, "rata_rata_rating": 4.3,
   "rata_rata_aspek": { "rasa": 4.6, "waktu_tunggu": 3.4, "pelayanan": 4.2 },
   "distribusi_rating": { "1": 1, "2": 2, "3": 4, "4": 12, "5": 19 },
-  "sentimen": { "positif": 27, "netral": 7, "negatif": 3, "belum_dianalisis": 1 },
-  "kategori_teratas": [ { "kategori": "rasa", "jumlah": 21 } ]
+  "sentimen": { "positif": 20, "campuran": 7, "negatif": 3, "belum_dianalisis": 1, "tanpa_komentar": 7 },
+  "kategori_teratas": [ { "kategori": "rasa_makanan", "jumlah": 21 } ]
 }
 ```
 
@@ -1406,17 +1407,26 @@ Terima: `{ "jawaban": "…", "tindakan": [ { "label": "Lihat menu", "link": "/me
 
 Kirim: `{ "survey_id": 15, "rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "…" }`
 
-Terima: `{ "sentimen": "netral", "kategori": ["rasa", "waktu_tunggu"], "skor_sentimen": 0.52, "model_versi": "dummy" }`
+Terima: `{ "sentimen": "campuran", "kategori": ["rasa_makanan", "waktu_tunggu"], "skor_sentimen": 0.55, "model_versi": "dummy" }`
 
-`sentimen` ∈ `positif` / `netral` / `negatif`. `kategori` ⊆ `rasa`, `waktu_tunggu`, `pelayanan`, `kebersihan`,
-`lainnya`. Di luar itu dianggap gagal.
+`komentar` **wajib** (1–1000 karakter); survei tanpa komentar tidak dikirim ke AI.
+Sentimen dan kategori ditentukan dari **teks komentar saja**; nilai bintang dikirim sebagai konteks dan tidak
+mengubah hasil.
+
+`sentimen` ∈ `positif` / `negatif` / `campuran` (`campuran` = pujian dan keluhan dalam satu komentar).
+`kategori` = topik yang dibahas komentar, minimal 1, ⊆ `rasa_makanan`, `waktu_tunggu`, `pelayanan`, `harga`,
+`suasana_tempat`, `fasilitas_kebersihan`, `lokasi_akses`, `lainnya`. Di luar itu dianggap gagal.
+Rincian definisi tiap kategori: `ml/service/docs/rancangan_analisis_survei.md`.
 
 ### 5. `POST /ai/survey/summary`
 
 Kirim (maks 500 survei terbaru):
 ```json
-{ "dari": "2026-11-16", "sampai": "2026-11-22", "survei": [ { "rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "…", "sentimen": "netral", "kategori": ["rasa"], "waktu": "2026-11-22T06:45:00.000Z" } ] }
+{ "dari": "2026-11-16", "sampai": "2026-11-22", "survei": [ { "rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4, "komentar": "…", "sentimen": "campuran", "kategori": ["rasa_makanan", "waktu_tunggu"], "waktu": "2026-11-22T06:45:00.000Z" } ] }
 ```
+`sentimen` dan `kategori` boleh `null` (belum dianalisis atau tanpa komentar). Keluhan dihitung dari survei
+`negatif`, pujian dari survei `positif`; survei `campuran` hanya masuk hitungan sebaran sentimen.
+
 Terima: `{ "ringkasan": "…", "poin_positif": ["…"], "poin_perbaikan": ["…"], "model_versi": "dummy" }`
 
 ### 6. `POST /ai/crowd-forecast`
