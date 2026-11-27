@@ -93,6 +93,8 @@ docker build -f service/Dockerfile -t sumping-ai .
 docker run --env-file service/.env -p 8001:8001 sumping-ai
 ```
 
+Panduan lengkap (variabel lingkungan, CI, deploy, pemecahan masalah): [`docs/deployment.md`](docs/deployment.md).
+
 ## Log latensi
 
 Setiap request dicatat: `INFO sumping.ai: POST /ai/wait-time -> 200 (3.4 ms)`. Latensi juga dikirim di header
