@@ -1,21 +1,51 @@
 .antrean__waktu {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.antrean__lencana-contoh {
-  padding: 1px 6px;
-  font-size: 10px;
-  font-weight: 700;
-  border: 1px dashed var(--cokelat-teks);
-  border-radius: 6px;
+.antrean__langsung {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.antrean__langsung > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--garis);
+}
+
+.antrean__langsung--aktif > span {
+  background: var(--hijau-teks);
+  box-shadow: 0 0 0 3px var(--hijau-latar);
 }
 
 .antrean__subjudul {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   margin: 20px 0 8px;
   font-size: 15px;
   font-weight: 700;
+}
+
+.antrean__subjudul small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--cokelat-teks);
+}
+
+.antrean__galat {
+  margin-top: 12px;
+}
+
+.antrean__tambah {
+  margin-top: 12px;
 }
 
 /* ---------- Ringkasan ---------- */
@@ -110,11 +140,6 @@
   background: var(--oranye);
 }
 
-.antrean__saran {
-  margin-top: 12px;
-  font-size: 14px;
-}
-
 .antrean__aksi {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -126,7 +151,25 @@
   padding: 0 8px;
 }
 
-/* ---------- Daftar berikutnya ---------- */
+.antrean__aksi-kecil {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.antrean__aksi-kecil a,
+.antrean__aksi-kecil button {
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oranye);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+}
+
+/* ---------- Daftar ---------- */
 .antrean__daftar {
   display: flex;
   flex-direction: column;
@@ -136,14 +179,27 @@
 .antrean__baris {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 12px;
+}
+
+.antrean__posisi {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cokelat-teks);
+  background: var(--krem);
+  border-radius: 50%;
 }
 
 .antrean__nomor {
   flex: none;
-  width: 56px;
-  font-size: 16px;
+  width: 48px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -175,21 +231,40 @@
   font-size: 13px;
 }
 
-.antrean__info {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--oranye);
+/* ---------- Form tambah antrean manual ---------- */
+.form-tambah {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+  border-top: 4px solid var(--oranye);
 }
 
-.antrean__sisa {
-  margin-top: 10px;
-  text-align: center;
+.form-tambah__kepala {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.antrean__tambah {
-  margin: 16px 0 8px;
+.form-tambah__kepala h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.form-tambah__tutup {
+  height: 32px;
+  font-size: 12px;
+}
+
+.form-tambah__hasil {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  font-size: 14px;
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+  border-radius: 10px;
 }
 
 @media (max-width: 380px) {

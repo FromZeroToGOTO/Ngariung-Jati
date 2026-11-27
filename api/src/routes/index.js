@@ -3,6 +3,9 @@ import healthRoutes from './health.routes.js';
 import authRoutes from './auth.routes.js';
 import settingsRoutes from './settings.routes.js';
 import antreanPublikRoutes from './antrean-publik.routes.js';
+import antreanRoutes from './antrean.routes.js';
+import mejaRoutes from './meja.routes.js';
+import kunjunganRoutes from './kunjungan.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -14,5 +17,8 @@ router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/public/queue', antreanPublikRoutes);
+router.use('/queue', antreanRoutes);
+router.use('/tables', mejaRoutes);
+router.use('/sessions', kunjunganRoutes);
 
 export default router;

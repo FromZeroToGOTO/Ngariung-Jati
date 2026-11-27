@@ -11,3 +11,20 @@ const alamatServer = VITE_API_URL ? new URL(VITE_API_URL, window.location.href).
 /** Sambungan pelanggan (tanpa login). Panggil .connect() sendiri, lalu emit 'join' dengan token. */
 export const buatSoketPelanggan = () =>
   io(alamatServer, { autoConnect: false, transports: ["websocket", "polling"] });
+
+/** Pesan backend saat tiket login staf tidak sah / kedaluwarsa (kontrak "Sambungan ditolak") */
+export const PESAN_SESI_BERAKHIR = "Sesi login berakhir, silakan login kembali";
+
+/**
+ * Sambungan staf: membawa tiket login, backend otomatis memasukkan ke room sesuai peran.
+ * Tiket dibaca dari localStorage yang sama dengan api.js (kunci 'sumping_token', lihat kontrak).
+ */
+export const buatSoketStaf = () => {
+  let token = null;
+  try {
+    token = localStorage.getItem("sumping_token");
+  } catch {
+    /* localStorage tidak tersedia */
+  }
+  return io(alamatServer, { autoConnect: false, transports: ["websocket", "polling"], auth: { token } });
+};

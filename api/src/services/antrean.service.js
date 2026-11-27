@@ -1,13 +1,17 @@
 /**
- * Waiting list (tabel `queue_entries`, kontrak API kelompok C), sisi pelanggan.
+ * Waiting list (tabel `queue_entries`, kontrak API kelompok C): sisi pelanggan dan sisi penerima tamu.
  *
  * Aturan yang dijaga di sini:
- *   - Daftar hanya saat restoran buka (settings restoran.jam_buka / jam_tutup, WIB).
+ *   - Daftar hanya saat restoran buka (settings restoran.jam_buka / jam_tutup, WIB), juga lewat staf.
  *   - Satu nomor HP hanya satu antrean aktif (dicek di kode; unique index database sebagai pengaman).
  *   - Nomor antrean harian A001, A002, ...: dibuat di dalam transaksi dengan advisory lock, jadi
  *     pendaftaran yang datang bersamaan tidak mendapat nomor sama dan tidak lolos cek nomor HP ganda.
- *   - Posisi TIDAK disimpan, dihitung saat diminta: hanya yang `menunggu`, walk-in dulu lalu booking,
+ *   - Posisi TIDAK disimpan, dihitung saat diminta: hanya yang `menunggu`, WALK-IN DULU lalu booking,
  *     masing-masing urut waktu daftar (docs/skema-database.md bagian 3).
+ *   - Perubahan status mengikuti tabel "Dari -> Ke" di kontrak (PATCH /queue/:id/status).
+ *     `duduk` dan `hadir_sebagian` hanya lewat POST /sessions (lihat kunjungan.service.js).
+ *   - Antrean `dipanggil` yang tidak datang dalam `antrean.toleransi_panggil_menit` otomatis `dilewati`
+ *     oleh pengecek berkala (lewatiAntreanKedaluwarsa).
  *   - Setelah data berubah (transaksi selesai), kabar real-time dikirim:
  *       antrean:berubah -> room reception (penerima tamu)
  *       antrean:status  -> room antrean:<id> setiap pelanggan yang posisinya/estimasinya bisa berubah
@@ -24,8 +28,15 @@ import { emitTo, roomAntrean, ROOM_STAF } from '../realtime/socket.js';
 export const STATUS_AKTIF = ['menunggu', 'dipanggil', 'hadir_sebagian'];
 const STATUS_BISA_DIBATALKAN = ['menunggu', 'dipanggil'];
 
+/** PATCH /queue/:id/status: status sekarang -> status yang boleh dituju (kontrak C) */
+const TRANSISI = {
+  menunggu: ['dipanggil', 'batal'],
+  dipanggil: ['menunggu', 'dilewati', 'batal'],
+  hadir_sebagian: ['duduk'],
+};
+
 /** Tanggal hari ini menurut WIB (sama dengan bawaan kolom queue_entries.tanggal) */
-const TANGGAL_HARI_INI = "(now() AT TIME ZONE 'Asia/Jakarta')::date";
+export const TANGGAL_HARI_INI = "(now() AT TIME ZONE 'Asia/Jakarta')::date";
 
 /** Token publik selalu acak base64url 16-100 karakter (sama dengan pemeriksaan di realtime/socket.js) */
 const POLA_TOKEN = /^[A-Za-z0-9_-]{16,100}$/;
@@ -41,12 +52,18 @@ const PENGATURAN_BAWAAN = {
 /** Urutan antrean menunggu: walk-in dulu (false < true), lalu waktu daftar, lalu id */
 const URUTAN = "ORDER BY (sumber = 'booking'), waktu_daftar, id";
 
+/** Kabar real-time dihitung paling banyak sekian antrean sekaligus (tiap antrean butuh estimasi AI) */
+const KABAR_SEKALIGUS = 10;
+
 /** 37 -> "A037" */
 export const formatNomorAntrean = (nomor) => `A${String(nomor).padStart(3, '0')}`;
 
-const buatToken = () => crypto.randomBytes(24).toString('base64url');
+export const buatToken = () => crypto.randomBytes(24).toString('base64url');
 
-const bacaPengaturanAntrean = async (koneksi = db) => ({ ...PENGATURAN_BAWAAN, ...(await bacaPengaturan(koneksi)) });
+export const bacaPengaturanAntrean = async (koneksi = db) => ({
+  ...PENGATURAN_BAWAAN,
+  ...(await bacaPengaturan(koneksi)),
+});
 
 /** Jam sekarang di WIB, format "HH:MM" (bisa dibandingkan sebagai teks dengan jam di settings) */
 const jamSekarangWib = () =>
@@ -57,20 +74,23 @@ const jamSekarangWib = () =>
     hourCycle: 'h23',
   }).format(new Date());
 
+const linkWa = (nomorHp, pesan) => `https://wa.me/${nomorHp}?text=${encodeURIComponent(pesan)}`;
+
 /**
- * Semua antrean `menunggu` pada tanggal yang sama dengan antrean acuan, lengkap dengan
- * jumlah grup dan orang di depannya. Satu kueri untuk semua (dipakai juga untuk kabar real-time).
+ * Antrean `menunggu` pada satu tanggal, lengkap dengan jumlah grup dan orang di depannya.
+ * Satu kueri untuk semua (dipakai halaman pelanggan, GET /queue, dan kabar real-time).
+ * Tanggal diambil dari antrean acuan (idAcuan) atau hari ini (WIB) kalau idAcuan kosong.
  */
-const bacaUrutanMenunggu = async (koneksi, idAcuan) => {
+const bacaUrutanMenunggu = async (koneksi, idAcuan = null) => {
+  const tanggal = idAcuan ? '(SELECT tanggal FROM queue_entries WHERE id = ?)' : TANGGAL_HARI_INI;
   const { rows } = await koneksi.raw(
     `SELECT id, jumlah_orang,
             (row_number() OVER (${URUTAN}))::int - 1 AS grup_di_depan,
             coalesce(sum(jumlah_orang) OVER (${URUTAN} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0)::int
               AS orang_di_depan
        FROM queue_entries
-      WHERE status = 'menunggu'
-        AND tanggal = (SELECT tanggal FROM queue_entries WHERE id = ?)`,
-    [idAcuan],
+      WHERE status = 'menunggu' AND tanggal = ${tanggal}`,
+    idAcuan ? [idAcuan] : [],
   );
   return rows;
 };
@@ -79,7 +99,7 @@ const batasDatang = (entri, pengaturan) =>
   entri.status === 'dipanggil' && entri.waktu_dipanggil
     ? new Date(
         new Date(entri.waktu_dipanggil).getTime() + pengaturan['antrean.toleransi_panggil_menit'] * 60_000,
-      ).toISOString()
+      )
     : null;
 
 /** Isi event antrean:status (kontrak "Daftar event") */
@@ -89,21 +109,48 @@ const isiStatus = (entri, urutan, estimasi, pengaturan) => ({
   antrean_di_depan: urutan ? urutan.grup_di_depan : null,
   estimasi_min: estimasi ? estimasi.estimasi_min : null,
   estimasi_max: estimasi ? estimasi.estimasi_max : null,
-  batas_datang: batasDatang(entri, pengaturan),
+  batas_datang: batasDatang(entri, pengaturan)?.toISOString() ?? null,
 });
 
-/** Bentuk satu antrean untuk penerima tamu (event antrean:berubah). Token tidak pernah dikirim ke staf */
-const bentukStaf = (entri) => ({
-  id: entri.id,
-  nomor: formatNomorAntrean(entri.nomor),
-  nama: entri.nama,
-  no_hp: entri.no_hp,
-  jumlah_orang: entri.jumlah_orang,
-  sumber: entri.sumber,
-  status: entri.status,
-  waktu_daftar: entri.waktu_daftar,
-  waktu_dipanggil: entri.waktu_dipanggil,
-});
+/**
+ * Bentuk satu antrean untuk penerima tamu (item GET /queue dan isi event antrean:berubah).
+ * Token pelanggan TIDAK pernah dikirim ke staf (kontrak "Aturan isi data").
+ */
+const bentukStaf = (entri, { posisi = null, pengaturan = PENGATURAN_BAWAAN, sekarang = Date.now() } = {}) => {
+  const nomor = formatNomorAntrean(entri.nomor);
+  const batas = batasDatang(entri, pengaturan);
+  return {
+    id: entri.id,
+    nomor,
+    nama: entri.nama,
+    no_hp: entri.no_hp,
+    jumlah_orang: entri.jumlah_orang,
+    jumlah_hadir: entri.jumlah_hadir,
+    sumber: entri.sumber,
+    booking_id: entri.booking_id,
+    status: entri.status,
+    posisi,
+    waktu_daftar: entri.waktu_daftar,
+    waktu_dipanggil: entri.waktu_dipanggil,
+    ...(entri.status === 'menunggu' && {
+      menunggu_menit: Math.max(0, Math.floor((sekarang - new Date(entri.waktu_daftar).getTime()) / 60_000)),
+    }),
+    ...(batas && { sisa_detik_toleransi: Math.max(0, Math.ceil((batas.getTime() - sekarang) / 1000)) }),
+    link_wa_pelanggan: linkWa(
+      entri.no_hp,
+      entri.status === 'dipanggil'
+        ? `Halo ${entri.nama}, antrean ${nomor} silakan masuk`
+        : `Halo ${entri.nama}, ini dari Warung Pengkolan Jati tentang antrean ${nomor}`,
+    ),
+  };
+};
+
+/** Jalankan tugas untuk setiap item, paling banyak `sekaligus` berjalan bersamaan */
+const untukSetiap = async (daftar, sekaligus, tugas) => {
+  for (let i = 0; i < daftar.length; i += sekaligus) {
+    await Promise.all(daftar.slice(i, i + sekaligus).map(tugas));
+  }
+};
 
 /** Posisi + estimasi satu antrean yang sedang menunggu */
 const hitungPosisiDanEstimasi = async (entri) => {
@@ -126,12 +173,12 @@ const hitungPosisiDanEstimasi = async (entri) => {
  */
 export const kabarkanPerubahanAntrean = async (aksi, entri) => {
   try {
-    emitTo(ROOM_STAF.penerima_tamu, 'antrean:berubah', { aksi, antrean: bentukStaf(entri) });
-
     const pengaturan = await bacaPengaturanAntrean();
+    emitTo(ROOM_STAF.penerima_tamu, 'antrean:berubah', { aksi, antrean: bentukStaf(entri, { pengaturan }) });
+
     const urutan = await bacaUrutanMenunggu(db, entri.id);
 
-    // Antrean yang berubah tapi sudah tidak menunggu (batal, dipanggil, ...) tetap diberi tahu
+    // Antrean yang berubah tapi sudah tidak menunggu (dipanggil, batal, dilewati, duduk) tetap diberi tahu
     if (!urutan.some((u) => u.id === entri.id)) {
       emitTo(roomAntrean(entri.id), 'antrean:status', isiStatus(entri, null, null, pengaturan));
     }
@@ -139,7 +186,7 @@ export const kabarkanPerubahanAntrean = async (aksi, entri) => {
 
     // Semua yang menunggu: posisi dan estimasinya bisa bergeser
     const keadaan = await bacaKeadaanRestoran();
-    for (const u of urutan) {
+    await untukSetiap(urutan, KABAR_SEKALIGUS, async (u) => {
       const estimasi = await hitungEstimasi({
         keadaan,
         grupDiDepan: u.grup_di_depan,
@@ -147,7 +194,7 @@ export const kabarkanPerubahanAntrean = async (aksi, entri) => {
         jumlahOrang: u.jumlah_orang,
       });
       emitTo(roomAntrean(u.id), 'antrean:status', isiStatus({ status: 'menunggu' }, u, estimasi, pengaturan));
-    }
+    });
   } catch (err) {
     if (!env.isTest) console.error('[antrean] gagal mengirim kabar real-time', err);
   }
@@ -157,14 +204,13 @@ const tolakNomorGanda = (nomor) =>
   HttpError.conflict(`Nomor ini masih punya antrean aktif (${formatNomorAntrean(nomor)})`);
 
 /**
- * POST /public/queue: pelanggan mendaftar sendiri (lewat QR di pintu masuk).
- * Masukan sudah divalidasi dan no_hp sudah dirapikan ke 62... oleh route.
- * Mengembalikan { hasil, kabar } — kabar adalah Promise pengiriman real-time (ditunggu oleh tes).
+ * Buat satu antrean baru (dipakai POST /public/queue dan POST /queue).
+ * data: { nama, no_hp (sudah 62...), jumlah_orang, booking_id?, didaftarkan_oleh? }
+ * Mengembalikan { entri, booking } — booking terisi kalau antrean berasal dari booking.
  */
-export const daftarAntreanPublik = async ({ nama, no_hp: noHp, jumlah_orang: jumlahOrang }) => {
-  let entri;
+const buatAntrean = async (data) => {
   try {
-    entri = await db.transaction(async (trx) => {
+    return await db.transaction(async (trx) => {
       const pengaturan = await bacaPengaturanAntrean(trx);
       const jam = jamSekarangWib();
       if (!(pengaturan['restoran.jam_buka'] <= jam && jam < pengaturan['restoran.jam_tutup'])) {
@@ -174,33 +220,63 @@ export const daftarAntreanPublik = async ({ nama, no_hp: noHp, jumlah_orang: jum
       // Satu pendaftaran pada satu waktu: nomor berikutnya dan cek nomor HP ganda jadi aman
       await trx.raw("SELECT pg_advisory_xact_lock(hashtext('queue_entries.nomor'))");
 
-      const aktif = await trx('queue_entries').where({ no_hp: noHp }).whereIn('status', STATUS_AKTIF).first('nomor');
+      // Tamu booking yang mejanya belum siap: nama, HP, dan jumlah orang diambil dari booking
+      let booking = null;
+      let isi = { nama: data.nama, no_hp: data.no_hp, jumlah_orang: data.jumlah_orang, sumber: 'walk_in' };
+      if (data.booking_id) {
+        booking = await trx('bookings').where({ id: data.booking_id }).forUpdate().first();
+        if (!booking) throw HttpError.notFound('Booking tidak ditemukan');
+        if (booking.status === 'batal_otomatis') {
+          throw HttpError.conflict('Booking sudah dibatalkan otomatis karena terlambat');
+        }
+        if (booking.status !== 'aktif') throw HttpError.conflict('Booking ini sudah tidak aktif');
+        isi = { nama: booking.nama, no_hp: booking.no_hp, jumlah_orang: booking.jumlah_orang, sumber: 'booking' };
+      }
+
+      const aktif = await trx('queue_entries').where({ no_hp: isi.no_hp }).whereIn('status', STATUS_AKTIF).first('nomor');
       if (aktif) throw tolakNomorGanda(aktif.nomor);
 
-      const [baru] = await trx('queue_entries')
+      const [entri] = await trx('queue_entries')
         .insert({
+          ...isi,
           tanggal: trx.raw(TANGGAL_HARI_INI),
           nomor: trx.raw(
             `(SELECT coalesce(max(nomor), 0) + 1 FROM queue_entries WHERE tanggal = ${TANGGAL_HARI_INI})`,
           ),
-          nama,
-          no_hp: noHp,
-          jumlah_orang: jumlahOrang,
+          booking_id: booking?.id ?? null,
+          didaftarkan_oleh: data.didaftarkan_oleh ?? null,
           token: buatToken(),
         })
         .returning('*');
-      return baru;
+
+      // Kontrak D: booking jadi `hadir` saat masuk antrean
+      if (booking) {
+        [booking] = await trx('bookings')
+          .where({ id: booking.id })
+          .update({ status: 'hadir', waktu_hadir: trx.fn.now() })
+          .returning('*');
+      }
+      return { entri, booking };
     });
   } catch (err) {
-    // Pengaman terakhir: unique index nomor HP aktif (misalnya didaftarkan staf di saat yang sama)
+    // Pengaman terakhir: unique index nomor HP aktif
     if (err.code === '23505' && err.constraint === 'queue_entries_no_hp_aktif_unique') {
-      const aktif = await db('queue_entries').where({ no_hp: noHp }).whereIn('status', STATUS_AKTIF).first('nomor');
+      const aktif = await db('queue_entries')
+        .where({ no_hp: data.no_hp ?? null })
+        .whereIn('status', STATUS_AKTIF)
+        .first('nomor');
       throw aktif ? tolakNomorGanda(aktif.nomor) : HttpError.conflict('Nomor ini masih punya antrean aktif');
+    }
+    // Satu booking paling banyak sekali masuk antrean
+    if (err.code === '23505' && err.constraint === 'queue_entries_booking_id_unique') {
+      throw HttpError.conflict('Booking ini sudah masuk antrean');
     }
     throw err;
   }
+};
 
-  // Estimasi saat mendaftar disimpan, untuk mengukur akurasi model (dibandingkan dengan waktu duduk)
+/** Setelah antrean baru dibuat: simpan estimasi saat daftar (untuk ukur akurasi model) + kabar real-time */
+const selesaikanPendaftaran = async ({ entri, booking }) => {
   const { urutan, estimasi } = await hitungPosisiDanEstimasi(entri);
   if (estimasi) {
     await db('queue_entries').where({ id: entri.id }).update({
@@ -209,12 +285,23 @@ export const daftarAntreanPublik = async ({ nama, no_hp: noHp, jumlah_orang: jum
       estimasi_max: estimasi.estimasi_max,
     });
   }
-
+  if (booking) emitTo(ROOM_STAF.penerima_tamu, 'booking:berubah', { aksi: 'hadir', booking: { id: booking.id, kode: booking.kode, status: booking.status } });
   const kabar = kabarkanPerubahanAntrean('daftar', entri);
-  const nomor = formatNomorAntrean(entri.nomor);
+  return { urutan, estimasi, kabar };
+};
+
+/**
+ * POST /public/queue: pelanggan mendaftar sendiri (lewat QR di pintu masuk).
+ * Masukan sudah divalidasi dan no_hp sudah dirapikan ke 62... oleh route.
+ * Mengembalikan { hasil, kabar } — kabar adalah Promise pengiriman real-time (ditunggu oleh tes).
+ */
+export const daftarAntreanPublik = async ({ nama, no_hp: noHp, jumlah_orang: jumlahOrang }) => {
+  const dibuat = await buatAntrean({ nama, no_hp: noHp, jumlah_orang: jumlahOrang });
+  const { entri } = dibuat;
+  const { urutan, estimasi, kabar } = await selesaikanPendaftaran(dibuat);
   return {
     hasil: {
-      nomor,
+      nomor: formatNomorAntrean(entri.nomor),
       nama: entri.nama,
       jumlah_orang: entri.jumlah_orang,
       status: entri.status,
@@ -226,6 +313,151 @@ export const daftarAntreanPublik = async ({ nama, no_hp: noHp, jumlah_orang: jum
     },
     kabar,
   };
+};
+
+/**
+ * POST /queue: penerima tamu mendaftarkan antrean (pengganti form kertas), atau tamu booking yang
+ * mejanya belum siap (booking_id -> sumber booking, antre di bawah walk-in). Tanpa batas 429.
+ * Jawaban sama dengan POST /public/queue, ditambah id (staf memakai id untuk aksi berikutnya).
+ * Token & link_status tetap dikirim: penerima tamu bisa membagikan link status ke pelanggan lewat WA.
+ */
+export const daftarAntreanStaf = async (data, idStaf) => {
+  const dibuat = await buatAntrean({ ...data, didaftarkan_oleh: idStaf });
+  const { entri } = dibuat;
+  const { urutan, estimasi, kabar } = await selesaikanPendaftaran(dibuat);
+  return {
+    hasil: {
+      id: entri.id,
+      nomor: formatNomorAntrean(entri.nomor),
+      nama: entri.nama,
+      no_hp: entri.no_hp,
+      jumlah_orang: entri.jumlah_orang,
+      sumber: entri.sumber,
+      status: entri.status,
+      posisi: urutan ? urutan.grup_di_depan + 1 : null,
+      estimasi_min: estimasi?.estimasi_min ?? null,
+      estimasi_max: estimasi?.estimasi_max ?? null,
+      token: entri.token,
+      link_status: `/antrean/${entri.token}`,
+    },
+    kabar,
+  };
+};
+
+/**
+ * GET /queue (penerima tamu): semua antrean AKTIF hari ini, tidak dibagi per halaman.
+ * Urutan tampil: dipanggil (paling lama dulu), hadir sebagian, lalu menunggu sesuai posisi.
+ */
+export const daftarAntreanAktif = async () => {
+  const [pengaturan, baris, urutan] = await Promise.all([
+    bacaPengaturanAntrean(),
+    db('queue_entries')
+      .whereRaw(`tanggal = ${TANGGAL_HARI_INI}`)
+      .whereIn('status', STATUS_AKTIF)
+      .select('*'),
+    bacaUrutanMenunggu(db),
+  ]);
+
+  const posisi = new Map(urutan.map((u) => [u.id, u.grup_di_depan + 1]));
+  const sekarang = Date.now();
+  const peringkatStatus = { dipanggil: 0, hadir_sebagian: 1, menunggu: 2 };
+  const kunciUrut = (e) => [
+    peringkatStatus[e.status],
+    e.status === 'dipanggil' ? new Date(e.waktu_dipanggil).getTime() : 0,
+    e.status === 'hadir_sebagian' ? new Date(e.waktu_duduk).getTime() : 0,
+    posisi.get(e.id) ?? 0,
+  ];
+  baris.sort((a, b) => {
+    const ka = kunciUrut(a);
+    const kb = kunciUrut(b);
+    for (let i = 0; i < ka.length; i += 1) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return 0;
+  });
+
+  const ringkasan = { menunggu: 0, dipanggil: 0, hadir_sebagian: 0, total_orang_menunggu: 0 };
+  for (const e of baris) {
+    ringkasan[e.status] += 1;
+    if (e.status === 'menunggu') ringkasan.total_orang_menunggu += e.jumlah_orang;
+  }
+
+  return {
+    items: baris.map((e) => bentukStaf(e, { posisi: posisi.get(e.id) ?? null, pengaturan, sekarang })),
+    ringkasan,
+  };
+};
+
+/** GET /queue?status=semua&tanggal=YYYY-MM-DD: riwayat satu tanggal, dibagi per halaman */
+export const riwayatAntrean = async ({ tanggal, page, limit }) => {
+  const pengaturan = await bacaPengaturanAntrean();
+  const dasar = db('queue_entries').where({ tanggal });
+  const [{ total }] = await dasar.clone().count('* as total');
+  const baris = await dasar
+    .clone()
+    .orderBy('nomor')
+    .limit(limit)
+    .offset((page - 1) * limit)
+    .select('*');
+  return {
+    items: baris.map((e) => bentukStaf(e, { pengaturan })),
+    meta: { page, limit, total },
+  };
+};
+
+/**
+ * PATCH /queue/:id/status (penerima tamu).
+ * Mengembalikan { hasil, kabar }.
+ */
+export const ubahStatusAntrean = async (id, statusBaru) => {
+  if (statusBaru === 'duduk') {
+    // `duduk` dari menunggu/dipanggil hanya lewat POST /sessions (pilih meja); dari hadir_sebagian boleh
+    const sekarang = await db('queue_entries').where({ id }).first('status');
+    if (sekarang && ['menunggu', 'dipanggil'].includes(sekarang.status)) {
+      throw HttpError.badRequest('Antrean didudukkan lewat pemilihan meja (POST /sessions), bukan ubah status');
+    }
+  }
+
+  const entri = await db.transaction(async (trx) => {
+    const lama = await trx('queue_entries').where({ id }).forUpdate().first();
+    if (!lama) throw HttpError.notFound('Antrean tidak ditemukan');
+
+    if (!(TRANSISI[lama.status] ?? []).includes(statusBaru)) {
+      throw HttpError.conflict(`Status tidak bisa diubah dari ${lama.status} ke ${statusBaru}`);
+    }
+
+    const ubahan = { status: statusBaru };
+    if (statusBaru === 'dipanggil') ubahan.waktu_dipanggil = trx.fn.now();
+    if (statusBaru === 'menunggu') ubahan.waktu_dipanggil = null; // batal memanggil (salah tekan)
+    if (['dilewati', 'batal'].includes(statusBaru)) ubahan.waktu_selesai = trx.fn.now();
+    if (statusBaru === 'duduk') ubahan.jumlah_hadir = null; // sisa grup sudah datang: semua hadir
+
+    const [baru] = await trx('queue_entries').where({ id }).update(ubahan).returning('*');
+    return baru;
+  });
+
+  const aksi = statusBaru === 'menunggu' ? 'batal_panggil' : statusBaru;
+  const kabar = kabarkanPerubahanAntrean(aksi, entri);
+  const pengaturan = await bacaPengaturanAntrean();
+  return { hasil: bentukStaf(entri, { pengaturan }), kabar };
+};
+
+/**
+ * Pengecek berkala (kontrak "Pengecek berkala": tiap 30 detik):
+ * `dipanggil` lebih lama dari antrean.toleransi_panggil_menit -> `dilewati` (final).
+ * Mengembalikan daftar antrean yang dilewati (untuk tes).
+ */
+export const lewatiAntreanKedaluwarsa = async () => {
+  const pengaturan = await bacaPengaturanAntrean();
+  const menit = Number(pengaturan['antrean.toleransi_panggil_menit']) || PENGATURAN_BAWAAN['antrean.toleransi_panggil_menit'];
+
+  const dilewati = await db('queue_entries')
+    .where({ status: 'dipanggil' })
+    .whereRaw("waktu_dipanggil + make_interval(mins => ?) <= now()", [menit])
+    .update({ status: 'dilewati', waktu_selesai: db.fn.now() })
+    .returning('*');
+
+  // Kabar dikirim satu per satu supaya urutan posisi yang diterima pelanggan tidak saling menimpa
+  for (const entri of dilewati) await kabarkanPerubahanAntrean('dilewati', entri);
+  return dilewati;
 };
 
 const cariDenganToken = async (token) => {
@@ -249,9 +481,7 @@ export const lihatAntreanPublik = async (token) => {
     jumlah_orang: entri.jumlah_orang,
     ...isiStatus(entri, urutan, estimasi, pengaturan),
     waktu_daftar: entri.waktu_daftar,
-    link_wa_outlet: `https://wa.me/${pengaturan['restoran.wa_outlet']}?text=${encodeURIComponent(
-      `Halo, saya antrean ${nomor}`,
-    )}`,
+    link_wa_outlet: linkWa(pengaturan['restoran.wa_outlet'], `Halo, saya antrean ${nomor}`),
   };
 };
 
