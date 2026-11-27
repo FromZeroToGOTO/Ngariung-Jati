@@ -95,6 +95,8 @@ docker run --env-file service/.env -p 8001:8001 sumping-ai
 
 Panduan lengkap (variabel lingkungan, CI, deploy, pemecahan masalah): [`docs/deployment.md`](docs/deployment.md).
 
+Kenapa desainnya berbeda dari Project Plan dan apa konsekuensinya: [`docs/keputusan_desain.md`](docs/keputusan_desain.md).
+
 ## Log latensi
 
 Setiap request dicatat: `INFO sumping.ai: POST /ai/wait-time -> 200 (3.4 ms)`. Latensi juga dikirim di header
