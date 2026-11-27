@@ -1,8 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import RuteStaf from "./components/RuteStaf";
+import HalamanAntrean from "./pages/HalamanAntrean";
+import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
 import HalamanSementara from "./pages/HalamanSementara";
+import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
 
 export default function App() {
   return (
@@ -11,14 +14,14 @@ export default function App() {
         <Routes>
           {/* Publik */}
           <Route path="/login" element={<HalamanLogin />} />
-          {/* Halaman pelanggan (menu QR, waiting list) nanti ditaruh di sini, di luar RuteStaf */}
+
+          {/* Pelanggan (tanpa login), di luar RuteStaf. QR di pintu masuk -> /antrean */}
+          <Route path="/antrean" element={<HalamanDaftarAntrean />} />
+          <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
 
           {/* Staf: wajib login + peran sesuai */}
           <Route element={<RuteStaf peranDiizinkan={["penerima_tamu"]} />}>
-            <Route
-              path="/penerima-tamu"
-              element={<HalamanSementara judul="Dashboard Antrean & Meja" />}
-            />
+            <Route path="/penerima-tamu" element={<HalamanAntrean />} />
           </Route>
           <Route element={<RuteStaf peranDiizinkan={["waiters"]} />}>
             <Route

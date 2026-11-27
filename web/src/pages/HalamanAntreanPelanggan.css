@@ -1,0 +1,239 @@
+/* Halaman waiting list pelanggan: daftar (/antrean) dan status (/antrean/:token) */
+
+.antrean-p__pemberitahuan {
+  font-size: 14px;
+  border-left: 4px solid var(--kuning);
+}
+
+.antrean-p__pemberitahuan a {
+  font-weight: 700;
+  color: var(--oranye);
+}
+
+/* ---------- Form daftar ---------- */
+.antrean-p__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.antrean-p__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.antrean-p__stepper {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+}
+
+.antrean-p__stepper .tombol {
+  height: 46px;
+  padding: 0;
+  font-size: 22px;
+}
+
+.antrean-p__stepper output {
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.antrean-p__kirim {
+  height: 50px;
+  font-size: 15px;
+}
+
+.antrean-p__catatan {
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- Tiket status ---------- */
+.antrean-p__tiket {
+  border-top: 4px solid var(--oranye);
+}
+
+.antrean-p__tiket--dipanggil {
+  border-top-color: var(--hijau-teks);
+}
+
+.antrean-p__tiket--dilewati,
+.antrean-p__tiket--batal {
+  border-top-color: var(--cokelat-teks);
+}
+
+.antrean-p__tiket-atas {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.antrean-p__nomor {
+  font-family: var(--huruf-judul);
+  font-size: 44px;
+  line-height: 1.15;
+}
+
+.antrean-p__langsung {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--cokelat-teks);
+  white-space: nowrap;
+}
+
+.antrean-p__langsung span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--garis);
+}
+
+.antrean-p__langsung--aktif span {
+  background: var(--hijau-teks);
+  box-shadow: 0 0 0 3px var(--hijau-latar);
+}
+
+.antrean-p__isi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--garis);
+}
+
+.antrean-p__isi--sorot {
+  padding: 16px;
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+  border-top: 0;
+  border-radius: 12px;
+}
+
+.antrean-p__angka {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.antrean-p__angka div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  background: var(--krem);
+  border-radius: 10px;
+}
+
+.antrean-p__angka strong {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.antrean-p__angka span {
+  font-size: 12px;
+  color: var(--cokelat-teks);
+}
+
+.antrean-p__estimasi {
+  font-size: 15px;
+}
+
+.antrean-p__estimasi strong {
+  color: var(--oranye);
+}
+
+.antrean-p__besar {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.antrean-p__hitung-mundur {
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.antrean-p__tengah {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+/* ---------- Menu favorit ---------- */
+.antrean-p__subjudul {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.antrean-p__menu {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.antrean-p__menu li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--garis);
+}
+
+.antrean-p__menu li:last-child {
+  border-bottom: 0;
+}
+
+.antrean-p__menu div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.antrean-p__menu .teks-redup {
+  font-size: 12px;
+}
+
+.antrean-p__peringkat {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--krem-teks);
+  background: var(--oranye);
+  border-radius: 50%;
+}
+
+.antrean-p__harga {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+}
+
+/* ---------- Aksi bawah ---------- */
+.antrean-p__aksi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.antrean-p__baris-tombol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
