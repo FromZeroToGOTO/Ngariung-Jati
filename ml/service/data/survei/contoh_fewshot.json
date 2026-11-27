@@ -1,0 +1,121 @@
+[
+ {
+  "id": "c1_0882",
+  "komentar": "kasirnya jutek",
+  "sentimen": "negatif",
+  "kategori": [
+   "pelayanan"
+  ],
+  "keyakinan": "tinggi"
+ },
+ {
+  "id": "c1_0844",
+  "komentar": "Makanan nya enak. Yg malas kesini tuh antri nya.",
+  "sentimen": "campuran",
+  "kategori": [
+   "rasa_makanan",
+   "waktu_tunggu"
+  ],
+  "keyakinan": "sedang"
+ },
+ {
+  "id": "c1_0246",
+  "komentar": "Selalu jadi tujuan kalo mudik 💓",
+  "sentimen": "positif",
+  "kategori": [
+   "lainnya"
+  ],
+  "keyakinan": "tinggi"
+ },
+ {
+  "id": "c2_0053",
+  "komentar": "Udah mau makan harus antri, pesan makanan dateng nya 30 menit. Pesanan yg Dateng bakakak ga ada🤦 Nunggu lagi!",
+  "sentimen": "negatif",
+  "kategori": [
+   "waktu_tunggu",
+   "lainnya"
+  ],
+  "keyakinan": "tinggi"
+ },
+ {
+  "id": "c1_0576",
+  "komentar": "makanannya enak2, suasananya juga enak, antri banget tapi teratur ko, makanan juga ga lama datangnya. kalau wiken atau long wiken disarankan pesan dl.",
+  "sentimen": "positif",
+  "kategori": [
+   "rasa_makanan",
+   "waktu_tunggu",
+   "suasana_tempat"
+  ],
+  "keyakinan": "tinggi"
+ },
+ {
+  "id": "c1_0984",
+  "komentar": "Penuh di hari libur atau weekend, pelayanan cepat, masakan khas sunda",
+  "sentimen": "positif",
+  "kategori": [
+   "rasa_makanan",
+   "pelayanan",
+   "suasana_tempat"
+  ],
+  "keyakinan": "tinggi"
+ },
+ {
+  "id": "c1_0894",
+  "komentar": "Makanan ga pernah gagal makanya balik lagi, pelayanan waitress sangat ramah cuman satu aja yg kurang tiap kali kesana yaitu pelayanan kasir yg ga ramah alias judes, tolong di perbaiki mood nya ya teteh kasir yg kecil2 ga pake kerudung.",
+  "sentimen": "campuran",
+  "kategori": [
+   "rasa_makanan",
+   "pelayanan"
+  ],
+  "keyakinan": "sedang"
+ },
+ {
+  "id": "c1_0277",
+  "komentar": "Mantap lah, tapi kurang nya nunggu nya lamaaaaaaaa, saking banyak nya yg jajan",
+  "sentimen": "campuran",
+  "kategori": [
+   "waktu_tunggu"
+  ],
+  "keyakinan": "sedang"
+ },
+ {
+  "id": "c2_0168",
+  "komentar": "Masakannya enak, suasananya juga nyaman",
+  "sentimen": "positif",
+  "kategori": [
+   "rasa_makanan",
+   "suasana_tempat"
+  ],
+  "keyakinan": "tinggi"
+ },
+ {
+  "id": "c1_0863",
+  "komentar": "Kesini pas libur lebaran ternyata sangat amat rame dari mulai parkirannya lumayan agak jauh karena rame, terus kita waiting list juga untuk pesan makanan sama dapetin mejanya. lumayan lama nunggu tapi tempat waiting listnya kurang banyak",
+  "sentimen": "negatif",
+  "kategori": [
+   "waktu_tunggu",
+   "suasana_tempat",
+   "fasilitas_kebersihan"
+  ],
+  "keyakinan": "sedang"
+ },
+ {
+  "id": "c1_0990",
+  "komentar": "Saya tidak pernah menyangka ada restoran Sundanese di lokasi terpencil ini. Antriannya cukup panjang.",
+  "sentimen": "campuran",
+  "kategori": [
+   "waktu_tunggu",
+   "lokasi_akses"
+  ],
+  "keyakinan": "rendah"
+ },
+ {
+  "id": "c1_0817",
+  "komentar": "Penuh sesak kaya cendol",
+  "sentimen": "negatif",
+  "kategori": [
+   "suasana_tempat"
+  ],
+  "keyakinan": "rendah"
+ }
+]

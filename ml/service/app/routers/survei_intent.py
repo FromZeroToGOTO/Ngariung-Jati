@@ -1,17 +1,21 @@
 """Endpoint milik Daffa: analisis survei (sentimen + kategori) dan intent classifier.
 
-MASIH DUMMY berbasis kata kunci. Model asli: klasifikasi NLP dari ulasan Google Maps (sentimen dan kategori
-dari teks, bukan bintang), intent dari data di data/intent/.
+Analisis survei: LLM few-shot (app/survei_llm.py) bila LLM_PROVIDER=groq/gemini; bila mock, dummy kata kunci.
+Intent: MASIH DUMMY berbasis kata kunci (data di data/intent/).
 Rancangan: docs/rancangan_analisis_survei.md dan docs/rancangan_intent.md.
 """
 
 import re
 
-from fastapi import APIRouter
+import logging
 
+from fastapi import APIRouter, HTTPException
+
+from .. import survei_llm
 from ..schemas import IntentItem, IntentRequest, IntentResponse, SurveyAnalyzeRequest, SurveyAnalyzeResponse
 
 router = APIRouter()
+logger = logging.getLogger("sumping.ai")
 
 
 # ---- Analisis survei (dummy kata kunci; diganti model NLP dari ulasan asli) ----
@@ -39,9 +43,23 @@ def _hitung(pola: str, teks: str) -> int:
 
 
 @router.post("/survey/analyze", response_model=SurveyAnalyzeResponse, tags=["Survei"],
-             summary="Analisis sentimen dan kategori komentar survei (dummy, pemilik: Daffa)")
+             summary="Analisis sentimen dan kategori komentar survei (LLM few-shot; dummy bila LLM_PROVIDER=mock)",
+             responses={502: {"description": "LLM gagal atau jawabannya tidak valid; backend menandai survei gagal"}})
 def survey_analyze(body: SurveyAnalyzeRequest) -> SurveyAnalyzeResponse:
-    teks = body.komentar.lower()
+    if survei_llm.mode_llm_aktif():
+        from sumping_ai.llm import LLMError
+
+        try:
+            sentimen, kategori, skor, versi = survei_llm.analisis_llm(survei_llm.klien_llm(), body.komentar)
+        except (LLMError, survei_llm.HasilTidakValid) as e:
+            logger.warning("survey_analyze gagal survey_id=%s: %s", body.survey_id, str(e)[:200])
+            raise HTTPException(status_code=502, detail="Analisis survei gagal, coba lagi nanti") from e
+        return SurveyAnalyzeResponse(sentimen=sentimen, kategori=kategori, skor_sentimen=skor, model_versi=versi)
+    return _analisis_dummy(body.komentar)
+
+
+def _analisis_dummy(komentar: str) -> SurveyAnalyzeResponse:
+    teks = komentar.lower()
     pos, neg = _hitung(_KATA_POSITIF, teks), _hitung(_KATA_NEGATIF, teks)
     if pos and neg:
         sentimen, skor = "campuran", 0.55

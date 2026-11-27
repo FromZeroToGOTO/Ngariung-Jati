@@ -38,6 +38,12 @@ Model membaca **teks komentar** survei, lalu menentukan dua hal:
 | `negatif` | Isinya keluhan atau kekecewaan |
 | `campuran` | Pujian dan keluhan dalam satu komentar ("enak tapi mahal") |
 
+**Aturan `campuran`** (disepakati 27 Nov 2026): dipakai hanya bila ada kekecewaan nyata **dan** pujian nyata.
+- Keluhan yang langsung "ditebus" ("antri lama tapi terbayar") = `positif`.
+- Informasi atau deskripsi tanpa nada kecewa (tempat penuh di weekend, menu habis karena datang sore, aturan
+  porsi, rasa dominan manis yang tidak dikeluhkan) bukan keluhan.
+- Keluhan jelas tanpa pujian nyata ("lumayan lah" tidak dihitung) = `negatif`.
+
 `netral` tidak dipakai (menggantikan daftar lama `positif`/`netral`/`negatif`), mengikuti kolom `label_3kelas` di
 dataset. Kolom `label` (2 kelas: positif/negatif) juga tersedia; pilihan 2 atau 3 kelas untuk model dibahas saat
 modelling, tetapi format API tetap 3 nilai.
@@ -54,7 +60,7 @@ Sama dengan sheet `Kamus_Kategori` di dataset latih (`dataset_uji_latih_v3.xlsx`
 | `harga` | Harga | Mahal/murah, sepadan atau tidak, tagihan, harga tidak tertera, kembalian. Tarif parkir masuk `fasilitas_kebersihan` |
 | `suasana_tempat` | Suasana dan tempat | View, sejuk, panas/gerah, sempit/luas, ramai/penuh, berisik, asap rokok, lesehan |
 | `fasilitas_kebersihan` | Fasilitas dan kebersihan | Parkir (termasuk tarif parkir), toilet, mushola, kotor, lalat, meja lengket |
-| `lokasi_akses` | Lokasi dan akses | Jauh/dekat tol, jalan menuju lokasi, rute, sinyal, lokasi strategis. "Jauh-jauh dari X" (cerita perjalanan) tidak dihitung |
+| `lokasi_akses` | Lokasi dan akses | Jauh/dekat tol, kondisi jalan menuju lokasi, rute, sinyal, lokasi strategis/terpencil. "Jauh-jauh dari Bandung" dan "perjalanan jauh" hanyalah ungkapan asal pengunjung, tidak dihitung |
 | `lainnya` | Lainnya | Menu habis/kosong, dan komentar tanpa topik jelas ("Mantap!", "Recommended"). Tidak dipakai bersama kategori lain kecuali menu habis |
 
 ## 5. Format
@@ -74,7 +80,19 @@ Response:
 
 ## 6. Status saat ini
 
-- Endpoint masih **dummy**: kata kunci positif/negatif untuk sentimen dan kata kunci per topik untuk kategori.
-  Tujuannya hanya agar backend dan web bisa dikerjakan dengan format akhir.
-- Model sungguhan dilatih dari `dataset_uji_latih_v3.xlsx` (data uji 210 ulasan asli; data latih 840 ulasan, asli +
-  sintetis). Pilihan model (TF-IDF, IndoBERT, LLM few-shot) dibahas terpisah sebelum dikerjakan.
+- **Implementasi:** LLM few-shot lewat klien bersama Roy (`sumping_ai.llm`), kode di `app/survei_llm.py`, 12 contoh
+  berlabel di `data/survei/contoh_fewshot.json` (dari data latih, bukan data uji). Dipilih setelah perbandingan
+  TF-IDF, IndoBERT, dan LLM (`ml/survei/README.md`): LLM terbaik di sentimen (macro-F1 ~0.95) dan kategori.
+- **Mode:** `LLM_PROVIDER=groq` + `GROQ_API_KEY` di `ml/service/.env` -> LLM sungguhan. `LLM_PROVIDER=mock`
+  (bawaan test) -> dummy kata kunci, tanpa jaringan.
+- **Kegagalan:** LLM error (kuota, jaringan, retry habis) atau jawaban di luar daftar label -> HTTP 502
+  `{"detail": "Analisis survei gagal, coba lagi nanti"}`. Backend menandai survei `gagal` dan mencoba lagi tiap 10 menit,
+  maks 3 kali. Tidak ada model cadangan (keputusan 27 Nov 2026: cukup untuk prototype).
+- **`skor_sentimen`:** LLM menjawab keyakinan `tinggi`/`sedang`/`rendah`, dipetakan ke 0.9/0.7/0.5. Ini keyakinan
+  yang dilaporkan model sendiri, **bukan probabilitas terkalibrasi**.
+- **Keamanan:** isi komentar dikirim sebagai satu string JSON dan prompt menyatakan komentar hanyalah data, jadi
+  instruksi di dalam komentar tidak mengubah aturan. Log tidak memuat isi komentar.
+- **Latensi:** sekitar 8,6 detik per komentar di uji Colab (median), kadang 13-15 detik; lihat catatan batas waktu
+  di `docs/kontrak-api.md` (batas waktu #4).
+- **Belum diuji dengan LLM sungguhan dari layanan ini** (sandbox tidak bisa menjangkau Groq); jalankan
+  `ml/survei/scripts/coba_groq.py` untuk mengukur kode produksi pada data berlabel.

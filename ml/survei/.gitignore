@@ -1,0 +1,4 @@
+# Dataset berisi teks ulasan asli; simpan di luar repo (sama seperti data ulasan mentah)
+data/*.xlsx
+data/*.csv
+hasil_colab*.zip
