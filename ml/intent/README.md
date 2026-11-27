@@ -9,12 +9,31 @@ Data: `../service/data/intent/` (325 kalimat latih, 113 uji; ambigu dan dua-inte
 |---|---|---|
 | TF-IDF + regresi logistik | Selesai (baseline) | akurasi intent utama 0,64, macro-F1 0,63; soal dua intent 0/10; deteksi ambigu precision 0,05 |
 | Dummy kata kunci (`routers/survei_intent.py`) | Dipakai bila `LLM_PROVIDER=mock` | akurasi 0,84, macro-F1 0,85 (angka OPTIMIS: aturannya ditulis sambil melihat data ini) |
-| LLM few-shot (Groq) | Kode dan tes selesai, **belum diukur dengan LLM asli** (kuota Groq habis 27 Nov) | menunggu `coba_groq_intent.py` |
+| LLM few-shot (Groq) | Terpasang di `/ai/intent`; **uji awal dengan LLM asli (28 Nov): 40 dari 113 soal uji** | 39 dari 40 soal jelas benar (97,5%), 4 dari 4 soal dua-intent benar; sampel kecil, lihat bagian di bawah |
 | IndoBERT | Belum dikerjakan | - |
 
 Catatan: TF-IDF lemah karena data kecil (10 intent, 325 kalimat), gagal pada paraphrase, bahasa Inggris, dan
 `di_luar_topik`. Ambang keyakinan untuk "ambigu" dan "intent kedua" tidak bekerja pada probabilitas model klasik.
 Angka dummy jangan dibaca sebagai akurasi model: itu pembanding kasar yang harus dikalahkan LLM secara jelas.
+
+## Uji awal LLM asli (28 Nov 2026, BELUM lengkap)
+
+Dijalankan lewat layanan lokal (`gpt-oss-120b`, prompt v1, `LLM_RPM=3`) dengan 40 soal uji yang diacak (seed 11),
+sebelum kuota harian Groq habis. **73 soal sisanya belum diuji, termasuk semua soal ambigu.**
+
+| Ukuran | Hasil (40 soal jelas) |
+|---|---|
+| Intent utama benar | 39 dari 40 (97,5%) |
+| Himpunan intent persis benar | 39 dari 40 |
+| Soal dua intent | 4 dari 4 |
+| Ragam bahasa dalam sampel | baku 15, gaul 18, Inggris 4, Sunda 2, typo 1 (hanya 1 meleset) |
+| Waktu jawab (median) | sekitar 1 detik (belum termasuk antre pembatas `LLM_RPM`) |
+
+Satu yang meleset: "Bisa ubah pesanan yang udah dikirim?" -> dijawab `status_pesanan`, seharusnya `cara_pesan_bayar`.
+
+Peringatan: sampel kecil (selisih beberapa soal menggeser angka cukup besar), tanpa soal ambigu, dan data uji ini dibuat
+tim sendiri. Hitung ulang pada 113 soal dengan `scripts/coba_groq_intent.py`; jawaban yang sudah ada tersimpan di cache disk
+(`ml/assistant/cache/llm`), jadi hanya soal sisanya yang memakai kuota.
 
 ## Dipakai di layanan
 
