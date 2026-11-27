@@ -16,6 +16,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
 
 from .config import get_settings
 from .logging_mw import log_latensi
+from . import survei_llm
 from .routers import prediktif, survei_intent
 from .security import require_api_key
 
@@ -69,9 +70,10 @@ def _status_asisten() -> str:
 
 @app.get("/health", tags=["Kesehatan"], summary="Cek layanan hidup dan status tiap model (tanpa API key)")
 def health():
+    llm = "siap" if survei_llm.mode_llm_aktif() else "dummy"  # survei dan intent memakai LLM bila bukan mock
     return {"status": "ok", "model": {"wait_time": "dummy", "recommend": "dummy", "assistant": _status_asisten(),
-                                      "survey": "dummy", "survey_summary": "siap" if asisten_router else
-                                      "belum_terpasang", "intent": "dummy", "crowd_forecast": "dummy",
+                                      "survey": llm, "survey_summary": "siap" if asisten_router else
+                                      "belum_terpasang", "intent": llm, "crowd_forecast": "dummy",
                                       "simulate": "dummy"},
             **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {})}
 
