@@ -9,8 +9,14 @@
  * Ini HANYA saran; penerima tamu boleh memilih meja lain.
  */
 import { db } from '../db/knex.js';
+import { env } from '../config/env.js';
+import { HttpError } from '../utils/http-error.js';
+import { emitTo, ROOM_STAF } from '../realtime/socket.js';
 
 const MAKS_MEJA_GABUNG = 4;
+
+/** Penerima event meja:berubah (kontrak "Daftar event") */
+export const ROOM_MEJA = [ROOM_STAF.penerima_tamu, ROOM_STAF.waiters];
 
 /** Bentuk satu meja untuk frontend (item GET /tables dan isi event meja:berubah). qr_token tidak dikirim */
 export const bentukMeja = (m) => ({
@@ -98,4 +104,47 @@ export const saranMeja = async ({ jumlah_orang: jumlahOrang, area }) => {
   if (terbaik) return { tipe: 'gabung_meja', meja: terbaik.meja.map(ringkas), total_kursi: terbaik.total };
 
   return { tipe: 'waiting_list', meja: [], pesan: 'Tidak ada meja yang muat, daftarkan ke waiting list' };
+};
+
+/** Kirim meja:berubah untuk meja-meja ini (dibaca ulang supaya bentuknya sama dengan GET /tables) */
+export const kabarkanMeja = async (idMeja) => {
+  if (idMeja.length === 0) return;
+  const baris = await kueriMeja().whereIn('t.id', idMeja);
+  for (const m of baris) emitTo(ROOM_MEJA, 'meja:berubah', bentukMeja(m));
+};
+
+/**
+ * PATCH /tables/:id/status: hanya perlu_dibersihkan -> kosong (sudah dibersihkan) dan
+ * kosong -> perlu_dibersihkan (ditandai kotor lagi). Meja `terisi` hanya berubah lewat kunjungan.
+ * Update bersyarat (WHERE status = status lama), jadi dua staf yang menekan bersamaan tidak saling menimpa.
+ */
+export const ubahStatusMeja = async (id, statusBaru) => {
+  const meja = await db('tables').where({ id, aktif: true }).first('id', 'nomor', 'status');
+  if (!meja) throw HttpError.notFound('Meja tidak ditemukan');
+  if (meja.status === 'terisi') throw HttpError.conflict(`Meja ${meja.nomor} sedang dipakai`);
+  if (meja.status === statusBaru) {
+    throw HttpError.conflict(
+      statusBaru === 'kosong' ? `Meja ${meja.nomor} sudah kosong` : `Meja ${meja.nomor} sudah ditandai perlu dibersihkan`,
+    );
+  }
+
+  const jumlah = await db('tables').where({ id, status: meja.status }).update({ status: statusBaru });
+  if (jumlah === 0) throw HttpError.conflict(`Status meja ${meja.nomor} baru saja berubah, muat ulang halaman`);
+
+  const [baru] = await kueriMeja().where('t.id', id);
+  emitTo(ROOM_MEJA, 'meja:berubah', bentukMeja(baru));
+  return bentukMeja(baru);
+};
+
+/** GET /tables/qr: link QR setiap meja aktif untuk dicetak (manager) */
+export const daftarQrMeja = async () => {
+  const meja = await db('tables').where({ aktif: true }).orderBy('nomor').select('nomor', 'area', 'kapasitas', 'qr_token');
+  return {
+    items: meja.map(({ nomor, area, kapasitas, qr_token: qrToken }) => ({
+      nomor,
+      area,
+      kapasitas,
+      url: `${env.webPublicUrl}/m/${qrToken}`,
+    })),
+  };
 };

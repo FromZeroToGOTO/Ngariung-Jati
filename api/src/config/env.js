@@ -60,6 +60,8 @@ export const env = {
   jwtSecret: periksaJwtSecret(required('JWT_SECRET', isTest ? 'test-secret' : undefined)),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '12h',
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
+  // Alamat web untuk pelanggan, dipakai membuat link QR meja (GET /tables/qr): <WEB_PUBLIC_URL>/m/<qr_token>
+  webPublicUrl: (process.env.WEB_PUBLIC_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   trustProxy: bacaTrustProxy(process.env.TRUST_PROXY),
   aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8001',
   aiServiceApiKey,

@@ -50,6 +50,8 @@ services:
       JWT_EXPIRES_IN: 12h
       # Frontend ada di alamat yang sama. Tambah alamat lain di CORS_ORIGIN_TAMBAHAN kalau perlu
       CORS_ORIGIN: https://${DOMAIN}${CORS_ORIGIN_TAMBAHAN:-}
+      # Link QR meja yang dicetak (GET /tables/qr) menunjuk ke alamat ini
+      WEB_PUBLIC_URL: https://${DOMAIN}
       # Satu proxy (Caddy) di depan api, supaya IP pengguna asli terbaca
       TRUST_PROXY: 1
       # Sambungan backend -> AI
