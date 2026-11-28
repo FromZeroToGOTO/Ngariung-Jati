@@ -422,15 +422,15 @@
   color: var(--cokelat-teks);
 }
 
+/* Coret hanya jumlah, nama, dan harga; alasan batal di bawahnya tetap terbaca */
 .pesanan__item--batal > .angka,
-.pesanan__item--batal .pesanan__nama {
+.pesanan__item--batal .pesanan__nama-teks {
   color: var(--teks-redup);
   text-decoration: line-through;
 }
 
 .pesanan__item--batal .pesanan__nama small.pesanan__batal {
   color: var(--merah);
-  text-decoration: none;
 }
 
 .pesanan__catatan,

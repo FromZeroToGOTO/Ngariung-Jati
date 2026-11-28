@@ -328,8 +328,10 @@ export function DaftarPesanan({ pesanan }) {
               <li key={it.id} className={it.dibatalkan ? "pesanan__item--batal" : undefined}>
                 <span className="angka">{it.jumlah}×</span>
                 <span className="pesanan__nama">
-                  {it.nama_menu}
-                  {it.nama_varian !== "Reguler" && ` (${it.nama_varian})`}
+                  <span className="pesanan__nama-teks">
+                    {it.nama_menu}
+                    {it.nama_varian !== "Reguler" && ` (${it.nama_varian})`}
+                  </span>
                   {it.catatan && <small>{it.catatan}</small>}
                   {it.dibatalkan && <small className="pesanan__batal">Dibatalkan{it.alasan_batal ? `: ${it.alasan_batal}` : ""}</small>}
                 </span>
