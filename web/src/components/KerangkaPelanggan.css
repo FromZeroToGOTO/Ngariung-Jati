@@ -93,16 +93,13 @@
     grid-template-columns: minmax(400px, 5fr) 7fr;
   }
 
-  .pelanggan__panel {
+  /* Panel cokelat selalu setinggi halaman; isinya yang menempel saat di-scroll */
+  .pelanggan__panel-isi {
     position: sticky;
     top: 0;
-    height: 100dvh;
-  }
-
-  .pelanggan__panel-isi {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    height: 100dvh;
     max-width: 480px;
     margin: 0 0 0 auto;
     padding: 56px 48px;
@@ -132,6 +129,15 @@
   .pelanggan__kolom {
     gap: 16px;
     margin: 0 auto;
+  }
+
+  /* Halaman pendek (login, daftar): kedua kolom dipusatkan supaya seimbang */
+  .pelanggan--tengah .pelanggan__panel-isi {
+    justify-content: center;
+  }
+
+  .pelanggan--tengah .pelanggan__samping {
+    margin-top: 48px;
   }
 
   .pelanggan--tengah .pelanggan__isi {
