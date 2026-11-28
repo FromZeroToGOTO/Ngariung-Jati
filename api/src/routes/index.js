@@ -8,6 +8,7 @@ import mejaRoutes from './meja.routes.js';
 import kunjunganRoutes from './kunjungan.routes.js';
 import bookingPublikRoutes from './booking-publik.routes.js';
 import bookingRoutes from './booking.routes.js';
+import { menuPublik, menuStaf, rekomendasi, varianStaf } from './menu.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -24,5 +25,9 @@ router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
 router.use('/public/bookings', bookingPublikRoutes);
 router.use('/bookings', bookingRoutes);
+router.use('/public/menu', menuPublik);
+router.use('/public/recommendations', rekomendasi);
+router.use('/menu', menuStaf);
+router.use('/menu-variants', varianStaf);
 
 export default router;
