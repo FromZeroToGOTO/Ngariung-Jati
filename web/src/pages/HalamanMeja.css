@@ -85,28 +85,58 @@
   font-weight: 600;
 }
 
-/* Kosong: putih, tulisan status biru (biru = siap, lihat DESIGN.md) */
+/* Kosong: gradasi hijau (siap dipakai). Gradasi di sini punya arti status, lihat DESIGN.md */
+.meja__petak--kosong {
+  background: linear-gradient(160deg, var(--meja-kosong-atas), var(--meja-kosong-bawah));
+  border-color: var(--meja-kosong-garis);
+}
+
 .meja__petak--kosong .meja__status {
-  color: var(--siap-teks);
+  color: var(--meja-kosong-teks);
+}
+
+.meja__petak--kosong .meja__kursi {
+  color: var(--meja-kosong-redup);
+}
+
+.meja__petak--kosong:hover {
+  border-color: var(--meja-kosong-teks);
 }
 
 .meja__petak--kosong:active {
-  background: var(--siap-latar);
+  background: var(--meja-kosong-bawah);
 }
 
-/* Terisi: latar warna utama muda, garis utama */
+/* Terisi: gradasi merah (sedang dipakai tamu) */
 .meja__petak--terisi {
-  background: var(--utama-muda);
-  border-color: var(--utama);
+  background: linear-gradient(160deg, var(--meja-terisi-atas), var(--meja-terisi-bawah));
+  border-color: var(--meja-terisi-garis);
 }
 
 .meja__petak--terisi .meja__status,
 .meja__petak--terisi .meja__info {
-  color: var(--utama-gelap);
+  color: var(--meja-terisi-teks);
+}
+
+.meja__petak--terisi .meja__kursi {
+  color: var(--meja-terisi-redup);
+}
+
+.meja__petak--terisi:hover {
+  border-color: var(--meja-terisi-teks);
 }
 
 .meja__petak--terisi:active {
-  background: var(--utama-tekan);
+  background: var(--meja-terisi-bawah);
+}
+
+/* Angka di ringkasan halaman meja memakai warna yang sama dengan petaknya */
+.meja__ringkasan .meja__ringkasan--kosong strong {
+  color: var(--meja-kosong-teks);
+}
+
+.meja__ringkasan .meja__ringkasan--terisi strong {
+  color: var(--meja-terisi-teks);
 }
 
 /* Perlu dibersihkan: kuning dengan garis putus-putus */

@@ -35,6 +35,19 @@
   --merah: #b3261e;
   --merah-latar: #fbe9e4;
 
+  /* Status meja di grid manajemen meja (pilihan pemilik produk: kosong hijau, terisi merah, bergradasi).
+     Kontras tulisan dicek di kedua ujung gradasi: semuanya >= 5,1 : 1 */
+  --meja-kosong-atas: #f1faf2;
+  --meja-kosong-bawah: #cdebd3;
+  --meja-kosong-garis: #4f9a5f;
+  --meja-kosong-teks: #1e5b2f;
+  --meja-kosong-redup: #4f5e52;
+  --meja-terisi-atas: #fdeeec;
+  --meja-terisi-bawah: #f5c6bf;
+  --meja-terisi-garis: #c0473a;
+  --meja-terisi-teks: #8c1d13;
+  --meja-terisi-redup: #6b4a44;
+
   /* Bentuk: sudut kecil dan tegas, tanpa bayangan (kecuali jendela di atas layar) */
   --sudut-panel: 8px;
   --sudut-kontrol: 6px;

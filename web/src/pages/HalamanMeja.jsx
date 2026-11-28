@@ -146,11 +146,11 @@ export default function HalamanMeja() {
   return (
     <KerangkaStaf judul="Meja">
       <section className="kartu antrean__ringkasan meja__ringkasan" aria-label="Ringkasan meja">
-        <p className="antrean__ringkasan--siap">
+        <p className="meja__ringkasan--kosong">
           <strong>{meja?.ringkasan.kosong ?? "–"}</strong> kosong
           <small>{meja ? `dari ${meja.ringkasan.total} meja` : " "}</small>
         </p>
-        <p>
+        <p className="meja__ringkasan--terisi">
           <strong>{meja?.ringkasan.terisi ?? "–"}</strong> terisi
           <small>{meja ? `${kunjungan.length} grup tamu` : " "}</small>
         </p>

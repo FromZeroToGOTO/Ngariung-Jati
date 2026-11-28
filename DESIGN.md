@@ -69,7 +69,11 @@ Nomor antrean selalu tampil di **karcis** (kelas `.karcis`): kertas putih dengan
 - **Panel** (`.kartu`): putih, garis tepi 1 px `--garis`, sudut 8 px. Tanpa bayangan.
 - **Daftar bergaris:** baris dipisah garis tipis, bukan tumpukan kartu. Kelas `.daftar-garis` (panel + baris) untuk antrean "Berikutnya" dan "Menunggu sisa grup"; pola yang sama dipakai di dalam karcis (rincian antrean) dan panel menu favorit.
 - **Bayangan:** hanya jendela pilih meja (`--bayangan-jendela`), karena memang berada di atas halaman.
-- **Gradasi:** tidak ada.
+- **Gradasi:** hanya di petak meja pada halaman Meja, atas permintaan pemilik produk (28 Nov 2026), dan punya arti status:
+  **kosong = gradasi hijau** (`--meja-kosong-*`), **terisi = gradasi merah** (`--meja-terisi-*`), perlu dibersihkan tetap
+  kuning bergaris putus-putus. Gradasinya terang dengan tulisan hijau tua / merah tua; kontras dicek di kedua ujung
+  gradasi (minimal 5,1 : 1). Merah meja terisi sengaja lebih gelap dari `--merah` (galat) supaya tidak tertukar.
+  Di tempat lain tidak ada gradasi.
 - **Sudut**, tiga tingkat:
   - 8 px (`--sudut-panel`): panel dan karcis.
   - 6 px (`--sudut-kontrol`): tombol, kolom isian, stepper, kotak meja.
