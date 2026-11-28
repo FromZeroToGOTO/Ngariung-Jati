@@ -90,6 +90,24 @@ const JALUR = {
       <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
     </>
   ),
+  pengguna: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  gembok: (
+    <>
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  lokasi: (
+    <>
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </>
+  ),
 };
 
 export default function Ikon({ nama, ukuran = 18, label, className }) {
