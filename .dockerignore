@@ -1,0 +1,9 @@
+# Hanya dipakai build yang memakai folder ROOT sebagai konteks (web/Dockerfile).
+# api/ dan ml/ punya .dockerignore sendiri.
+*
+!Caddyfile
+!web
+web/node_modules
+web/dist
+web/.env
+web/.env.*
