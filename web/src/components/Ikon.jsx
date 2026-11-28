@@ -1,0 +1,115 @@
+// Ikon garis 24x24 dalam satu gaya (stroke 1,5, warna mengikuti teks). Dekoratif secara bawaan
+// (aria-hidden); beri `label` bila ikon berdiri sendiri dan membawa makna.
+const JALUR = {
+  orang: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M18 14.3c2.2.7 3.5 2.8 3.5 5.7" />
+    </>
+  ),
+  jam: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  centang: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  silang: <path d="M6 6l12 12M18 6L6 18" />,
+  tambah: <path d="M12 5v14M5 12h14" />,
+  kurang: <path d="M5 12h14" />,
+  keluar: (
+    <>
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+      <path d="M10 16l-4-4 4-4M6 12h10" />
+    </>
+  ),
+  pesan: <path d="M4 20l1.4-4A8 8 0 1 1 8.6 19z" />,
+  lonceng: (
+    <>
+      <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </>
+  ),
+  cari: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  kanan: <path d="M9 6l6 6-6 6" />,
+  meja: (
+    <>
+      <path d="M3 8h18l-2 4H5z" />
+      <path d="M7 12v8M17 12v8" />
+    </>
+  ),
+  mata: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  "mata-tutup": (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.1 4" />
+      <path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </>
+  ),
+  peringatan: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5M12 16.2v.3" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 7.8v.3" />
+    </>
+  ),
+  garpu: (
+    <>
+      <path d="M8 3v18M5 3v5a3 3 0 0 0 6 0V3" />
+      <path d="M17 21V3c-2 1-3.5 3.5-3.5 7s1.5 4 3.5 4" />
+    </>
+  ),
+  tiket: <path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z" />,
+  ulang: (
+    <>
+      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+      <path d="M20 4v7h-7" />
+    </>
+  ),
+  daftar: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </>
+  ),
+};
+
+export default function Ikon({ nama, ukuran = 18, label, className }) {
+  return (
+    <svg
+      className={className}
+      width={ukuran}
+      height={ukuran}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      focusable="false"
+    >
+      {JALUR[nama]}
+    </svg>
+  );
+}
