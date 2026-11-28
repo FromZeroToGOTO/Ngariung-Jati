@@ -32,6 +32,9 @@ const buatTiket = (peran, opsi = { expiresIn: '1h' }) =>
   jwt.sign({ peran }, env.jwtSecret, { subject: String(idUser[peran]), ...opsi });
 
 const bersihkan = async () => {
+  await db('dining_session_tables')
+    .whereIn('dining_session_id', db('dining_sessions').where('token', 'like', 'rtkunjungan%').select('id'))
+    .del();
   await db('dining_sessions').where('token', 'like', 'rtkunjungan%').del();
   await db('queue_entries').where('token', 'like', 'rtantrean%').del();
   await db('tables').where('nomor', 'like', 'RT%').del();

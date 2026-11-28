@@ -1,12 +1,14 @@
 /**
  * Kelompok B: kunjungan (docs/kontrak-api.md).
- *   POST /api/v1/sessions   mendudukkan pelanggan (penerima tamu, manager)
+ *   POST /api/v1/sessions             mendudukkan pelanggan (penerima tamu, manager)
+ *   GET /api/v1/sessions/active       kunjungan berlangsung (penerima tamu, waiters, kasir, manager)
+ *   PATCH /api/v1/sessions/:id/finish tamu selesai, meja perlu dibersihkan (penerima tamu, kasir, manager)
  */
 import { Router } from 'express';
 import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
-import { dudukkanPelanggan } from '../services/kunjungan.service.js';
+import { daftarKunjunganAktif, dudukkanPelanggan, selesaikanKunjungan } from '../services/kunjungan.service.js';
 
 const router = Router();
 
@@ -24,5 +26,18 @@ router.post('/', aksesStaf('penerima_tamu'), validate({ body: skemaDudukkan }), 
   const { hasil } = await dudukkanPelanggan(req.body, req.user.id);
   res.status(201).json({ status: 'success', data: hasil });
 });
+
+router.get('/active', aksesStaf('penerima_tamu', 'waiters', 'kasir'), async (req, res) => {
+  res.status(200).json({ status: 'success', data: await daftarKunjunganAktif() });
+});
+
+router.patch(
+  '/:id/finish',
+  aksesStaf('penerima_tamu', 'kasir'),
+  validate({ params: Joi.object({ id: Joi.number().integer().positive().required() }) }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await selesaikanKunjungan(req.params.id) });
+  },
+);
 
 export default router;

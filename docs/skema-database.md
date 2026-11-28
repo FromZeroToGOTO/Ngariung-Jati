@@ -24,6 +24,7 @@ lalu tulis pertanyaan atau usulan perubahan di grup sebelum tanggal kunci.
    [menu_items](#5-menu_items--menu) ·
    [menu_variants](#6-menu_variants--varian-dan-harga) ·
    [dining_sessions](#7-dining_sessions--kunjungan) ·
+   [dining_session_tables](#7a-dining_session_tables--riwayat-meja-per-kunjungan) ·
    [orders](#8-orders--pesanan) ·
    [order_items](#9-order_items--isi-pesanan) ·
    [bills](#10-bills--tagihan) ·
@@ -331,6 +332,38 @@ Satu baris = satu grup yang duduk di satu meja, **dari duduk sampai pergi**.
 | Pesanan masuk dapur | `orders.waktu_masuk_dapur` |
 | Sajian keluar dapur | `orders.waktu_siap` |
 | Pembayaran | `payments.waktu_bayar` |
+
+## 7a. `dining_session_tables` — Riwayat meja per kunjungan
+
+Ditambahkan 28 Nov 2026 (migration 007) untuk tugas Manajemen meja: **data lama meja terisi wajib disimpan** karena
+dipakai model estimasi. Sebelumnya meja tambahan pada gabung meja hanya tercatat di `tables.gabung_dengan`, yang
+dikosongkan saat kunjungan selesai, sehingga riwayatnya hilang.
+
+Satu baris = satu meja yang dipakai satu kunjungan.
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | |
+| `table_id` | BIGINT → `tables.id` | ✅ | |
+| `utama` | BOOLEAN | ✅ | `true` = meja utama (sama dengan `dining_sessions.table_id`), `false` = meja tambahan |
+| `created_at` | TIMESTAMPTZ | ✅ | |
+
+**Aturan:**
+- Diisi `POST /sessions` dalam transaksi yang sama dengan pembuatan kunjungan. **Tidak pernah dihapus** (FK `RESTRICT`).
+- Unik per (`dining_session_id`, `table_id`); satu kunjungan tepat satu meja `utama`.
+- Lama pemakaian meja = `dining_sessions.waktu_duduk` sampai `waktu_selesai` (terisi saat `PATCH /sessions/:id/finish`).
+
+Contoh kueri untuk tim ML (lama duduk per meja):
+
+```sql
+SELECT t.nomor, t.area, t.kapasitas, k.jumlah_orang, k.waktu_duduk, k.waktu_selesai,
+       extract(epoch FROM k.waktu_selesai - k.waktu_duduk) / 60 AS lama_menit
+FROM dining_session_tables dt
+JOIN dining_sessions k ON k.id = dt.dining_session_id
+JOIN tables t ON t.id = dt.table_id
+WHERE k.status = 'selesai';
+```
 
 ---
 

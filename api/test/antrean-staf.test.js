@@ -46,6 +46,8 @@ const MEJA_UJI = [
 
 const hapusDataUji = async () => {
   const idMejaUji = db('tables').where('nomor', 'like', 'UJ%').select('id');
+  // Riwayat meja kunjungan (dining_session_tables) dihapus dulu karena FK RESTRICT
+  await db('dining_session_tables').whereIn('table_id', idMejaUji).del();
   await db('dining_sessions').whereIn('table_id', idMejaUji).del();
   await db('queue_entries').where('no_hp', 'like', `${PREFIX_HP}%`).del();
   await db('bookings').where('kode', 'like', 'BK-UJ%').del();
@@ -57,6 +59,8 @@ const hapusDataUji = async () => {
 /** Semua meja uji kembali kosong, kunjungan uji dihapus */
 const kosongkanMeja = async () => {
   const idMejaUji = db('tables').where('nomor', 'like', 'UJ%').select('id');
+  // Riwayat meja kunjungan (dining_session_tables) dihapus dulu karena FK RESTRICT
+  await db('dining_session_tables').whereIn('table_id', idMejaUji).del();
   await db('dining_sessions').whereIn('table_id', idMejaUji).del();
   await db('tables').where('nomor', 'like', 'UJ%').update({ gabung_dengan: null, status: 'kosong' });
 };

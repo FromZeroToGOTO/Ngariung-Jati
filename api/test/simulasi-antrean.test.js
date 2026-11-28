@@ -49,6 +49,7 @@ const MEJA_SIM = [
 
 const hapusDataUji = async () => {
   const idMejaSim = db('tables').where('nomor', 'like', 'SM%').select('id');
+  await db('dining_session_tables').whereIn('table_id', idMejaSim).del();
   await db('dining_sessions').whereIn('table_id', idMejaSim).del();
   await db('queue_entries').where('no_hp', 'like', '62899922%').del();
   await db('bookings').where('kode', 'like', 'BK-SM%').del();

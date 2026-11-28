@@ -1,5 +1,5 @@
 /**
- * Meja (tabel `tables`, kontrak API kelompok B): daftar meja dan saran meja.
+ * Meja (tabel `tables`, kontrak API kelompok B): daftar meja, saran meja, dan ubah status meja.
  *
  * Saran meja (docs/skema-database.md bagian 2), hanya meja `aktif` dan `kosong`:
  *   1. satu meja TERKECIL yang muat (kapasitas >= jumlah orang)
@@ -9,6 +9,8 @@
  * Ini HANYA saran; penerima tamu boleh memilih meja lain.
  */
 import { db } from '../db/knex.js';
+import { HttpError } from '../utils/http-error.js';
+import { emitTo, ROOM_STAF } from '../realtime/socket.js';
 
 const MAKS_MEJA_GABUNG = 4;
 
@@ -98,4 +100,28 @@ export const saranMeja = async ({ jumlah_orang: jumlahOrang, area }) => {
   if (terbaik) return { tipe: 'gabung_meja', meja: terbaik.meja.map(ringkas), total_kursi: terbaik.total };
 
   return { tipe: 'waiting_list', meja: [], pesan: 'Tidak ada meja yang muat, daftarkan ke waiting list' };
+};
+
+/**
+ * PATCH /tables/:id/status. Hanya perlu_dibersihkan -> kosong (meja sudah dibersihkan) dan
+ * kosong -> perlu_dibersihkan. "terisi" hanya lewat POST /sessions (400); perubahan lain 409.
+ */
+const PERUBAHAN_BOLEH = { perlu_dibersihkan: 'kosong', kosong: 'perlu_dibersihkan' };
+
+export const ubahStatusMeja = async (id, statusBaru) => {
+  if (statusBaru === 'terisi') {
+    throw HttpError.badRequest('Status terisi hanya bisa lewat mendudukkan tamu');
+  }
+  const meja = await db.transaction(async (trx) => {
+    const m = await trx('tables').where({ id, aktif: true }).forUpdate().first();
+    if (!m) throw HttpError.notFound('Meja tidak ditemukan');
+    if (PERUBAHAN_BOLEH[m.status] !== statusBaru) {
+      throw HttpError.conflict(`Meja ${m.nomor} sedang ${m.status.replace('_', ' ')}, tidak bisa diubah ke ${statusBaru.replace('_', ' ')}`);
+    }
+    await trx('tables').where({ id }).update({ status: statusBaru });
+    return kueriMeja(trx).where('t.id', id).first();
+  });
+
+  emitTo([ROOM_STAF.penerima_tamu, ROOM_STAF.waiters], 'meja:berubah', bentukMeja(meja));
+  return bentukMeja(meja);
 };
