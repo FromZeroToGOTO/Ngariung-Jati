@@ -8,6 +8,13 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	# /api/v1/internal hanya untuk layanan AI, yang memanggil backend langsung lewat http://api:3000
+	# di dalam Docker (tidak lewat Caddy). Dari internet selalu 404, walau API key-nya bocor.
+	# Caddy memilih handle dengan path paling spesifik, jadi blok ini menang atas /api/* di bawahnya.
+	handle /api/v1/internal* {
+		respond 404
+	}
+
 	handle /api/* {
 		reverse_proxy api:3000
 	}
