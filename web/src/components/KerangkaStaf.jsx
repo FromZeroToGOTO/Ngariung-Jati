@@ -1,6 +1,7 @@
 import { useAuth } from "../context/AuthContext";
 import { NAMA_PERAN } from "../lib/peran";
 import Ikon from "./Ikon";
+import LogoSumping from "./LogoSumping";
 import "./KerangkaStaf.css";
 
 /**
@@ -17,8 +18,10 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
       </a>
       <header className="staf__bar">
         <div className="staf__bar-isi">
-          <p className="staf__merek merek">Ngariung Jati</p>
-          <span className="staf__cabang">Cabang 2</span>
+          <p className="staf__merek">
+            <LogoSumping varian="terang" ukuran="kecil" />
+          </p>
+          <span className="staf__cabang">Warung Pengkolan Jati 2</span>
           <div className="staf__kanan">
             {user && (
               <p className="staf__akun">

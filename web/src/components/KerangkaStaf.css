@@ -27,16 +27,16 @@
 }
 
 .staf__merek {
-  font-size: 18px;
-  line-height: 1;
+  display: flex;
 }
 
 .staf__cabang {
   padding-left: 12px;
   font-size: 13px;
   line-height: 20px;
+  white-space: nowrap;
   color: var(--krem-teks-2);
-  border-left: 1px solid rgba(251, 243, 228, 0.2);
+  border-left: 1px solid rgba(245, 235, 221, 0.2);
 }
 
 .staf__kanan {
@@ -95,9 +95,10 @@
 }
 
 .staf__judul {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: var(--huruf-judul);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
 }
 
 .staf__keterangan {
@@ -115,9 +116,10 @@
   gap: 8px;
 }
 
-/* HP: nama staf disembunyikan, tombol aksi halaman selebar layar */
+/* HP: nama cabang dan nama staf disembunyikan, tombol aksi halaman selebar layar */
 @media (max-width: 559px) {
-  .staf__akun {
+  .staf__akun,
+  .staf__cabang {
     display: none;
   }
 
@@ -146,7 +148,7 @@
   }
 
   .staf__judul {
-    font-size: 28px;
+    font-size: 2rem;
   }
 }
 
