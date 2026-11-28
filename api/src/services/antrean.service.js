@@ -66,7 +66,7 @@ export const bacaPengaturanAntrean = async (koneksi = db) => ({
 });
 
 /** Jam sekarang di WIB, format "HH:MM" (bisa dibandingkan sebagai teks dengan jam di settings) */
-const jamSekarangWib = () =>
+export const jamSekarangWib = () =>
   new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
     hour: '2-digit',

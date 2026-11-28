@@ -47,3 +47,12 @@ test('TRUST_PROXY: kosong = false, angka = angka, "true" ditolak', () => {
   assert.equal(benar.ok, false);
   assert.match(benar.keluaran, /TRUST_PROXY=true tidak aman/);
 });
+
+test('production menolak INTERNAL_API_KEY yang sama dengan AI_SERVICE_API_KEY', () => {
+  const dasar = { NODE_ENV: 'production', JWT_SECRET: SECRET_KUAT };
+  const sama = muatEnv({ ...dasar, AI_SERVICE_API_KEY: 'kunci-sama', INTERNAL_API_KEY: 'kunci-sama' });
+  assert.equal(sama.ok, false);
+  assert.match(sama.keluaran, /INTERNAL_API_KEY harus berbeda/);
+  assert.equal(muatEnv({ ...dasar, AI_SERVICE_API_KEY: 'kunci-ai', INTERNAL_API_KEY: 'kunci-internal' }).ok, true);
+  assert.equal(muatEnv({ ...dasar, AI_SERVICE_API_KEY: '', INTERNAL_API_KEY: '' }).ok, true, 'keduanya kosong boleh');
+});

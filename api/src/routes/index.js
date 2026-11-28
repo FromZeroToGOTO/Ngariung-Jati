@@ -6,6 +6,7 @@ import antreanPublikRoutes from './antrean-publik.routes.js';
 import antreanRoutes from './antrean.routes.js';
 import mejaRoutes from './meja.routes.js';
 import kunjunganRoutes from './kunjungan.routes.js';
+import internalRoutes from './internal.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -20,5 +21,6 @@ router.use('/public/queue', antreanPublikRoutes);
 router.use('/queue', antreanRoutes);
 router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
+router.use('/internal', internalRoutes);
 
 export default router;

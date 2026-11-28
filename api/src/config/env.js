@@ -37,6 +37,20 @@ const periksaJwtSecret = (secret) => {
   return secret;
 };
 
+/**
+ * INTERNAL_API_KEY: kunci yang dipakai LAYANAN AI saat memanggil backend (GET /internal/live-status).
+ * Kosong -> semua /internal ditolak 401. Di production kunci ini wajib berbeda dari AI_SERVICE_API_KEY
+ * (kunci arah sebaliknya), supaya bocornya satu kunci tidak membuka dua arah sekaligus.
+ */
+const periksaKunciInternal = (kunci, kunciAi) => {
+  if (isProduction && kunci !== '' && kunci === kunciAi) {
+    throw new Error('INTERNAL_API_KEY harus berbeda dari AI_SERVICE_API_KEY (lihat api/.env.example).');
+  }
+  return kunci;
+};
+
+const aiServiceApiKey = process.env.AI_SERVICE_API_KEY ?? '';
+
 export const env = {
   nodeEnv,
   isProduction,
@@ -48,5 +62,6 @@ export const env = {
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
   trustProxy: bacaTrustProxy(process.env.TRUST_PROXY),
   aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8001',
-  aiServiceApiKey: process.env.AI_SERVICE_API_KEY ?? '',
+  aiServiceApiKey,
+  internalApiKey: periksaKunciInternal(process.env.INTERNAL_API_KEY ?? '', aiServiceApiKey),
 };
