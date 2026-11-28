@@ -446,6 +446,11 @@
   .masuk__kutipan {
     display: none;
   }
+
+  /* Logo sudah tampil di foto tepat di atasnya, jadi logo di atas form tidak diulang */
+  .masuk__merek-form {
+    display: none;
+  }
 }
 
 /* HP: judul satu baris */
