@@ -14,15 +14,17 @@ const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1)
  *
  * - `antrean` diisi: antrean yang hadir (queue_entry_id ikut dikirim).
  *   sebagian = true: hanya sebagian rombongan yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
- * - `antrean` kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
+ * - `booking` diisi: tamu booking yang datang dan mejanya ada (booking_id ikut dikirim, booking jadi hadir).
+ * - keduanya kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
  *   `mejaAwal` = meja yang diketuk di denah; dipilih lebih dulu menggantikan saran (sekali saat dibuka).
  * onSelesai(namaMeja) dipanggil setelah berhasil, mis. "M05 + M06".
  */
-export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
+export default function DialogDudukkan({ antrean = null, booking = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
   const [jumlah, setJumlah] = useState(() => {
     if (sebagian) return Math.max(1, antrean.jumlah_orang - 1);
     if (antrean) return antrean.jumlah_orang;
+    if (booking) return booking.jumlah_orang;
     return Math.min(mejaAwal?.kapasitas ?? 4, maksOrang);
   });
   const [saran, setSaran] = useState(null);
@@ -87,6 +89,7 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
         table_ids: dipilih,
         jumlah_orang: jumlah,
         ...(antrean && { queue_entry_id: antrean.id }),
+        ...(booking && { booking_id: booking.id }),
       });
       onSelesai(namaMeja);
     } catch (error) {
@@ -105,9 +108,19 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
 
   return (
     <Dialog
-      judul={antrean ? `${sebagian ? "Hadir sebagian" : "Dudukkan"} ${antrean.nomor}` : "Dudukkan tamu"}
+      judul={
+        antrean
+          ? `${sebagian ? "Hadir sebagian" : "Dudukkan"} ${antrean.nomor}`
+          : booking
+            ? `Dudukkan ${booking.kode}`
+            : "Dudukkan tamu"
+      }
       keterangan={
-        antrean ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang` : "Tamu langsung duduk, tanpa antrean"
+        antrean
+          ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang`
+          : booking
+            ? `${booking.nama} · booking ${booking.jumlah_orang} orang, pukul ${booking.jam.replace(":", ".")}`
+            : "Tamu langsung duduk, tanpa antrean"
       }
       onTutup={onTutup}
       lebar="640px"

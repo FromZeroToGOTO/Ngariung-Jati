@@ -1,0 +1,152 @@
+/* ================= Formulir booking (pelanggan dan penerima tamu) ================= */
+
+.form-booking {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-booking__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.form-booking__kepala .teks-redup {
+  font-size: 13px;
+}
+
+.form-booking__kosong {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.form-booking__opsional {
+  font-weight: 400;
+  color: var(--teks-redup);
+}
+
+.form-booking .pesan-error .tautan {
+  min-height: 24px;
+  margin-left: auto;
+  color: var(--merah);
+}
+
+/* ---------- Tanggal: satu baris yang bisa digeser ---------- */
+.pilih-tanggal {
+  display: flex;
+  gap: 8px;
+  /* Ruang untuk cincin fokus dan bayangan, tanpa menggeser letak tombol */
+  margin: -4px;
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.pilih-tanggal button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 64px;
+  min-height: 76px;
+  padding: 8px 4px;
+  font-family: inherit;
+  color: var(--cokelat-tua);
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
+  scroll-snap-align: start;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.pilih-tanggal__hari,
+.pilih-tanggal__bawah {
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.pilih-tanggal__angka {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.pilih-tanggal button:hover:not(:disabled) {
+  background: var(--naik);
+}
+
+.pilih-tanggal button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.pilih-tanggal button[aria-pressed="true"] {
+  color: #fff8ee;
+  background: var(--sp-terra);
+  border-color: var(--sp-terra);
+}
+
+.pilih-tanggal button[aria-pressed="true"] span {
+  color: inherit;
+}
+
+/* Tidak bisa dipilih: garis putus-putus, alasannya (Libur/Penuh/Lewat) di baris bawah */
+.pilih-tanggal button:disabled {
+  color: var(--teks-redup);
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.pilih-tanggal button:disabled .pilih-tanggal__bawah {
+  font-weight: 600;
+}
+
+.pilih-tanggal__muat {
+  flex: none;
+  width: 64px;
+  height: 76px;
+  border-radius: 0.9rem;
+}
+
+/* Layar lebar (biasanya memakai mouse, sulit menggeser ke samping): semua tanggal langsung terlihat */
+@media (min-width: 640px) {
+  .pilih-tanggal {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* ---------- Jam: kotak pilihan seperti jumlah orang ---------- */
+.pilihan.pilih-jam {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+
+.pilih-jam:focus {
+  outline: none;
+}
+
+.pilih-jam button:disabled {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.pilih-jam__muat {
+  height: 3.25rem;
+  border-radius: 0.9rem;
+}

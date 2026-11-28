@@ -557,6 +557,39 @@ button {
   background: var(--oranye-latar);
 }
 
+/* Status: selesai/berhasil, sudah tidak berlaku, dan perlu perhatian */
+.tag--hijau {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+}
+
+.tag--redup {
+  color: var(--teks-redup);
+  background: #f1ebe3;
+}
+
+.tag--merah {
+  color: var(--merah);
+  background: var(--merah-latar);
+}
+
+/* Kode booking (BK-7F3Q): huruf tegak berjarak supaya mudah dibacakan ke penerima tamu */
+.kode-booking {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--cokelat-tua);
+  white-space: nowrap;
+  background: var(--naik);
+  border: 1px dashed var(--garis-kuat);
+  border-radius: var(--r-tag);
+}
+
 .sambungan {
   display: inline-flex;
   align-items: center;

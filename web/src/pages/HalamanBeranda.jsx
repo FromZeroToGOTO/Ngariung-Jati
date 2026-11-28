@@ -73,6 +73,16 @@ export default function HalamanBeranda() {
           </span>
           <Ikon nama="kanan" />
         </Link>
+        <Link className="kartu beranda-aksi__item" to="/booking">
+          <span className="beranda-aksi__ikon">
+            <Ikon nama="kalender" />
+          </span>
+          <span className="beranda-aksi__teks">
+            <strong>Booking tempat</strong>
+            <span className="teks-redup">Datang di hari kerja? Pilih tanggal dan jam, tanpa DP</span>
+          </span>
+          <Ikon nama="kanan" />
+        </Link>
         <Link className="kartu beranda-aksi__item" to="/menu">
           <span className="beranda-aksi__ikon">
             <Ikon nama="garpu" />

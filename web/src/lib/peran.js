@@ -31,13 +31,14 @@ export const DESKRIPSI_PERAN = {
 // hanya ikonnya yang terlihat
 const ANTREAN = { ke: "/penerima-tamu", label: "Antrean", ikon: "tiket" };
 const MEJA = { ke: "/penerima-tamu/meja", label: "Meja", ikon: "meja" };
+const BOOKING = { ke: "/penerima-tamu/booking", label: "Booking", ikon: "kalender" };
 const MENU_HABIS = { ke: "/menu-habis", label: "Menu habis", ikon: "garpu" };
 const DAPUR = { ke: "/dapur", label: "Kitchen Display", ikon: "lonceng" };
 const WAITERS = { ke: "/waiters", label: "Pesanan", ikon: "daftar" };
 const KASIR = { ke: "/kasir", label: "Kasir", ikon: "struk" };
 
 export const NAVIGASI_PER_PERAN = {
-  penerima_tamu: [ANTREAN, MEJA],
+  penerima_tamu: [ANTREAN, MEJA, BOOKING],
   waiters: [WAITERS, MENU_HABIS],
   dapur: [DAPUR, MENU_HABIS],
   kasir: [KASIR],
@@ -45,6 +46,7 @@ export const NAVIGASI_PER_PERAN = {
     { ke: "/manager", label: "Dashboard", ikon: "dasbor" },
     ANTREAN,
     MEJA,
+    BOOKING,
     { ...DAPUR, label: "Dapur" },
     { ...WAITERS, label: "Waiters" },
     KASIR,

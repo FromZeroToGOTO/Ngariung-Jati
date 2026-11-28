@@ -8,6 +8,8 @@ import RuteStaf from "./components/RuteStaf";
 // mengunduh halaman staf (Kitchen Display, kasir) maupun library QR.
 const HalamanAntrean = lazy(() => import("./pages/HalamanAntrean"));
 const HalamanBeranda = lazy(() => import("./pages/HalamanBeranda"));
+const HalamanBooking = lazy(() => import("./pages/HalamanBooking"));
+const HalamanBookingStaf = lazy(() => import("./pages/HalamanBookingStaf"));
 const HalamanCatatPesanan = lazy(() => import("./pages/HalamanCatatPesanan"));
 const HalamanDaftarAntrean = lazy(() => import("./pages/HalamanDaftarAntrean"));
 const HalamanDapur = lazy(() => import("./pages/HalamanDapur"));
@@ -21,6 +23,7 @@ const HalamanMenuHabis = lazy(() => import("./pages/HalamanMenuHabis"));
 const HalamanQrMeja = lazy(() => import("./pages/HalamanQrMeja"));
 const HalamanScanMeja = lazy(() => import("./pages/HalamanScanMeja"));
 const HalamanStatusAntrean = lazy(() => import("./pages/HalamanStatusAntrean"));
+const HalamanStatusBooking = lazy(() => import("./pages/HalamanStatusBooking"));
 const HalamanSurvei = lazy(() => import("./pages/HalamanSurvei"));
 const HalamanWaiters = lazy(() => import("./pages/HalamanWaiters"));
 
@@ -48,6 +51,8 @@ export default function App() {
               <Route path="/" element={<HalamanBeranda />} />
               <Route path="/antrean" element={<HalamanDaftarAntrean />} />
               <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
+              <Route path="/booking" element={<HalamanBooking />} />
+              <Route path="/booking/:token" element={<HalamanStatusBooking />} />
               <Route path="/menu" element={<HalamanMenu />} />
               {/* QR di meja -> /m/:qrToken -> /kunjungan/:token (pesan, pantau pesanan) */}
               <Route path="/m/:qrToken" element={<HalamanScanMeja />} />
@@ -57,6 +62,7 @@ export default function App() {
               <Route element={<RuteStaf peranDiizinkan={["penerima_tamu", "manager"]} />}>
                 <Route path="/penerima-tamu" element={<HalamanAntrean />} />
                 <Route path="/penerima-tamu/meja" element={<HalamanMeja />} />
+                <Route path="/penerima-tamu/booking" element={<HalamanBookingStaf />} />
               </Route>
               <Route element={<RuteStaf peranDiizinkan={["waiters", "manager"]} />}>
                 <Route path="/waiters" element={<HalamanWaiters />} />
