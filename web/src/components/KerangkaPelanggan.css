@@ -93,7 +93,9 @@
   padding-bottom: 104px;
 }
 
+/* position: relative supaya isi yang menumpuk ke atas foto (margin negatif) tergambar DI ATAS foto */
 .pelanggan__kolom {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
