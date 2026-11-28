@@ -26,7 +26,12 @@ export default function RuteStaf({ peranDiizinkan }) {
   }, [navigate, tandaiSesiBerakhir]);
 
   if (status === "belum-dicek" || status === "memeriksa") {
-    return <p style={{ padding: 16 }}>Memeriksa sesi...</p>;
+    return (
+      <p className="memeriksa" role="status">
+        <span className="spinner" aria-hidden="true" />
+        Memeriksa sesi
+      </p>
+    );
   }
 
   if (status === "keluar" || !user) {

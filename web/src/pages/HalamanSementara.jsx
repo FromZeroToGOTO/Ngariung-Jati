@@ -8,11 +8,9 @@ export default function HalamanSementara({ judul }) {
 
   return (
     <KerangkaStaf judul={judul}>
-      <div className="kartu">
-        <p style={{ fontWeight: 700 }}>Halaman ini sedang dibuat</p>
-        <p className="teks-redup" style={{ marginTop: 4 }}>
-          Nanti berisi: {DESKRIPSI_PERAN[user?.peran] ?? judul}.
-        </p>
+      <div className="kartu sementara">
+        <p className="sementara__judul">Halaman ini sedang dibuat</p>
+        <p className="teks-redup">Nanti berisi: {DESKRIPSI_PERAN[user?.peran] ?? judul}</p>
       </div>
     </KerangkaStaf>
   );
