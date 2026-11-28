@@ -28,7 +28,7 @@ function formatTanggalJam(tanggal) {
 }
 
 const formatDetik = (detik) => `${Math.floor(detik / 60)}:${String(detik % 60).padStart(2, "0")}`;
-const keteranganMenunggu = (menit) => (menit < 1 ? "baru masuk" : `menunggu ${menit} mnt`);
+const lamaMenunggu = (menit) => (menit < 1 ? "<1 mnt" : `${menit} mnt`);
 
 /** Lama toleransi panggil (detik) dari data backend, dibulatkan ke menit agar selisih jam HP tidak terasa */
 function totalToleransi(item, dimuatPada) {
@@ -292,8 +292,11 @@ export default function HalamanAntrean() {
                     </p>
                     <p className="baris__meta">
                       <span className="angka">{item.jumlah_orang} orang</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{keteranganMenunggu(item.menunggu_menit)}</span>
+                      <span className="baris__tunggu angka" title={`Menunggu ${lamaMenunggu(item.menunggu_menit)}`}>
+                        <Ikon nama="jam" ukuran={16} />
+                        <span className="tak-terlihat">menunggu </span>
+                        {lamaMenunggu(item.menunggu_menit)}
+                      </span>
                       {item.sumber === "booking" && <span className="tag">booking</span>}
                       {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && <span className="tag">gabung meja</span>}
                     </p>

@@ -248,10 +248,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: 4px 12px;
   margin-top: 2px;
   font-size: 13px;
   color: var(--teks-redup);
+}
+
+.baris__tunggu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .baris__aksi {
