@@ -11,9 +11,9 @@
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
-import { emitTo, ROOM_STAF } from '../realtime/socket.js';
+import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { buatToken, kabarkanPerubahanAntrean } from './antrean.service.js';
-import { bentukMeja, kueriMeja } from './meja.service.js';
+import { bentukMeja, kabarkanMeja, kueriMeja } from './meja.service.js';
 
 const TIDAK_BISA_DIDUDUKKAN = 'Antrean ini tidak bisa didudukkan';
 
@@ -141,4 +141,117 @@ export const dudukkanPelanggan = async (data, idStaf) => {
     },
     kabar,
   };
+};
+
+/**
+ * Meja setiap kunjungan aktif: meja utama dulu, lalu meja tambahan (gabung meja), urut nomor.
+ * Mengembalikan Map table_id meja utama -> [{ id, nomor }].
+ */
+const bacaMejaKunjungan = async (idMejaUtama, koneksi = db) => {
+  const peta = new Map(idMejaUtama.map((id) => [id, []]));
+  if (idMejaUtama.length === 0) return peta;
+  const baris = await koneksi('tables')
+    .whereIn(koneksi.raw('coalesce(gabung_dengan, id)'), idMejaUtama)
+    .orderByRaw('gabung_dengan IS NOT NULL, nomor')
+    .select('id', 'nomor', koneksi.raw('coalesce(gabung_dengan, id) AS utama'));
+  for (const { id, nomor, utama } of baris) peta.get(utama)?.push({ id, nomor });
+  return peta;
+};
+
+/**
+ * GET /sessions/active: kunjungan yang sedang berjalan, terlama duduk di atas.
+ * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas.
+ */
+export const daftarKunjunganAktif = async () => {
+  const kunjungan = await db('dining_sessions as k')
+    .leftJoin('bills as b', 'b.dining_session_id', 'k.id')
+    .where('k.status', 'aktif')
+    .orderBy([{ column: 'k.waktu_duduk' }, { column: 'k.id' }])
+    .select(
+      'k.id',
+      'k.table_id',
+      'k.jumlah_orang',
+      'k.waktu_duduk',
+      'b.status as status_tagihan',
+      db.raw('greatest(0, floor(extract(epoch FROM (now() - k.waktu_duduk)) / 60))::int AS durasi_menit'),
+      db.raw(
+        "(SELECT count(*)::int FROM orders o WHERE o.dining_session_id = k.id AND o.status <> 'dibatalkan') AS jumlah_pesanan",
+      ),
+    );
+
+  const meja = await bacaMejaKunjungan(kunjungan.map((k) => k.table_id));
+  return {
+    items: kunjungan.map((k) => ({
+      id: k.id,
+      jumlah_orang: k.jumlah_orang,
+      waktu_duduk: k.waktu_duduk,
+      durasi_menit: k.durasi_menit,
+      meja: meja.get(k.table_id) ?? [],
+      jumlah_pesanan: k.jumlah_pesanan,
+      status_tagihan: k.status_tagihan ?? 'belum_ada',
+    })),
+  };
+};
+
+/**
+ * PATCH /sessions/:id/finish (penerima tamu, kasir, manager).
+ *
+ * Dalam SATU transaksi: kunjungan `selesai` + waktu_selesai -> semua mejanya `perlu_dibersihkan` dan
+ * `gabung_dengan` dikosongkan (satu UPDATE, karena CHECK tables_gabung_status_check) -> antrean asalnya yang
+ * masih `hadir_sebagian` (sisa rombongan tidak pernah datang) ditutup jadi `duduk`, supaya nomor HP-nya tidak
+ * tertahan sebagai antrean aktif. jumlah_hadir dibiarkan sebagai catatan berapa orang yang benar-benar datang.
+ *
+ * Ditolak bila masih ada yang harus dibayar (menu yang tidak dibatalkan) dan tagihannya belum lunas.
+ * Kunjungan tanpa pesanan boleh langsung diselesaikan. Lunas TIDAK otomatis menyelesaikan kunjungan.
+ */
+export const selesaikanKunjungan = async (id) => {
+  const { kunjungan, meja, antrean } = await db.transaction(async (trx) => {
+    const lama = await trx('dining_sessions').where({ id }).forUpdate().first();
+    if (!lama) throw HttpError.notFound('Kunjungan tidak ditemukan');
+    if (lama.status === 'selesai') throw HttpError.conflict('Kunjungan sudah selesai');
+
+    const { ada_tagihan: adaTagihan } = await trx('order_items as oi')
+      .join('orders as o', 'o.id', 'oi.order_id')
+      .where('o.dining_session_id', id)
+      .whereNot('o.status', 'dibatalkan')
+      .where('oi.dibatalkan', false)
+      .first(trx.raw('count(*) > 0 AS ada_tagihan'));
+    if (adaTagihan) {
+      const tagihan = await trx('bills').where({ dining_session_id: id }).first('status');
+      if (tagihan?.status !== 'lunas') throw HttpError.conflict('Tagihan belum lunas');
+    }
+
+    const mejaKunjungan = (await bacaMejaKunjungan([lama.table_id], trx)).get(lama.table_id);
+    await trx('tables')
+      .whereIn(
+        'id',
+        mejaKunjungan.map((m) => m.id),
+      )
+      .update({ status: 'perlu_dibersihkan', gabung_dengan: null });
+
+    const [selesai] = await trx('dining_sessions')
+      .where({ id })
+      .update({ status: 'selesai', waktu_selesai: trx.fn.now() })
+      .returning(['id', 'status', 'jumlah_orang', 'waktu_duduk', 'waktu_selesai']);
+
+    let antreanDitutup = null;
+    if (lama.queue_entry_id) {
+      [antreanDitutup] = await trx('queue_entries')
+        .where({ id: lama.queue_entry_id, status: 'hadir_sebagian' })
+        .update({ status: 'duduk' })
+        .returning('*');
+    }
+    return { kunjungan: selesai, meja: mejaKunjungan, antrean: antreanDitutup ?? null };
+  });
+
+  // Kabar real-time setelah transaksi selesai (kontrak "Tiga aturan" no. 1)
+  await kabarkanMeja(meja.map((m) => m.id));
+  emitTo([ROOM_STAF.waiters, ROOM_STAF.kasir, roomKunjungan(id)], 'kunjungan:selesai', {
+    id,
+    meja,
+    waktu_selesai: kunjungan.waktu_selesai,
+  });
+  const kabar = antrean ? kabarkanPerubahanAntrean('duduk', antrean) : Promise.resolve();
+
+  return { hasil: { ...kunjungan, meja }, kabar };
 };

@@ -1,12 +1,14 @@
 /**
  * Kelompok B: kunjungan (docs/kontrak-api.md).
- *   POST /api/v1/sessions   mendudukkan pelanggan (penerima tamu, manager)
+ *   POST  /api/v1/sessions              mendudukkan pelanggan (penerima tamu, manager)
+ *   GET   /api/v1/sessions/active       kunjungan berjalan (penerima tamu, waiters, kasir, manager)
+ *   PATCH /api/v1/sessions/:id/finish   selesaikan kunjungan (penerima tamu, kasir, manager)
  */
 import { Router } from 'express';
 import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
-import { dudukkanPelanggan } from '../services/kunjungan.service.js';
+import { daftarKunjunganAktif, dudukkanPelanggan, selesaikanKunjungan } from '../services/kunjungan.service.js';
 
 const router = Router();
 
@@ -20,9 +22,20 @@ const skemaDudukkan = Joi.object({
   .oxor('queue_entry_id', 'booking_id')
   .messages({ 'object.oxor': 'queue_entry_id dan booking_id tidak boleh diisi bersamaan' });
 
+const skemaId = Joi.object({ id: Joi.number().integer().positive().required() });
+
 router.post('/', aksesStaf('penerima_tamu'), validate({ body: skemaDudukkan }), async (req, res) => {
   const { hasil } = await dudukkanPelanggan(req.body, req.user.id);
   res.status(201).json({ status: 'success', data: hasil });
+});
+
+router.get('/active', aksesStaf('penerima_tamu', 'waiters', 'kasir'), async (_req, res) => {
+  res.status(200).json({ status: 'success', data: await daftarKunjunganAktif() });
+});
+
+router.patch('/:id/finish', aksesStaf('penerima_tamu', 'kasir'), validate({ params: skemaId }), async (req, res) => {
+  const { hasil } = await selesaikanKunjungan(req.params.id);
+  res.status(200).json({ status: 'success', data: hasil });
 });
 
 export default router;
