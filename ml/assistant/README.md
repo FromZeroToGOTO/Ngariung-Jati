@@ -16,7 +16,8 @@ dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada
 
 | Bagian | Status |
 | --- | --- |
-| Kode, 437 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
+| Kode, 441 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
+| Data menu final dari tim data | Selesai 28 Nov 2026: `data/menu.csv` versi tim data dengan dua penyesuaian lokal, KB dibangun ulang, eval menu dan english 29/29 (`DECISIONS.md` no. 70–71) |
 | Penyelarasan dengan kontrak tim dan data awal backend (field Indonesia, `riwayat`/`konteks`/`tindakan`/`model_versi`, live-status `/api/v1/internal/live-status`, harga per ukuran, jam buka dari backend) | Selesai, lihat `DECISIONS.md` no. 50–59 |
 | `build_kb.py`, server `uvicorn` (port 8001), endpoint, Swagger | Selesai, diuji dengan MockLLM |
 | Integrasi ujung ke ujung dengan backend | **Belum**: backend belum punya klien AI maupun `GET /internal/live-status` (baru login, settings, Socket.IO) |
@@ -35,7 +36,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1            # Linux/macOS: source .venv/bin/activate
 pip install -e .                         # memasang sumping_ai + semua dependensi di requirements.txt
 copy .env.example .env                   # lalu isi API key; .env tidak boleh di-commit
-python -m pytest                         # 405 test, tanpa jaringan
+python -m pytest                         # 441 test, tanpa jaringan
 ```
 
 Di Windows, bila perintah `pytest` atau `uvicorn` diblokir kebijakan keamanan (Application Control), pakai bentuk `python -m pytest` dan `python -m uvicorn ...`.
@@ -174,7 +175,7 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
 3. **Kumpulkan ulasan lengkap**: minta owner mengekspor ulasan Google Business Profile kedua cabang lalu impor dengan `import_owner_reviews.py`, atau salin manual ke template (scraping otomatis hanya mendapat 5 ulasan per cabang karena tampilan terbatas Google Maps).
 4. `process_reviews.py` -> `make_label_set.py` -> Roy dan Daffa mengisi label -> `check_agreement.py` -> selesaikan perbedaan di `overlap_resolved.csv` -> `lock_test_set.py` (akhir minggu 2, sebelum eksperimen klasifikasi).
 5. Periksa 53 baris `data/menu_descriptions.csv` bersama PIC, lalu ubah `perlu_dicek`.
-6. Ganti `data/menu.csv` dengan versi final Devario bila sudah ada (nama menu dan varian harus sama dengan tabel `menu_items`/`menu_variants`; harga per ukuran di kolom `varian_harga`), lalu `python scripts/build_kb.py`.
+6. **Data menu (selesai 28 Nov 2026):** `data/menu.csv` sudah memakai versi Devario (`DECISIONS.md` no. 70). Sisa: Devario menyamakan dua penyesuaian lokal di file sumbernya (satuan `ekor` untuk Bakakak dan Nila; tag Cimplung tanpa bahan) agar penggantian berikutnya tidak menimpanya. Setiap kali `data/menu.csv` diganti, jalankan `python -m pytest` lalu `python scripts/build_kb.py`.
 7. **Integrasi dengan backend** (bersama Juanda): backend perlu `GET /api/v1/internal/live-status` (kontrak bagian J) dan klien AI yang memanggil `POST /ai/assistant/chat` (batas 10 detik) dan `POST /ai/survey/summary` (15 detik). Nilai `AI_SERVICE_API_KEY` dan `INTERNAL_API_KEY` disamakan lewat chat pribadi, lalu uji ujung ke ujung dengan `LIVE_STATUS_MODE=http`.
 8. **Layanan induk** (Daffa): mount router di `ml/app/` dan isi `model.assistant` di `GET /health` dengan `assistant_model_status()`. Endpoint intent `POST /ai/intent` belum tercantum di `docs/kontrak-api.md`; bila dipakai, tambahkan ke kontrak lalu isi `INTENT_URL`.
 9. Sepakati draf kontrak bagian AI dengan Juanda sebelum dikunci (target 22–29 Nov), termasuk kolom "Pemilik" di tabel endpoint AI.
@@ -191,6 +192,7 @@ Asisten tidak mengarang hal-hal ini; jawabannya mengarahkan ke staf/WhatsApp sam
 - Toleransi waiting list 5 menit (sudah dipakai; skema database mencatat sumbernya interview PIC, tetapi belum ada konfirmasi tertulis di dokumen konteks).
 - Booking "hanya hari biasa": jawaban PIC no. 7 bertentangan dengan no. 9–10 (lihat `DECISIONS.md` no. 46).
 - Isi menu Cimplung, Garang Asem, dan Tahu Gejrot.
+- Tag `vegetarian` dari data menu (antara lain Tumis Kangkung, Tumis Genjer, Karedok, dan Pencok): resep seperti ini sering memakai terasi. Karena tag ikut masuk knowledge base, asisten bisa menyebut menu itu vegetarian bila ditanya.
 
 Sudah terjawab: harga per ukuran Bakakak Ayam Kampung dan Nila (konfirmasi tim 22 Nov, sama dengan seed backend).
 

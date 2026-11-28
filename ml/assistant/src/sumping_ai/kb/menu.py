@@ -3,6 +3,11 @@
 Menu dengan harga per ukuran/varian (Bakakak, Nila, Lemon Tea) memakai kolom `varian_harga`
 berformat `Sedang=120000;Besar=125000`, sama dengan tabel `menu_variants` di backend
 (docs/skema-database.md bagian 6). Nama varian dipakai untuk mencocokkan `menu_habis` dari live-status.
+
+Sejak 28 Nov 2026 menu.csv berasal dari tim data dengan format backend: kategori berupa kode
+(`aneka_gorengan`) yang diubah menjadi label untuk pelanggan (`Aneka Gorengan`), dan kolom `varian` dipisah `|`.
+Kolom tambahan (`kelas_masak`, `tersedia`, `deskripsi`, `catatan`, ...) diabaikan; deskripsi menu tetap dari
+menu_descriptions.csv.
 """
 
 from __future__ import annotations
@@ -18,7 +23,10 @@ from rapidfuzz import fuzz
 
 # Hanya untuk menu tanpa harga sama sekali (mis. menu.csv baru dari Devario yang belum lengkap).
 PRICE_UNKNOWN_TEXT = "harga belum tercantum, silakan tanyakan ke staf"
-INTERNAL_TAGS = {"perlu_dicek"}
+# Tag internal: rincian menu (bahan, cara masak, rasa) belum dikonfirmasi PIC. Tidak ditampilkan sebagai tag,
+# tetapi chunk KB-nya diberi penanda BELUM_DIKONFIRMASI (lihat build_index.menu_item_chunk).
+UNCONFIRMED_TAG = "perlu_dicek"
+INTERNAL_TAGS = {UNCONFIRMED_TAG}
 # Kata pada nama menu yang terlalu umum untuk dijadikan penanda menu saat berdiri sendiri.
 GENERIC_TOKENS = {"goreng", "tumis", "panas", "manis", "air", "hitam", "murni", "campur", "asin",
                   "bawang", "kampung", "susu", "tea", "es", "oseng", "aneka"}
@@ -32,6 +40,16 @@ def normalize(text: str) -> str:
 
 def format_rupiah(value: int) -> str:
     return "Rp" + f"{value:,}".replace(",", ".")
+
+
+def category_label(kategori: str) -> str:
+    """Kode kategori backend (`aneka_gorengan`) -> label untuk pelanggan (`Aneka Gorengan`)."""
+    return " ".join(word.capitalize() for word in (kategori or "").replace("_", " ").split())
+
+
+def variant_label(varian: str) -> str:
+    """`Sedang|Besar` -> `Sedang / Besar`. Teks tanpa `|` dikembalikan apa adanya."""
+    return " / ".join(part.strip() for part in (varian or "").split("|") if part.strip())
 
 
 def parse_variant_prices(raw: str, item_id: str = "") -> tuple[tuple[str, int], ...]:
@@ -69,6 +87,10 @@ class MenuItem:
         if self.harga is not None:
             values.add(self.harga)
         return frozenset(values)
+
+    @property
+    def unconfirmed(self) -> bool:
+        return UNCONFIRMED_TAG in self.tags
 
     @property
     def has_size_prices(self) -> bool:
@@ -124,10 +146,10 @@ class MenuCatalog:
                 items.append(MenuItem(
                     id=item_id,
                     nama=row["nama"].strip(),
-                    kategori=row["kategori"].strip(),
+                    kategori=category_label(row["kategori"]),
                     harga=int(float(harga_raw)) if harga_raw else None,
                     satuan=(row.get("satuan") or "").strip(),
-                    varian=(row.get("varian") or "").strip(),
+                    varian=variant_label(row.get("varian") or ""),
                     tags=tuple(t.strip() for t in (row.get("tag") or "").split(";") if t.strip()),
                     andalan=(row.get("andalan") or "").strip().lower() == "true",
                     terlaris=(row.get("terlaris") or "").strip().lower() == "true",

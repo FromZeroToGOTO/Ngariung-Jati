@@ -21,7 +21,7 @@
 - **Tanggal ulasan hanya perkiraan bulan** karena Google Maps menampilkan tanggal relatif. Analisis mingguan atas ulasan memakai hari buatan.
 - **Label latih adalah label lemah**: sentimen dari bintang (ulasan bintang 5 bisa memuat keluhan), kategori dari LLM atau aturan kata kunci.
 - **Anonimisasi teks bersifat heuristik.** Nama tanpa sapaan yang tidak ada di daftar bisa lolos.
-- **Deskripsi menu masih draf** (`perlu_dicek=true` di semua baris) dan belum diperiksa restoran. Deskripsi, tag, dan kelas masak di seed backend juga masih perkiraan sampai `menu.csv` final dari Devario.
+- **Deskripsi menu masih draf** (`perlu_dicek=true` di semua baris) dan belum diperiksa restoran. `menu.csv` sudah memakai versi tim data (28 Nov 2026), tetapi seed backend belum disamakan dengannya (tag dan kelas masak berbeda), dan tag `vegetarian` di versi itu belum dikonfirmasi restoran.
 
 ## Info yang belum dikonfirmasi PIC
 

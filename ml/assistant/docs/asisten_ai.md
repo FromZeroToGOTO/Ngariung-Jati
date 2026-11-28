@@ -25,7 +25,7 @@ Backend adalah satu-satunya pemanggil layanan AI. Asisten memanggil balik backen
 
 | Sumber | Chunk | Metadata |
 | --- | --- | --- |
-| `data/menu.csv` + `data/menu_descriptions.csv` | 53 chunk, satu per item: nama, kategori, harga (termasuk harga tiap ukuran dari kolom `varian_harga`), satuan, varian, tag, keterangan (andalan/terlaris/cepat habis), deskripsi | `source=menu.csv`, `item_id`, `kategori` |
+| `data/menu.csv` + `data/menu_descriptions.csv` | 53 chunk, satu per item: nama, kategori, harga (termasuk harga tiap ukuran dari kolom `varian_harga`), satuan, varian, tag, keterangan (andalan/terlaris/cepat habis), deskripsi, dan penanda `BELUM_DIKONFIRMASI` untuk menu bertag `perlu_dicek` | `source=menu.csv`, `item_id`, `kategori` |
 | `data/menu.csv` | 5 chunk daftar per kategori | `source=menu.csv`, `topic=daftar-menu-<kategori>` |
 | `data/restaurant_info.md` | 14 chunk, satu per judul `##` (termasuk `harga-per-ukuran`) | `source=restaurant_info.md`, `topic` |
 

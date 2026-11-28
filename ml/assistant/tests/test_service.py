@@ -100,6 +100,22 @@ def test_model_reported_missing_data_is_a_refusal_with_contact(make_service):
     assert WA in response.answer
 
 
+def test_unconfirmed_menu_answer_always_says_details_are_unconfirmed(make_service):
+    """Cimplung bertag perlu_dicek: bila LLM melewatkan keterangan itu, sistem menambahkannya (eval Q022)."""
+    service = make_service(MockLLM(responses=[
+        answer_json("Cimplung termasuk kategori Makanan, yaitu camilan tradisional", ["menu.csv#M22"]),
+        answer_json("Cimplung camilan tradisional. Rinciannya belum dikonfirmasi, silakan tanyakan ke staf.",
+                    ["menu.csv#M22"]),
+        answer_json("Cobek Belut harganya Rp25.000 per porsi.", ["menu.csv#M11"]),
+    ]))
+    added = service.chat("Cimplung itu makanan apa?", "s1")
+    assert added.answer.endswith("camilan tradisional. Rincian Cimplung (bahan, cara masak, dan rasa) belum "
+                                 "dikonfirmasi restoran, silakan tanyakan ke staf kami.")
+    assert [(s.source, s.id) for s in added.sources] == [("menu.csv", "M22")]
+    assert service.chat("Cimplung itu apa?", "s2").answer.count("konfirmasi") == 1  # tidak ditambah dua kali
+    assert "konfirmasi" not in service.chat("Berapa harga Cobek Belut?", "s3").answer  # menu yang sudah pasti
+
+
 def test_out_of_scope_is_refused_quickly(make_service):
     service = make_service()
     for i, question in enumerate(["Siapa presiden Indonesia sekarang?", "Buatkan kode Python untuk bubble sort",

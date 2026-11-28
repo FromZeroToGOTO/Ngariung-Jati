@@ -46,6 +46,8 @@ _BOOKING_RE = re.compile(r"\b(?:booking|reservasi|reserve|reservation|book a tab
 _TODAY_RE = re.compile(r"\b(?:hari ini|sekarang|today|tonight)\b", re.IGNORECASE)
 _QUEUE_RE = re.compile(r"\b(?:waiting ?list|antre|antri|antrean|antrian|queue)\b", re.IGNORECASE)
 _ORDER_RE = re.compile(r"\b(?:pesan|memesan|order|menu)\b", re.IGNORECASE)
+# Jawaban sudah menyampaikan bahwa rincian menu belum pasti / perlu ditanyakan ke staf
+_UNCONFIRMED_NOTE_RE = re.compile(r"konfirmasi|confirm|staf", re.IGNORECASE)
 ACTION_LINKS = {"menu": "/menu", "antrean": "/antrean/daftar", "booking": "/booking"}  # + "wa" dari settings
 _DAYS = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 _MONTHS = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
@@ -383,12 +385,24 @@ class AssistantService:
         if intent == "di_luar_topik":
             # Router ragu tetapi datanya ada dan model menjawab: beri label sesuai sumber yang dipakai.
             intent = "menu_harga" if any(s["source"] == "menu.csv" for s in sources) else "info_outlet"
-        return finish(data["answer"].strip(), intent=intent, sources=sources, tools=tools_used, provider=provider)
+        answer = data["answer"].strip()
+        unconfirmed = self._unconfirmed_menu_names(sources)
+        if unconfirmed and not _UNCONFIRMED_NOTE_RE.search(answer):
+            # LLM sering melewatkan keterangan "belum dikonfirmasi" walau tertulis di <data> (eval Q022).
+            if answer[-1:] not in (".", "!", "?"):
+                answer += "."
+            answer += render_template("menu_belum_dikonfirmasi_suffix", lang, nama=", ".join(unconfirmed))
+        return finish(answer, intent=intent, sources=sources, tools=tools_used, provider=provider)
 
     # ------------------------------------------------------------------ pembantu
     def _tpl(self, key: str, lang: str) -> str:
         return render_template(key, lang, app_name=self.settings.app_name, wa=self.settings.restaurant_whatsapp,
                                ig=self.settings.restaurant_instagram, max_chars=self.settings.max_input_chars)
+
+    def _unconfirmed_menu_names(self, sources: list[dict]) -> list[str]:
+        """Nama menu bertag perlu_dicek yang dirujuk jawaban (rinciannya belum dikonfirmasi PIC)."""
+        items = (self.catalog.by_id.get(s["id"]) for s in sources if s["source"] == "menu.csv")
+        return [item.nama for item in items if item is not None and item.unconfirmed]
 
     def _last_intent(self, turns: Sequence[tuple[str, str]]) -> Optional[str]:
         """Topik giliran terakhir dari `riwayat` backend (router aturan, tanpa panggilan jaringan)."""

@@ -1,9 +1,11 @@
+import re
+
 import pytest
 
 from sumping_ai.assistant.guardrails import check_clock_times
 from sumping_ai.config import ConfigError, load_settings
 from sumping_ai.kb.build_index import KnowledgeIndex, build_chunks, info_chunks
-from sumping_ai.kb.menu import MenuCatalog, format_rupiah, parse_variant_prices
+from sumping_ai.kb.menu import MenuCatalog, category_label, format_rupiah, parse_variant_prices, variant_label
 from sumping_ai.kb.retriever import CATEGORY_KEYWORDS, TOPIC_KEYWORDS, Retriever
 from sumping_ai.llm.client import LLMClient, MockLLM
 from tests.conftest import make_settings
@@ -60,6 +62,20 @@ def test_catalog_has_53_items_and_size_prices_from_backend_seed(catalog):
 def test_menu_names_match_backend_seed(catalog):
     assert catalog.by_name("kopi susu panas").id == "D13" and catalog.by_name("Kopi Susu") is None
     assert catalog.by_name("Bakakak Ayam Kampung").id == "M03"
+
+
+def test_backend_category_codes_and_pipe_variants_are_shown_readably(tmp_path):
+    """menu.csv tim data memakai kode kategori backend (`aneka_gorengan`) dan varian `Sedang|Besar`."""
+    path = tmp_path / "menu.csv"
+    path.write_text("id,nama,kategori,varian,harga,varian_harga,satuan\n"
+                    "G01,Bala-bala,aneka_gorengan,,12000,,4 pcs\n"
+                    "M04,Nila Bakar,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,ekor\n", encoding="utf-8")
+    catalog = MenuCatalog.load(path)
+    assert catalog.categories == ["Aneka Gorengan", "Makanan"]
+    assert catalog.by_id["M04"].varian == "Sedang / Besar"
+    assert catalog.by_id["M04"].price_text == "Sedang Rp50.000 / Besar Rp85.000 per ekor"
+    assert catalog.by_id["G01"].price_text == "Rp12.000 per 4 pcs"
+    assert category_label("Aneka Gorengan") == "Aneka Gorengan" and variant_label("Es/Panas") == "Es/Panas"
 
 
 def test_variant_prices_must_be_well_formed():
@@ -121,6 +137,17 @@ def test_size_priced_chunks_list_every_size_and_internal_tags_are_hidden(setting
         assert "Sedang Rp50.000 / Besar Rp85.000" in text and "±300 gr" in text
     assert "Rp120.000" in chunks["info:harga-per-ukuran"].text
     assert all("perlu_dicek" not in c.text for c in chunks.values())
+
+
+def test_unconfirmed_menu_content_stays_out_of_the_kb(settings):
+    """Isi Cimplung belum dikonfirmasi PIC (README, eval Q022): bahannya tidak boleh masuk KB lewat tag atau varian,
+    juga saat menu.csv diganti versi baru dari tim data."""
+    chunks = build_chunks(settings)
+    text = next(c for c in chunks if c.id == "menu:M22").text
+    assert not re.search(r"\b(ubi|singkong|gula aren)\b", text, re.IGNORECASE)
+    # Penanda yang ditangani aturan 4 prompt; hanya untuk menu bertag perlu_dicek
+    assert "BELUM_DIKONFIRMASI" in text
+    assert "BELUM_DIKONFIRMASI" not in next(c for c in chunks if c.id == "menu:M11").text
 
 
 def test_keyword_maps_point_to_existing_chunks(settings):
