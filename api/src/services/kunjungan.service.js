@@ -22,6 +22,7 @@ import { HttpError } from '../utils/http-error.js';
 import { emitTo, ROOM_STAF, roomKunjungan } from '../realtime/socket.js';
 import { buatToken, kabarkanPerubahanAntrean } from './antrean.service.js';
 import { bentukMeja, kueriMeja } from './meja.service.js';
+import { periksaBookingBisaHadir, toleransiTelatMenit } from './booking.service.js';
 
 const TIDAK_BISA_DIDUDUKKAN = 'Antrean ini tidak bisa didudukkan';
 
@@ -59,10 +60,10 @@ export const dudukkanPelanggan = async (data, idStaf) => {
       if (data.booking_id) {
         booking = await trx('bookings').where({ id: data.booking_id }).forUpdate().first();
         if (!booking) throw HttpError.notFound('Booking tidak ditemukan');
-        if (booking.status === 'batal_otomatis') {
-          throw HttpError.conflict('Booking sudah dibatalkan otomatis karena terlambat');
-        }
-        if (booking.status !== 'aktif') throw HttpError.conflict(TIDAK_BISA_DIDUDUKKAN);
+        // Pesan untuk booking yang sudah hadir/dibatalkan mengikuti kontrak POST /sessions
+        if (!['aktif', 'batal_otomatis'].includes(booking.status)) throw HttpError.conflict(TIDAK_BISA_DIDUDUKKAN);
+        // Aktif, untuk hari ini, dan belum lewat toleransi telat
+        periksaBookingBisaHadir(booking, await toleransiTelatMenit(trx));
       }
 
       const [mejaUtama, ...mejaTambahan] = urutMeja;

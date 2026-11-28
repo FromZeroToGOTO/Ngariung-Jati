@@ -602,6 +602,20 @@ Sama dengan `POST /public/bookings`. **Staf boleh melewati aturan 6 jam**; atura
 Hanya `{ "status": "dibatalkan" }` dari `aktif`. `hadir` terisi otomatis lewat `POST /sessions` /
 `POST /queue`.
 
+### Catatan implementasi (28 Nov 2026)
+
+- **Kedatangan tamu booking** (`POST /queue` / `POST /sessions` + `booking_id`) juga ditolak **409** kalau:
+  booking untuk tanggal lain → `Booking ini untuk tanggal lain`; sudah lewat jam booking + toleransi walau pengecek
+  berkala belum jalan → `Booking sudah dibatalkan otomatis karena terlambat`.
+- **`GET /public/bookings/slots`**: kalau tanggalnya boleh tetapi semua slot sudah kurang dari 6 jam dari sekarang
+  (misalnya booking untuk hari ini di sore hari) → `bisa_booking: false`,
+  `alasan: "Booking paling lambat 6 jam sebelumnya"`, `slots` tetap dikirim (semua `tersedia: false`).
+- **Kode booking** `BK-` + 5 karakter dari `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (tanpa 0/O dan 1/I).
+- **Libur nasional** dari library `date-holidays` (negara `ID`, jenis `public`). **Cuti bersama tidak termasuk.**
+  Tanggal libur Islam dihitung library dan bisa berbeda satu hari dari SKB pemerintah.
+- **Event `booking:berubah`**: `aksi` = `baru` / `dibatalkan` / `batal_otomatis` / `hadir`. `booking` berisi bentuk item
+  `GET /bookings`. Untuk `hadir` (dari `POST /queue` dan `POST /sessions`) isinya masih `{ id, kode, status }`.
+
 ---
 
 ## E. Menu

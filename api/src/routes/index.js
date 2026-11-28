@@ -6,6 +6,8 @@ import antreanPublikRoutes from './antrean-publik.routes.js';
 import antreanRoutes from './antrean.routes.js';
 import mejaRoutes from './meja.routes.js';
 import kunjunganRoutes from './kunjungan.routes.js';
+import bookingPublikRoutes from './booking-publik.routes.js';
+import bookingRoutes from './booking.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -20,5 +22,7 @@ router.use('/public/queue', antreanPublikRoutes);
 router.use('/queue', antreanRoutes);
 router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
+router.use('/public/bookings', bookingPublikRoutes);
+router.use('/bookings', bookingRoutes);
 
 export default router;
