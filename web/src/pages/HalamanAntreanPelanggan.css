@@ -26,13 +26,13 @@
 }
 
 /* ---------- Formulir daftar ---------- */
-.daftar {
+.form-daftar {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.daftar__pengantar {
+.form-daftar__pengantar {
   font-size: 14px;
   color: var(--cokelat-teks);
 }

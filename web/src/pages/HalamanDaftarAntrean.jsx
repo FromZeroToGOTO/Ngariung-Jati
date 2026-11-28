@@ -130,8 +130,8 @@ export default function HalamanDaftarAntrean() {
         </Link>
       )}
 
-      <form className="kartu daftar muncul" onSubmit={kirim} noValidate>
-        <p className="daftar__pengantar">
+      <form className="kartu form-daftar muncul" onSubmit={kirim} noValidate>
+        <p className="form-daftar__pengantar">
           Restoran sedang penuh. Isi data di bawah, lalu pantau giliranmu langsung dari HP.
         </p>
 
