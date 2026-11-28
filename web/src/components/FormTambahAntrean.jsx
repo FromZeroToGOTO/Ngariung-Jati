@@ -1,6 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, getErrorMessage } from "../lib/api";
 import { MAKS_ORANG, rapikanNomorHp } from "../lib/antrean";
+import Dialog from "./Dialog";
+import Ikon from "./Ikon";
+import NomorTiket from "./NomorTiket";
+import PilihJumlahOrang from "./PilihJumlahOrang";
 
 // Saat 400, backend mengirim errors: [{ field: 'no_hp', message: '...' }, ...]
 function ambilErrorPerField(error) {
@@ -10,10 +14,11 @@ function ambilErrorPerField(error) {
 }
 
 /**
- * Form tambah antrean manual (pengganti form kertas): POST /queue.
- * Setelah berhasil, penerima tamu bisa mengirim link status antrean ke pelanggan lewat WhatsApp.
+ * Tambah antrean manual (pengganti form kertas) dalam dialog: POST /queue.
+ * Setelah berhasil, penerima tamu bisa mengirim link status antrean ke pelanggan lewat WhatsApp
+ * atau langsung menambah tamu berikutnya.
  */
-export default function FormTambahAntrean({ onTutup }) {
+export default function FormTambahAntrean({ onTutup, onBerhasil }) {
   const [nama, setNama] = useState("");
   const [noHp, setNoHp] = useState("");
   const [jumlah, setJumlah] = useState(2);
@@ -21,6 +26,8 @@ export default function FormTambahAntrean({ onTutup }) {
   const [pesan, setPesan] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
   const [hasil, setHasil] = useState(null);
+  const refNama = useRef(null);
+  const refHp = useRef(null);
 
   async function kirim(e) {
     e.preventDefault();
@@ -29,15 +36,14 @@ export default function FormTambahAntrean({ onTutup }) {
     if (nama.trim().length < 2) galatBrowser.nama = "Nama minimal 2 huruf";
     if (!rapikanNomorHp(noHp)) galatBrowser.no_hp = "Nomor HP tidak valid, contoh 081234567890";
     setGalat(galatBrowser);
-    if (Object.keys(galatBrowser).length > 0) return;
+    if (galatBrowser.nama) return refNama.current?.focus();
+    if (galatBrowser.no_hp) return refHp.current?.focus();
 
     setSedangKirim(true);
     try {
       const { data } = await api.post("/queue", { nama: nama.trim(), no_hp: noHp, jumlah_orang: jumlah });
       setHasil(data.data);
-      setNama("");
-      setNoHp("");
-      setJumlah(2);
+      onBerhasil?.(data.data);
     } catch (error) {
       const perField = ambilErrorPerField(error);
       setGalat(perField);
@@ -47,87 +53,144 @@ export default function FormTambahAntrean({ onTutup }) {
     }
   }
 
-  const linkWaStatus = hasil
-    ? `https://wa.me/${hasil.no_hp}?text=${encodeURIComponent(
-        `Halo ${hasil.nama}, nomor antrean kamu ${hasil.nomor} di Warung Pengkolan Jati. ` +
-          `Pantau giliranmu di sini: ${window.location.origin}${hasil.link_status}`,
-      )}`
-    : null;
+  function tambahLagi() {
+    setHasil(null);
+    setNama("");
+    setNoHp("");
+    setJumlah(2);
+    setGalat({});
+  }
+
+  if (hasil) {
+    const linkWaStatus = `https://wa.me/${hasil.no_hp}?text=${encodeURIComponent(
+      `Halo ${hasil.nama}, nomor antrean kamu ${hasil.nomor} di Warung Pengkolan Jati. ` +
+        `Pantau giliranmu di sini: ${window.location.origin}${hasil.link_status}`,
+    )}`;
+    return (
+      <Dialog
+        judul="Masuk antrean"
+        onTutup={onTutup}
+        kaki={
+          <>
+            <a className="tombol tombol--garis tombol--penuh" href={linkWaStatus} target="_blank" rel="noreferrer">
+              <Ikon nama="pesan" />
+              Kirim link status via WhatsApp
+            </a>
+            <div className="dialog__tombol">
+              <button type="button" className="tombol tombol--garis" onClick={tambahLagi}>
+                Tambah lagi
+              </button>
+              {/* Fokus pindah ke sini saat tampilan berhasil muncul (tombol kirim sudah hilang) */}
+              <button type="button" className="tombol tombol--utama" onClick={onTutup} autoFocus>
+                Selesai
+              </button>
+            </div>
+          </>
+        }
+      >
+        <div className="tambah-hasil muncul" role="status">
+          <NomorTiket nomor={hasil.nomor} ukuran="sedang" />
+          <div>
+            <p className="tambah-hasil__nama">{hasil.nama}</p>
+            <p className="teks-redup angka">
+              {hasil.jumlah_orang} orang · posisi {hasil.posisi}
+            </p>
+          </div>
+        </div>
+      </Dialog>
+    );
+  }
 
   return (
-    <form className="kartu form-tambah" onSubmit={kirim} noValidate>
-      <div className="form-tambah__kepala">
-        <h2>Tambah antrean manual</h2>
-        <button type="button" className="tombol tombol--garis form-tambah__tutup" onClick={onTutup}>
-          Tutup
+    <Dialog
+      judul="Tambah antrean manual"
+      keterangan="Untuk tamu yang mendaftar langsung ke penerima tamu"
+      onTutup={onTutup}
+      kaki={
+        <button
+          className="tombol tombol--utama tombol--besar tombol--penuh"
+          type="submit"
+          form="form-tambah-antrean"
+          disabled={sedangKirim}
+        >
+          {sedangKirim && <span className="spinner" aria-hidden="true" />}
+          {sedangKirim ? "Menyimpan" : "Masukkan ke antrean"}
         </button>
-      </div>
-
-      {hasil && (
-        <div className="form-tambah__hasil" role="status">
-          <p>
-            <strong>{hasil.nomor}</strong> · {hasil.nama} ({hasil.jumlah_orang} orang) masuk antrean, posisi{" "}
-            {hasil.posisi}.
-          </p>
-          <a className="tombol tombol--garis" href={linkWaStatus} target="_blank" rel="noreferrer">
-            Kirim link status via WhatsApp
-          </a>
+      }
+    >
+      <form id="form-tambah-antrean" className="tambah-form" onSubmit={kirim} noValidate>
+        <div className="field">
+          <label className="field__label" htmlFor="tambah-nama">
+            Nama
+          </label>
+          <input
+            ref={refNama}
+            id="tambah-nama"
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            maxLength={100}
+            autoComplete="off"
+            disabled={sedangKirim}
+            aria-invalid={Boolean(galat.nama)}
+            aria-describedby={galat.nama ? "tambah-nama-galat" : undefined}
+          />
+          {galat.nama && (
+            <p id="tambah-nama-galat" className="field__error">
+              {galat.nama}
+            </p>
+          )}
         </div>
-      )}
 
-      <div className="field">
-        <label htmlFor="tambah-nama">Nama</label>
-        <input
-          id="tambah-nama"
-          value={nama}
-          onChange={(e) => setNama(e.target.value)}
-          maxLength={100}
-          disabled={sedangKirim}
-          aria-invalid={Boolean(galat.nama)}
-        />
-        {galat.nama && <p className="field__error">{galat.nama}</p>}
-      </div>
+        <div className="field">
+          <label className="field__label" htmlFor="tambah-hp">
+            Nomor HP (WhatsApp)
+          </label>
+          <input
+            ref={refHp}
+            id="tambah-hp"
+            type="tel"
+            inputMode="tel"
+            value={noHp}
+            onChange={(e) => setNoHp(e.target.value)}
+            placeholder="0812 3456 7890"
+            autoComplete="off"
+            disabled={sedangKirim}
+            aria-invalid={Boolean(galat.no_hp)}
+            aria-describedby={galat.no_hp ? "tambah-hp-galat" : undefined}
+          />
+          {galat.no_hp && (
+            <p id="tambah-hp-galat" className="field__error">
+              {galat.no_hp}
+            </p>
+          )}
+        </div>
 
-      <div className="field">
-        <label htmlFor="tambah-hp">Nomor HP (WhatsApp)</label>
-        <input
-          id="tambah-hp"
-          type="tel"
-          inputMode="tel"
-          value={noHp}
-          onChange={(e) => setNoHp(e.target.value)}
-          placeholder="081234567890"
-          disabled={sedangKirim}
-          aria-invalid={Boolean(galat.no_hp)}
-        />
-        {galat.no_hp && <p className="field__error">{galat.no_hp}</p>}
-      </div>
+        <div className="field">
+          <span id="tambah-jumlah-label" className="field__label">
+            Jumlah orang
+          </span>
+          <PilihJumlahOrang
+            nilai={jumlah}
+            onUbah={setJumlah}
+            maks={MAKS_ORANG}
+            disabled={sedangKirim}
+            idLabel="tambah-jumlah-label"
+            idError={galat.jumlah_orang ? "tambah-jumlah-galat" : undefined}
+          />
+          {galat.jumlah_orang && (
+            <p id="tambah-jumlah-galat" className="field__error">
+              {galat.jumlah_orang}
+            </p>
+          )}
+        </div>
 
-      <div className="field">
-        <label htmlFor="tambah-jumlah">Jumlah orang</label>
-        <input
-          id="tambah-jumlah"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={MAKS_ORANG}
-          value={jumlah}
-          onChange={(e) => setJumlah(Math.min(MAKS_ORANG, Math.max(1, Number(e.target.value) || 1)))}
-          disabled={sedangKirim}
-          aria-invalid={Boolean(galat.jumlah_orang)}
-        />
-        {galat.jumlah_orang && <p className="field__error">{galat.jumlah_orang}</p>}
-      </div>
-
-      {pesan && (
-        <p className="pesan-error" role="alert">
-          {pesan}
-        </p>
-      )}
-
-      <button className="tombol tombol--utama tombol--penuh" type="submit" disabled={sedangKirim}>
-        {sedangKirim ? "Menyimpan..." : "Masukkan ke antrean"}
-      </button>
-    </form>
+        {pesan && (
+          <p className="pesan-error" role="alert">
+            <Ikon nama="peringatan" />
+            <span>{pesan}</span>
+          </p>
+        )}
+      </form>
+    </Dialog>
   );
 }

@@ -1,140 +1,125 @@
-.dialog-latar {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+.dudukkan__jumlah {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(58, 36, 22, 0.45);
-}
-
-/* Di HP muncul dari bawah (bottom sheet), di laptop di tengah */
-.dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  max-width: 480px;
-  max-height: 90svh;
-  overflow-y: auto;
-  padding: 20px 16px;
-  text-align: left;
-  border-radius: 18px 18px 0 0;
-}
-
-@media (min-width: 600px) {
-  .dialog-latar {
-    align-items: center;
-  }
-
-  .dialog {
-    border-radius: 18px;
-  }
-}
-
-.dialog__kepala {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-
-.dialog__kepala h2 {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.dialog__tutup {
-  width: 36px;
-  height: 36px;
-  font-size: 24px;
-  line-height: 1;
-  color: var(--cokelat-teks);
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-}
-
-.dialog__jumlah {
-  display: flex;
   justify-content: space-between;
+  gap: 16px;
+}
+
+.dudukkan__jumlah .stepper {
+  grid-template-columns: 48px 96px 48px;
+}
+
+.dudukkan__saran {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 8px 16px;
+  font-size: 14px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.dudukkan__saran p {
+  padding: 4px 0;
+}
+
+.dudukkan__saran .tautan {
+  min-height: 36px;
+}
+
+.dudukkan__area h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
 
-.dialog__jumlah > div {
+.dudukkan__meja {
   display: grid;
-  grid-template-columns: 40px 90px 40px;
-  align-items: center;
-}
-
-.dialog__jumlah .tombol {
-  height: 40px;
-  padding: 0;
-  font-size: 20px;
-}
-
-.dialog__jumlah output {
-  text-align: center;
-  font-weight: 700;
-}
-
-.dialog__saran {
-  padding: 10px 12px;
-  font-size: 14px;
-  background: var(--krem);
-  border-radius: 10px;
-}
-
-.dialog__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cokelat-teks);
-}
-
-.dialog__meja {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
 }
 
-.dialog__meja-item {
+.meja {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 8px 10px;
-  font-size: 15px;
+  min-height: 64px;
+  padding: 12px;
+  font-family: inherit;
+  text-align: left;
   color: var(--cokelat-tua);
-  background: #fff;
-  border: 1px solid var(--garis);
-  border-radius: 10px;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: var(--r-kontrol);
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    box-shadow var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
 }
 
-.dialog__meja-item span {
-  font-size: 11px;
-  color: var(--cokelat-teks);
+.meja:hover:not(:disabled) {
+  background: var(--naik);
 }
 
-.dialog__meja-item small {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--oranye);
+.meja:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
-.dialog__meja-item--dipilih {
-  background: #fdf0e6;
+.meja:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.meja[aria-pressed="true"] {
+  background: var(--oranye-latar);
   border-color: var(--oranye);
   box-shadow: inset 0 0 0 1px var(--oranye);
 }
 
-.dialog__peringatan {
-  font-size: 13px;
+.meja__nomor {
+  font-size: 15px;
   font-weight: 600;
+}
+
+.meja__kursi {
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.meja__label {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oranye-gelap);
+}
+
+.meja__centang {
+  position: absolute;
+  top: 10px;
+  right: 10px;
   color: var(--oranye);
+}
+
+.dudukkan__ringkas,
+.dudukkan__catatan {
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.dudukkan__catatan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--kuning-teks);
+}
+
+.dudukkan__catatan--galat {
+  color: var(--merah);
 }
