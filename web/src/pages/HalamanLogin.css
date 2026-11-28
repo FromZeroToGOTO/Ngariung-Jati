@@ -2,25 +2,10 @@
    Login staf — desain Sumping.ai (paket aset login, tokens/tokens.css).
    Desktop >= 1040px: foto di kiri, form di kanan. Di bawahnya bertumpuk.
    ================================================================ */
+/* Warna --sp-* didefinisikan global di index.css */
 .masuk {
-  --sp-brick: #8a3b12;
-  --sp-terra: #a84e1c;
-  --sp-terra-dark: #7a3210;
-  --sp-gold: #e3b86a;
-  --sp-espresso: #2b1a12;
-  --sp-deep: #1e120c;
-  --sp-cream: #f5ebdd;
-  --sp-ivory: #faf6ee;
-  --sp-glow: #fbefd2;
-  --sp-text-muted: #6b5a4e;
-  --sp-label: #4a3428;
-  --sp-icon: #8c7563;
-  --sp-field-bg: #fdfaf5;
-  --sp-field-border: #e6d9c7;
-  --sp-card-border: #efe4d4;
-  --sp-chip-bg: #f8ede0;
-  --sp-font-display: "Playfair Display", Georgia, serif;
-  --sp-font-body: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+  --sp-font-display: var(--huruf-judul);
+  --sp-font-body: var(--huruf);
 
   display: flex;
   flex-wrap: wrap;
@@ -95,17 +80,6 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-
-.masuk__wordmark {
-  font-family: var(--sp-font-display);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.masuk__wordmark span {
-  color: var(--sp-gold);
 }
 
 .masuk__salam {

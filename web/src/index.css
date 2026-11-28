@@ -136,6 +136,57 @@ button {
   letter-spacing: -0.01em;
 }
 
+/* ---------- Logo Sumping.ai ---------- */
+.logo-sumping {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logo-sumping svg {
+  flex: none;
+}
+
+.logo-sumping__teks {
+  font-family: var(--huruf-judul);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.logo-sumping--terang .logo-sumping__teks {
+  color: var(--sp-cream);
+}
+
+.logo-sumping--terang .logo-sumping__teks span {
+  color: var(--sp-gold);
+}
+
+.logo-sumping--gelap .logo-sumping__teks {
+  color: var(--sp-espresso);
+}
+
+.logo-sumping--gelap .logo-sumping__teks span {
+  color: var(--sp-terra);
+}
+
+.logo-sumping--kecil .logo-sumping__teks {
+  font-size: 1.25rem;
+}
+
+.logo-sumping--sedang .logo-sumping__teks {
+  font-size: 1.5rem;
+}
+
+.logo-sumping--besar {
+  gap: 0.75rem;
+}
+
+.logo-sumping--besar .logo-sumping__teks {
+  font-size: 1.75rem;
+}
+
 .teks-redup {
   font-size: 13px;
   color: var(--teks-redup);

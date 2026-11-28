@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import fotoWarung from "../assets/foto/login-warung.webp";
 import fotoWarungKecil from "../assets/foto/login-warung-768.webp";
 import Ikon from "../components/Ikon";
+import LogoSumping from "../components/LogoSumping";
 import MarkSumping from "../components/MarkSumping";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/api";
@@ -94,10 +95,7 @@ export default function HalamanLogin() {
         <div className="masuk__bayang" aria-hidden="true" />
 
         <p className="masuk__logo">
-          <MarkSumping varian="terang" ukuran={44} />
-          <span className="masuk__wordmark">
-            sumping<span>.ai</span>
-          </span>
+          <LogoSumping varian="terang" ukuran="besar" />
         </p>
 
         <div className="masuk__salam">
