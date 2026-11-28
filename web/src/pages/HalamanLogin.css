@@ -448,7 +448,15 @@
   color: #7a6656;
 }
 
-/* HP: judul satu baris, kutipan disembunyikan agar papan nama tidak tertutup */
+/* Begitu tata letak bertumpuk (foto di atas form, < 1040px), papan nama berada tepat di bawah judul,
+   jadi kutipan disembunyikan agar tidak menimpanya; di referensi aturan ini baru berlaku di HP */
+@media (max-width: 1039px) {
+  .masuk__kutipan {
+    display: none;
+  }
+}
+
+/* HP: judul satu baris */
 @media (max-width: 640px) {
   .masuk__hero {
     min-height: 40rem;
@@ -465,10 +473,6 @@
 
   .masuk__judul {
     font-size: 2.1rem;
-  }
-
-  .masuk__kutipan {
-    display: none;
   }
 
   .masuk__sisi {
