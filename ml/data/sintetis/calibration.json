@@ -1,0 +1,40 @@
+{
+  "seed": 2026,
+  "days": 120,
+  "weekday_visitors_target": 300,
+  "weekend_visitors_target": 700,
+  "demand_multiplier": 1.0,
+  "arrival_peakiness": 1.0,
+  "group_size_max": 6,
+  "service_duration_minutes": {
+    "min": 30,
+    "max": 60
+  },
+  "dataset_size": 13179,
+  "queue_entries": 1699,
+  "queue_groups_completed": 1699,
+  "queue_groups_incomplete": 0,
+  "average_group_size": 3.984,
+  "weekday_visitors_per_day": 303.082,
+  "weekend_visitors_per_day": 689.629,
+  "no_show_rate": 0.0497,
+  "maximum_waiting_time_minutes": 215.0,
+  "peak_queue_groups": 28,
+  "peak_queue_guests": 152,
+  "peak_queue_target_groups": 150,
+  "peak_queue_daily_max_groups": 28,
+  "event_timestamp_regressions": 0,
+  "service_duration_observed": {
+    "min": 30,
+    "max": 60,
+    "average": 44.973
+  },
+  "assumptions": {
+    "operating_hours": "09:00-18:00; arrivals occur in [09:00, 18:00)",
+    "arrival_distribution": "Configured stochastic hourly weights, concentrated at lunch",
+    "queue_policy": "Oldest eligible group first; choose the smallest table that fits",
+    "single_table_group_limit": 6,
+    "wait_cap": null,
+    "no_show_rate": 0.05
+  }
+}

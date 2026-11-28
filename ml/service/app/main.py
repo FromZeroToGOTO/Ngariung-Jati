@@ -71,9 +71,11 @@ def _status_asisten() -> str:
 @app.get("/health", tags=["Kesehatan"], summary="Cek layanan hidup dan status tiap model (tanpa API key)")
 def health():
     llm = "siap" if survei_llm.mode_llm_aktif() else "dummy"  # survei dan intent memakai LLM bila bukan mock
-    return {"status": "ok", "model": {"wait_time": "dummy", "recommend": "dummy", "assistant": _status_asisten(),
+    wait_status = "rayhan-wait-v1" if prediktif.WAIT_BUNDLE is not None else "cadangan-rumus"
+    crowd_status = "rayhan-crowd-v1" if prediktif.CROWD_BUNDLE is not None else "cadangan-riwayat"
+    return {"status": "ok", "model": {"wait_time": wait_status, "recommend": "dummy", "assistant": _status_asisten(),
                                       "survey": llm, "survey_summary": "siap" if asisten_router else
-                                      "belum_terpasang", "intent": llm, "crowd_forecast": "dummy",
+                                      "belum_terpasang", "intent": llm, "crowd_forecast": crowd_status,
                                       "simulate": "dummy"},
             **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {})}
 

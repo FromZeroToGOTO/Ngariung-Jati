@@ -8,17 +8,22 @@ Pemilik: **Daffa** (serving). Satu aplikasi FastAPI yang menyatukan **semua endp
 | Endpoint | Isi sekarang | Pemilik model |
 |---|---|---|
 | `GET /health` | Status layanan dan tiap model (tanpa API key) | Daffa |
-| `POST /ai/wait-time` | Dummy (rumus sederhana) | Rayhan |
+| `POST /ai/wait-time` | Model sintetis jika `ml/models/wait_time.joblib` termuat; selain itu fallback rumus | Rayhan |
 | `POST /ai/recommend` | Dummy (pilih dari `menu_tersedia`) | Devario |
-| `POST /ai/crowd-forecast` | Dummy (rata-rata riwayat per jam) | Rayhan |
+| `POST /ai/crowd-forecast` | Model sintetis jika `ml/models/crowd_forecast.joblib` termuat, disesuaikan dengan riwayat; selain itu fallback riwayat | Rayhan |
 | `POST /ai/simulate` | Dummy (rumus sederhana) | Devario |
 | `POST /ai/survey/analyze` | **LLM few-shot (Groq)** bila `LLM_PROVIDER=groq`; dummy kata kunci bila `mock`. Gagal -> 502. Rancangan: `docs/rancangan_analisis_survei.md` | Daffa |
 | `POST /ai/intent` | LLM few-shot (Groq) bila `LLM_PROVIDER` bukan mock, selain itu dummy kata kunci; maksimal 2 intent + tanda ambigu. Rancangan: [`docs/rancangan_intent.md`](docs/rancangan_intent.md) | Daffa |
 | `POST /ai/assistant/chat` | **Asli**, dari `ml/assistant` | Roy |
 | `POST /ai/survey/summary` | **Asli**, dari `ml/assistant` | Roy |
 
-Jawaban dummy sudah berbentuk sama dengan kontrak dan selalu berisi `"model_versi": "dummy"`.
-Saat model asli siap, cukup ganti isi fungsi di `app/routers/`; bentuk request/response tidak berubah.
+Semua endpoint mempertahankan bentuk kontrak request/response. Endpoint waktu tunggu dan kepadatan menggunakan
+model terlatih hanya saat artefak berhasil dimuat; masing-masing menandai fallback sebagai `cadangan-rumus` atau
+`cadangan-riwayat`. Model ini dilatih dari data sintetis sehingga belum membuktikan akurasi pada operasi restoran nyata.
+Endpoint lain tetap memberi label versi sesuai implementasi masing-masing.
+
+Service memuat artefak dari `ml/models/` saat startup. Dockerfile saat ini tidak menyalin artefak tersebut, sehingga
+container berjalan dengan fallback sampai model disediakan di image.
 
 ## Menjalankan di laptop (Windows)
 

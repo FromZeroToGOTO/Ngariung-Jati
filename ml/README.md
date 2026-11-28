@@ -15,7 +15,8 @@ Cara menjalankan: `cd ml/service`, lalu ikuti `service/README.md` (port 8001). K
 - Prefix endpoint `/ai/...` sesuai kontrak di [`docs/kontrak-api.md`](../docs/kontrak-api.md#kontrak-layanan-ai-ai)
   (wait-time, recommend, assistant/chat, survey/analyze, survey/summary, crowd-forecast, simulate)
   dan ada `GET /health`.
-- Selama model belum siap, endpoint mengembalikan **respons dummy dengan format yang sama**.
+- Endpoint `wait-time` dan `crowd-forecast` memakai model lokal jika artefak tersedia; jika tidak, keduanya memakai
+  fallback bernama. Endpoint prediktif yang belum terhubung ke model tetap mengembalikan respons dummy dengan format kontrak.
 - API key dan kunci LLM disimpan di `.env` (lihat `.gitignore`), **tidak pernah di-commit**.
 - File model besar (`.pkl`, `.joblib`, `.bin`) tidak di-commit ke repo.
 

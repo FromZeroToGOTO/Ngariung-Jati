@@ -1,0 +1,110 @@
+{
+  "dataset": {
+    "seed": 2026,
+    "days": 120,
+    "weekday_visitors_target": 300,
+    "weekend_visitors_target": 700,
+    "demand_multiplier": 1.0,
+    "arrival_peakiness": 1.0,
+    "group_size_max": 6,
+    "service_duration_minutes": {
+      "min": 30,
+      "max": 60
+    },
+    "dataset_size": 13179,
+    "queue_entries": 1699,
+    "queue_groups_completed": 1699,
+    "queue_groups_incomplete": 0,
+    "average_group_size": 3.984,
+    "weekday_visitors_per_day": 303.082,
+    "weekend_visitors_per_day": 689.629,
+    "no_show_rate": 0.0497,
+    "maximum_waiting_time_minutes": 215.0,
+    "peak_queue_groups": 28,
+    "peak_queue_guests": 152,
+    "peak_queue_target_groups": 150,
+    "peak_queue_daily_max_groups": 28,
+    "event_timestamp_regressions": 0,
+    "service_duration_observed": {
+      "min": 30,
+      "max": 60,
+      "average": 44.973
+    },
+    "assumptions": {
+      "operating_hours": "09:00-18:00; arrivals occur in [09:00, 18:00)",
+      "arrival_distribution": "Configured stochastic hourly weights, concentrated at lunch",
+      "queue_policy": "Oldest eligible group first; choose the smallest table that fits",
+      "single_table_group_limit": 6,
+      "wait_cap": null,
+      "no_show_rate": 0.05
+    }
+  },
+  "waiting_time": {
+    "model_name": "random_forest",
+    "model_version": "rayhan-wait-v1",
+    "feature_columns": [
+      "group_size",
+      "hour",
+      "groups_ahead_at_entry",
+      "people_ahead_at_entry",
+      "tables_empty_at_entry",
+      "occupied_tables_at_entry",
+      "day_weekend"
+    ],
+    "target_column": "target_waiting_minutes",
+    "excluded_non_features": [
+      "queue_id",
+      "visit_id",
+      "queue_number",
+      "queue_entry_timestamp",
+      "seating_timestamp",
+      "waiting_time_minutes",
+      "queue_status",
+      "visit_date"
+    ],
+    "train_date_range": [
+      "2026-08-01",
+      "2026-11-07"
+    ],
+    "test_date_range": [
+      "2026-11-08",
+      "2026-11-28"
+    ],
+    "train_rows": 1336,
+    "test_rows": 363,
+    "completed_queue_rows": 1699,
+    "baseline_mae": 17.938,
+    "model_mae": 8.047,
+    "weekday_test_rows": 40,
+    "weekend_test_rows": 323,
+    "weekday_mae": 5.166,
+    "weekend_mae": 8.404
+  },
+  "crowd_forecast": {
+    "model_name": "hist_gradient_boosting",
+    "model_version": "rayhan-crowd-v1",
+    "feature_columns": [
+      "hour",
+      "weekday",
+      "weekend"
+    ],
+    "train_date_range": [
+      "2026-08-01",
+      "2026-11-05"
+    ],
+    "test_date_range": [
+      "2026-11-06",
+      "2026-11-28"
+    ],
+    "baseline_mae": 3.758,
+    "model_mae": 2.735,
+    "baseline_mape_percent": 50.179,
+    "model_mape_percent": 38.831,
+    "zero_actual_hours_excluded_from_mape": 12
+  },
+  "limitations": [
+    "Semua data berasal dari simulator sintetis.",
+    "Performa tidak membuktikan akurasi pada operasi restoran nyata.",
+    "Beberapa parameter restoran adalah asumsi tim, bukan angka terkonfirmasi PIC."
+  ]
+}
