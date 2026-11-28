@@ -1,0 +1,321 @@
+/* ================= Kitchen Display ================= */
+
+.kds-terlambat-hitung {
+  font-weight: 600;
+  color: var(--merah);
+}
+
+.kds-bunyi--nyala {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+  border-color: #b9d3a8;
+}
+
+/* ---------- Tab kolom (HP) ---------- */
+.kds-tab {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.kds-tab button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.kds-tab button[aria-selected="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.kds-tab .angka {
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+/* ---------- Kolom ---------- */
+.kds {
+  display: grid;
+  gap: 16px;
+}
+
+.kds__kolom {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kds__kolom--hp {
+  display: flex;
+}
+
+.kds__judul {
+  display: none;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--huruf-judul);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.kds__judul .angka {
+  font-family: var(--huruf);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--teks-redup);
+}
+
+/* ---------- Kartu pesanan ---------- */
+.kartu-dapur {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: 16px;
+  box-shadow: var(--bayang-kecil);
+}
+
+.kds__kolom--dimasak .kartu-dapur {
+  box-shadow:
+    inset 4px 0 0 var(--kuning-titik),
+    var(--bayang-kecil);
+}
+
+.kds__kolom--siap_saji .kartu-dapur {
+  background: #f3f8ee;
+  border-color: #cfe0c2;
+}
+
+/* Terlambat: merah (FR-KDS-03) */
+.kartu-dapur--terlambat {
+  background: var(--merah-latar);
+  border-color: #e5a89f;
+  box-shadow:
+    inset 4px 0 0 var(--merah),
+    var(--bayang-kecil) !important;
+}
+
+.kartu-dapur--terlambat .kartu-dapur__umur {
+  color: var(--merah);
+}
+
+/* Pesanan baru masuk: disorot sebentar */
+.kartu-dapur--baru {
+  animation: kds-baru 1.2s var(--kurva) 3;
+}
+
+@keyframes kds-baru {
+  0%,
+  100% {
+    outline: 3px solid transparent;
+  }
+  50% {
+    outline: 3px solid var(--sp-gold);
+  }
+}
+
+.kartu-dapur__kepala {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kartu-dapur__meja {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.kartu-dapur__umur {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  white-space: nowrap;
+}
+
+.kartu-dapur__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+}
+
+.kartu-dapur__tag-terlambat {
+  color: #fff;
+  background: var(--merah);
+}
+
+.kartu-dapur__items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  list-style: none;
+  border-top: 1px dashed var(--garis-kuat);
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.kartu-dapur__items li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.kartu-dapur__jumlah {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.kartu-dapur__nama {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.kartu-dapur__nama small {
+  font-size: 13px;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--oranye-gelap);
+}
+
+/* Coret hanya jumlah dan nama menu; keterangan "Dibatalkan" di bawahnya tidak ikut tercoret */
+.kartu-dapur__item--batal .kartu-dapur__jumlah,
+.kartu-dapur__item--batal .kartu-dapur__nama-teks {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+}
+
+.kartu-dapur__item--batal small.kartu-dapur__batal {
+  font-style: normal;
+  color: var(--merah);
+}
+
+.kartu-dapur__x {
+  width: 36px;
+  min-height: 36px;
+  color: var(--teks-redup);
+}
+
+.kartu-dapur__catatan {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kuning-teks);
+  background: #fdf6e3;
+  border-radius: 10px;
+}
+
+.kartu-dapur__catatan svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.kartu-dapur__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tombol tidak terlipat; "Batalkan pesanan" turun ke baris sendiri kalau kolom sempit */
+.kartu-dapur__aksi .tombol {
+  white-space: nowrap;
+}
+
+.kartu-dapur__aksi .tombol--utama {
+  flex: 1;
+  min-height: 48px;
+}
+
+.kartu-dapur__tunggu {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--hijau-teks);
+}
+
+.kartu-dapur__batal-pesanan {
+  min-height: 36px;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+/* ---------- Dialog batal ---------- */
+.alasan-cepat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pil-alasan {
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+}
+
+.pil-alasan[aria-pressed="true"] {
+  color: var(--merah);
+  background: var(--merah-latar);
+  border-color: var(--merah);
+}
+
+/* Laptop dapur: tiga kolom berdampingan, tab HP disembunyikan */
+@media (min-width: 1024px) {
+  .kds-tab {
+    display: none;
+  }
+
+  .kds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+
+  .kds__kolom {
+    display: flex;
+    min-height: 60dvh;
+    padding: 16px;
+    background: rgba(239, 228, 212, 0.35);
+    border-radius: var(--r-panel);
+  }
+
+  .kds__judul {
+    display: flex;
+  }
+}

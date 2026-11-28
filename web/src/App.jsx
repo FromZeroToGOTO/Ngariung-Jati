@@ -5,6 +5,7 @@ import RuteStaf from "./components/RuteStaf";
 import HalamanAntrean from "./pages/HalamanAntrean";
 import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
+import HalamanDapur from "./pages/HalamanDapur";
 import HalamanKunjungan from "./pages/HalamanKunjungan";
 import HalamanMeja from "./pages/HalamanMeja";
 import HalamanMenu from "./pages/HalamanMenu";
@@ -39,8 +40,8 @@ export default function App() {
             <Route element={<RuteStaf peranDiizinkan={["waiters"]} />}>
               <Route path="/waiters" element={<HalamanSementara judul="Pencatatan pesanan" />} />
             </Route>
-            <Route element={<RuteStaf peranDiizinkan={["dapur"]} />}>
-              <Route path="/dapur" element={<HalamanSementara judul="Kitchen Display" />} />
+            <Route element={<RuteStaf peranDiizinkan={["dapur", "manager"]} />}>
+              <Route path="/dapur" element={<HalamanDapur />} />
             </Route>
             <Route element={<RuteStaf peranDiizinkan={["waiters", "dapur", "manager"]} />}>
               <Route path="/menu-habis" element={<HalamanMenuHabis />} />
