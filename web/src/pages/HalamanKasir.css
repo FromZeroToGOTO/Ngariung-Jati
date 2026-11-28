@@ -1,0 +1,108 @@
+/* ================= Layar kasir ================= */
+
+.kasir {
+  display: grid;
+  gap: 28px;
+}
+
+.kasir__tagihan {
+  display: grid;
+  gap: 12px;
+}
+
+.kasir__samping {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.kasir__ubah {
+  align-self: flex-start;
+}
+
+/* ---------- Meja belum ditagih / lunas ---------- */
+.daftar-kasir {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.meja-kasir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meja-kasir--lunas {
+  box-shadow:
+    inset 4px 0 0 var(--hijau-titik),
+    var(--bayang-kecil);
+}
+
+.meja-kasir__isi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meja-kasir__nomor {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.meja-kasir__tunggu {
+  font-size: 13px;
+  color: var(--kuning-teks);
+}
+
+/* ---------- Riwayat lunas hari ini ---------- */
+.riwayat-kasir {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  list-style: none;
+}
+
+.riwayat-kasir li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.riwayat-kasir li + li {
+  border-top: 1px solid var(--garis);
+}
+
+.riwayat-kasir .teks-redup {
+  font-size: 13px;
+}
+
+.riwayat-kasir__meja {
+  font-weight: 600;
+}
+
+.riwayat-kasir__kanan {
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (min-width: 1024px) {
+  .kasir {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (min-width: 1280px) {
+  .kasir__tagihan {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  }
+}

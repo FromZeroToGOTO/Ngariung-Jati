@@ -43,6 +43,7 @@ export const NAVIGASI_PER_PERAN = {
     MEJA,
     { ...DAPUR, label: "Dapur" },
     { ...WAITERS, label: "Waiters" },
+    { ke: "/kasir", label: "Kasir", ikon: "tiket" },
     MENU_HABIS,
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
   ],
