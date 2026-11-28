@@ -13,6 +13,7 @@ import { kunjunganPublikRoutes, mejaPublikRoutes, rekomendasiRoutes } from './pe
 import { dapurRoutes, pesananRoutes } from './pesanan.routes.js';
 import { laporanRoutes, pembayaranRoutes, tagihanRoutes } from './tagihan.routes.js';
 import { surveiRoutes } from './survei.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -39,6 +40,7 @@ router.use('/bills', tagihanRoutes);
 router.use('/payments', pembayaranRoutes);
 router.use('/reports', laporanRoutes);
 router.use('/surveys', surveiRoutes);
+router.use('/dashboard', dashboardRoutes);
 router.use('/public/assistant', asistenPublikRoutes);
 router.use('/internal', internalRoutes);
 

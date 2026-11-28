@@ -1214,8 +1214,8 @@ Kerangka sementara: upload CSV (multipart, maks 5 MB) → **201**
     "tanggal": "2026-11-22",
     "kunjungan": { "grup": 68, "orang": 251, "rata_rata_per_grup": 3.7 },
     "antrean": { "total_daftar": 34, "duduk": 27, "dilewati": 4, "batal": 3, "rata_rata_tunggu_menit": 28 },
-    "dapur": { "pesanan": 92, "rata_rata_masak_menit": 21, "terlambat": 6 },
-    "meja": { "okupansi_sekarang_persen": 74 },
+    "dapur": { "pesanan": 92, "rata_rata_masak_menit": 21, "terlambat": 6, "batas_terlambat_menit": 45 },
+    "meja": { "okupansi_sekarang_persen": 74, "terpakai": 20, "total": 27 },
     "pendapatan_simulasi": { "total": 12450000, "qris": 7800000, "tunai": 4650000 },
     "menu_terlaris": [ { "nama": "Bakakak Ayam Kampung", "jumlah": 31 } ],
     "survei": { "jumlah": 22, "rata_rata_rating": 4.4 },
@@ -1223,6 +1223,9 @@ Kerangka sementara: upload CSV (multipart, maks 5 MB) → **201**
   }
 }
 ```
+Rumus setiap angka: `docs/metrik-dashboard.md`. `tanggal` bawaan hari ini (WIB); tanggal setelah hari ini **400**.
+Rata-rata tanpa data `null`. `meja` = kondisi saat ini (tidak mengikuti `tanggal`), dihitung dari meja yang
+`terisi` (meja gabungan ikut). `per_jam` selalu berisi semua jam dari jam buka sampai sebelum jam tutup.
 
 ### `GET /dashboard/forecast?tanggal=2026-11-24`
 
@@ -1233,6 +1236,12 @@ Diteruskan ke `/ai/crowd-forecast` (10 detik).
 Cadangan: rata-rata hari yang sama 4 minggu terakhir. Data kurang → `tersedia: false`,
 `pesan: "Data belum cukup untuk prediksi"`.
 
+- `tanggal` bawaan besok; hanya hari ini sampai 30 hari ke depan (selain itu **400**).
+- Ke AI dikirim riwayat per jam 8 minggu terakhir sampai kemarin. Jawaban AI diperiksa ulang
+  (`batas_bawah ≤ prediksi_grup ≤ batas_atas`) dan hanya jam buka yang dipakai; rusak → cadangan.
+- Cadangan `sumber: "cadangan"`: rata-rata minggu yang ada kunjungannya, `rentang` = terendah..tertinggi.
+  Kurang dari 2 dari 4 minggu berdata = data kurang.
+
 ### `POST /dashboard/simulate`
 
 ```json
@@ -1240,6 +1249,12 @@ Cadangan: rata-rata hari yang sama 4 minggu terakhir. Data kurang → `tersedia:
 ```
 Diteruskan ke `/ai/simulate` (15 detik). Jawaban: `sebelum`, `sesudah`, `kesimpulan`. AI mati → 200,
 `tersedia: false`, `pesan: "Layanan simulasi sedang tidak tersedia"`.
+
+- `tambah_meja` bilangan bulat −27..50 (bawaan 0), `kenaikan_pengunjung_persen` −90..300 (bawaan 0), batas sama
+  dengan model. Jumlah meja setelah skenario kurang dari 1 → **400**.
+- Jawaban berhasil: `{ tersedia: true, sumber: "ai", tanggal, skenario, kondisi_sekarang, sebelum, sesudah,
+  kesimpulan }`. `kondisi_sekarang` (dikirim ke AI): jumlah dan kapasitas meja aktif, rata-rata lama duduk dan
+  orang per grup dari kunjungan selesai 28 hari terakhir (bawaan 60 menit dan 3,5 orang bila belum ada data).
 
 ---
 

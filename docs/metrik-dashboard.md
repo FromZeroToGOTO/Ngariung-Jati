@@ -260,11 +260,14 @@ WHERE (waktu_masuk_dapur AT TIME ZONE 'Asia/Jakarta')::date = :tanggal
 **Rumus:**
 ```sql
 SELECT ROUND(
-  100.0 * (SELECT COUNT(*) FROM dining_sessions WHERE status = 'aktif')
+  100.0 * (SELECT COUNT(*) FROM tables WHERE aktif AND status = 'terisi')
         / NULLIF((SELECT COUNT(*) FROM tables WHERE aktif), 0), 2)
 ```
 **Saring:** Tidak memakai parameter tanggal. Ini kondisi saat dashboard dibuka.
-**Contoh:** 33.33. Dua sesi aktif, yaitu sesi 3 dan 4, dibagi enam meja aktif, dikali 100.
+**Contoh:** 33.33. Dua meja terisi (meja sesi 3 dan 4), dibagi enam meja aktif, dikali 100.
+**Diperbarui 28 Nov 2026:** pembilangnya meja yang berstatus `terisi`, bukan jumlah sesi aktif. Grup besar yang
+menggabungkan dua meja memakai dua meja, sedangkan hitungan sesi hanya mencatat satu. Tanpa gabung meja hasil
+keduanya sama.
 **Catatan:** Nilai ini sengaja mengabaikan `?tanggal=`. Kalau manager memilih tanggal lampau, angkanya tetap kondisi sekarang, karena `tables.status` hanya menyimpan keadaan terkini dan tidak punya riwayat. Dasar hitungnya meja. Meja berkapasitas enam yang diisi dua orang tetap tidak bisa dipakai grup lain, jadi mejanya terpakai penuh. Farrel perlu memberi label "saat ini" pada kartu ini supaya tidak dibaca sebagai angka tanggal terpilih.
 
 ### 4.5 Pendapatan
