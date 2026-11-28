@@ -831,6 +831,122 @@ button {
   }
 }
 
+/* ---------- Dasbor staf (bersama): ringkasan angka, kepala bagian, keadaan kosong ---------- */
+.dasbor__galat {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.dasbor__galat span {
+  flex: 1;
+}
+
+.dasbor__galat .tautan {
+  min-height: 32px;
+  color: var(--merah);
+}
+
+.ringkasan {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.angka-kartu {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.angka-kartu__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--cokelat-teks);
+}
+
+.angka-kartu__label--perhatian::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kuning-titik);
+}
+
+.angka-kartu__nilai {
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.angka-kartu__sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.bagian__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.bagian__kepala h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bagian__hitung {
+  margin-left: 4px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--teks-redup);
+}
+
+.kosong {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 20px;
+  text-align: center;
+  border: 1px dashed var(--garis-kuat);
+  border-radius: var(--r-kartu);
+}
+
+.kosong__judul {
+  font-weight: 500;
+}
+
+@media (min-width: 640px) {
+  .ringkasan {
+    gap: 12px;
+  }
+
+  .angka-kartu {
+    padding: 16px 20px;
+  }
+
+  .angka-kartu__nilai {
+    font-size: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ringkasan {
+    grid-template-columns: repeat(3, minmax(0, 220px));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+}
+
 /* ---------- Gerak ---------- */
 .muncul {
   animation: masuk var(--lambat) var(--kurva) both;

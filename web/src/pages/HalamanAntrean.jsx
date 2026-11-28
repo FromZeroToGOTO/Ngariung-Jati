@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AngkaKartu, Kosong } from "../components/DasborStaf";
 import DialogDudukkan from "../components/DialogDudukkan";
 import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import FormTambahAntrean from "../components/FormTambahAntrean";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
 import NomorTiket from "../components/NomorTiket";
-import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api, getErrorMessage } from "../lib/api";
-import { PESAN_SESI_BERAKHIR, buatSoketStaf } from "../lib/socket";
+import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanAntrean.css";
 
 // Dashboard antrean penerima tamu (HP, tablet, laptop).
@@ -17,7 +17,6 @@ import "./HalamanAntrean.css";
 // Antrean yang tidak datang dalam batas toleransi dilewati otomatis oleh backend (pengecek berkala).
 
 const KAPASITAS_MEJA_TERBESAR = 6;
-const AMBIL_ULANG_MS = 30_000; // cadangan kalau sambungan real-time putus
 const SOROT_BARU_MS = 1600;
 const SISA_HAMPIR_DETIK = 60;
 
@@ -38,21 +37,18 @@ function totalToleransi(item, dimuatPada) {
 }
 
 export default function HalamanAntrean() {
-  const { tandaiSesiBerakhir, cekSesi } = useAuth();
   const { tampilkan } = useToast();
   const [antrean, setAntrean] = useState(null); // { items, ringkasan }
   const [meja, setMeja] = useState(null); // ringkasan meja
   const [dimuatPada, setDimuatPada] = useState(() => Date.now());
   const [sekarang, setSekarang] = useState(() => Date.now());
   const [galat, setGalat] = useState("");
-  const [tersambung, setTersambung] = useState(false);
   const [sedangProses, setSedangProses] = useState(null); // id antrean yang sedang diproses
   const [formTerbuka, setFormTerbuka] = useState(false);
   const [dialog, setDialog] = useState(null); // { antrean, sebagian }
   const [konfirmasi, setKonfirmasi] = useState(null); // antrean yang akan ditandai tidak hadir
   const [cari, setCari] = useState("");
   const [idBaru, setIdBaru] = useState(() => new Set());
-  const jedaMuat = useRef(null);
   const idDikenal = useRef(null);
   const jedaSorot = useRef(null);
 
@@ -80,49 +76,21 @@ export default function HalamanAntrean() {
     }
   }, []);
 
-  // Banyak kabar berdekatan (misalnya 3 meja berubah sekaligus) cukup diambil ulang sekali
-  const muatSebentarLagi = useCallback(() => {
-    clearTimeout(jedaMuat.current);
-    jedaMuat.current = setTimeout(() => void muat(), 300);
-  }, [muat]);
+  // Ambil ulang berkala sebagai cadangan + real-time (setiap tersambung, data diambil ulang)
+  const muatSebentarLagi = useMuatOtomatis(muat);
+  const tersambung = useSoketStaf(
+    { "antrean:berubah": muatSebentarLagi, "meja:berubah": muatSebentarLagi },
+    () => void muat(),
+  );
 
-  // Real-time + ambil ulang berkala sebagai cadangan
   useEffect(() => {
-    const socket = buatSoketStaf();
-    let jedaSambung;
-
-    socket.on("connect", () => {
-      setTersambung(true);
-      void muat(); // kabar yang terlewat selama terputus tidak dikirim ulang
-    });
-    socket.on("disconnect", (alasan) => {
-      setTersambung(false);
-      if (alasan === "io server disconnect") void cekSesi(); // tiket kedaluwarsa saat tersambung
-    });
-    socket.on("connect_error", (err) => {
-      setTersambung(false);
-      if (err.message === PESAN_SESI_BERAKHIR) tandaiSesiBerakhir();
-      else jedaSambung = setTimeout(() => socket.connect(), 3000);
-    });
-    socket.on("antrean:berubah", muatSebentarLagi);
-    socket.on("meja:berubah", muatSebentarLagi);
-    socket.connect();
-
-    const pertama = setTimeout(() => void muat(), 0);
-    const pewaktu = setInterval(() => void muat(), AMBIL_ULANG_MS);
+    const sorot = jedaSorot;
     const detik = setInterval(() => setSekarang(Date.now()), 1000);
-
     return () => {
-      socket.removeAllListeners();
-      socket.disconnect();
-      clearTimeout(jedaSambung);
-      clearTimeout(pertama);
-      clearTimeout(jedaMuat.current);
-      clearTimeout(jedaSorot.current);
-      clearInterval(pewaktu);
       clearInterval(detik);
+      clearTimeout(sorot.current);
     };
-  }, [muat, muatSebentarLagi, cekSesi, tandaiSesiBerakhir]);
+  }, []);
 
   async function ubahStatus(item, status, pesanSukses) {
     setSedangProses(item.id);
@@ -177,9 +145,9 @@ export default function HalamanAntrean() {
       )}
 
       <section className="ringkasan" aria-label="Ringkasan saat ini">
-        <Angka label="Grup menunggu" nilai={antrean?.ringkasan.menunggu} sub={`${antrean?.ringkasan.total_orang_menunggu ?? 0} orang`} />
-        <Angka label="Meja kosong" nilai={meja?.kosong} sub={`dari ${meja?.total ?? 0} meja`} />
-        <Angka
+        <AngkaKartu label="Grup menunggu" nilai={antrean?.ringkasan.menunggu} sub={`${antrean?.ringkasan.total_orang_menunggu ?? 0} orang`} />
+        <AngkaKartu label="Meja kosong" nilai={meja?.kosong} sub={`dari ${meja?.total ?? 0} meja`} />
+        <AngkaKartu
           label="Perlu dibersihkan"
           nilai={meja?.perlu_dibersihkan}
           sub="meja"
@@ -357,16 +325,6 @@ export default function HalamanAntrean() {
   );
 }
 
-function Angka({ label, nilai, sub, perhatian = false }) {
-  return (
-    <div className="kartu angka-kartu">
-      <p className={"angka-kartu__label" + (perhatian ? " angka-kartu__label--perhatian" : "")}>{label}</p>
-      <p className="angka-kartu__nilai angka">{nilai ?? "–"}</p>
-      <p className="angka-kartu__sub angka">{sub}</p>
-    </div>
-  );
-}
-
 function KartuPanggil({ item, sisa, total, sibuk, onHadir, onSebagian, onTidakHadir, onBatalPanggil }) {
   const habis = sisa === 0;
   const hampir = sisa <= SISA_HAMPIR_DETIK;
@@ -427,15 +385,6 @@ function KartuPanggil({ item, sisa, total, sibuk, onHadir, onSebagian, onTidakHa
         </button>
       </div>
     </article>
-  );
-}
-
-function Kosong({ judul, children }) {
-  return (
-    <div className="kosong">
-      <p className="kosong__judul">{judul}</p>
-      {children && <p className="teks-redup">{children}</p>}
-    </div>
   );
 }
 
