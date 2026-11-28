@@ -480,3 +480,130 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
   }
   return isi;
 };
+
+// ------------------------------------------------------------------ daftar pesanan staf (waiters, kasir, manager)
+
+/**
+ * GET /orders: dibagi per halaman. Isi seperti kartu dapur ditambah harga, total, dan nama staf pencatat.
+ * Filter: status, dining_session_id, tanggal (WIB, dari waktu dibuat), sumber.
+ * Urutan: status siap_saji = paling lama siap di atas (antrean antar waiters); selain itu terbaru di atas.
+ */
+export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan, tanggal, sumber, page, limit }) => {
+  const dasar = db('orders as o')
+    .leftJoin('users as u', 'u.id', 'o.dicatat_oleh')
+    .modify((q) => {
+      if (status) q.where('o.status', status);
+      if (idKunjungan) q.where('o.dining_session_id', idKunjungan);
+      if (sumber) q.where('o.sumber', sumber);
+      if (tanggal) q.whereRaw("(o.created_at AT TIME ZONE 'Asia/Jakarta')::date = ?", [tanggal]);
+    });
+  const [{ total }] = await dasar.clone().count('* as total');
+  const pesanan = await dasar
+    .clone()
+    .modify((q) => {
+      if (status === 'siap_saji') q.orderBy([{ column: 'o.waktu_siap' }, { column: 'o.id' }]);
+      else q.orderBy('o.id', 'desc');
+    })
+    .limit(limit)
+    .offset((page - 1) * limit)
+    .select('o.*', 'u.nama as nama_pencatat');
+
+  const [isi, meja] = await Promise.all([
+    pesanan.length
+      ? db('order_items')
+          .whereIn(
+            'order_id',
+            pesanan.map((p) => p.id),
+          )
+          .orderBy('id')
+      : [],
+    bacaNomorMeja([...new Set(pesanan.map((p) => p.dining_session_id).filter(Boolean))]),
+  ]);
+
+  return {
+    items: pesanan.map((p) => {
+      const items = isi
+        .filter((i) => i.order_id === p.id)
+        .map((i) => ({
+          id: i.id,
+          nama_menu: i.nama_menu,
+          nama_varian: i.nama_varian,
+          harga_satuan: i.harga_satuan,
+          jumlah: i.jumlah,
+          subtotal: i.harga_satuan * i.jumlah,
+          catatan: i.catatan,
+          dibatalkan: i.dibatalkan,
+          ...(i.dibatalkan && { alasan_batal: i.alasan_batal }),
+        }));
+      return {
+        id: p.id,
+        dining_session_id: p.dining_session_id,
+        meja: meja.get(p.dining_session_id) ?? [],
+        sumber: p.sumber,
+        status: p.status,
+        dicatat_oleh: p.nama_pencatat ?? null,
+        catatan: p.catatan,
+        waktu_masuk_dapur: p.waktu_masuk_dapur,
+        waktu_siap: p.waktu_siap,
+        waktu_disajikan: p.waktu_disajikan,
+        ...(p.status === 'dibatalkan' && { alasan_batal: p.alasan_batal }),
+        items,
+        total: p.status === 'dibatalkan' ? 0 : items.filter((i) => !i.dibatalkan).reduce((s, i) => s + i.subtotal, 0),
+      };
+    }),
+    meta: { page, limit, total },
+  };
+};
+
+/**
+ * GET /orders/cancelled-items?disampaikan=false: menu yang dibatalkan, untuk daftar "Perlu disampaikan" waiters.
+ * Bawaan hanya yang belum disampaikan (waiters wajib datang ke meja), paling lama dibatalkan di atas.
+ */
+export const daftarItemBatal = async ({ disampaikan = false } = {}) => {
+  const baris = await db('order_items as i')
+    .join('orders as o', 'o.id', 'i.order_id')
+    .leftJoin('users as u', 'u.id', 'i.dibatalkan_oleh')
+    .where('i.dibatalkan', true)
+    .modify((q) => {
+      if (disampaikan) q.whereNotNull('i.waktu_disampaikan');
+      else q.whereNull('i.waktu_disampaikan');
+    })
+    .orderBy([{ column: 'i.waktu_batal', order: disampaikan ? 'desc' : 'asc' }, { column: 'i.id' }])
+    .limit(200)
+    .select(
+      'i.id',
+      'i.order_id',
+      'o.dining_session_id',
+      'i.nama_menu',
+      'i.nama_varian',
+      'i.jumlah',
+      'i.alasan_batal',
+      'u.nama as dibatalkan_oleh',
+      'i.waktu_batal',
+      'i.waktu_disampaikan',
+    );
+  const meja = await bacaNomorMeja([...new Set(baris.map((b) => b.dining_session_id).filter(Boolean))]);
+  return {
+    items: baris.map(({ dining_session_id: idKunjungan, waktu_disampaikan: waktuDisampaikan, ...b }) => ({
+      ...b,
+      meja: meja.get(idKunjungan) ?? [],
+      ...(disampaikan && { waktu_disampaikan: waktuDisampaikan }),
+    })),
+  };
+};
+
+/** PATCH /orders/:id/items/:itemId/informed: waiters sudah memberi tahu meja, hilang dari daftar */
+export const tandaiDisampaikan = async (idPesanan, idItem) => {
+  const item = await db('order_items').where({ id: idItem, order_id: idPesanan }).first('id', 'dibatalkan', 'waktu_disampaikan');
+  if (!item) throw HttpError.notFound('Menu tidak ditemukan di pesanan ini');
+  if (!item.dibatalkan) throw HttpError.conflict('Menu ini tidak dibatalkan');
+
+  // Bersyarat: dua waiters yang menekan bersamaan, hanya satu yang tercatat
+  const [baru] = await db('order_items')
+    .where({ id: idItem })
+    .whereNull('waktu_disampaikan')
+    .update({ waktu_disampaikan: db.fn.now() })
+    .returning(['id', 'order_id', 'waktu_disampaikan']);
+  if (!baru) throw HttpError.conflict('Pembatalan ini sudah disampaikan');
+  return baru;
+};

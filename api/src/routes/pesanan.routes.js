@@ -4,6 +4,10 @@
  *   PATCH /api/v1/orders/:id/status                    dapur: dimasak, siap_saji; waiters: disajikan; manager
  *   PATCH /api/v1/orders/:id/cancel                    waiters (pre_order/diterima), dapur & manager (sampai dimasak)
  *   PATCH /api/v1/orders/:id/items/:itemId/cancel      batal per menu, aturan siapa-boleh sama
+ *   POST  /api/v1/orders                               waiters mencatat pesanan untuk tamu (manager)
+ *   GET   /api/v1/orders                               waiters, dapur, kasir, manager (dibagi per halaman)
+ *   GET   /api/v1/orders/cancelled-items               waiters, manager ("Perlu disampaikan")
+ *   PATCH /api/v1/orders/:id/items/:itemId/informed    waiters, manager (sudah memberi tahu meja)
  */
 import { Router } from 'express';
 import Joi from 'joi';
@@ -12,9 +16,14 @@ import { validate } from '../middlewares/validate.js';
 import {
   batalkanItemPesanan,
   batalkanPesanan,
+  buatPesanan,
+  daftarItemBatal,
   daftarPesananDapur,
+  daftarPesananStaf,
+  tandaiDisampaikan,
   ubahStatusPesanan,
 } from '../services/pesanan.service.js';
+import { skemaIsiPesanan } from './pemesanan-publik.routes.js';
 
 const id = Joi.number().integer().positive().required();
 const skemaAlasan = Joi.object({ alasan_batal: Joi.string().trim().min(3).max(200).required() });
@@ -26,6 +35,58 @@ dapurRoutes.get('/orders', aksesStaf('dapur'), async (_req, res) => {
 });
 
 export const pesananRoutes = Router();
+
+pesananRoutes.post(
+  '/',
+  aksesStaf('waiters'),
+  validate({ body: skemaIsiPesanan.keys({ dining_session_id: id }) }),
+  async (req, res) => {
+    const hasil = await buatPesanan({
+      idKunjungan: req.body.dining_session_id,
+      items: req.body.items,
+      catatan: req.body.catatan,
+      sumber: 'waiters',
+      idStaf: req.user.id,
+    });
+    res.status(201).json({ status: 'success', data: hasil });
+  },
+);
+
+pesananRoutes.get(
+  '/',
+  aksesStaf('waiters', 'dapur', 'kasir'),
+  validate({
+    query: Joi.object({
+      status: Joi.string().valid('pre_order', 'diterima', 'dimasak', 'siap_saji', 'disajikan', 'dibatalkan'),
+      dining_session_id: Joi.number().integer().positive(),
+      tanggal: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/),
+      sumber: Joi.string().valid('qr_meja', 'waiters', 'pre_order'),
+      page: Joi.number().integer().min(1).default(1),
+      limit: Joi.number().integer().min(1).max(100).default(20),
+    }),
+  }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await daftarPesananStaf(req.validatedQuery) });
+  },
+);
+
+pesananRoutes.get(
+  '/cancelled-items',
+  aksesStaf('waiters'),
+  validate({ query: Joi.object({ disampaikan: Joi.boolean().default(false) }) }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await daftarItemBatal(req.validatedQuery) });
+  },
+);
+
+pesananRoutes.patch(
+  '/:id/items/:itemId/informed',
+  aksesStaf('waiters'),
+  validate({ params: Joi.object({ id, itemId: id }) }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await tandaiDisampaikan(req.params.id, req.params.itemId) });
+  },
+);
 
 pesananRoutes.patch(
   '/:id/status',
