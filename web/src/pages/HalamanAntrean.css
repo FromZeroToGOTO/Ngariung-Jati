@@ -31,7 +31,7 @@
 .angka-kartu__label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
   line-height: 1.3;
   color: var(--cokelat-teks);
@@ -263,7 +263,7 @@
 
 .baris__aksi {
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
 }
 
 /* ---------- Pencarian ---------- */
@@ -276,7 +276,7 @@
 .cari svg {
   position: absolute;
   top: 50%;
-  left: 14px;
+  left: 16px;
   color: var(--teks-redup);
   transform: translateY(-50%);
   pointer-events: none;
@@ -285,7 +285,7 @@
 .cari input {
   width: 100%;
   height: 44px;
-  padding: 0 14px 0 40px;
+  padding: 0 16px 0 44px;
   font-family: inherit;
   font-size: 16px;
   color: var(--cokelat-tua);
