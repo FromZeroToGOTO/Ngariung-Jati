@@ -88,6 +88,11 @@
   padding: 0 16px 40px;
 }
 
+/* Ruang di bawah isi supaya tombol "Tanya asisten" tidak menutupi tombol terakhir */
+.pelanggan--asisten .pelanggan__isi {
+  padding-bottom: 104px;
+}
+
 .pelanggan__kolom {
   display: flex;
   flex-direction: column;

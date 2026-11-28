@@ -26,6 +26,12 @@ const JALUR = {
     </>
   ),
   pesan: <path d="M4 20l1.4-4A8 8 0 1 1 8.6 19z" />,
+  kirim: (
+    <>
+      <path d="M20.5 3.5L3.5 10.5l7 3 3 7z" />
+      <path d="M20.5 3.5L10.5 13.5" />
+    </>
+  ),
   lonceng: (
     <>
       <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />

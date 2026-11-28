@@ -1,3 +1,4 @@
+import AsistenChat from "./AsistenChat";
 import Ikon from "./Ikon";
 import LogoSumping from "./LogoSumping";
 import "./KerangkaPelanggan.css";
@@ -8,10 +9,20 @@ import "./KerangkaPelanggan.css";
  * Laptop (>= 1024px): panel foto di kiri yang tetap saat di-scroll, dengan alamat di bawah; isi di kanan.
  * `label` = konteks kecil di atas judul (mis. "Waiting list"), `foto` dari data/foto.js,
  * `samping` hanya tampil di panel laptop, `tengah` memusatkan isi secara vertikal (halaman pendek).
+ * `asisten` menampilkan tombol "Tanya asisten" (bawaan aktif); `konteksAsisten` = { queue_token?, session_token? }.
  */
-export default function KerangkaPelanggan({ label, judul, samping, tengah = false, foto, children }) {
+export default function KerangkaPelanggan({
+  label,
+  judul,
+  samping,
+  tengah = false,
+  foto,
+  asisten = true,
+  konteksAsisten,
+  children,
+}) {
   return (
-    <div className={"pelanggan" + (tengah ? " pelanggan--tengah" : "")}>
+    <div className={"pelanggan" + (tengah ? " pelanggan--tengah" : "") + (asisten ? " pelanggan--asisten" : "")}>
       <header className="pelanggan__panel">
         <div className="pelanggan__lekat">
           {foto && (
@@ -45,6 +56,7 @@ export default function KerangkaPelanggan({ label, judul, samping, tengah = fals
       <main className="pelanggan__isi">
         <div className="pelanggan__kolom">{children}</div>
       </main>
+      {asisten && <AsistenChat konteks={konteksAsisten} />}
     </div>
   );
 }

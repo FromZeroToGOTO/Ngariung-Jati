@@ -1,0 +1,299 @@
+/* Widget asisten AI di halaman pelanggan, gaya Sumping.ai */
+
+/* ---------- Tombol pemicu: pil espresso di pojok kanan bawah ---------- */
+.asisten-pemicu {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: var(--z-bar);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px 0 8px;
+  font-family: var(--huruf-judul);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sp-cream);
+  background: var(--sp-espresso);
+  border: 1px solid rgba(227, 184, 106, 0.35);
+  border-radius: 999px;
+  box-shadow: var(--bayang-melayang);
+  transition:
+    background-color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.asisten-pemicu:hover {
+  background: #3a2318;
+}
+
+.asisten-pemicu:active {
+  transform: scale(0.97);
+}
+
+.asisten-pemicu__tanda {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(245, 235, 221, 0.1);
+}
+
+@media (min-width: 1024px) {
+  .asisten-pemicu {
+    right: 32px;
+    bottom: 32px;
+  }
+}
+
+/* ---------- Panel: tinggi tetap supaya tidak melompat saat pesan bertambah ---------- */
+.dialog.asisten {
+  height: 88dvh;
+}
+
+@media (min-width: 640px) {
+  .dialog.asisten {
+    height: min(720px, 88dvh);
+  }
+}
+
+.asisten .dialog__isi {
+  flex: 1;
+  gap: 16px;
+  padding-top: 16px;
+  background: var(--krem);
+  border-top: 1px solid var(--garis);
+}
+
+.asisten__log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- Gelembung ---------- */
+/* Avatar sejajar bagian atas gelembung (bukan tombol tindakan di bawahnya) */
+.asisten__baris {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  animation: masuk var(--sedang) var(--kurva) both;
+}
+
+.asisten__baris--pengguna {
+  justify-content: flex-end;
+}
+
+.asisten__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--sp-espresso);
+}
+
+.asisten__tumpuk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 85%;
+}
+
+.asisten__tumpuk--kanan {
+  align-items: flex-end;
+}
+
+.asisten__gelembung {
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: 18px 18px 18px 6px;
+}
+
+.asisten__gelembung--pengguna {
+  color: #fff8ee;
+  background: var(--sp-terra);
+  border-color: transparent;
+  border-radius: 18px 18px 6px 18px;
+}
+
+.asisten__gelembung--gagal {
+  color: var(--cokelat-tua);
+  background: var(--naik);
+  border: 1px dashed var(--garis-kuat);
+}
+
+.asisten__galat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: right;
+  color: var(--merah);
+}
+
+/* Ikon ikut baris teks, supaya tetap menempel walau pesan terlipat */
+.asisten__galat p svg {
+  display: inline;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.asisten__ulang {
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+/* ---------- Chip: tombol tindakan dan contoh pertanyaan ---------- */
+.asisten__tindakan,
+.asisten__saran {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.asisten__saran {
+  padding-left: 36px;
+}
+
+.asisten__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  color: var(--sp-terra-dark);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva);
+}
+
+.asisten__chip:hover {
+  background: var(--naik);
+  border-color: var(--sp-terra);
+}
+
+/* ---------- Asisten sedang menulis: tiga titik ---------- */
+.asisten__mengetik {
+  display: inline-flex;
+  gap: 4px;
+  padding: 16px 14px;
+}
+
+.asisten__mengetik span[aria-hidden] {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sp-icon);
+  animation: asisten-titik 1.2s ease-in-out infinite;
+}
+
+.asisten__mengetik span[aria-hidden]:nth-of-type(3) {
+  animation-delay: 0.15s;
+}
+
+.asisten__mengetik span[aria-hidden]:nth-of-type(4) {
+  animation-delay: 0.3s;
+}
+
+@keyframes asisten-titik {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* ---------- Kolom tulis ---------- */
+.asisten__form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* font-size 16px supaya HP tidak memperbesar halaman saat kolom diketuk */
+.asisten__input {
+  flex: 1;
+  min-height: 48px;
+  max-height: 128px;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--cokelat-tua);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: var(--r-kontrol);
+  resize: none;
+  transition:
+    border-color var(--cepat) var(--kurva),
+    box-shadow var(--cepat) var(--kurva);
+}
+
+.asisten__input::placeholder {
+  color: var(--teks-redup);
+}
+
+.asisten__input:focus {
+  outline: none;
+  border-color: var(--sp-terra);
+  box-shadow: 0 0 0 3px rgba(168, 78, 28, 0.15);
+}
+
+.asisten__kirim {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+}
+
+.asisten__catatan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.asisten__catatan .tautan {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asisten__mengetik span[aria-hidden] {
+    animation: none;
+    opacity: 0.6;
+  }
+}

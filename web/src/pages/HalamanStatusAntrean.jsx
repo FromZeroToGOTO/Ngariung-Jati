@@ -142,7 +142,12 @@ export default function HalamanStatusAntrean() {
   const bisaBatal = ["menunggu", "dipanggil"].includes(data.status);
 
   return (
-    <KerangkaPelanggan label="Status antrean" judul="Pantau giliranmu" foto={FOTO_SAUNG}>
+    <KerangkaPelanggan
+      label="Status antrean"
+      judul="Pantau giliranmu"
+      foto={FOTO_SAUNG}
+      konteksAsisten={{ queue_token: token }}
+    >
       <p className="tak-terlihat" aria-live="polite">
         {data.status === "dipanggil" ? `Sekarang giliran kamu, nomor ${data.nomor}` : ""}
       </p>
