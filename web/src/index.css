@@ -211,13 +211,22 @@ button {
   cursor: not-allowed;
 }
 
+/* Tombol utama Sumping.ai: gradasi terra, huruf Playfair, bayangan hangat */
 .tombol--utama {
-  color: #fff;
-  background: var(--oranye);
+  font-family: var(--huruf-judul);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff8ee;
+  background: var(--sp-gradient-button);
+  box-shadow: var(--sp-shadow-button);
+  transition:
+    filter var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
 }
 
 .tombol--utama:hover:not(:disabled) {
-  background: var(--oranye-gelap);
+  filter: brightness(1.07);
 }
 
 .tombol--garis {
@@ -254,8 +263,13 @@ button {
 }
 
 .tombol--besar {
-  min-height: 48px;
+  min-height: 52px;
   font-size: 15px;
+  border-radius: 0.9rem;
+}
+
+.tombol--utama.tombol--besar {
+  font-size: 1.1rem;
 }
 
 .tombol--ikon {
@@ -272,14 +286,16 @@ button {
   padding: 0;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 500;
-  color: var(--oranye-gelap);
+  font-weight: 600;
+  color: var(--oranye);
   text-decoration: none;
   background: none;
   border: none;
+  transition: color var(--cepat) var(--kurva);
 }
 
 .tautan:hover:not(:disabled) {
+  color: var(--oranye-gelap);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -311,47 +327,47 @@ button {
   gap: 8px;
 }
 
+/* Label gaya Sumping.ai: ditulis biasa, ditampilkan kapital lewat CSS (pembaca layar tidak mengeja) */
 .field__label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sp-label);
 }
 
 /* font-size 16px supaya HP tidak memperbesar halaman saat input diketuk */
 .field input {
   width: 100%;
   height: 48px;
-  padding: 0 16px;
+  padding: 0 0.9rem;
   font-family: inherit;
   font-size: 16px;
   color: var(--cokelat-tua);
-  background: #fff;
-  border: 1px solid var(--garis-kuat);
-  border-radius: var(--r-kontrol);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: 0.8rem;
   transition:
     border-color var(--cepat) var(--kurva),
-    box-shadow var(--cepat) var(--kurva);
+    outline-color var(--cepat) var(--kurva);
 }
 
 .field input:hover:not(:disabled) {
-  border-color: rgba(58, 36, 22, 0.36);
+  border-color: var(--garis-kuat);
 }
 
 .field input:focus {
-  outline: none;
   border-color: var(--oranye);
-  box-shadow: 0 0 0 3px rgba(180, 83, 26, 0.16);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
 }
 
 .field input::placeholder {
-  color: #9a8a7a;
+  color: var(--sp-icon);
 }
 
 .field input[aria-invalid="true"] {
   border-color: var(--merah);
-}
-
-.field input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.14);
 }
 
 .field__bantuan {
@@ -413,9 +429,9 @@ button {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--cokelat-tua);
-  background: var(--krem-kartu);
-  border: 1px solid var(--garis-kuat);
-  border-radius: var(--r-kontrol);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: 0.8rem;
   transition:
     background-color var(--cepat) var(--kurva),
     border-color var(--cepat) var(--kurva),
@@ -432,9 +448,10 @@ button {
 }
 
 .pilihan button[aria-pressed="true"] {
-  color: var(--krem-teks);
-  background: var(--cokelat-tua);
-  border-color: var(--cokelat-tua);
+  font-weight: 600;
+  color: #fff8ee;
+  background: var(--sp-terra);
+  border-color: var(--sp-terra);
 }
 
 .jumlah-orang {
@@ -462,18 +479,18 @@ button {
   padding: 0;
 }
 
-/* ---------- Tag & status sambungan ---------- */
+/* ---------- Tag (chip Sumping.ai) & status sambungan ---------- */
 .tag {
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 8px;
+  padding: 0 10px;
   font-size: 12px;
-  font-weight: 500;
-  color: var(--cokelat-teks);
+  font-weight: 600;
+  color: var(--sp-terra-dark);
   white-space: nowrap;
-  background: var(--naik);
-  border-radius: var(--r-tag);
+  background: var(--sp-chip-bg);
+  border-radius: 999px;
 }
 
 .tag--aksen {
@@ -595,9 +612,10 @@ button {
 
 .dialog__kepala h2 {
   padding-top: 8px;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-family: var(--huruf-judul);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .dialog__kepala .teks-redup {

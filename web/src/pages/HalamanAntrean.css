@@ -289,18 +289,18 @@
   font-family: inherit;
   font-size: 16px;
   color: var(--cokelat-tua);
-  background: var(--krem-kartu);
-  border: 1px solid var(--garis-kuat);
-  border-radius: var(--r-kontrol);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: 0.8rem;
   transition:
     border-color var(--cepat) var(--kurva),
-    box-shadow var(--cepat) var(--kurva);
+    outline-color var(--cepat) var(--kurva);
 }
 
 .cari input:focus {
-  outline: none;
   border-color: var(--oranye);
-  box-shadow: 0 0 0 3px rgba(180, 83, 26, 0.16);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
 }
 
 /* ---------- Keadaan kosong ---------- */

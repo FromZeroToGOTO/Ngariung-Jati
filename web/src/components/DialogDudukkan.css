@@ -54,9 +54,9 @@
   font-family: inherit;
   text-align: left;
   color: var(--cokelat-tua);
-  background: var(--krem-kartu);
-  border: 1px solid var(--garis-kuat);
-  border-radius: var(--r-kontrol);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: 0.8rem;
   transition:
     background-color var(--cepat) var(--kurva),
     border-color var(--cepat) var(--kurva),
