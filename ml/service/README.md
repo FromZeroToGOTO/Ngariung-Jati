@@ -13,7 +13,7 @@ Pemilik: **Daffa** (serving). Satu aplikasi FastAPI yang menyatukan **semua endp
 | `POST /ai/crowd-forecast` | Dummy (rata-rata riwayat per jam) | Rayhan |
 | `POST /ai/simulate` | Dummy (rumus sederhana) | Devario |
 | `POST /ai/survey/analyze` | **LLM few-shot (Groq)** bila `LLM_PROVIDER=groq`; dummy kata kunci bila `mock`. Gagal -> 502. Rancangan: `docs/rancangan_analisis_survei.md` | Daffa |
-| `POST /ai/intent` | Dummy (kata kunci), maksimal 2 intent + tanda ambigu. Rancangan: [`docs/rancangan_intent.md`](docs/rancangan_intent.md) | Daffa |
+| `POST /ai/intent` | LLM few-shot (Groq) bila `LLM_PROVIDER` bukan mock, selain itu dummy kata kunci; maksimal 2 intent + tanda ambigu. Rancangan: [`docs/rancangan_intent.md`](docs/rancangan_intent.md) | Daffa |
 | `POST /ai/assistant/chat` | **Asli**, dari `ml/assistant` | Roy |
 | `POST /ai/survey/summary` | **Asli**, dari `ml/assistant` | Roy |
 
@@ -92,6 +92,10 @@ cd ml
 docker build -f service/Dockerfile -t sumping-ai .
 docker run --env-file service/.env -p 8001:8001 sumping-ai
 ```
+
+Panduan lengkap (variabel lingkungan, CI, deploy, pemecahan masalah): [`docs/deployment.md`](docs/deployment.md).
+
+Kenapa desainnya berbeda dari Project Plan dan apa konsekuensinya: [`docs/keputusan_desain.md`](docs/keputusan_desain.md).
 
 ## Log latensi
 

@@ -23,8 +23,12 @@ RUN pip install -e ./assistant
 COPY service/requirements.txt ./service/
 RUN pip install -r ./service/requirements.txt
 COPY service/app ./service/app
+# Contoh few-shot (data/survei, data/intent) dibaca saat runtime oleh survei_llm.py dan intent_llm.py
+COPY service/data ./service/data
 
 WORKDIR /app/service
 EXPOSE 8001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import os,urllib.request;urllib.request.urlopen('http://localhost:'+os.environ.get('PORT','8001')+'/health',timeout=4)"
 # Index knowledge base dibangun otomatis pada request asisten pertama
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

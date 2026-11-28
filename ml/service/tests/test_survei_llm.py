@@ -92,3 +92,21 @@ def test_komentar_berisi_instruksi_tetap_satu_string(client, llm):
 def test_mode_mock_memakai_dummy(client):
     assert not survei_llm.mode_llm_aktif()               # conftest: LLM_PROVIDER=mock
     assert kirim(client).json()["model_versi"] == "dummy"
+
+
+def test_health_melaporkan_mode_llm(client, llm):
+    assert client.get("/health").json()["model"]["survey"] == "siap"
+    assert client.get("/health").json()["model"]["intent"] == "siap"
+
+
+def test_health_mode_mock_dummy(client):
+    m = client.get("/health").json()["model"]
+    assert m["survey"] == "dummy" and m["intent"] == "dummy"
+
+
+def test_dockerfile_menyalin_data_contoh_fewshot():
+    """Tanpa COPY service/data, contoh few-shot hilang di container dan survei/intent error 500 (bug 28 Nov 2026)."""
+    from pathlib import Path
+
+    isi = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY service/data" in isi

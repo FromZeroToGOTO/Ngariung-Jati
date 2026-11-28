@@ -57,3 +57,46 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  ml:
+    name: ML (test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/service
+    env:
+      LLM_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            ml/service/requirements.txt
+            ml/assistant/requirements.txt
+      # Package asisten Roy (sumping_ai) dipasang dulu karena layanan induk mengimpornya
+      - run: pip install -e ../assistant -r requirements.txt
+      - name: Tes layanan AI (ml/service)
+        run: python -m pytest -q
+      - name: Tes asisten (ml/assistant)
+        working-directory: ml/assistant
+        run: python -m pytest -q
+
+  ml-docker:
+    name: ML (docker build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image layanan AI
+        working-directory: ml
+        run: docker build -f service/Dockerfile -t sumping-ai .
+      - name: Jalankan container (mode mock) dan tes cepat
+        run: |
+          docker run -d --name ai -p 8001:8001 -e AI_SERVICE_API_KEY=ci-key -e LLM_PROVIDER=mock sumping-ai
+          for i in $(seq 1 40); do curl -fs localhost:8001/health && break; sleep 2; done
+          curl -fs localhost:8001/health
+          curl -fs -X POST localhost:8001/ai/intent -H "X-API-Key: ci-key" -H "Content-Type: application/json" -d '{"text":"Bakakak berapaan?"}'
+      - name: Log container bila gagal
+        if: failure()
+        run: docker logs ai

@@ -1467,6 +1467,7 @@ Tanpa API key.
 { "status": "ok", "model": { "wait_time": "dummy", "recommend": "dummy", "assistant": "siap", "survey": "dummy", "survey_summary": "siap", "intent": "dummy", "crowd_forecast": "dummy", "simulate": "dummy" } }
 ```
 Nilai `assistant`: `siap`, `terbatas` (tetap menjawab, tetapi sebagian komponen mati), atau `belum_terpasang`.
+Nilai `survey` dan `intent`: `siap` (memakai LLM, `LLM_PROVIDER` bukan mock) atau `dummy` (kata kunci).
 Bila asisten gagal dimuat, ada field tambahan `catatan` berisi penyebabnya.
 
 ### 9. `POST /ai/intent`

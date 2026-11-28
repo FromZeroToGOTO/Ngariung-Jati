@@ -1,7 +1,7 @@
 """Endpoint milik Daffa: analisis survei (sentimen + kategori) dan intent classifier.
 
 Analisis survei: LLM few-shot (app/survei_llm.py) bila LLM_PROVIDER=groq/gemini; bila mock, dummy kata kunci.
-Intent: MASIH DUMMY berbasis kata kunci (data di data/intent/).
+Intent: LLM few-shot (app/intent_llm.py) bila LLM_PROVIDER=groq/gemini; bila mock, dummy kata kunci (data di data/intent/).
 Rancangan: docs/rancangan_analisis_survei.md dan docs/rancangan_intent.md.
 """
 
@@ -11,7 +11,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from .. import survei_llm
+from .. import intent_llm, survei_llm
 from ..schemas import IntentItem, IntentRequest, IntentResponse, SurveyAnalyzeRequest, SurveyAnalyzeResponse
 
 router = APIRouter()
@@ -123,6 +123,16 @@ def _klasifikasi_dummy(teks: str) -> IntentResponse:
 
 
 @router.post("/intent", response_model=IntentResponse, tags=["Asisten"],
-             summary="Klasifikasi maksud pertanyaan pelanggan, maksimal 2 intent (dummy, pemilik: Daffa)")
+             summary="Klasifikasi maksud pertanyaan pelanggan, maksimal 2 intent (LLM few-shot; dummy bila mock, pemilik: Daffa)")
 def intent(body: IntentRequest) -> IntentResponse:
-    return _klasifikasi_dummy(body.text)
+    if not intent_llm.mode_llm_aktif():
+        return _klasifikasi_dummy(body.text)
+    from sumping_ai.llm import LLMError
+
+    try:
+        hasil, ambigu, versi = intent_llm.klasifikasi_llm(intent_llm.klien_llm(), body.text)
+    except (LLMError, intent_llm.HasilTidakValid) as e:
+        logger.warning("intent gagal: %s", str(e)[:200])  # detail tidak dikirim ke klien
+        raise HTTPException(status_code=502, detail="Klasifikasi intent gagal, coba lagi nanti") from e
+    return IntentResponse(intents=[IntentItem(intent=i, confidence=c) for i, c in hasil], ambigu=ambigu,
+                          model_versi=versi)

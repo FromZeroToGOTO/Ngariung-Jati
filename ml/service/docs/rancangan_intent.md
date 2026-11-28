@@ -177,7 +177,7 @@ Kalimat dibuat tim berdasarkan menu, info restoran, dan alur Sumping.ai; tidak m
 ## 6. Pekerjaan lanjutan
 
 1. ~~Ubah endpoint `POST /ai/intent` ke bentuk jawaban di bagian 4~~ (selesai: dummy, test, kontrak API).
-2. Latih dan evaluasi model intent v1, lalu laporkan akurasi dan F1 per intent.
+2. Latih dan evaluasi model intent v1, lalu laporkan akurasi dan F1 per intent. (Sebagian: baseline TF-IDF selesai, LLM few-shot terpasang di `/ai/intent` tapi belum diukur dengan LLM asli, IndoBERT belum. Lihat `ml/intent/README.md`.)
 3. Sambungkan model intent langsung ke asisten di dalam layanan (tanpa HTTP).
 4. Tambah jalur jawaban asisten untuk `ketersediaan_menu`, `status_pesanan`, `booking`, `keluhan`, `sapaan`, serta
    jawaban dua intent dan pertanyaan klarifikasi.
