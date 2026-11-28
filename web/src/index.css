@@ -759,8 +759,9 @@ button {
 }
 
 .sementara__judul {
-  font-size: 16px;
-  font-weight: 500;
+  font-family: var(--huruf-judul);
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
 /* ---------- Toast ---------- */
