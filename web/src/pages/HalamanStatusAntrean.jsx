@@ -108,7 +108,7 @@ export default function HalamanStatusAntrean() {
       <KerangkaPelanggan judul="Status antrean">
         <div className="kartu pelanggan-kosong">
           <p className="pelanggan-kosong__judul">Antrean tidak ditemukan</p>
-          <p className="teks-redup">Tautan mungkin salah atau antrean sudah dihapus.</p>
+          <p className="teks-redup">Tautan mungkin salah atau antrean sudah dihapus</p>
           <Link className="tombol tombol--utama" to="/antrean">
             Daftar antrean baru
           </Link>
