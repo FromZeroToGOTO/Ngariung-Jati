@@ -12,7 +12,7 @@ Package Python `sumping_ai` untuk capstone Sumping.ai (Warung Pengkolan Jati Cab
 Kontrak API mengikuti [`docs/kontrak-api.md`](../../docs/kontrak-api.md) bagian "Kontrak layanan AI" dan "J. Asisten AI
 dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada di `docs/api_ai.md`.
 
-## Status saat ini (24 November 2026)
+## Status saat ini (28 November 2026)
 
 | Bagian | Status |
 | --- | --- |
@@ -20,7 +20,7 @@ dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada
 | Data menu final dari tim data | Selesai 28 Nov 2026: `data/menu.csv` versi tim data dengan dua penyesuaian lokal, KB dibangun ulang, eval menu dan english 29/29 (`DECISIONS.md` no. 70–71) |
 | Penyelarasan dengan kontrak tim dan data awal backend (field Indonesia, `riwayat`/`konteks`/`tindakan`/`model_versi`, live-status `/api/v1/internal/live-status`, harga per ukuran, jam buka dari backend) | Selesai, lihat `DECISIONS.md` no. 50–59 |
 | `build_kb.py`, server `uvicorn` (port 8001), endpoint, Swagger | Selesai, diuji dengan MockLLM |
-| Integrasi ujung ke ujung dengan backend | **Belum**: backend belum punya klien AI maupun `GET /internal/live-status` (baru login, settings, Socket.IO) |
+| Integrasi ujung ke ujung dengan backend (asisten) | Selesai 28 Nov 2026: backend punya `GET /api/v1/internal/live-status` (`INTERNAL_API_KEY`) dan `POST /api/v1/public/assistant/chat` (klien AI 10 detik, konteks `queue_token`/`session_token`, jawaban templat saat AI mati). `check_integration.py all` lolos dua arah (mode mock), dan widget "Tanya asisten" sudah ada di halaman pelanggan web. Di produksi `/api/v1/internal` diblokir Caddy; cek integrasi dari dalam container `ml`. Ringkasan survei (`GET /surveys/summary` di backend) belum, menunggu fitur survei minggu 3 |
 | Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai dengan dua model Groq: `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% akurasi, ketepatan sumber 100%, refusal recall 100%, nol harga karangan; real-time 12/12 vs 11/12 (`DECISIONS.md` no. 67). Gemini belum dievaluasi penuh: free tier `gemini-3.8-flash` hanya 20 permintaan/hari |
 | Scraper ulasan | Dijalankan 24 Nov untuk Cabang 2 dan Cabang 1 (izin owner ada). Selector cocok, tetapi Google Maps memberi **tampilan terbatas** tanpa login: hanya 5 ulasan per cabang (tersimpan di `data/reviews/raw/`, tidak di-commit). Data lengkap lewat ekspor pemilik (`import_owner_reviews.py`) atau salin manual |
 | Ringkasan survei dan evaluasinya | Selesai. Evaluasi pada data demo: semua kriteria Project Plan 100% dengan templat maupun Groq (`reports/eval_ringkasan_*.md`) |
@@ -176,7 +176,7 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
 4. `process_reviews.py` -> `make_label_set.py` -> Roy dan Daffa mengisi label -> `check_agreement.py` -> selesaikan perbedaan di `overlap_resolved.csv` -> `lock_test_set.py` (akhir minggu 2, sebelum eksperimen klasifikasi).
 5. Periksa 53 baris `data/menu_descriptions.csv` bersama PIC, lalu ubah `perlu_dicek`.
 6. **Data menu (selesai 28 Nov 2026):** `data/menu.csv` sudah memakai versi Devario (`DECISIONS.md` no. 70). Sisa: Devario menyamakan dua penyesuaian lokal di file sumbernya (satuan `ekor` untuk Bakakak dan Nila; tag Cimplung tanpa bahan) agar penggantian berikutnya tidak menimpanya. Setiap kali `data/menu.csv` diganti, jalankan `python -m pytest` lalu `python scripts/build_kb.py`.
-7. **Integrasi dengan backend** (bersama Juanda): backend perlu `GET /api/v1/internal/live-status` (kontrak bagian J) dan klien AI yang memanggil `POST /ai/assistant/chat` (batas 10 detik) dan `POST /ai/survey/summary` (15 detik). Nilai `AI_SERVICE_API_KEY` dan `INTERNAL_API_KEY` disamakan lewat chat pribadi, lalu uji ujung ke ujung dengan `LIVE_STATUS_MODE=http`.
+7. **Integrasi dengan backend:** bagian asisten **selesai 28 Nov 2026** (live-status, chat, widget web). Sisa: (a) di server, isi `AI_SERVICE_API_KEY` dan `INTERNAL_API_KEY` (nilainya berbeda) di `.env.production`, set `LIVE_STATUS_MODE=http`, lalu uji dengan model sungguhan dari dalam container `ml`; (b) klien backend untuk `POST /ai/survey/summary` (batas 15 detik) dibuat bersama `GET /surveys/summary` saat fitur survei dikerjakan (minggu 3, Juanda).
 8. **Layanan induk** (Daffa): mount router di `ml/app/` dan isi `model.assistant` di `GET /health` dengan `assistant_model_status()`. Endpoint intent `POST /ai/intent` belum tercantum di `docs/kontrak-api.md`; bila dipakai, tambahkan ke kontrak lalu isi `INTENT_URL`.
 9. Sepakati draf kontrak bagian AI dengan Juanda sebelum dikunci (target 22–29 Nov), termasuk kolom "Pemilik" di tabel endpoint AI.
 
