@@ -1168,6 +1168,9 @@ Info yang aman untuk publik (halaman depan, widget asisten, form booking).
   }
 }
 ```
+Jam buka/tutup, `wa`, dan aturan booking dibaca dari `settings` (perubahan manager langsung berlaku); nama,
+alamat, dan fasilitas tetap (`api/src/config/restoran.js`). `buka_sekarang` = `jam_buka ≤ jam WIB sekarang <
+jam_tutup`, sama dengan aturan daftar waiting list. Jawaban boleh disimpan 60 detik (`Cache-Control`).
 
 ### `GET /settings`
 
