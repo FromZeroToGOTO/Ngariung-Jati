@@ -1,0 +1,445 @@
+/* ================= Pemesanan dari meja ================= */
+
+/* ---------- Pengatur jumlah ringkas ---------- */
+.langkah-jumlah {
+  display: inline-grid;
+  grid-template-columns: 40px 32px 40px;
+  align-items: center;
+  height: 40px;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+}
+
+.langkah-jumlah button {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0;
+  color: var(--oranye-gelap);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.langkah-jumlah button:hover:not(:disabled) {
+  background: var(--naik);
+}
+
+.langkah-jumlah button:disabled {
+  color: var(--teks-redup);
+  cursor: not-allowed;
+}
+
+.langkah-jumlah output {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.langkah-jumlah--kecil {
+  grid-template-columns: 36px 28px 36px;
+  height: 36px;
+}
+
+/* Tombol "Tambah" di baris menu */
+.tombol-tambah {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--oranye-gelap);
+  background: var(--krem-kartu);
+  border-color: var(--oranye);
+  border-radius: 999px;
+}
+
+.tombol-tambah:hover:not(:disabled) {
+  background: var(--oranye-latar);
+}
+
+/* ---------- Pilih ukuran ---------- */
+.pilih-ukuran {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.pilih-ukuran legend {
+  margin-bottom: 8px;
+}
+
+.pilih-ukuran__opsi {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 16px;
+  cursor: pointer;
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: var(--r-kontrol);
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva);
+}
+
+.pilih-ukuran__opsi:has(input:checked) {
+  background: var(--oranye-latar);
+  border-color: var(--oranye);
+}
+
+.pilih-ukuran__opsi input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--oranye);
+}
+
+.pilih-ukuran__nama {
+  font-weight: 600;
+}
+
+.pilih-ukuran__harga {
+  font-weight: 600;
+}
+
+.pilih-ukuran__opsi--habis {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pilih-ukuran__opsi--habis .pilih-ukuran__harga {
+  color: var(--merah);
+}
+
+.pilih-ukuran__baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---------- Bilah keranjang di bawah layar ---------- */
+.bilah-keranjang {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-bar);
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(250, 246, 238, 0) 0%, var(--krem) 30%);
+}
+
+.bilah-keranjang__tombol {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 0 20px;
+  font-family: var(--huruf);
+  font-size: 15px;
+  text-align: left;
+  border-radius: 999px;
+}
+
+.bilah-keranjang__jumlah {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 14px;
+  color: var(--oranye-gelap);
+  background: #fff8ee;
+  border-radius: 999px;
+}
+
+.bilah-keranjang__teks {
+  flex: 1;
+  font-weight: 600;
+}
+
+/* Tombol "Tanya asisten" naik di atas bilah keranjang dan menjadi bulat ringkas (teks tetap dibaca pembaca layar) */
+.ada-keranjang .asisten-pemicu {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px);
+  padding: 0 7px;
+}
+
+.ada-keranjang .asisten-pemicu__teks {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Isi keranjang ---------- */
+.keranjang {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.keranjang__baris {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.keranjang__baris + .keranjang__baris {
+  border-top: 1px solid var(--garis);
+}
+
+.keranjang__baris--habis .keranjang__nama {
+  color: var(--merah);
+}
+
+.keranjang__isi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.keranjang__nama {
+  font-weight: 600;
+}
+
+.keranjang__harga {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.keranjang__tambah-catatan {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.keranjang__catatan {
+  width: 100%;
+  height: 40px;
+  margin-top: 6px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: 10px;
+}
+
+.keranjang__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.keranjang__total strong {
+  font-size: 20px;
+}
+
+.keranjang__rincian {
+  margin-top: 4px;
+  padding-left: 18px;
+}
+
+/* ---------- Saran menu ---------- */
+.saran {
+  padding: 14px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.saran__judul {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.saran__daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.saran__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.saran__nama {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.saran__alasan {
+  font-size: 12px;
+  color: var(--cokelat-teks);
+}
+
+.saran__tambah {
+  flex: none;
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+
+/* ---------- Daftar pesanan ---------- */
+.daftar-pesanan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+}
+
+.pesanan__kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pesanan__judul {
+  font-weight: 600;
+}
+
+.tag--status-siap_saji {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+}
+
+.tag--status-disajikan {
+  color: var(--cokelat-teks);
+  background: var(--naik);
+}
+
+/* Pelacak tahap pesanan, senada dengan pelacak tahap antrean */
+.pesanan__tahap {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 4px;
+  list-style: none;
+}
+
+.pesanan__tahap li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--teks-redup);
+  text-align: center;
+}
+
+.pesanan__tahap li::before {
+  content: "";
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  background: var(--krem-kartu);
+  border: 2px solid var(--garis-kuat);
+  border-radius: 50%;
+}
+
+.pesanan__tahap li::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: calc(50% + 10px);
+  left: calc(-50% + 10px);
+  height: 2px;
+  background: var(--garis-kuat);
+}
+
+.pesanan__tahap li:first-child::after {
+  display: none;
+}
+
+.pesanan__tahap li.selesai::before {
+  background: var(--cokelat-tua);
+  border-color: var(--cokelat-tua);
+}
+
+.pesanan__tahap li.selesai::after,
+.pesanan__tahap li.aktif::after {
+  background: var(--cokelat-tua);
+}
+
+.pesanan__tahap li.aktif {
+  font-weight: 600;
+  color: var(--cokelat-tua);
+}
+
+.pesanan__tahap li.aktif::before {
+  background: var(--oranye);
+  border-color: var(--oranye);
+  box-shadow: 0 0 0 4px var(--oranye-latar);
+}
+
+.pesanan__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  list-style: none;
+  border-top: 1px dashed var(--garis-kuat);
+}
+
+.pesanan__items li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.pesanan__nama {
+  display: flex;
+  flex-direction: column;
+}
+
+.pesanan__nama small {
+  font-size: 12px;
+  color: var(--cokelat-teks);
+}
+
+.pesanan__item--batal > .angka,
+.pesanan__item--batal .pesanan__nama {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+}
+
+.pesanan__item--batal .pesanan__nama small.pesanan__batal {
+  color: var(--merah);
+  text-decoration: none;
+}
+
+.pesanan__catatan,
+.pesanan__alasan {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.pesanan--batal {
+  opacity: 0.75;
+}

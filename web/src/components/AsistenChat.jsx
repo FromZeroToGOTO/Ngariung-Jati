@@ -48,7 +48,7 @@ export default function AsistenChat({ konteks }) {
         <span className="asisten-pemicu__tanda" aria-hidden="true">
           <MarkSumping varian="terang" ukuran={20} />
         </span>
-        Tanya asisten
+        <span className="asisten-pemicu__teks">Tanya asisten</span>
       </button>
       {terbuka && <PanelAsisten konteks={konteks} onTutup={() => setTerbuka(false)} />}
     </>

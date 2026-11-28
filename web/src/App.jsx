@@ -5,10 +5,12 @@ import RuteStaf from "./components/RuteStaf";
 import HalamanAntrean from "./pages/HalamanAntrean";
 import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
+import HalamanKunjungan from "./pages/HalamanKunjungan";
 import HalamanMeja from "./pages/HalamanMeja";
 import HalamanMenu from "./pages/HalamanMenu";
 import HalamanMenuHabis from "./pages/HalamanMenuHabis";
 import HalamanQrMeja from "./pages/HalamanQrMeja";
+import HalamanScanMeja from "./pages/HalamanScanMeja";
 import HalamanSementara from "./pages/HalamanSementara";
 import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
 
@@ -25,6 +27,9 @@ export default function App() {
             <Route path="/antrean" element={<HalamanDaftarAntrean />} />
             <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
             <Route path="/menu" element={<HalamanMenu />} />
+            {/* QR di meja -> /m/:qrToken -> /kunjungan/:token (pesan, pantau pesanan) */}
+            <Route path="/m/:qrToken" element={<HalamanScanMeja />} />
+            <Route path="/kunjungan/:token" element={<HalamanKunjungan />} />
 
             {/* Staf: wajib login + peran sesuai. Manager boleh membuka semua halaman staf (kontrak API) */}
             <Route element={<RuteStaf peranDiizinkan={["penerima_tamu", "manager"]} />}>

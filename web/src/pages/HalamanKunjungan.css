@@ -1,0 +1,88 @@
+/* ================= Halaman meja pelanggan ================= */
+
+/* Ruang di bawah untuk bilah keranjang + tombol asisten */
+.ada-keranjang .pelanggan__isi {
+  padding-bottom: 180px;
+}
+
+/* ---------- Tab Menu / Pesanan ---------- */
+.tab-kunjungan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.tab-kunjungan button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva);
+}
+
+.tab-kunjungan button[aria-selected="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.tab-kunjungan__hitung {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: #fff8ee;
+  background: var(--oranye);
+  border-radius: 999px;
+}
+
+/* ---------- Pemberitahuan (selesai, tagihan dibuat, perlu scan QR) ---------- */
+.info-kunjungan {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.info-kunjungan svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--oranye);
+}
+
+.info-kunjungan__judul {
+  font-weight: 600;
+}
+
+/* ---------- Total sementara ---------- */
+.total-kunjungan {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.total-kunjungan p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.total-kunjungan strong {
+  font-size: 20px;
+}
