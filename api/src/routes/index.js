@@ -8,6 +8,7 @@ import mejaRoutes from './meja.routes.js';
 import kunjunganRoutes from './kunjungan.routes.js';
 import internalRoutes from './internal.routes.js';
 import asistenPublikRoutes from './asisten-publik.routes.js';
+import { menuPublikRoutes, menuStafRoutes, varianMenuRoutes } from './menu.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -22,6 +23,9 @@ router.use('/public/queue', antreanPublikRoutes);
 router.use('/queue', antreanRoutes);
 router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
+router.use('/public/menu', menuPublikRoutes);
+router.use('/menu', menuStafRoutes);
+router.use('/menu-variants', varianMenuRoutes);
 router.use('/public/assistant', asistenPublikRoutes);
 router.use('/internal', internalRoutes);
 
