@@ -108,6 +108,8 @@ body {
   font-family: var(--huruf);
   font-size: 15px;
   line-height: 1.5;
+  /* Playfair Display memakai angka gaya lama (M01 terbaca "Mo1"); angka tegak untuk semua huruf */
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -127,7 +129,7 @@ button {
 }
 
 .angka {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .merek {

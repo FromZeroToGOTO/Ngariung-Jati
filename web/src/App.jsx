@@ -6,6 +6,7 @@ import HalamanAntrean from "./pages/HalamanAntrean";
 import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
 import HalamanMeja from "./pages/HalamanMeja";
+import HalamanQrMeja from "./pages/HalamanQrMeja";
 import HalamanSementara from "./pages/HalamanSementara";
 import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
 
@@ -38,6 +39,7 @@ export default function App() {
             </Route>
             <Route element={<RuteStaf peranDiizinkan={["manager"]} />}>
               <Route path="/manager" element={<HalamanSementara judul="Dashboard manager" />} />
+              <Route path="/manager/qr-meja" element={<HalamanQrMeja />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/login" replace />} />

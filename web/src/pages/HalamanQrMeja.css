@@ -1,0 +1,125 @@
+/* ================= Cetak QR meja ================= */
+
+.qr-peringatan {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--kuning-teks);
+  background: #fdf6e3;
+  border: 1px solid #f0d99a;
+  border-radius: var(--r-kontrol);
+}
+
+.qr-peringatan svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.qr-peringatan code {
+  font-size: 13px;
+}
+
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+/* Satu kartu = satu stiker meja */
+.qr-kartu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 20px 18px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kartu);
+  box-shadow: var(--bayang-kecil);
+  break-inside: avoid;
+}
+
+.qr-kartu__kepala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qr-kartu__merek {
+  font-family: var(--huruf-judul);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--sp-espresso);
+}
+
+.qr-kartu__merek span {
+  color: var(--sp-terra);
+}
+
+.qr-kartu__gambar {
+  width: 100%;
+  max-width: 176px;
+  aspect-ratio: 1;
+  margin: 16px 0 12px;
+}
+
+.qr-kartu__nomor {
+  font-family: var(--huruf-judul);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--sp-espresso);
+}
+
+.qr-kartu__ajak {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sp-espresso);
+}
+
+.qr-kartu__meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+/* Cetak: hanya kartu, 3 per baris di A4, tanpa bar staf dan tombol */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .staf__bar,
+  .staf__kepala,
+  .lompat-isi,
+  .qr-peringatan,
+  .toast-wadah,
+  .asisten-pemicu {
+    display: none !important;
+  }
+
+  .staf__isi {
+    max-width: none;
+    padding: 0;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8mm;
+  }
+
+  .qr-kartu {
+    border: 1px dashed #b9a68e;
+    box-shadow: none;
+  }
+}
