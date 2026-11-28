@@ -135,6 +135,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per meja |
 | `POST /public/sessions/:token/bill` | 10 kali per menit per kunjungan (minta + atur ulang pembagian) |
 | `POST /public/recommendations` | 20 kali per menit per perangkat |
+| `POST /public/queue/:token/pre-order` | 10 kali dalam 10 menit per antrean |
 | `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
 
 ### Pola yang dipakai berulang
@@ -198,6 +199,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | G | `GET /orders/cancelled-items` | W M | W | 2 |
 | G | `PATCH /orders/:id/items/:itemId/informed` | W M | W | 2 |
 | G | `POST /public/queue/:token/pre-order` | 🌐 | T | 3 |
+| G | `DELETE /public/queue/:token/pre-order` | 🌐 | T | 3 |
 | G | `POST /orders/:id/confirm` | P W M | T | 3 |
 | H | `POST /public/sessions/:token/bill` | 🌐 | W | 2 |
 | H | `GET /public/sessions/:token/bill` | 🌐 | W | 2 |
@@ -352,10 +354,13 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
   "data": {
     "id": 12, "status": "aktif", "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z",
     "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
-    "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2..."
+    "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2...",
+    "pre_order": { "id": 58, "jumlah_item": 3, "total": 185000 }
   }
 }
 ```
+`pre_order` terisi kalau tamu dari waiting list ini punya pre-order yang belum dikirim ke dapur (selain itu
+`null`); penerima tamu bisa langsung mengirimnya lewat `POST /orders/:id/confirm`.
 
 | Kode | Kapan | `message` |
 |---|---|---|
@@ -377,14 +382,15 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
       {
         "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
         "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
-        "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "status_tagihan": "belum_ada"
+        "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "pre_order_menunggu": false, "status_tagihan": "belum_ada"
       }
     ]
   }
 }
 ```
 `status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`. `pesanan_belum_disajikan` = pesanan `diterima`,
-`dimasak`, atau `siap_saji`; tagihan baru bisa dibuat kalau nilainya 0.
+`dimasak`, atau `siap_saji`, ditambah pre-order tamu ini yang belum dikirim ke dapur (`pre_order_menunggu`);
+tagihan baru bisa dibuat kalau nilainya 0. Kunjungan selesai sebelum pre-order dikirim → pre-order dibatalkan.
 
 ### `PATCH /sessions/:id/finish`
 
@@ -469,16 +475,20 @@ estimasi ke AI (`/ai/wait-time`, cadangan: hitungan sederhana) → kabar real-ti
     "status": "menunggu", "posisi": 3, "antrean_di_depan": 2,
     "estimasi_min": 20, "estimasi_max": 35, "waktu_daftar": "2026-11-22T05:10:00.000Z",
     "batas_datang": null,
-    "link_wa_outlet": "https://wa.me/628138935935?text=Halo%2C%20saya%20antrean%20A037"
+    "link_wa_outlet": "https://wa.me/628138935935?text=Halo%2C%20saya%20antrean%20A037",
+    "bisa_pre_order": true,
+    "pre_order": null
   }
 }
 ```
 `posisi` dihitung saat diminta (tidak disimpan). Nomor HP disamarkan. `batas_datang` terisi saat
-`dipanggil`. **404** `Antrean tidak ditemukan`.
+`dipanggil`. `bisa_pre_order` = masih `menunggu`/`dipanggil`. `pre_order` = pre-order antrean ini yang belum
+dibatalkan (bentuk sama dengan jawaban `POST /public/queue/:token/pre-order`, statusnya `pre_order` sampai
+dikirim ke dapur), atau `null`. **404** `Antrean tidak ditemukan`.
 
 ### `PATCH /public/queue/:token/cancel`
 
-Tanpa body. **200** → `batal`. **409** `Antrean ini sudah tidak aktif`.
+Tanpa body. **200** → `batal`, pre-order yang belum dikirim ke dapur ikut dibatalkan. **409** `Antrean ini sudah tidak aktif`.
 
 ### `GET /queue`
 
@@ -507,7 +517,9 @@ riwayat (dibagi per halaman).
   }
 }
 ```
-Staf melihat nomor HP lengkap. `link_wa_pelanggan` membuka WhatsApp dengan pesan siap kirim.
+Staf melihat nomor HP lengkap. `link_wa_pelanggan` membuka WhatsApp dengan pesan siap kirim. Setiap item juga
+punya `pre_order`: `{ "id": 58, "jumlah_item": 3, "total": 185000 }` kalau ada pre-order yang belum dikirim ke
+dapur, selain itu `null` (tidak ikut di isi event `antrean:berubah`).
 
 ### `POST /queue`
 
@@ -874,12 +886,14 @@ dapur (< 5 detik). **Langsung masuk dapur** tanpa dicek waiters. Pelanggan **tid
       }
     ],
     "total_sementara": 120000, "status_tagihan": "belum_ada",
-    "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false, "survei_terisi": false
+    "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false, "survei_terisi": false,
+    "pre_order_menunggu": false
   }
 }
 ```
 Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. `bisa_minta_tagihan` true kalau
-semua pesanan sudah `disajikan`/`dibatalkan`. `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
+semua pesanan sudah `disajikan`/`dibatalkan` dan tidak ada pre-order yang menunggu dikirim ke dapur
+(`pre_order_menunggu`: pre-order dari waiting list belum masuk daftar `pesanan` sampai dikirim). `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
 `survei_terisi` true kalau survei kunjungan ini sudah dikirim (HP menampilkan terima kasih, bukan formulir).
 `meja` kunjungan yang sudah selesai = meja utamanya saja (tanda gabung meja dilepas saat selesai).
 **404** `Kunjungan tidak ditemukan`.
@@ -1006,18 +1020,61 @@ Tanpa body. Waiters menekan "Sudah disampaikan" → `waktu_disampaikan` terisi, 
 ### `GET /orders`
 
 Filter: `?status=`, `?dining_session_id=`, `?tanggal=`, `?sumber=`. Dibagi per halaman. Isi seperti kartu
-dapur ditambah harga, total, dan nama staf pencatat.
+dapur ditambah harga, total, dan nama staf pencatat. Pre-order membawa
+`"antrean": { "id": 31, "nomor": "A034", "nama": "Sari", "status": "duduk", "jumlah_orang": 2 }`; selama belum
+dikirim ke dapur, `meja` diambil dari kunjungan antreannya (kosong kalau tamunya belum duduk). Daftar pre-order
+yang perlu dikirim waiters: `?status=pre_order`.
 
 ### `POST /public/queue/:token/pre-order` (minggu 3)
 
-Bentuk `items` sama. Status `pre_order` (belum tampil di dapur). Satu antrean satu pre-order; kirim lagi =
-mengganti. Hanya saat antrean `menunggu`/`dipanggil` (selain itu 409). Antrean dilewati/batal → pre-order
+Pesan dulu sambil menunggu. Bentuk `items` dan `catatan` sama dengan pesanan QR. Status `pre_order`: belum tampil
+di dapur, belum punya kunjungan. Satu antrean satu pre-order; **kirim lagi = isinya diganti** (pesanan yang sama,
+jawaban 200; pertama kali 201). Hanya saat antrean `menunggu`/`dipanggil`. Antrean dilewati/batal → pre-order
 ikut dibatalkan.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 58, "status": "pre_order", "catatan": "Sambalnya dipisah", "waktu_masuk_dapur": null,
+    "items": [
+      { "id": 140, "menu_variant_id": 2, "nama_menu": "Bakakak Ayam Kampung", "nama_varian": "Sedang", "harga_satuan": 120000,
+        "jumlah": 1, "subtotal": 120000, "catatan": null, "dibatalkan": false }
+    ],
+    "total": 120000
+  }
+}
+```
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | Isi salah / menu tidak dikenal | `Input tidak valid` |
+| 404 | Token salah | `Antrean tidak ditemukan` |
+| 409 | Antrean sudah tidak menunggu | `Pre-order hanya bisa selama masih menunggu giliran` |
+| 409 | Ada menu habis (+ `errors` per baris) | `Beberapa menu sedang habis` |
+| 429 | Lebih dari 10 kali dalam 10 menit | `Terlalu sering mengubah pre-order, tunggu sebentar` |
+
+### `DELETE /public/queue/:token/pre-order` (minggu 3)
+
+Tidak jadi pre-order. **200** `{ "id": 58, "status": "dibatalkan" }` (alasan `Dibatalkan pelanggan`).
+**404** `Belum ada pre-order`. **409** kalau sudah dikirim ke dapur (minta pelayan membatalkan).
 
 ### `POST /orders/:id/confirm` (minggu 3)
 
-Setelah pelanggan duduk: pesanan dihubungkan ke kunjungan, jadi `diterima`, `waktu_masuk_dapur` = sekarang.
-Ketersediaan dicek ulang (409 + daftar habis). **409** `Pelanggan belum duduk`.
+Kirim pre-order ke dapur setelah pelanggan duduk (penerima tamu saat mendudukkan, atau waiters). Pesanan
+dihubungkan ke kunjungan dari antreannya, jadi `diterima`, `waktu_masuk_dapur` = sekarang, lalu dikabarkan
+`pesanan:baru` (dapur, waiters) dan `pesanan:status` (HP tamu). **200**, bentuk sama dengan `POST /orders`.
+Ketersediaan dicek ulang; menu yang habis bisa dibatalkan per menu dulu (`PATCH /orders/:id/items/:itemId/cancel`),
+lalu kirim lagi.
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 404 | Pesanan tidak ada | `Pesanan tidak ditemukan` |
+| 409 | Bukan pre-order | `Pesanan ini bukan pre-order` |
+| 409 | Sudah dikirim / dibatalkan | `Pre-order sudah dikirim ke dapur` / `Pre-order sudah dibatalkan` |
+| 409 | Tamu belum didudukkan | `Pelanggan belum duduk` |
+| 409 | Kunjungan selesai / tagihan sudah dibuat | `Kunjungan sudah selesai` / `Tagihan sudah dibuat. Atur ulang…` |
+| 409 | Ada menu habis | `Beberapa menu sedang habis`, `errors`: `[{ "field": "items[1]", "message": "Goreng Belut sedang habis", "order_item_id": 141 }]` |
 
 ---
 
@@ -1080,6 +1137,7 @@ Tiga cara bagi:
 |---|---|
 | 400 | `Input tidak valid` (+ rincian menu yang belum terbagi) |
 | 409 | `Masih ada pesanan yang belum disajikan` |
+| 409 | `Masih ada pre-order yang belum dikirim ke dapur` |
 | 409 | `Belum ada pesanan untuk ditagih` |
 | 409 | `Sebagian tagihan sudah dibayar, pembagian tidak bisa diubah` |
 | 409 | `Tagihan sudah lunas` |

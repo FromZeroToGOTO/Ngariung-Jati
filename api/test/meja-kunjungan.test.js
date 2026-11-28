@@ -241,6 +241,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     'jumlah_pesanan',
     'meja',
     'pesanan_belum_disajikan',
+    'pre_order_menunggu',
     'status_tagihan',
     'waktu_duduk',
   ]);

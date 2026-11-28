@@ -21,6 +21,7 @@ import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { tokenSah } from './pesanan.service.js';
+import { adaPreOrderMenunggu } from './pre-order-antrean.js';
 
 const STATUS_BELUM_SAJI = ['diterima', 'dimasak', 'siap_saji'];
 const HURUF_KODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa huruf yang mirip angka (O/0, I/1)
@@ -186,6 +187,10 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
       .whereIn('status', STATUS_BELUM_SAJI)
       .first('id');
     if (belumSaji) throw HttpError.conflict('Masih ada pesanan yang belum disajikan');
+    // Pre-order dari waiting list menempel ke antrean sampai dikirim ke dapur, jadi diperiksa terpisah
+    if (await adaPreOrderMenunggu(kunjungan.queue_entry_id, trx)) {
+      throw HttpError.conflict('Masih ada pre-order yang belum dikirim ke dapur');
+    }
 
     const items = await bacaItemTertagih(trx, kunjungan.id);
     if (items.length === 0) throw HttpError.conflict('Belum ada pesanan untuk ditagih');

@@ -8,6 +8,7 @@
  *   GET   /api/v1/orders                               waiters, dapur, kasir, manager (dibagi per halaman)
  *   GET   /api/v1/orders/cancelled-items               waiters, manager ("Perlu disampaikan")
  *   PATCH /api/v1/orders/:id/items/:itemId/informed    waiters, manager (sudah memberi tahu meja)
+ *   POST  /api/v1/orders/:id/confirm                   penerima tamu, waiters, manager: pre-order ke dapur setelah duduk
  */
 import { Router } from 'express';
 import Joi from 'joi';
@@ -23,6 +24,7 @@ import {
   tandaiDisampaikan,
   ubahStatusPesanan,
 } from '../services/pesanan.service.js';
+import { konfirmasiPreOrder } from '../services/pre-order.service.js';
 import { skemaTanggal } from '../utils/tanggal.js';
 import { skemaIsiPesanan } from './pemesanan-publik.routes.js';
 
@@ -119,6 +121,15 @@ pesananRoutes.patch(
   validate({ params: Joi.object({ id }), body: skemaAlasan }),
   async (req, res) => {
     res.status(200).json({ status: 'success', data: await batalkanPesanan(req.params.id, req.body.alasan_batal, req.user) });
+  },
+);
+
+pesananRoutes.post(
+  '/:id/confirm',
+  aksesStaf('penerima_tamu', 'waiters'),
+  validate({ params: Joi.object({ id }) }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await konfirmasiPreOrder(req.params.id) });
   },
 );
 

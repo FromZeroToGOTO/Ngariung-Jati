@@ -15,6 +15,7 @@ import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { buatToken, kabarkanPerubahanAntrean } from './antrean.service.js';
 import { alasanTolakKedatangan, pengaturanBooking } from './aturan-booking.js';
 import { bentukMeja, kabarkanMeja, kueriMeja } from './meja.service.js';
+import { batalkanPreOrderMenunggu, ringkasPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
 const TIDAK_BISA_DIDUDUKKAN = 'Antrean ini tidak bisa didudukkan';
@@ -104,7 +105,9 @@ export const dudukkanPelanggan = async (data, idStaf) => {
       }
 
       const mejaBaru = await kueriMeja(trx).whereIn('t.id', idMeja);
-      return { kunjungan, urutMeja, mejaBaru, antrean, booking };
+      // Pre-order dari waiting list yang menunggu dikirim ke dapur (POST /orders/:id/confirm)
+      const preOrder = antrean ? ((await ringkasPreOrderMenunggu([antrean.id], trx)).get(antrean.id) ?? null) : null;
+      return { kunjungan, urutMeja, mejaBaru, antrean, booking, preOrder };
     });
   } catch (err) {
     if (err.code === '23505' && err.constraint === 'dining_sessions_table_aktif_unique') {
@@ -113,7 +116,7 @@ export const dudukkanPelanggan = async (data, idStaf) => {
     throw err;
   }
 
-  const { kunjungan, urutMeja, mejaBaru, antrean, booking } = hasilTransaksi;
+  const { kunjungan, urutMeja, mejaBaru, antrean, booking, preOrder } = hasilTransaksi;
   const daftarMeja = urutMeja.map((m) => ({ id: m.id, nomor: m.nomor }));
 
   // Kabar real-time setelah transaksi selesai (kontrak "Tiga aturan" no. 1)
@@ -125,8 +128,10 @@ export const dudukkanPelanggan = async (data, idStaf) => {
     durasi_menit: 0,
     meja: daftarMeja,
     jumlah_pesanan: 0,
-    // Bentuk sama dengan item GET /sessions/active (kontrak): kunjungan baru belum punya pesanan
-    pesanan_belum_disajikan: 0,
+    // Bentuk sama dengan item GET /sessions/active (kontrak): kunjungan baru belum punya pesanan, kecuali
+    // pre-order dari waiting list yang belum dikirim ke dapur
+    pesanan_belum_disajikan: preOrder ? 1 : 0,
+    pre_order_menunggu: Boolean(preOrder),
     status_tagihan: 'belum_ada',
   });
   if (booking) {
@@ -146,6 +151,8 @@ export const dudukkanPelanggan = async (data, idStaf) => {
       meja: daftarMeja,
       token: kunjungan.token,
       link_kunjungan: `/kunjungan/${kunjungan.token}`,
+      // { id, jumlah_item, total } kalau tamu ini punya pre-order yang belum dikirim ke dapur
+      pre_order: preOrder,
     },
     kabar,
   };
@@ -189,7 +196,8 @@ export const bacaNomorMejaKunjungan = async (idKunjungan, koneksi = db) => {
 /**
  * GET /sessions/active: kunjungan yang sedang berjalan, terlama duduk di atas.
  * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas.
- * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters).
+ * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters); ikut menghitung pre-order dari
+ * antrean tamu ini yang belum dikirim ke dapur (pre_order_menunggu).
  */
 export const daftarKunjunganAktif = async () => {
   const kunjungan = await db('dining_sessions as k')
@@ -207,7 +215,10 @@ export const daftarKunjunganAktif = async () => {
         "(SELECT count(*)::int FROM orders o WHERE o.dining_session_id = k.id AND o.status <> 'dibatalkan') AS jumlah_pesanan",
       ),
       db.raw(
-        "(SELECT count(*)::int FROM orders o WHERE o.dining_session_id = k.id AND o.status IN ('diterima', 'dimasak', 'siap_saji')) AS pesanan_belum_disajikan",
+        "(SELECT count(*)::int FROM orders o WHERE (o.dining_session_id = k.id AND o.status IN ('diterima', 'dimasak', 'siap_saji')) OR (o.queue_entry_id = k.queue_entry_id AND o.status = 'pre_order')) AS pesanan_belum_disajikan",
+      ),
+      db.raw(
+        "EXISTS (SELECT 1 FROM orders o WHERE o.queue_entry_id = k.queue_entry_id AND o.status = 'pre_order') AS pre_order_menunggu",
       ),
     );
 
@@ -221,6 +232,7 @@ export const daftarKunjunganAktif = async () => {
       meja: meja.get(k.table_id) ?? [],
       jumlah_pesanan: k.jumlah_pesanan,
       pesanan_belum_disajikan: k.pesanan_belum_disajikan,
+      pre_order_menunggu: k.pre_order_menunggu,
       status_tagihan: k.status_tagihan ?? 'belum_ada',
     })),
   };
@@ -273,6 +285,8 @@ export const selesaikanKunjungan = async (id) => {
         .where({ id: lama.queue_entry_id, status: 'hadir_sebagian' })
         .update({ status: 'duduk' })
         .returning('*');
+      // Pre-order yang tidak pernah dikirim ke dapur tidak ikut tertinggal sebagai pesanan menggantung
+      await batalkanPreOrderMenunggu(trx, [lama.queue_entry_id], 'Kunjungan selesai sebelum pre-order dikirim ke dapur');
     }
     return { kunjungan: selesai, meja: mejaKunjungan, antrean: antreanDitutup ?? null };
   });

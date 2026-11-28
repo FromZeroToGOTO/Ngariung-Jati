@@ -12,6 +12,8 @@
  *     `duduk` dan `hadir_sebagian` hanya lewat POST /sessions (lihat kunjungan.service.js).
  *   - Antrean `dipanggil` yang tidak datang dalam `antrean.toleransi_panggil_menit` otomatis `dilewati`
  *     oleh pengecek berkala (lewatiAntreanKedaluwarsa).
+ *   - Antrean dilewati atau dibatalkan (oleh staf, pelanggan, atau pengecek) -> pre-order yang belum dikirim ke
+ *     dapur ikut batal di transaksi yang sama (pre-order-antrean.js).
  *   - Setelah data berubah (transaksi selesai), kabar real-time dikirim:
  *       antrean:berubah -> room reception (penerima tamu)
  *       antrean:status  -> room antrean:<id> setiap pelanggan yang posisinya/estimasinya bisa berubah
@@ -24,10 +26,13 @@ import { samarkanNomorHp } from '../utils/nomor-hp.js';
 import { bacaPengaturan } from './settings.service.js';
 import { bacaKeadaanRestoran, hitungEstimasi } from './estimasi-tunggu.service.js';
 import { alasanTolakKedatangan, pengaturanBooking } from './aturan-booking.js';
+import { bacaPreOrder, batalkanPreOrderMenunggu, ringkasPreOrderMenunggu } from './pre-order-antrean.js';
 import { emitTo, roomAntrean, ROOM_STAF } from '../realtime/socket.js';
 
 export const STATUS_AKTIF = ['menunggu', 'dipanggil', 'hadir_sebagian'];
 const STATUS_BISA_DIBATALKAN = ['menunggu', 'dipanggil'];
+/** Pre-order hanya selama masih antre (kontrak G) */
+export const STATUS_BISA_PRE_ORDER = ['menunggu', 'dipanggil'];
 
 /** PATCH /queue/:id/status: status sekarang -> status yang boleh dituju (kontrak C) */
 const TRANSISI = {
@@ -351,6 +356,7 @@ export const daftarAntreanStaf = async (data, idStaf) => {
 /**
  * GET /queue (penerima tamu): semua antrean AKTIF hari ini, tidak dibagi per halaman.
  * Urutan tampil: dipanggil (paling lama dulu), hadir sebagian, lalu menunggu sesuai posisi.
+ * `pre_order`: ringkasan pre-order yang belum dikirim ke dapur (dikirim saat tamu didudukkan), atau null.
  */
 export const daftarAntreanAktif = async () => {
   const [pengaturan, baris, urutan] = await Promise.all([
@@ -361,6 +367,7 @@ export const daftarAntreanAktif = async () => {
       .select('*'),
     bacaUrutanMenunggu(db),
   ]);
+  const preOrder = await ringkasPreOrderMenunggu(baris.map((e) => e.id));
 
   const posisi = new Map(urutan.map((u) => [u.id, u.grup_di_depan + 1]));
   const sekarang = Date.now();
@@ -385,7 +392,10 @@ export const daftarAntreanAktif = async () => {
   }
 
   return {
-    items: baris.map((e) => bentukStaf(e, { posisi: posisi.get(e.id) ?? null, pengaturan, sekarang })),
+    items: baris.map((e) => ({
+      ...bentukStaf(e, { posisi: posisi.get(e.id) ?? null, pengaturan, sekarang }),
+      pre_order: preOrder.get(e.id) ?? null,
+    })),
     ringkasan,
   };
 };
@@ -435,6 +445,9 @@ export const ubahStatusAntrean = async (id, statusBaru) => {
     if (statusBaru === 'duduk') ubahan.jumlah_hadir = null; // sisa grup sudah datang: semua hadir
 
     const [baru] = await trx('queue_entries').where({ id }).update(ubahan).returning('*');
+    // Tamu tidak jadi makan: pre-order yang belum dikirim ke dapur ikut batal (kontrak G)
+    if (statusBaru === 'dilewati') await batalkanPreOrderMenunggu(trx, [id], 'Antrean dilewati');
+    if (statusBaru === 'batal') await batalkanPreOrderMenunggu(trx, [id], 'Antrean dibatalkan');
     return baru;
   });
 
@@ -453,11 +466,20 @@ export const lewatiAntreanKedaluwarsa = async () => {
   const pengaturan = await bacaPengaturanAntrean();
   const menit = Number(pengaturan['antrean.toleransi_panggil_menit']) || PENGATURAN_BAWAAN['antrean.toleransi_panggil_menit'];
 
-  const dilewati = await db('queue_entries')
-    .where({ status: 'dipanggil' })
-    .whereRaw("waktu_dipanggil + make_interval(mins => ?) <= now()", [menit])
-    .update({ status: 'dilewati', waktu_selesai: db.fn.now() })
-    .returning('*');
+  const dilewati = await db.transaction(async (trx) => {
+    const baris = await trx('queue_entries')
+      .where({ status: 'dipanggil' })
+      .whereRaw("waktu_dipanggil + make_interval(mins => ?) <= now()", [menit])
+      .update({ status: 'dilewati', waktu_selesai: trx.fn.now() })
+      .returning('*');
+    // Pre-order yang belum dikirim ke dapur ikut batal (kontrak "Pengecek berkala")
+    await batalkanPreOrderMenunggu(
+      trx,
+      baris.map((e) => e.id),
+      'Antrean dilewati',
+    );
+    return baris;
+  });
 
   // Kabar dikirim satu per satu supaya urutan posisi yang diterima pelanggan tidak saling menimpa
   for (const entri of dilewati) await kabarkanPerubahanAntrean('dilewati', entri);
@@ -475,7 +497,7 @@ export const lihatAntreanPublik = async (token) => {
   if (!entri) throw HttpError.notFound('Antrean tidak ditemukan');
 
   const pengaturan = await bacaPengaturanAntrean();
-  const { urutan, estimasi } = await hitungPosisiDanEstimasi(entri);
+  const [{ urutan, estimasi }, preOrder] = await Promise.all([hitungPosisiDanEstimasi(entri), bacaPreOrder(entri.id)]);
   const nomor = formatNomorAntrean(entri.nomor);
 
   return {
@@ -486,19 +508,26 @@ export const lihatAntreanPublik = async (token) => {
     ...isiStatus(entri, urutan, estimasi, pengaturan),
     waktu_daftar: entri.waktu_daftar,
     link_wa_outlet: linkWa(pengaturan['restoran.wa_outlet'], `Halo, saya antrean ${nomor}`),
+    // Pre-order (pesan dulu sambil menunggu): hanya selama masih antre; dikirim ke dapur setelah duduk
+    bisa_pre_order: STATUS_BISA_PRE_ORDER.includes(entri.status),
+    pre_order: preOrder,
   };
 };
 
-/** PATCH /public/queue/:token/cancel: pelanggan membatalkan antreannya sendiri */
+/** PATCH /public/queue/:token/cancel: pelanggan membatalkan antreannya sendiri (pre-order ikut batal) */
 export const batalkanAntreanPublik = async (token) => {
   const entri = await cariDenganToken(token);
   if (!entri) throw HttpError.notFound('Antrean tidak ditemukan');
 
-  const [batal] = await db('queue_entries')
-    .where({ id: entri.id })
-    .whereIn('status', STATUS_BISA_DIBATALKAN)
-    .update({ status: 'batal', waktu_selesai: db.fn.now() })
-    .returning('*');
+  const batal = await db.transaction(async (trx) => {
+    const [baris] = await trx('queue_entries')
+      .where({ id: entri.id })
+      .whereIn('status', STATUS_BISA_DIBATALKAN)
+      .update({ status: 'batal', waktu_selesai: trx.fn.now() })
+      .returning('*');
+    if (baris) await batalkanPreOrderMenunggu(trx, [baris.id], 'Antrean dibatalkan');
+    return baris;
+  });
   if (!batal) throw HttpError.conflict('Antrean ini sudah tidak aktif');
 
   const kabar = kabarkanPerubahanAntrean('batal', batal);

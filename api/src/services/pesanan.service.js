@@ -15,11 +15,13 @@
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
+import { formatNomorAntrean } from './antrean.service.js';
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
+import { adaPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
 export const PESAN_MEJA_BELUM_DIBUKA = 'Meja belum dibuka. Silakan hubungi pelayan.';
-const PESAN_TAGIHAN_SUDAH_DIBUAT = 'Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan';
+export const PESAN_TAGIHAN_SUDAH_DIBUAT = 'Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan';
 
 /** Token publik (qr_token, token kunjungan) selalu acak base64url; bentuk lain pasti tidak ada */
 const POLA_TOKEN = /^[A-Za-z0-9_-]{16,100}$/;
@@ -33,6 +35,93 @@ const cariMejaDariQr = async (qrToken, koneksi = db) => {
 };
 
 const namaMenuLengkap = (namaMenu, namaVarian) => (namaVarian === 'Reguler' ? namaMenu : `${namaMenu} (${namaVarian})`);
+
+/**
+ * Varian yang dipesan beserta menunya. FOR SHARE: dapur yang menekan "habis" di saat yang sama menunggu sampai
+ * pesanan ini tersimpan. Mengembalikan Map id varian -> varian.
+ */
+const ambilVarian = async (trx, idVarian) => {
+  const varian = await trx('menu_variants as v')
+    .join('menu_items as m', 'm.id', 'v.menu_item_id')
+    .whereIn('v.id', [...new Set(idVarian)])
+    .forShare()
+    .select(
+      'v.id',
+      'v.nama as nama_varian',
+      'v.harga',
+      'v.aktif as varian_aktif',
+      'v.tersedia as varian_tersedia',
+      'm.nama as nama_menu',
+      'm.aktif as menu_aktif',
+      'm.tersedia as menu_tersedia',
+    );
+  return new Map(varian.map((v) => [v.id, v]));
+};
+
+const bisaDipesan = (v) => v.menu_aktif && v.menu_tersedia && v.varian_aktif && v.varian_tersedia;
+
+/**
+ * Periksa isi pesanan baru (QR meja, waiters, pre-order): semua menu dikenal (400) dan bisa dipesan. Satu saja
+ * habis -> SEMUA ditolak (409) dengan daftar menu yang habis per baris. Mengembalikan Map id varian -> varian.
+ */
+export const periksaMenuPesanan = async (trx, items) => {
+  const perId = await ambilVarian(
+    trx,
+    items.map((i) => i.menu_variant_id),
+  );
+
+  const tidakAda = items
+    .map((item, i) => (perId.has(item.menu_variant_id) ? null : { field: `items[${i}].menu_variant_id`, message: 'Menu tidak ditemukan' }))
+    .filter(Boolean);
+  if (tidakAda.length > 0) throw HttpError.badRequest('Input tidak valid', tidakAda);
+
+  const habis = items
+    .map((item, i) => {
+      const v = perId.get(item.menu_variant_id);
+      return bisaDipesan(v) ? null : { field: `items[${i}]`, message: `${namaMenuLengkap(v.nama_menu, v.nama_varian)} sedang habis` };
+    })
+    .filter(Boolean);
+  if (habis.length > 0) throw HttpError.conflict('Beberapa menu sedang habis', habis);
+  return perId;
+};
+
+/** Baris order_items untuk pesanan baru: nama dan harga DISALIN dari menu saat dipesan */
+export const barisIsiPesanan = (idPesanan, items, perId) =>
+  items.map((item) => {
+    const v = perId.get(item.menu_variant_id);
+    return {
+      order_id: idPesanan,
+      menu_variant_id: v.id,
+      nama_menu: v.nama_menu,
+      nama_varian: v.nama_varian,
+      harga_satuan: v.harga,
+      jumlah: item.jumlah,
+      catatan: item.catatan || null,
+    };
+  });
+
+/**
+ * Menu di pesanan yang sudah tersimpan (pre-order yang akan dikirim ke dapur) yang sekarang habis:
+ * [{ field: 'items[1]', message, order_item_id }], urutan sama dengan isi pesanan. Menu yang sudah dibatalkan dilewati.
+ */
+export const menuPesananYangHabis = async (trx, isi) => {
+  const perId = await ambilVarian(
+    trx,
+    isi.filter((i) => !i.dibatalkan).map((i) => i.menu_variant_id),
+  );
+  return isi
+    .map((item, i) => {
+      if (item.dibatalkan) return null;
+      const v = perId.get(item.menu_variant_id);
+      if (v && bisaDipesan(v)) return null;
+      return {
+        field: `items[${i}]`,
+        message: `${namaMenuLengkap(item.nama_menu, item.nama_varian)} sedang habis`,
+        order_item_id: item.id,
+      };
+    })
+    .filter(Boolean);
+};
 
 /**
  * Kartu Kitchen Display (item GET /kitchen/orders, juga isi event pesanan:baru). Tanpa harga.
@@ -81,36 +170,7 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
     const tagihan = await trx('bills').where({ dining_session_id: kunjungan.id }).first('id');
     if (tagihan) throw HttpError.conflict(PESAN_TAGIHAN_SUDAH_DIBUAT);
 
-    // FOR SHARE: dapur yang menekan "habis" di saat yang sama menunggu sampai pesanan ini tersimpan
-    const varian = await trx('menu_variants as v')
-      .join('menu_items as m', 'm.id', 'v.menu_item_id')
-      .whereIn('v.id', [...new Set(items.map((i) => i.menu_variant_id))])
-      .forShare()
-      .select(
-        'v.id',
-        'v.nama as nama_varian',
-        'v.harga',
-        'v.aktif as varian_aktif',
-        'v.tersedia as varian_tersedia',
-        'm.nama as nama_menu',
-        'm.aktif as menu_aktif',
-        'm.tersedia as menu_tersedia',
-      );
-    const perId = new Map(varian.map((v) => [v.id, v]));
-
-    const tidakAda = items
-      .map((item, i) => (perId.has(item.menu_variant_id) ? null : { field: `items[${i}].menu_variant_id`, message: 'Menu tidak ditemukan' }))
-      .filter(Boolean);
-    if (tidakAda.length > 0) throw HttpError.badRequest('Input tidak valid', tidakAda);
-
-    const habis = items
-      .map((item, i) => {
-        const v = perId.get(item.menu_variant_id);
-        const bisa = v.menu_aktif && v.menu_tersedia && v.varian_aktif && v.varian_tersedia;
-        return bisa ? null : { field: `items[${i}]`, message: `${namaMenuLengkap(v.nama_menu, v.nama_varian)} sedang habis` };
-      })
-      .filter(Boolean);
-    if (habis.length > 0) throw HttpError.conflict('Beberapa menu sedang habis', habis);
+    const perId = await periksaMenuPesanan(trx, items);
 
     const [pesanan] = await trx('orders')
       .insert({
@@ -123,22 +183,7 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
       })
       .returning('*');
 
-    const isi = await trx('order_items')
-      .insert(
-        items.map((item) => {
-          const v = perId.get(item.menu_variant_id);
-          return {
-            order_id: pesanan.id,
-            menu_variant_id: v.id,
-            nama_menu: v.nama_menu,
-            nama_varian: v.nama_varian,
-            harga_satuan: v.harga,
-            jumlah: item.jumlah,
-            catatan: item.catatan || null,
-          };
-        }),
-      )
-      .returning('*');
+    const isi = await trx('order_items').insert(barisIsiPesanan(pesanan.id, items, perId)).returning('*');
 
     const meja = (await bacaMejaKunjungan([kunjungan.table_id], trx)).get(kunjungan.table_id);
     return { pesanan, isi, meja };
@@ -204,11 +249,12 @@ export const lihatKunjunganPublik = async (token) => {
   const kunjungan = await db('dining_sessions').where({ token }).first();
   if (!kunjungan) throw HttpError.notFound('Kunjungan tidak ditemukan');
 
-  const [mejaPeta, pesanan, tagihan, survei] = await Promise.all([
+  const [mejaPeta, pesanan, tagihan, survei, preOrderMenunggu] = await Promise.all([
     bacaNomorMejaKunjungan([kunjungan.id]),
     db('orders').where({ dining_session_id: kunjungan.id }).whereNot('status', 'pre_order').orderBy('id'),
     db('bills').where({ dining_session_id: kunjungan.id }).first('status', 'waktu_lunas'),
     db('surveys').where({ dining_session_id: kunjungan.id }).first('id'),
+    adaPreOrderMenunggu(kunjungan.queue_entry_id),
   ]);
   const isi = pesanan.length
     ? await db('order_items')
@@ -260,7 +306,9 @@ export const lihatKunjunganPublik = async (token) => {
     total_sementara: totalSementara,
     status_tagihan: tagihan?.status ?? 'belum_ada',
     bisa_pesan: aktif && !tagihan,
-    bisa_minta_tagihan: aktif && !tagihan && totalSementara > 0 && semuaSelesai,
+    // Pre-order dari waiting list yang belum dikirim ke dapur juga harus selesai dulu sebelum tagihan dibuat
+    bisa_minta_tagihan: aktif && !tagihan && totalSementara > 0 && semuaSelesai && !preOrderMenunggu,
+    pre_order_menunggu: preOrderMenunggu,
     bisa_survei:
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
     // Supaya HP bisa menampilkan "terima kasih" (bukan formulir) saat halaman dibuka lagi
@@ -480,6 +528,8 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
  * GET /orders: dibagi per halaman. Isi seperti kartu dapur ditambah harga, total, dan nama staf pencatat.
  * Filter: status, dining_session_id, tanggal (WIB, dari waktu dibuat), sumber.
  * Urutan: status siap_saji = paling lama siap di atas (antrean antar waiters); selain itu terbaru di atas.
+ * Pre-order membawa `antrean` (nomor, nama, status). Selama belum dikirim ke dapur, `meja` diambil dari kunjungan
+ * antreannya, jadi waiters tahu tamu itu sudah duduk di mana.
  */
 export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan, tanggal, sumber, page, limit }) => {
   const dasar = db('orders as o')
@@ -501,7 +551,8 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
     .offset((page - 1) * limit)
     .select('o.*', 'u.nama as nama_pencatat');
 
-  const [isi, meja] = await Promise.all([
+  const idAntrean = [...new Set(pesanan.map((p) => p.queue_entry_id).filter(Boolean))];
+  const [isi, antrean, kunjunganAntrean] = await Promise.all([
     pesanan.length
       ? db('order_items')
           .whereIn(
@@ -510,8 +561,15 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
           )
           .orderBy('id')
       : [],
-    bacaNomorMejaKunjungan([...new Set(pesanan.map((p) => p.dining_session_id).filter(Boolean))]),
+    idAntrean.length ? db('queue_entries').whereIn('id', idAntrean).select('id', 'nomor', 'nama', 'status', 'jumlah_orang') : [],
+    idAntrean.length
+      ? db('dining_sessions').whereIn('queue_entry_id', idAntrean).where({ status: 'aktif' }).select('id', 'queue_entry_id')
+      : [],
   ]);
+  const antreanPerId = new Map(antrean.map((a) => [a.id, a]));
+  const kunjunganPerAntrean = new Map(kunjunganAntrean.map((k) => [k.queue_entry_id, k.id]));
+  const idKunjunganMeja = (p) => p.dining_session_id ?? kunjunganPerAntrean.get(p.queue_entry_id) ?? null;
+  const meja = await bacaNomorMejaKunjungan([...new Set(pesanan.map(idKunjunganMeja).filter(Boolean))]);
 
   return {
     items: pesanan.map((p) => {
@@ -528,10 +586,14 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
           dibatalkan: i.dibatalkan,
           ...(i.dibatalkan && { alasan_batal: i.alasan_batal }),
         }));
+      const a = antreanPerId.get(p.queue_entry_id);
       return {
         id: p.id,
         dining_session_id: p.dining_session_id,
-        meja: meja.get(p.dining_session_id) ?? [],
+        meja: meja.get(idKunjunganMeja(p)) ?? [],
+        ...(a && {
+          antrean: { id: a.id, nomor: formatNomorAntrean(a.nomor), nama: a.nama, status: a.status, jumlah_orang: a.jumlah_orang },
+        }),
         sumber: p.sumber,
         status: p.status,
         dicatat_oleh: p.nama_pencatat ?? null,
