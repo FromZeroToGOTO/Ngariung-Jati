@@ -29,13 +29,17 @@ export const DESKRIPSI_PERAN = {
  */
 const ANTREAN = { ke: "/penerima-tamu", label: "Antrean", ikon: "daftar" };
 const MEJA = { ke: "/penerima-tamu/meja", label: "Meja", ikon: "meja" };
+const MENU_HABIS = { ke: "/menu-habis", label: "Menu habis", ikon: "garpu" };
 
 export const NAVIGASI_PER_PERAN = {
   penerima_tamu: [ANTREAN, MEJA],
+  waiters: [{ ke: "/waiters", label: "Pesanan", ikon: "daftar" }, MENU_HABIS],
+  dapur: [{ ke: "/dapur", label: "Kitchen Display", ikon: "lonceng" }, MENU_HABIS],
   manager: [
     { ke: "/manager", label: "Dashboard", ikon: "info" },
     ANTREAN,
     MEJA,
+    MENU_HABIS,
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
   ],
 };

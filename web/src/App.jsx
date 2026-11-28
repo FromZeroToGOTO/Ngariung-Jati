@@ -7,6 +7,7 @@ import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
 import HalamanMeja from "./pages/HalamanMeja";
 import HalamanMenu from "./pages/HalamanMenu";
+import HalamanMenuHabis from "./pages/HalamanMenuHabis";
 import HalamanQrMeja from "./pages/HalamanQrMeja";
 import HalamanSementara from "./pages/HalamanSementara";
 import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
@@ -35,6 +36,9 @@ export default function App() {
             </Route>
             <Route element={<RuteStaf peranDiizinkan={["dapur"]} />}>
               <Route path="/dapur" element={<HalamanSementara judul="Kitchen Display" />} />
+            </Route>
+            <Route element={<RuteStaf peranDiizinkan={["waiters", "dapur", "manager"]} />}>
+              <Route path="/menu-habis" element={<HalamanMenuHabis />} />
             </Route>
             <Route element={<RuteStaf peranDiizinkan={["kasir"]} />}>
               <Route path="/kasir" element={<HalamanSementara judul="Tagihan" />} />
