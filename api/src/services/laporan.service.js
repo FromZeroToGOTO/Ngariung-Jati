@@ -11,7 +11,7 @@
  */
 import ExcelJS from 'exceljs';
 import { db } from '../db/knex.js';
-import { bacaMejaKunjungan } from './kunjungan.service.js';
+import { bacaNomorMejaKunjungan } from './kunjungan.service.js';
 
 export const PERINGATAN_SIMULASI = 'LAPORAN SIMULASI — bukan transaksi keuangan nyata';
 const FORMAT_RUPIAH = '"Rp"#,##0';
@@ -66,7 +66,7 @@ const bacaData = async (tanggal) => {
     idTagihan.length
       ? db('payments').whereIn('bill_id', idTagihan).where('status', 'berhasil').groupBy('bill_id').select('bill_id', db.raw('sum(jumlah)::int AS jumlah'))
       : [],
-    bacaMejaKunjungan([...new Set(tagihan.map((t) => t.table_id))]),
+    bacaNomorMejaKunjungan([...new Set(tagihan.map((t) => t.dining_session_id))]),
   ]);
   const terbayarPer = new Map(terbayar.map((t) => [t.bill_id, t.jumlah]));
 
@@ -74,7 +74,7 @@ const bacaData = async (tanggal) => {
     kunjungan: kunjungan.n,
     tagihan: tagihan.map((t) => ({
       ...t,
-      meja: (meja.get(t.table_id) ?? []).map((m) => m.nomor).join(' + '),
+      meja: (meja.get(t.dining_session_id) ?? []).join(' + '),
       terbayar: terbayarPer.get(t.id) ?? 0,
     })),
     pembayaran,

@@ -15,7 +15,7 @@
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
-import { bacaMejaKunjungan } from './kunjungan.service.js';
+import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { bacaPengaturan } from './settings.service.js';
 
 export const PESAN_MEJA_BELUM_DIBUKA = 'Meja belum dibuka. Silakan hubungi pelayan.';
@@ -204,7 +204,7 @@ export const lihatKunjunganPublik = async (token) => {
   if (!kunjungan) throw HttpError.notFound('Kunjungan tidak ditemukan');
 
   const [mejaPeta, pesanan, tagihan, survei] = await Promise.all([
-    bacaMejaKunjungan([kunjungan.table_id]),
+    bacaNomorMejaKunjungan([kunjungan.id]),
     db('orders').where({ dining_session_id: kunjungan.id }).whereNot('status', 'pre_order').orderBy('id'),
     db('bills').where({ dining_session_id: kunjungan.id }).first('status', 'waktu_lunas'),
     db('surveys').where({ dining_session_id: kunjungan.id }).first('id'),
@@ -250,7 +250,7 @@ export const lihatKunjunganPublik = async (token) => {
   const semuaSelesai = daftar.every((p) => ['disajikan', 'dibatalkan'].includes(p.status));
 
   return {
-    meja: (mejaPeta.get(kunjungan.table_id) ?? []).map((m) => m.nomor),
+    meja: mejaPeta.get(kunjungan.id) ?? [],
     status: kunjungan.status,
     jumlah_orang: kunjungan.jumlah_orang,
     waktu_duduk: kunjungan.waktu_duduk,
@@ -293,16 +293,6 @@ const roomPesanan = (idKunjungan) => [
   ...(idKunjungan ? [roomKunjungan(idKunjungan)] : []),
 ];
 
-/** Nomor meja (meja utama dulu) untuk banyak kunjungan sekaligus: Map id kunjungan -> ['M05', 'M06'] */
-const bacaNomorMeja = async (idKunjungan, koneksi = db) => {
-  const hasil = new Map();
-  if (idKunjungan.length === 0) return hasil;
-  const kunjungan = await koneksi('dining_sessions').whereIn('id', idKunjungan).select('id', 'table_id');
-  const meja = await bacaMejaKunjungan([...new Set(kunjungan.map((k) => k.table_id))], koneksi);
-  for (const k of kunjungan) hasil.set(k.id, (meja.get(k.table_id) ?? []).map((m) => m.nomor));
-  return hasil;
-};
-
 const bacaBatasTerlambat = async () => {
   const pengaturan = await bacaPengaturan();
   const batas = Number(pengaturan['dapur.batas_terlambat_menit']);
@@ -328,7 +318,7 @@ export const daftarPesananDapur = async () => {
           )
           .orderBy('id')
       : [],
-    bacaNomorMeja([...new Set(pesanan.map((p) => p.dining_session_id))]),
+    bacaNomorMejaKunjungan([...new Set(pesanan.map((p) => p.dining_session_id))]),
   ]);
 
   const sekarang = Date.now();
@@ -377,7 +367,7 @@ export const ubahStatusPesanan = async (id, statusBaru, user) => {
     return baru;
   });
 
-  const meja = (await bacaNomorMeja([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = isiStatus(pesanan, meja);
   emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', isi);
   if (pesanan.status === 'siap_saji') {
@@ -419,7 +409,7 @@ export const batalkanPesanan = async (id, alasan, user) => {
     return baru;
   });
 
-  const meja = (await bacaNomorMeja([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = { ...isiStatus(pesanan, meja), alasan_batal: pesanan.alasan_batal };
   emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', isi);
   return isi;
@@ -462,7 +452,7 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
   });
 
   const { item, pesanan, totalBaru } = hasil;
-  const meja = (await bacaNomorMeja([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = {
     item: { id: item.id, nama_menu: item.nama_menu, nama_varian: item.nama_varian, jumlah: item.jumlah },
     order_id: pesanan.id,
@@ -517,7 +507,7 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
           )
           .orderBy('id')
       : [],
-    bacaNomorMeja([...new Set(pesanan.map((p) => p.dining_session_id).filter(Boolean))]),
+    bacaNomorMejaKunjungan([...new Set(pesanan.map((p) => p.dining_session_id).filter(Boolean))]),
   ]);
 
   return {
@@ -582,7 +572,7 @@ export const daftarItemBatal = async ({ disampaikan = false } = {}) => {
       'i.waktu_batal',
       'i.waktu_disampaikan',
     );
-  const meja = await bacaNomorMeja([...new Set(baris.map((b) => b.dining_session_id).filter(Boolean))]);
+  const meja = await bacaNomorMejaKunjungan([...new Set(baris.map((b) => b.dining_session_id).filter(Boolean))]);
   return {
     items: baris.map(({ dining_session_id: idKunjungan, waktu_disampaikan: waktuDisampaikan, ...b }) => ({
       ...b,

@@ -777,6 +777,7 @@ dapur (< 5 detik). **Langsung masuk dapur** tanpa dicek waiters. Pelanggan **tid
 ```
 Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. `bisa_minta_tagihan` true kalau
 semua pesanan sudah `disajikan`/`dibatalkan`. `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
+`meja` kunjungan yang sudah selesai = meja utamanya saja (tanda gabung meja dilepas saat selesai).
 **404** `Kunjungan tidak ditemukan`.
 
 ### `POST /public/recommendations`

@@ -437,6 +437,24 @@ test('daftar tagihan kasir dan struk pelanggan', async () => {
   assert.equal((await sebagai('penerima_tamu').get('/bills')).status, 403);
 });
 
+test('riwayat: tagihan kunjungan yang sudah selesai tetap memakai mejanya walau meja itu kini digabung tamu lain', async () => {
+  const a = await siapDitagih('TG1', [['paket', 1]]);
+  const t = (await mintaTagihan(a.kunjungan.token, { metode_split: 'tidak_dibagi' })).body.data;
+  assert.equal((await kasir.patch(`/payments/${t.bagian[0].id}/pay`, { metode: 'tunai_kasir' })).status, 200);
+  assert.equal((await kasir.patch(`/sessions/${a.kunjungan.id}/finish`)).status, 200);
+  await db('tables').where({ nomor: 'TG1' }).update({ status: 'kosong' });
+
+  // Tamu baru: TG2 meja utama, TG1 jadi meja gabungan
+  const b = await sebagai('penerima_tamu').post('/sessions', { table_ids: [meja.TG2.id, meja.TG1.id], jumlah_orang: 8 });
+  assert.equal(b.status, 201);
+
+  const lunas = (await kasir.get(`/bills?status=lunas&tanggal=${hariIniWib()}&limit=100`)).body.data.items.find((x) => x.nomor === t.nomor);
+  assert.deepEqual(lunas.meja, ['TG1']);
+  assert.deepEqual((await request(app).get(`/api/v1/public/sessions/${a.kunjungan.token}`)).body.data.meja, ['TG1']);
+  assert.deepEqual((await request(app).get(`/api/v1/public/sessions/${a.kunjungan.token}/bill`)).body.data.meja, ['TG1']);
+  assert.deepEqual((await request(app).get(`/api/v1/public/sessions/${b.body.data.token}`)).body.data.meja, ['TG2', 'TG1']);
+});
+
 // ------------------------------------------------------------------ laporan harian
 
 const ambilBiner = (res, selesai) => {

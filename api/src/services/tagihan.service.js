@@ -19,7 +19,7 @@ import crypto from 'node:crypto';
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
-import { bacaMejaKunjungan } from './kunjungan.service.js';
+import { bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { tokenSah } from './pesanan.service.js';
 
 const STATUS_BELUM_SAJI = ['diterima', 'dimasak', 'siap_saji'];
@@ -147,8 +147,9 @@ const bentukTagihan = (tagihan, pembayaran, meja) => {
 const bacaPembayaranAktif = (koneksi, idTagihan) =>
   koneksi('payments').where({ bill_id: idTagihan }).whereNot('status', 'dibatalkan').orderBy('bagian_ke');
 
-const nomorMeja = async (idMejaUtama, koneksi = db) =>
-  ((await bacaMejaKunjungan([idMejaUtama], koneksi)).get(idMejaUtama) ?? []).map((m) => m.nomor);
+/** Nomor meja satu kunjungan, juga benar untuk kunjungan yang sudah selesai */
+const nomorMeja = async (idKunjungan, koneksi = db) =>
+  (await bacaNomorMejaKunjungan([idKunjungan], koneksi)).get(idKunjungan) ?? [];
 
 /** Isi event tagihan:berubah (kontrak "Daftar event") */
 const isiPerubahan = (t) => ({
@@ -232,7 +233,7 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
     return { kunjungan, tagihan, pembayaran, baru: !lama };
   });
 
-  const meja = await nomorMeja(hasil.kunjungan.table_id);
+  const meja = await nomorMeja(hasil.kunjungan.id);
   const tagihan = bentukTagihan(hasil.tagihan, hasil.pembayaran, meja);
   emitTo([ROOM_STAF.kasir, ROOM_STAF.waiters], 'tagihan:diminta', {
     nomor: tagihan.nomor,
@@ -255,7 +256,7 @@ export const lihatTagihanPublik = async (token) => {
   const [pembayaran, items, meja] = await Promise.all([
     bacaPembayaranAktif(db, tagihan.id),
     bacaItemTertagih(db, kunjungan.id),
-    nomorMeja(kunjungan.table_id),
+    nomorMeja(kunjungan.id),
   ]);
 
   const struk = new Map();
@@ -311,7 +312,7 @@ export const bayarBagian = async ({ idPembayaran, token, metode, lokasi, user = 
     return { dibayar, tagihan: tagihanBaru, pembayaran, kunjungan };
   });
 
-  const meja = await nomorMeja(hasil.kunjungan.table_id);
+  const meja = await nomorMeja(hasil.kunjungan.id);
   const tagihan = bentukTagihan(hasil.tagihan, hasil.pembayaran, meja);
   emitTo([ROOM_STAF.kasir, roomKunjungan(hasil.kunjungan.id)], 'tagihan:berubah', isiPerubahan(tagihan));
 
@@ -354,7 +355,7 @@ export const daftarTagihan = async ({ status = 'belum_lunas', tanggal, page, lim
   const idTagihan = baris.map((b) => b.id);
   const [pembayaran, meja] = await Promise.all([
     idTagihan.length ? db('payments').whereIn('bill_id', idTagihan).whereNot('status', 'dibatalkan') : [],
-    bacaMejaKunjungan([...new Set(baris.map((b) => b.table_id))]),
+    bacaNomorMejaKunjungan([...new Set(baris.map((b) => b.dining_session_id))]),
   ]);
   return {
     // dining_session_id (khusus staf): kasir bisa mengatur ulang pembagian dan menyelesaikan kunjungan dari kartu tagihan
@@ -362,7 +363,7 @@ export const daftarTagihan = async ({ status = 'belum_lunas', tanggal, page, lim
       ...bentukTagihan(
         b,
         pembayaran.filter((p) => p.bill_id === b.id),
-        (meja.get(b.table_id) ?? []).map((m) => m.nomor),
+        meja.get(b.dining_session_id) ?? [],
       ),
       dining_session_id: b.dining_session_id,
     })),

@@ -159,6 +159,26 @@ export const bacaMejaKunjungan = async (idMejaUtama, koneksi = db) => {
 };
 
 /**
+ * Nomor meja per kunjungan (Map id kunjungan -> ['M05', 'M06']), aman untuk riwayat (tagihan, laporan, survei):
+ * kunjungan aktif = meja utama + meja yang sedang digabung; kunjungan selesai = meja utamanya saja, karena
+ * tanda gabung dilepas saat selesai dan meja itu bisa sudah dipakai (atau digabung) tamu berikutnya.
+ */
+export const bacaNomorMejaKunjungan = async (idKunjungan, koneksi = db) => {
+  const hasil = new Map();
+  if (idKunjungan.length === 0) return hasil;
+  const kunjungan = await koneksi('dining_sessions as k')
+    .join('tables as t', 't.id', 'k.table_id')
+    .whereIn('k.id', idKunjungan)
+    .select('k.id', 'k.table_id', 'k.status', 't.nomor');
+  const aktif = kunjungan.filter((k) => k.status === 'aktif');
+  const gabungan = await bacaMejaKunjungan([...new Set(aktif.map((k) => k.table_id))], koneksi);
+  for (const k of kunjungan) {
+    hasil.set(k.id, k.status === 'aktif' ? (gabungan.get(k.table_id) ?? []).map((m) => m.nomor) : [k.nomor]);
+  }
+  return hasil;
+};
+
+/**
  * GET /sessions/active: kunjungan yang sedang berjalan, terlama duduk di atas.
  * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas.
  * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters).
