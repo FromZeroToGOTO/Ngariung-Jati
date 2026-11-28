@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import apiV1 from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { tolakKarakterNul } from './middlewares/tolak-karakter-nul.js';
 
 export const createApp = () => {
   const app = express();
@@ -15,6 +16,8 @@ export const createApp = () => {
   // exposedHeaders: agar frontend di origin lain bisa membaca Retry-After dari jawaban 429
   app.use(cors({ origin: env.corsOrigin, credentials: true, exposedHeaders: ['Retry-After'] }));
   app.use(express.json({ limit: '1mb' }));
+  // Karakter NUL membuat PostgreSQL error (500), tolak dengan 400 untuk semua endpoint
+  app.use(tolakKarakterNul);
 
   app.use('/api/v1', apiV1);
 

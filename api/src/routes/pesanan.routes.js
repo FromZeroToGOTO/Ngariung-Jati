@@ -27,7 +27,19 @@ import { skemaTanggal } from '../utils/tanggal.js';
 import { skemaIsiPesanan } from './pemesanan-publik.routes.js';
 
 const id = Joi.number().integer().positive().required();
-const skemaAlasan = Joi.object({ alasan_batal: Joi.string().trim().min(3).max(200).required() });
+// Panjang dihitung per karakter seperti database (char_length): emoji = 1 karakter.
+// Joi min() menghitung unit UTF-16 (emoji = 2), sehingga "😀😀" lolos Joi lalu ditolak database (500)
+const skemaAlasan = Joi.object({
+  alasan_batal: Joi.string()
+    .trim()
+    .required()
+    .custom((nilai, helpers) => {
+      const panjang = [...nilai].length;
+      if (panjang < 3) return helpers.error('string.min', { limit: 3 });
+      if (panjang > 200) return helpers.error('string.max', { limit: 200 });
+      return nilai;
+    }),
+});
 
 export const dapurRoutes = Router();
 

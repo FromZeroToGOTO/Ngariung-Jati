@@ -61,6 +61,10 @@ const pilihPemisah = (teks) => {
 export const bacaCsv = (isi) => {
   // TextDecoder membuang BOM UTF-8 di awal berkas (Excel menyimpan CSV dengan BOM)
   const teks = new TextDecoder('utf-8').decode(isi);
+  // NUL tidak bisa disimpan PostgreSQL. Biasanya karena berkas disimpan Excel sebagai "Unicode Text" (UTF-16)
+  if (teks.includes('\u0000')) {
+    throw HttpError.badRequest('Berkas berisi karakter yang tidak didukung. Simpan ulang dari Excel sebagai "CSV UTF-8"');
+  }
   let rekaman;
   try {
     rekaman = parse(teks, {

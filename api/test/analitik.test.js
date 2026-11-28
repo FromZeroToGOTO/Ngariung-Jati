@@ -256,6 +256,10 @@ test('kesalahan tingkat berkas', async () => {
   assert.deepEqual(await kirim('tanggal,nama_menu,jumlah\n2025-01-01,Nasi,1'), [400, 'Kolom wajib tidak ada: nama_varian, harga_satuan']);
   assert.deepEqual(await kirim(`${JUDUL}\n"${T[0]},Uji AN Nasi,Reguler,1,5000`), [400, 'Format CSV tidak sesuai']);
   assert.deepEqual(await kirim(JUDUL), [400, 'Berkas tidak berisi baris data']);
+  // NUL (mis. berkas UTF-16 "Unicode Text" dari Excel) -> 400 yang jelas, bukan 500 dari PostgreSQL
+  const nul = 'Berkas berisi karakter yang tidak didukung. Simpan ulang dari Excel sebagai "CSV UTF-8"';
+  assert.deepEqual(await kirim(csv(`${T[0]},Uji AN Na\u0000si,Reguler,1,5000`)), [400, nul]);
+  assert.deepEqual(await kirim(Buffer.from(csv(`${T[0]},Uji AN Nasi,Reguler,1,5000`), 'utf16le')), [400, nul]);
   assert.deepEqual(await kirim('\n\n'), [400, 'Berkas CSV kosong']);
   assert.deepEqual(await kirim(Buffer.alloc(0)), [400, 'Berkas kosong']);
   assert.deepEqual(await kirim(csv(`${T[0]},Uji AN Nasi,Reguler,1,5000`), { nama: 'data.xlsx' }), [415, 'Berkas harus berformat .csv']);
