@@ -9,7 +9,7 @@ import { Router } from 'express';
 import Joi from 'joi';
 import { validate } from '../middlewares/validate.js';
 import { batasPermintaan } from '../middlewares/batas-permintaan.js';
-import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik } from '../services/pesanan.service.js';
+import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik, tokenSah } from '../services/pesanan.service.js';
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
@@ -36,14 +36,37 @@ export const skemaIsiPesanan = Joi.object({
   catatan,
 });
 
+/**
+ * Pembatas yang hanya menghitung token berbentuk sah. Token asal-asalan langsung diteruskan ke service
+ * (dijawab 404), supaya tidak membuat catatan baru di memori server untuk setiap token acak.
+ */
+const hanyaTokenSah = (pembatas, param) => (req, res, next) =>
+  tokenSah(req.params[param]) ? pembatas(req, res, next) : next();
+
 // Dihitung per MEJA (QR yang sama), bukan per HP: satu meja bisa dipakai beberapa HP sekaligus
-const batasPesanan = batasPermintaan({
-  nama: 'pesanan_qr',
-  maks: 5,
-  jendelaMs: 5 * 60 * 1000,
-  pesan: 'Terlalu banyak pesanan, tunggu sebentar',
-  kunci: (req) => req.params.qr_token,
-});
+const batasPesanan = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'pesanan_qr',
+    maks: 5,
+    jendelaMs: 5 * 60 * 1000,
+    pesan: 'Terlalu banyak pesanan, tunggu sebentar',
+    kunci: (req) => req.params.qr_token,
+  }),
+  'qr_token',
+);
+
+// Minta/atur ulang tagihan dari HP: setiap atur ulang membatalkan bagian lama dan menulis bagian baru,
+// jadi dibatasi per kunjungan supaya tabel pembayaran dan notifikasi staf tidak bisa dibanjiri
+const batasTagihan = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'tagihan_publik',
+    maks: 10,
+    jendelaMs: 60 * 1000,
+    pesan: 'Terlalu sering mengubah tagihan, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
 
 export const mejaPublikRoutes = Router();
 
@@ -73,7 +96,7 @@ kunjunganPublikRoutes.get('/:token', validate({ params: skemaToken }), async (re
 });
 
 // Kelompok H dari HP pelanggan: minta tagihan + cara bagi (kirim ulang = atur ulang), lihat, bayar QRIS simulasi
-kunjunganPublikRoutes.post('/:token/bill', validate({ params: skemaToken, body: skemaBagiTagihan }), async (req, res) => {
+kunjunganPublikRoutes.post('/:token/bill', validate({ params: skemaToken, body: skemaBagiTagihan }), batasTagihan, async (req, res) => {
   const { tagihan, baru } = await buatTagihan({ token: req.params.token }, req.body);
   res.status(baru ? 201 : 200).json({ status: 'success', data: tagihan });
 });

@@ -235,12 +235,16 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
 
   const meja = await nomorMeja(hasil.kunjungan.id);
   const tagihan = bentukTagihan(hasil.tagihan, hasil.pembayaran, meja);
-  emitTo([ROOM_STAF.kasir, ROOM_STAF.waiters], 'tagihan:diminta', {
-    nomor: tagihan.nomor,
-    meja,
-    total: tagihan.total,
-    metode_split: tagihan.metode_split,
-  });
+  // "Tagihan dibuat" hanya sekali. Atur ulang cara bagi cukup lewat tagihan:berubah di bawah,
+  // supaya kasir dan waiters tidak mendapat notifikasi "minta tagihan" berulang-ulang
+  if (hasil.baru) {
+    emitTo([ROOM_STAF.kasir, ROOM_STAF.waiters], 'tagihan:diminta', {
+      nomor: tagihan.nomor,
+      meja,
+      total: tagihan.total,
+      metode_split: tagihan.metode_split,
+    });
+  }
   emitTo([ROOM_STAF.kasir, roomKunjungan(hasil.kunjungan.id)], 'tagihan:berubah', isiPerubahan(tagihan));
   return { tagihan, baru: hasil.baru };
 };

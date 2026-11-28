@@ -314,6 +314,39 @@ test('atur ulang pembagian: boleh sebelum ada yang dibayar, nomor tetap, bagian 
   assert.equal(tolak.body.message, 'Sebagian tagihan sudah dibayar, pembagian tidak bisa diubah');
 });
 
+test('atur ulang pembagian: kasir hanya mendapat tagihan:diminta sekali, perubahan lewat tagihan:berubah', async () => {
+  const { kunjungan } = await siapDitagih('TG1', [['paket', 2]]);
+  const hpKasir = await hp({ token: tiket.kasir });
+  const diminta = [];
+  const catat = (isi) => {
+    if (isi.meja.includes('TG1')) diminta.push(isi);
+  };
+  hpKasir.on('tagihan:diminta', catat);
+  try {
+    assert.equal((await mintaTagihan(kunjungan.token, { metode_split: 'tidak_dibagi' })).status, 201);
+    const berubah = tungguEvent(hpKasir, 'tagihan:berubah', (isi) => isi.bagian?.length === 2);
+    assert.equal((await mintaTagihan(kunjungan.token, { metode_split: 'bagi_rata', jumlah_bagian: 2 })).status, 200);
+    await berubah;
+    assert.equal(diminta.length, 1, 'atur ulang tidak mengirim "minta tagihan" lagi');
+  } finally {
+    hpKasir.off('tagihan:diminta', catat);
+  }
+});
+
+test('minta/atur ulang tagihan dari HP dibatasi 10 kali per menit per kunjungan; token asal-asalan tidak dihitung', async () => {
+  const tokenAsing = 'tokenyangtidakada1234567890';
+  for (let i = 0; i < 10; i += 1) {
+    assert.equal((await mintaTagihan(tokenAsing, { metode_split: 'tidak_dibagi' })).status, 404);
+  }
+  const ke11 = await mintaTagihan(tokenAsing, { metode_split: 'tidak_dibagi' });
+  assert.equal(ke11.status, 429);
+  assert.equal(ke11.body.message, 'Terlalu sering mengubah tagihan, tunggu sebentar');
+
+  for (let i = 0; i < 12; i += 1) {
+    assert.equal((await mintaTagihan('pendek!', { metode_split: 'tidak_dibagi' })).status, 404);
+  }
+});
+
 // ------------------------------------------------------------------ bayar
 
 test('bayar QRIS di meja: hanya bagian milik kunjungan ini, sekali saja, semua berhasil -> lunas', async () => {

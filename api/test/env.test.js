@@ -50,9 +50,27 @@ test('TRUST_PROXY: kosong = false, angka = angka, "true" ditolak', () => {
 
 test('production menolak INTERNAL_API_KEY yang sama dengan AI_SERVICE_API_KEY', () => {
   const dasar = { NODE_ENV: 'production', JWT_SECRET: SECRET_KUAT };
-  const sama = muatEnv({ ...dasar, AI_SERVICE_API_KEY: 'kunci-sama', INTERNAL_API_KEY: 'kunci-sama' });
+  const sama = muatEnv({ ...dasar, AI_SERVICE_API_KEY: SECRET_KUAT, INTERNAL_API_KEY: SECRET_KUAT });
   assert.equal(sama.ok, false);
   assert.match(sama.keluaran, /INTERNAL_API_KEY harus berbeda/);
-  assert.equal(muatEnv({ ...dasar, AI_SERVICE_API_KEY: 'kunci-ai', INTERNAL_API_KEY: 'kunci-internal' }).ok, true);
+  assert.equal(muatEnv({ ...dasar, AI_SERVICE_API_KEY: SECRET_KUAT, INTERNAL_API_KEY: `${SECRET_KUAT}x` }).ok, true);
   assert.equal(muatEnv({ ...dasar, AI_SERVICE_API_KEY: '', INTERNAL_API_KEY: '' }).ok, true, 'keduanya kosong boleh');
+});
+
+test('production menolak kunci antarlayanan yang pendek atau masih nilai contoh', async (t) => {
+  const dasar = { NODE_ENV: 'production', JWT_SECRET: SECRET_KUAT };
+  const kasus = [
+    ['AI_SERVICE_API_KEY', { AI_SERVICE_API_KEY: 'pendek' }],
+    ['AI_SERVICE_API_KEY', { AI_SERVICE_API_KEY: `ganti-dengan-api-key-antarlayanan${'x'.repeat(20)}` }],
+    ['INTERNAL_API_KEY', { INTERNAL_API_KEY: 'kunci-internal' }],
+    ['INTERNAL_API_KEY', { INTERNAL_API_KEY: 'ganti-dengan-api-key-internal-yang-berbeda' }],
+  ];
+  for (const [nama, variabel] of kasus) {
+    await t.test(JSON.stringify(variabel), () => {
+      const { ok, keluaran } = muatEnv({ ...dasar, ...variabel });
+      assert.equal(ok, false);
+      assert.match(keluaran, new RegExp(`${nama} terlalu lemah`));
+    });
+  }
+  assert.equal(muatEnv({ NODE_ENV: 'development', JWT_SECRET: 'x', INTERNAL_API_KEY: 'pendek' }).ok, true, 'laptop boleh pendek');
 });

@@ -46,10 +46,24 @@ const periksaKunciInternal = (kunci, kunciAi) => {
   if (isProduction && kunci !== '' && kunci === kunciAi) {
     throw new Error('INTERNAL_API_KEY harus berbeda dari AI_SERVICE_API_KEY (lihat api/.env.example).');
   }
+  return periksaKunciAntarlayanan('INTERNAL_API_KEY', kunci);
+};
+
+/**
+ * Di production, kunci antarlayanan yang diisi wajib panjang (min 32) dan bukan contoh .env.example
+ * ("ganti-dengan-..."), sama seperti JWT_SECRET. Kosong tetap boleh: fitur AI dianggap mati.
+ */
+const periksaKunciAntarlayanan = (nama, kunci) => {
+  if (isProduction && kunci !== '' && (kunci.length < 32 || kunci.startsWith('ganti-dengan'))) {
+    throw new Error(
+      `${nama} terlalu lemah untuk production: minimal 32 karakter acak dan bukan nilai contoh. ` +
+        "Buat dengan: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+    );
+  }
   return kunci;
 };
 
-const aiServiceApiKey = process.env.AI_SERVICE_API_KEY ?? '';
+const aiServiceApiKey = periksaKunciAntarlayanan('AI_SERVICE_API_KEY', process.env.AI_SERVICE_API_KEY ?? '');
 
 export const env = {
   nodeEnv,

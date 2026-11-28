@@ -291,15 +291,16 @@ const periksaSimulasi = (jawaban) => {
 
 export const simulasi = async ({ tanggal, tambah_meja: tambahMeja = 0, kenaikan_pengunjung_persen: kenaikan = 0 }) => {
   const kondisi = await bacaKondisiSekarang();
+  const skenario = { tambah_meja: tambahMeja, kenaikan_pengunjung_persen: kenaikan };
   if (kondisi.jumlah_meja === 0) {
-    return { tersedia: false, tanggal, pesan: 'Belum ada meja aktif untuk disimulasikan' };
+    // Bentuk sama dengan jawaban "AI tidak tersedia" di bawah (ada skenario), supaya frontend cukup satu cara baca
+    return { tersedia: false, tanggal, skenario, pesan: 'Belum ada meja aktif untuk disimulasikan' };
   }
   if (kondisi.jumlah_meja + tambahMeja < 1) {
     throw HttpError.badRequest('Input tidak valid', [
       { field: 'tambah_meja', message: `Jumlah meja setelah skenario minimal 1 (sekarang ${kondisi.jumlah_meja} meja)` },
     ]);
   }
-  const skenario = { tambah_meja: tambahMeja, kenaikan_pengunjung_persen: kenaikan };
   try {
     const hasil = periksaSimulasi(
       await panggilAi('/ai/simulate', { tanggal, skenario, kondisi_sekarang: kondisi }, BATAS_WAKTU_SIMULASI_MS),

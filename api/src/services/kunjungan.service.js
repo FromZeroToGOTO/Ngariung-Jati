@@ -119,6 +119,8 @@ export const dudukkanPelanggan = async (data, idStaf) => {
     durasi_menit: 0,
     meja: daftarMeja,
     jumlah_pesanan: 0,
+    // Bentuk sama dengan item GET /sessions/active (kontrak): kunjungan baru belum punya pesanan
+    pesanan_belum_disajikan: 0,
     status_tagihan: 'belum_ada',
   });
   if (booking) {

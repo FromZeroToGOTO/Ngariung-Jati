@@ -106,11 +106,19 @@ export const saranMeja = async ({ jumlah_orang: jumlahOrang, area }) => {
   return { tipe: 'waiting_list', meja: [], pesan: 'Tidak ada meja yang muat, daftarkan ke waiting list' };
 };
 
-/** Kirim meja:berubah untuk meja-meja ini (dibaca ulang supaya bentuknya sama dengan GET /tables) */
+/**
+ * Kirim meja:berubah untuk meja-meja ini (dibaca ulang supaya bentuknya sama dengan GET /tables).
+ * Dipanggil SETELAH transaksi selesai, jadi tidak pernah melempar error: database yang tersendat sesaat
+ * tidak boleh membuat staf melihat "gagal" padahal perubahannya sudah tersimpan.
+ */
 export const kabarkanMeja = async (idMeja) => {
   if (idMeja.length === 0) return;
-  const baris = await kueriMeja().whereIn('t.id', idMeja);
-  for (const m of baris) emitTo(ROOM_MEJA, 'meja:berubah', bentukMeja(m));
+  try {
+    const baris = await kueriMeja().whereIn('t.id', idMeja);
+    for (const m of baris) emitTo(ROOM_MEJA, 'meja:berubah', bentukMeja(m));
+  } catch (err) {
+    if (!env.isTest) console.warn(`[meja] kabar meja:berubah gagal: ${err.message}`);
+  }
 };
 
 /**
@@ -132,6 +140,8 @@ export const ubahStatusMeja = async (id, statusBaru) => {
   if (jumlah === 0) throw HttpError.conflict(`Status meja ${meja.nomor} baru saja berubah, muat ulang halaman`);
 
   const [baru] = await kueriMeja().where('t.id', id);
+  // Meja dinonaktifkan tepat di antara update dan baca ulang (sangat jarang): jawab 404, bukan 500
+  if (!baru) throw HttpError.notFound('Meja tidak ditemukan');
   emitTo(ROOM_MEJA, 'meja:berubah', bentukMeja(baru));
   return bentukMeja(baru);
 };
