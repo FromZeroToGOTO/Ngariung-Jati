@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Ikon from "../components/Ikon";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { useAuth } from "../context/AuthContext";
+import { FOTO_BANGUNAN } from "../data/foto";
 import { getErrorMessage } from "../lib/api";
 import { halamanAwal } from "../lib/peran";
 import "./HalamanLogin.css";
@@ -64,6 +65,7 @@ export default function HalamanLogin() {
     <KerangkaPelanggan
       judul="Khusus staf"
       tengah
+      foto={FOTO_BANGUNAN}
       samping={
         <p className="login__penjelasan">
           Masuk dengan akun peranmu untuk mengelola antrean, pesanan, dapur, dan tagihan
