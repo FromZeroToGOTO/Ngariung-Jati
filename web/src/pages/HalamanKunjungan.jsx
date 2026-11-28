@@ -448,6 +448,12 @@ export default function HalamanKunjungan() {
             </p>
           ) : (
             <>
+              {sesi.pre_order_menunggu && (
+                <div className="kartu info-kunjungan">
+                  <Ikon nama="jam" />
+                  <p>Pre-order kamu dari waiting list sedang menunggu dikirim pelayan ke dapur.</p>
+                </div>
+              )}
               <DaftarPesanan pesanan={sesi.pesanan} />
               {sesi.total_sementara > 0 && (
                 <div className="kartu total-kunjungan">

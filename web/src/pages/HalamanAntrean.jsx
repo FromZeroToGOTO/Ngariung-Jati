@@ -266,6 +266,7 @@ export default function HalamanAntrean() {
                         {lamaMenunggu(item.menunggu_menit)}
                       </span>
                       {item.sumber === "booking" && <span className="tag">booking</span>}
+                      {item.pre_order && <span className="tag tag--aksen">pre-order</span>}
                       {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && <span className="tag">gabung meja</span>}
                     </p>
                   </div>
@@ -300,8 +301,15 @@ export default function HalamanAntrean() {
           antrean={dialog.antrean}
           sebagian={dialog.sebagian}
           onTutup={() => setDialog(null)}
-          onSelesai={(namaMeja) => {
-            tampilkan(`${dialog.antrean.nomor} didudukkan di ${namaMeja}`);
+          onSelesai={(namaMeja, preOrder) => {
+            const nomor = dialog.antrean.nomor;
+            if (preOrder?.galat) {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order belum terkirim: ${preOrder.galat}`, "galat");
+            } else if (preOrder?.menunggu) {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order menunggu dikirim waiters`, "info");
+            } else {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}${preOrder?.terkirim ? ", pre-order masuk dapur" : ""}`);
+            }
             setDialog(null);
             void muat();
           }}
@@ -339,6 +347,7 @@ function KartuPanggil({ item, sisa, total, sibuk, onHadir, onSebagian, onTidakHa
           <p className="panggil__meta">
             <span className="angka">{item.jumlah_orang} orang</span>
             {item.sumber === "booking" && <span className="tag">booking</span>}
+            {item.pre_order && <span className="tag tag--aksen">pre-order</span>}
           </p>
         </div>
         <div className="panggil__waktu">

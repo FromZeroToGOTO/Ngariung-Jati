@@ -107,6 +107,33 @@
   color: var(--oranye-gelap);
 }
 
+/* ---------- Pre-order perlu dikirim (warna hangat, beda dari kartu siap diantar) ---------- */
+.kartu-antar.kartu-pre-order {
+  background: var(--oranye-latar);
+  border-color: rgba(168, 78, 28, 0.25);
+}
+
+.kartu-pre-order .kartu-antar__waktu {
+  color: var(--oranye-gelap);
+}
+
+.kartu-pre-order__catatan {
+  font-size: 13px;
+  color: var(--cokelat-teks);
+  overflow-wrap: anywhere;
+}
+
+.kartu-pre-order__total {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kartu-pre-order__aksi {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
 /* ---------- Perlu disampaikan ---------- */
 .daftar-batal,
 .daftar-meja-waiters {

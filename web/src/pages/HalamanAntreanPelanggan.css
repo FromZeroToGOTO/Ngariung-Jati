@@ -345,6 +345,122 @@
   }
 }
 
+/* ---------- Pre-order: pesan sambil menunggu ---------- */
+.pre-order-ajak {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.pre-order-ajak__ikon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--oranye-gelap);
+  background: var(--oranye-latar);
+  border-radius: var(--r-kontrol);
+}
+
+.pre-order-ajak .teks-redup {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.pre-order-ajak__tombol {
+  grid-column: 1 / -1;
+}
+
+.pre-order__judul {
+  font-family: var(--huruf-judul);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pre-order {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pre-order__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.pre-order__items {
+  list-style: none;
+}
+
+.pre-order__items li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.pre-order__items li + li {
+  border-top: 1px solid var(--garis);
+}
+
+.pre-order__items small {
+  display: block;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.pre-order__catatan {
+  font-size: 13px;
+  color: var(--cokelat-teks);
+  overflow-wrap: anywhere;
+}
+
+.pre-order__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px dashed var(--garis-kuat);
+}
+
+.pre-order__total strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.pre-order__aksi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Halaman pre-order: nomor antrean dan penjelasan singkat di atas katalog */
+.pre-order-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pre-order-info__judul {
+  font-weight: 600;
+}
+
+.pre-order-info .teks-redup {
+  font-size: 14px;
+}
+
+.pre-order-kembali {
+  display: flex;
+  justify-content: center;
+}
+
 /* Restoran tutup: diberi tahu sebelum formulir diisi (dari GET /public/info) */
 .info-tutup {
   display: flex;

@@ -9,6 +9,42 @@
   grid-template-columns: 48px 96px 48px;
 }
 
+/* Antrean dengan pre-order: kirim ke dapur sekalian saat duduk */
+.dudukkan__pre-order {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: var(--oranye-latar);
+  border: 1px solid rgba(168, 78, 28, 0.25);
+  border-radius: var(--r-kontrol);
+}
+
+.dudukkan__pre-order input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--sp-terra);
+}
+
+.dudukkan__pre-order span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dudukkan__pre-order strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dudukkan__pre-order small {
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
 .dudukkan__saran {
   display: flex;
   flex-wrap: wrap;

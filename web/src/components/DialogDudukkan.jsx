@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
@@ -17,7 +18,10 @@ const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1)
  * - `booking` diisi: tamu booking yang datang dan mejanya ada (booking_id ikut dikirim, booking jadi hadir).
  * - keduanya kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
  *   `mejaAwal` = meja yang diketuk di denah; dipilih lebih dulu menggantikan saran (sekali saat dibuka).
- * onSelesai(namaMeja) dipanggil setelah berhasil, mis. "M05 + M06".
+ * Antrean dengan pre-order: pilihan "kirim pre-order ke dapur" (bawaan aktif) -> POST /orders/:id/confirm
+ * setelah duduk. Gagal (mis. menu habis) tidak membatalkan duduknya; waiters bisa mengirim dari halamannya.
+ * onSelesai(namaMeja, preOrder) dipanggil setelah berhasil, mis. "M05 + M06". preOrder = null (tidak ada),
+ * { terkirim: true }, { galat: "pesan" }, atau { menunggu: true } (belum dikirim).
  */
 export default function DialogDudukkan({ antrean = null, booking = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
@@ -32,6 +36,7 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
   const [dipilih, setDipilih] = useState([]);
   const [galat, setGalat] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
+  const [kirimPreOrder, setKirimPreOrder] = useState(true);
   const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
 
   // Saran meja + daftar meja kosong, diambil ulang setiap jumlah orang berubah
@@ -84,18 +89,34 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
   async function dudukkan() {
     setSedangKirim(true);
     setGalat("");
+    let preOrder;
     try {
-      await api.post("/sessions", {
+      const { data } = await api.post("/sessions", {
         table_ids: dipilih,
         jumlah_orang: jumlah,
         ...(antrean && { queue_entry_id: antrean.id }),
         ...(booking && { booking_id: booking.id }),
       });
-      onSelesai(namaMeja);
+      preOrder = data.data.pre_order;
     } catch (error) {
       setGalat(getErrorMessage(error));
       setSedangKirim(false);
+      return;
     }
+
+    // Tamu sudah duduk. Pre-order dikirim kalau dipilih; gagal tidak membatalkan duduknya
+    let infoPreOrder = null;
+    if (preOrder && antrean?.pre_order && kirimPreOrder) {
+      try {
+        await api.post(`/orders/${preOrder.id}/confirm`);
+        infoPreOrder = { terkirim: true };
+      } catch (error) {
+        infoPreOrder = { galat: getErrorMessage(error) };
+      }
+    } else if (preOrder) {
+      infoPreOrder = { menunggu: true };
+    }
+    onSelesai(namaMeja, infoPreOrder);
   }
 
   const idSaran = saran?.meja.map((m) => m.id) ?? [];
@@ -181,6 +202,18 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
           </button>
         </div>
       </div>
+
+      {antrean?.pre_order && (
+        <label className="dudukkan__pre-order">
+          <input type="checkbox" checked={kirimPreOrder} onChange={(e) => setKirimPreOrder(e.target.checked)} />
+          <span>
+            <strong>Kirim pre-order ke dapur setelah duduk</strong>
+            <small className="angka">
+              {antrean.pre_order.jumlah_item} item · {formatRupiah(antrean.pre_order.total)} · dipesan tamu saat antre
+            </small>
+          </span>
+        </label>
+      )}
 
       {saran && (
         <div className="dudukkan__saran">

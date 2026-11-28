@@ -121,6 +121,7 @@ export function DialogUkuran({ menu, onTutup, onTambah }) {
  * Isi keranjang sebelum dikirim ke dapur: ubah jumlah, catatan per menu dan untuk pesanan,
  * saran menu (POST /public/recommendations), lalu kirim.
  * `habis` = Set id varian yang ditolak backend karena habis (ditandai merah).
+ * Pre-order memakai teks sendiri (`labelKirim`, `keteranganKirim`), karena belum langsung dimasak.
  */
 export function DialogKeranjang({
   baris,
@@ -135,6 +136,9 @@ export function DialogKeranjang({
   onTambahSaran,
   onKirim,
   onTutup,
+  labelKirim = "Kirim ke dapur",
+  labelSedang = "Mengirim",
+  keteranganKirim = "langsung dimasak setelah dikirim",
 }) {
   const idCatatan = useId();
   const total = totalKeranjang(baris);
@@ -142,7 +146,7 @@ export function DialogKeranjang({
   return (
     <Dialog
       judul="Keranjang"
-      keterangan={`${jumlahItem(baris)} item · langsung dimasak setelah dikirim`}
+      keterangan={`${jumlahItem(baris)} item · ${keteranganKirim}`}
       onTutup={onTutup}
       lebar="560px"
       kaki={
@@ -158,7 +162,7 @@ export function DialogKeranjang({
             disabled={sedangKirim || baris.length === 0}
           >
             {sedangKirim && <span className="spinner" aria-hidden="true" />}
-            {sedangKirim ? "Mengirim" : "Kirim ke dapur"}
+            {sedangKirim ? labelSedang : labelKirim}
           </button>
         </>
       }

@@ -12,6 +12,7 @@ import "./HalamanAntreanPelanggan.css";
 
 // Halaman status antrean pelanggan: GET /public/queue/:token + real-time (event antrean:status).
 // Kontrak: "Event = kabar, REST = sumber kebenaran" → setiap (kembali) tersambung, data diambil ulang.
+// Selama menunggu, pelanggan bisa pre-order (/antrean/:token/pesan); pesanan itu dikirim ke dapur setelah duduk.
 
 const AMBIL_ULANG_MS = 30_000; // cadangan kalau sambungan real-time putus
 const STATUS_SELESAI = new Set(["duduk", "hadir_sebagian", "dilewati", "batal"]);
@@ -29,6 +30,7 @@ export default function HalamanStatusAntrean() {
   const [tidakDitemukan, setTidakDitemukan] = useState(false);
   const [tersambung, setTersambung] = useState(false);
   const [konfirmasiBatal, setKonfirmasiBatal] = useState(false);
+  const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
   const statusSebelumnya = useRef(null);
 
   const muat = useCallback(async () => {
@@ -51,8 +53,12 @@ export default function HalamanStatusAntrean() {
       void muat(); // kabar yang terlewat selama terputus tidak dikirim ulang
     };
     const saatTerputus = () => setTersambung(false);
-    // Isi event sama bentuknya dengan bagian jawaban REST, jadi cukup digabung
-    const saatStatusBerubah = (isi) => setData((lama) => (lama ? { ...lama, ...isi } : lama));
+    // Isi event sama bentuknya dengan bagian jawaban REST, jadi cukup digabung. Selain posisi yang bergeser
+    // (masih menunggu), status baru juga mengubah pre-order (ikut batal, bisa dikirim), jadi diambil ulang
+    const saatStatusBerubah = (isi) => {
+      setData((lama) => (lama ? { ...lama, ...isi } : lama));
+      if (isi.status !== "menunggu") void muat();
+    };
     const saatTerlihat = () => {
       if (document.visibilityState === "visible") void muat();
     };
@@ -101,6 +107,17 @@ export default function HalamanStatusAntrean() {
       setGalat(getErrorMessage(error));
     } finally {
       setKonfirmasiBatal(false);
+    }
+  }
+
+  async function hapusPreOrder() {
+    try {
+      await api.delete(`/public/queue/${token}/pre-order`);
+      await muat();
+    } catch (error) {
+      setGalat(getErrorMessage(error));
+    } finally {
+      setKonfirmasiHapus(false);
     }
   }
 
@@ -181,7 +198,9 @@ export default function HalamanStatusAntrean() {
         </p>
       )}
 
-      {data.status === "menunggu" && <MenuFavorit />}
+      <KartuPreOrder data={data} token={token} onHapus={() => setKonfirmasiHapus(true)} />
+
+      {data.status === "menunggu" && !data.pre_order && <MenuFavorit />}
 
       {(bisaBatal || data.link_wa_outlet) && (
         <div className="aksi-pelanggan">
@@ -202,14 +221,101 @@ export default function HalamanStatusAntrean() {
       {konfirmasiBatal && (
         <DialogKonfirmasi
           judul="Batal antre?"
-          pesan={`Nomor ${data.nomor} akan dilepas. Kalau masih ingin makan di sini, kamu perlu daftar ulang.`}
+          pesan={
+            data.pre_order
+              ? `Nomor ${data.nomor} akan dilepas dan pre-order ikut dibatalkan. Kalau masih ingin makan di sini, kamu perlu daftar ulang.`
+              : `Nomor ${data.nomor} akan dilepas. Kalau masih ingin makan di sini, kamu perlu daftar ulang.`
+          }
           labelSetuju="Ya, batalkan"
           bahaya
           onSetuju={batalkan}
           onTutup={() => setKonfirmasiBatal(false)}
         />
       )}
+
+      {konfirmasiHapus && (
+        <DialogKonfirmasi
+          judul="Hapus pre-order?"
+          pesan="Menu yang sudah dipilih dihapus. Kamu tetap di antrean dan masih bisa memesan dari meja nanti."
+          labelSetuju="Hapus pre-order"
+          bahaya
+          onSetuju={hapusPreOrder}
+          onTutup={() => setKonfirmasiHapus(false)}
+        />
+      )}
     </KerangkaPelanggan>
+  );
+}
+
+/**
+ * Pre-order: ajakan memesan selama masih antre, atau isi pre-order yang sudah tersimpan (bisa diubah / dihapus
+ * sampai dikirim ke dapur setelah duduk).
+ */
+function KartuPreOrder({ data, token, onHapus }) {
+  const po = data.pre_order;
+
+  if (!po) {
+    if (!data.bisa_pre_order) return null;
+    return (
+      <section className="kartu pre-order-ajak" aria-labelledby="judul-pre-order">
+        <span className="pre-order-ajak__ikon">
+          <Ikon nama="garpu" />
+        </span>
+        <div>
+          <h2 id="judul-pre-order" className="pre-order__judul">
+            Pesan dulu sambil menunggu
+          </h2>
+          <p className="teks-redup">Pilih menu sekarang. Pesananmu dikirim ke dapur begitu kamu duduk, jadi lebih cepat datang.</p>
+        </div>
+        <Link className="tombol tombol--utama tombol--penuh pre-order-ajak__tombol" to={`/antrean/${token}/pesan`}>
+          Pilih menu
+        </Link>
+      </section>
+    );
+  }
+
+  const terkirim = po.status !== "pre_order";
+  const sudahDuduk = ["duduk", "hadir_sebagian"].includes(data.status);
+  return (
+    <section className="kartu pre-order" aria-labelledby="judul-pre-order">
+      <div className="pre-order__kepala">
+        <h2 id="judul-pre-order" className="pre-order__judul">
+          Pre-order kamu
+        </h2>
+        <span className={"tag" + (terkirim ? " tag--hijau" : "")}>
+          {terkirim ? "Sudah dikirim ke dapur" : sudahDuduk ? "Segera dikirim pelayan" : "Dikirim saat duduk"}
+        </span>
+      </div>
+      <ul className="pre-order__items">
+        {po.items
+          .filter((i) => !i.dibatalkan)
+          .map((i) => (
+            <li key={i.id}>
+              <span className="angka">{i.jumlah}×</span>
+              <span>
+                {i.nama_varian === "Reguler" ? i.nama_menu : `${i.nama_menu} (${i.nama_varian})`}
+                {i.catatan && <small>{i.catatan}</small>}
+              </span>
+              <span className="angka">{formatRupiah(i.subtotal)}</span>
+            </li>
+          ))}
+      </ul>
+      {po.catatan && <p className="pre-order__catatan">Catatan: {po.catatan}</p>}
+      <p className="pre-order__total">
+        <span>Total</span>
+        <strong className="angka">{formatRupiah(po.total)}</strong>
+      </p>
+      {!terkirim && data.bisa_pre_order && (
+        <div className="pre-order__aksi">
+          <Link className="tombol tombol--garis" to={`/antrean/${token}/pesan`}>
+            Ubah pre-order
+          </Link>
+          <button type="button" className="tombol tombol--hantu" onClick={onHapus}>
+            Hapus
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 

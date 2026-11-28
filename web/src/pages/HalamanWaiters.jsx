@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Kosong } from "../components/DasborStaf";
-import { namaMenuPesanan } from "../components/DialogBatalPesanan";
+import DialogBatalPesanan, { namaMenuPesanan } from "../components/DialogBatalPesanan";
+import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
 import { useToast } from "../context/ToastContext";
-import { formatJamWib } from "../lib/antrean";
+import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import { bunyikan, siapkanAudio } from "../lib/bunyi";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanWaiters.css";
 
-// Layar waiters (HP): GET /orders?status=siap_saji, GET /orders/cancelled-items, GET /sessions/active.
-// Tab Antar: pesanan siap diantar (PATCH status disajikan) + menu batal yang wajib disampaikan ke meja.
+// Layar waiters (HP): GET /orders?status=siap_saji, GET /orders?status=pre_order, GET /orders/cancelled-items,
+// GET /sessions/active.
+// Tab Antar: pre-order tamu yang sudah duduk (kirim ke dapur: POST /orders/:id/confirm), pesanan siap diantar
+// (PATCH status disajikan), dan menu batal yang wajib disampaikan ke meja.
 // Tab Meja: kunjungan aktif -> catat pesanan untuk tamu yang perlu dibantu (/waiters/pesan/:id).
 // Real-time: pesanan:siap (bunyi + getar + toast), menu batal, perubahan pesanan dan kunjungan.
+
+const STATUS_DUDUK = ["duduk", "hadir_sebagian"];
 
 const LABEL_TAGIHAN = { belum_ada: null, belum_lunas: "Tagihan belum lunas", lunas: "Lunas" };
 const menitSejak = (waktu, sekarang) => Math.max(0, Math.floor((sekarang - new Date(waktu).getTime()) / 60_000));
@@ -22,8 +27,11 @@ const menitSejak = (waktu, sekarang) => Math.max(0, Math.floor((sekarang - new D
 export default function HalamanWaiters() {
   const { tampilkan } = useToast();
   const [siap, setSiap] = useState(null);
+  const [preOrder, setPreOrder] = useState(null); // pre-order tamu yang sudah duduk, belum dikirim ke dapur
   const [batal, setBatal] = useState(null);
   const [kunjungan, setKunjungan] = useState(null);
+  const [batalPreOrder, setBatalPreOrder] = useState(null);
+  const [habisPreOrder, setHabisPreOrder] = useState(null); // { pesanan, habis: [{ message, order_item_id }] }
   const [galat, setGalat] = useState("");
   const [tab, setTab] = useState("antar");
   const [sedang, setSedang] = useState(null); // "saji-12" atau "info-103"
@@ -33,12 +41,15 @@ export default function HalamanWaiters() {
 
   const muat = useCallback(async () => {
     try {
-      const [rSiap, rBatal, rKunjungan] = await Promise.all([
+      const [rSiap, rPreOrder, rBatal, rKunjungan] = await Promise.all([
         api.get("/orders", { params: { status: "siap_saji", limit: 100 } }),
+        api.get("/orders", { params: { status: "pre_order", limit: 100 } }),
         api.get("/orders/cancelled-items"),
         api.get("/sessions/active"),
       ]);
       setSiap(rSiap.data.data.items);
+      // Yang masih antre belum bisa dikirim; paling lama dipesan di atas
+      setPreOrder(rPreOrder.data.data.items.filter((p) => STATUS_DUDUK.includes(p.antrean?.status)).reverse());
       setBatal(rBatal.data.data.items);
       setKunjungan(rKunjungan.data.data.items);
       setSekarang(Date.now());
@@ -101,7 +112,44 @@ export default function HalamanWaiters() {
     }
   }
 
-  const jumlahAntar = (siap?.length ?? 0) + (batal?.length ?? 0);
+  /** Kirim pre-order ke dapur. Ada menu yang habis -> tawarkan batalkan menu itu lalu kirim sisanya */
+  async function kirimPreOrder(p) {
+    setSedang(`po-${p.id}`);
+    try {
+      await api.post(`/orders/${p.id}/confirm`);
+      tampilkan(`Pre-order meja ${p.meja.join(" + ")} masuk dapur`);
+    } catch (error) {
+      const errors = error.response?.data?.errors;
+      const habis = Array.isArray(errors) ? errors.filter((e) => e.order_item_id) : [];
+      if (habis.length > 0) setHabisPreOrder({ pesanan: p, habis });
+      else tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      await muat();
+      setSedang(null);
+    }
+  }
+
+  async function batalkanHabisLaluKirim({ pesanan, habis }) {
+    try {
+      for (const h of habis) {
+        await api.patch(`/orders/${pesanan.id}/items/${h.order_item_id}/cancel`, { alasan_batal: "Habis" });
+      }
+      const sisa = pesanan.items.filter((i) => !i.dibatalkan).length - habis.length;
+      if (sisa > 0) {
+        await api.post(`/orders/${pesanan.id}/confirm`);
+        tampilkan(`Pre-order meja ${pesanan.meja.join(" + ")} masuk dapur tanpa menu yang habis`);
+      } else {
+        tampilkan("Semua menu pre-order habis, pre-order dibatalkan", "info");
+      }
+    } catch (error) {
+      tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      setHabisPreOrder(null);
+      await muat();
+    }
+  }
+
+  const jumlahAntar = (preOrder?.length ?? 0) + (siap?.length ?? 0) + (batal?.length ?? 0);
 
   return (
     <KerangkaStaf
@@ -139,6 +187,58 @@ export default function HalamanWaiters() {
 
       {tab === "antar" ? (
         <div className="waiters" role="tabpanel" aria-label="Antar">
+          {preOrder?.length > 0 && (
+            <section aria-labelledby="judul-pre-order">
+              <div className="bagian__kepala">
+                <h2 id="judul-pre-order">
+                  Pre-order perlu dikirim <span className="bagian__hitung">{preOrder.length}</span>
+                </h2>
+                <p className="teks-redup">Tamu dari waiting list sudah duduk</p>
+              </div>
+              <div className="waiters__tumpuk">
+                {preOrder.map((p) => (
+                  <article key={p.id} className="kartu kartu-antar kartu-pre-order muncul">
+                    <header className="kartu-antar__kepala">
+                      <p className="kartu-antar__meja">{p.meja.join(" + ")}</p>
+                      <p className="kartu-antar__waktu">
+                        {p.antrean.nomor} · {p.antrean.nama}
+                      </p>
+                    </header>
+                    <ul className="kartu-antar__items">
+                      {p.items
+                        .filter((i) => !i.dibatalkan)
+                        .map((i) => (
+                          <li key={i.id}>
+                            <span className="angka">{i.jumlah}×</span>
+                            <span>
+                              {namaMenuPesanan(i)}
+                              {i.catatan && <small>{i.catatan}</small>}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                    {p.catatan && <p className="kartu-pre-order__catatan">Catatan: {p.catatan}</p>}
+                    <p className="kartu-pre-order__total angka">Total {formatRupiah(p.total)}</p>
+                    <div className="kartu-pre-order__aksi">
+                      <button
+                        type="button"
+                        className="tombol tombol--utama tombol--besar"
+                        disabled={sedang === `po-${p.id}`}
+                        onClick={() => void kirimPreOrder(p)}
+                      >
+                        {sedang === `po-${p.id}` ? <span className="spinner" aria-hidden="true" /> : <Ikon nama="kirim" />}
+                        Kirim ke dapur
+                      </button>
+                      <button type="button" className="tombol tombol--garis tombol--besar" onClick={() => setBatalPreOrder(p)}>
+                        Batalkan
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section aria-labelledby="judul-siap">
             <div className="bagian__kepala">
               <h2 id="judul-siap">
@@ -246,6 +346,7 @@ export default function HalamanWaiters() {
                     <p className="teks-redup angka">
                       {k.jumlah_orang} orang · duduk {menitSejak(k.waktu_duduk, sekarang)} mnt · {k.jumlah_pesanan} pesanan
                     </p>
+                    {k.pre_order_menunggu && <span className="tag tag--aksen">Pre-order belum dikirim</span>}
                     {LABEL_TAGIHAN[k.status_tagihan] && <span className="tag">{LABEL_TAGIHAN[k.status_tagihan]}</span>}
                   </div>
                   <Link className="tombol tombol--utama" to={`/waiters/pesan/${k.id}`}>
@@ -257,6 +358,29 @@ export default function HalamanWaiters() {
             </ul>
           )}
         </div>
+      )}
+
+      {batalPreOrder && (
+        <DialogBatalPesanan
+          meja={batalPreOrder.meja}
+          onTutup={() => setBatalPreOrder(null)}
+          onKirim={async (alasan) => {
+            await api.patch(`/orders/${batalPreOrder.id}/cancel`, { alasan_batal: alasan });
+            tampilkan(`Pre-order meja ${batalPreOrder.meja.join(" + ")} dibatalkan`);
+            setBatalPreOrder(null);
+            await muat();
+          }}
+        />
+      )}
+
+      {habisPreOrder && (
+        <DialogKonfirmasi
+          judul="Ada menu pre-order yang habis"
+          pesan={`${habisPreOrder.habis.map((h) => h.message).join(", ")}. Beri tahu tamu, lalu batalkan menu itu dan kirim sisanya ke dapur?`}
+          labelSetuju="Batalkan yang habis, kirim sisanya"
+          onSetuju={() => batalkanHabisLaluKirim(habisPreOrder)}
+          onTutup={() => setHabisPreOrder(null)}
+        />
       )}
     </KerangkaStaf>
   );

@@ -20,6 +20,7 @@ const HalamanLogin = lazy(() => import("./pages/HalamanLogin"));
 const HalamanMeja = lazy(() => import("./pages/HalamanMeja"));
 const HalamanMenu = lazy(() => import("./pages/HalamanMenu"));
 const HalamanMenuHabis = lazy(() => import("./pages/HalamanMenuHabis"));
+const HalamanPreOrder = lazy(() => import("./pages/HalamanPreOrder"));
 const HalamanQrMeja = lazy(() => import("./pages/HalamanQrMeja"));
 const HalamanScanMeja = lazy(() => import("./pages/HalamanScanMeja"));
 const HalamanStatusAntrean = lazy(() => import("./pages/HalamanStatusAntrean"));
@@ -51,6 +52,7 @@ export default function App() {
               <Route path="/" element={<HalamanBeranda />} />
               <Route path="/antrean" element={<HalamanDaftarAntrean />} />
               <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
+              <Route path="/antrean/:token/pesan" element={<HalamanPreOrder />} />
               <Route path="/booking" element={<HalamanBooking />} />
               <Route path="/booking/:token" element={<HalamanStatusBooking />} />
               <Route path="/menu" element={<HalamanMenu />} />
