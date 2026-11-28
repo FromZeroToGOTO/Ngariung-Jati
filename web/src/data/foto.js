@@ -1,5 +1,6 @@
 // Foto asli Warung Pengkolan Jati untuk panel merek (login dan halaman pelanggan).
-// Diolah dari web/assets/img: dikonversi ke WebP, pelat nomor mobil di foto bangunan dikaburkan.
+// Diolah dari web/assets/img: dikonversi ke WebP, pelat nomor mobil di foto bangunan dikaburkan,
+// dan garis gelap 7 px di tepi kiri-kanan foto bangunan (bawaan file asli) dipotong.
 // Resolusi sumbernya kecil (±450 px), jadi tampil selebar panel dan memudar ke cokelat, bukan layar penuh.
 // Ganti dengan foto beresolusi lebih tinggi dari pemilik bila ada; ukuran asli dipakai untuk mencegah loncatan tata letak.
 import fotoBangunan from "../assets/foto/warung-papan.webp";
@@ -7,7 +8,7 @@ import fotoSaung from "../assets/foto/warung-saung.webp";
 
 export const FOTO_BANGUNAN = {
   src: fotoBangunan,
-  lebar: 490,
+  lebar: 476,
   tinggi: 408,
   alt: "Bangunan Warung Pengkolan Jati 2 dengan papan nama di depan, dikelilingi pepohonan",
   posisi: "center 40%",
