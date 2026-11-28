@@ -169,6 +169,9 @@ export default function HalamanDaftarAntrean() {
       <p className="teks-redup antrean-p__catatan">
         Nomor HP hanya dipakai untuk memberi tahu giliranmu lewat WhatsApp.
       </p>
+      <p className="teks-redup antrean-p__catatan">
+        Mau datang di hari lain (Senin–Jumat)? <Link to="/booking">Booking tempat dulu</Link>
+      </p>
     </KerangkaPelanggan>
   );
 }

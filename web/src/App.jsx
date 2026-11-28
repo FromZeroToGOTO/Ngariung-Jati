@@ -2,11 +2,14 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import RuteStaf from "./components/RuteStaf";
 import HalamanAntrean from "./pages/HalamanAntrean";
+import HalamanBooking from "./pages/HalamanBooking";
+import HalamanBookingStaf from "./pages/HalamanBookingStaf";
 import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
 import HalamanMeja from "./pages/HalamanMeja";
 import HalamanSementara from "./pages/HalamanSementara";
 import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
+import HalamanStatusBooking from "./pages/HalamanStatusBooking";
 
 export default function App() {
   return (
@@ -19,11 +22,14 @@ export default function App() {
           {/* Pelanggan (tanpa login), di luar RuteStaf. QR di pintu masuk -> /antrean */}
           <Route path="/antrean" element={<HalamanDaftarAntrean />} />
           <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
+          <Route path="/booking" element={<HalamanBooking />} />
+          <Route path="/booking/:token" element={<HalamanStatusBooking />} />
 
           {/* Staf: wajib login + peran sesuai */}
           <Route element={<RuteStaf peranDiizinkan={["penerima_tamu"]} />}>
             <Route path="/penerima-tamu" element={<HalamanAntrean />} />
             <Route path="/penerima-tamu/meja" element={<HalamanMeja />} />
+            <Route path="/penerima-tamu/booking" element={<HalamanBookingStaf />} />
           </Route>
           <Route element={<RuteStaf peranDiizinkan={["waiters"]} />}>
             <Route

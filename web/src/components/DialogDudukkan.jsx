@@ -11,13 +11,22 @@ const MAKS_MEJA = 4; // POST /sessions: 1-4 meja, meja pertama = meja utama
  * Dua pemakaian:
  *   - antrean diisi: antrean yang dipanggil hadir (dari dashboard antrean).
  *     sebagian = true: hanya sebagian grup yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
- *   - antrean kosong: tamu datang langsung tanpa antrean saat ada meja kosong (dari halaman meja).
+ *   - booking diisi: tamu booking datang dan ada meja kosong (dari halaman booking), POST /sessions + booking_id.
+ *   - keduanya kosong: tamu datang langsung tanpa antrean saat ada meja kosong (dari halaman meja).
  *     mejaAwal = meja yang diketuk, langsung terpilih saat jendela dibuka.
  */
-export default function DialogDudukkan({ antrean = null, sebagian = false, mejaAwal = null, onTutup, onSelesai }) {
+export default function DialogDudukkan({
+  antrean = null,
+  booking = null,
+  sebagian = false,
+  mejaAwal = null,
+  onTutup,
+  onSelesai,
+}) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
   let jumlahAwal = mejaAwal?.kapasitas ?? 2;
   if (antrean) jumlahAwal = sebagian ? Math.max(1, antrean.jumlah_orang - 1) : antrean.jumlah_orang;
+  if (booking) jumlahAwal = booking.jumlah_orang;
   const [jumlah, setJumlah] = useState(jumlahAwal);
   const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
   const [saran, setSaran] = useState(null);
@@ -78,6 +87,7 @@ export default function DialogDudukkan({ antrean = null, sebagian = false, mejaA
         table_ids: dipilih,
         jumlah_orang: jumlah,
         ...(antrean && { queue_entry_id: antrean.id }),
+        ...(booking && { booking_id: booking.id }),
       });
       onSelesai();
     } catch (error) {
@@ -149,22 +159,26 @@ export default function DialogDudukkan({ antrean = null, sebagian = false, mejaA
       <div className="dialog__isi">
         <div className="dialog__kepala">
           <h2 id="judul-dudukkan">
-            {antrean ? (
+            {antrean && (
               <>
                 {sebagian ? "Hadir sebagian" : "Hadir"} · <span className="nomor-antrean">{antrean.nomor}</span>
               </>
-            ) : (
-              "Dudukkan tamu"
             )}
+            {booking && (
+              <>
+                Booking · <span className="nomor-antrean">{booking.kode}</span>
+              </>
+            )}
+            {!antrean && !booking && "Dudukkan tamu"}
           </h2>
           <button type="button" className="dialog__tutup" onClick={onTutup} aria-label="Tutup">
             ×
           </button>
         </div>
         <p className="teks-redup">
-          {antrean
-            ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang`
-            : "Tamu datang langsung, tanpa nomor antrean."}
+          {antrean && `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang`}
+          {booking && `${booking.nama} · booking ${booking.jumlah_orang} orang`}
+          {!antrean && !booking && "Tamu datang langsung, tanpa nomor antrean."}
         </p>
 
         <div className="dialog__jumlah">

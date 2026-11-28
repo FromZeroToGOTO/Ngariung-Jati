@@ -9,6 +9,7 @@ const TAB_PERAN = {
   penerima_tamu: [
     { ke: "/penerima-tamu", label: "Antrean" },
     { ke: "/penerima-tamu/meja", label: "Meja" },
+    { ke: "/penerima-tamu/booking", label: "Booking" },
   ],
 };
 

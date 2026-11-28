@@ -1,0 +1,232 @@
+/* Booking: form (pelanggan dan staf), karcis booking pelanggan, daftar booking penerima tamu */
+
+/* ---------- Form ---------- */
+.booking__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+}
+
+.booking__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Slot jam: kotak bergaris, yang dipilih terisi warna utama (sama dengan pilihan meja) */
+.booking__slot {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.booking__slot-item {
+  min-height: 44px;
+  font-family: var(--huruf-judul);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--teks-tua);
+  background: var(--latar-kartu);
+  border: 1.5px solid var(--garis-tegas);
+  border-radius: var(--sudut-kontrol);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.booking__slot-item:hover:not(:disabled):not(.booking__slot-item--dipilih) {
+  border-color: var(--utama);
+}
+
+.booking__slot-item:active:not(:disabled) {
+  background: var(--utama-muda);
+}
+
+.booking__slot-item--dipilih,
+.booking__slot-item--dipilih:active:not(:disabled) {
+  color: #fff;
+  background: var(--utama);
+  border-color: var(--utama);
+}
+
+/* Slot yang tidak bisa dipilih: dicoret, bukan hanya diredupkan */
+.booking__slot-item:disabled {
+  color: var(--teks-redup);
+  background: var(--latar);
+  border-style: dashed;
+  text-decoration: line-through;
+  opacity: 1;
+}
+
+.booking__alasan {
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--kuning-teks);
+  background: var(--kuning-latar);
+  border-radius: var(--sudut-kontrol);
+}
+
+/* Textarea mengikuti gaya kolom isian (.field input di index.css) */
+.booking__catatan {
+  min-height: 72px;
+  padding: 10px 14px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--teks-tua);
+  background: var(--latar-isian);
+  border: 1.5px solid var(--garis-tegas);
+  border-radius: var(--sudut-kontrol);
+  resize: vertical;
+}
+
+.booking__catatan:hover:not(:disabled) {
+  border-color: var(--teks-tua);
+}
+
+.booking__catatan:focus {
+  border-color: var(--utama);
+  box-shadow: 0 0 0 1px var(--utama);
+  outline: none;
+}
+
+.booking__catatan::placeholder {
+  color: var(--teks-redup);
+}
+
+.booking__catatan-kecil {
+  font-size: 13px;
+}
+
+/* ---------- Karcis booking pelanggan ---------- */
+/* Kode booking (8 karakter) lebih panjang dari nomor antrean: lebih kecil supaya muat di HP 320 px */
+.booking__kode {
+  font-size: 44px;
+}
+
+.booking__rincian dd {
+  font-family: var(--huruf);
+  font-size: 16px;
+  text-align: right;
+}
+
+.booking__pesan {
+  margin-top: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  background: var(--utama-muda);
+  border-radius: var(--sudut-kontrol);
+}
+
+.booking__pesan--hadir {
+  color: var(--siap-teks);
+  background: var(--siap-latar);
+}
+
+.booking__pesan--batal_otomatis,
+.booking__pesan--dibatalkan {
+  color: var(--teks-redup);
+  background: var(--latar);
+}
+
+/* ---------- Daftar booking penerima tamu ---------- */
+.booking__tanggal-staf {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.booking__tanggal-staf .field {
+  flex: 1;
+}
+
+.booking__pesan-baru,
+.booking__pesan-daftar {
+  margin-top: 12px;
+}
+
+.booking__form-staf {
+  margin-top: 12px;
+}
+
+.booking__baris {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--teks-tua);
+  background: transparent;
+  border: 0;
+  transition: background-color 0.15s;
+}
+
+.booking__baris:hover {
+  background: var(--latar);
+}
+
+.booking__baris:active {
+  background: var(--utama-muda);
+}
+
+.booking__jam {
+  flex: none;
+  min-width: 52px;
+  font-size: 18px;
+  color: var(--utama);
+}
+
+.booking__baris-isi {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.booking__baris-isi .teks-redup {
+  font-size: 13px;
+}
+
+.booking__baris-catatan {
+  font-size: 13px;
+  font-style: italic;
+  color: var(--teks-redup);
+}
+
+/* Booking yang batal: jam dicoret supaya tidak tertukar dengan yang masih aktif */
+.booking__baris--batal_otomatis .booking__jam,
+.booking__baris--dibatalkan .booking__jam {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+}
+
+.booking__status {
+  flex: none;
+}
+
+.booking__status--hadir {
+  color: var(--siap-teks);
+  background: var(--siap-latar);
+}
+
+.booking__status--batal_otomatis,
+.booking__status--dibatalkan {
+  color: var(--teks-redup);
+  background: var(--latar);
+}
+
+/* Jendela booking: dua pilihan kedatangan */
+.booking-dialog__datang {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--latar);
+  border-radius: var(--sudut-kontrol);
+}
