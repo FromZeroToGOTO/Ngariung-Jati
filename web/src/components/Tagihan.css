@@ -1,0 +1,475 @@
+/* ================= Tagihan & pembayaran SIMULASI (HP pelanggan dan kasir) ================= */
+
+/* Tanda SIMULASI: selalu terlihat di setiap layar pembayaran */
+.tanda-simulasi {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--kuning-teks);
+  white-space: nowrap;
+  background: #fbefcd;
+  border: 1px dashed var(--kuning-titik);
+  border-radius: 999px;
+}
+
+/* ---------- Kartu tagihan ---------- */
+.tagihan {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tagihan--lunas {
+  box-shadow:
+    inset 4px 0 0 var(--hijau-titik),
+    var(--bayang-kecil);
+}
+
+.tagihan__kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tagihan__meja {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tagihan__meta {
+  font-size: 13px;
+}
+
+.tagihan__meta span {
+  white-space: nowrap;
+}
+
+/* Struk: jumlah, nama menu, subtotal */
+.tagihan__struk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  list-style: none;
+  border-top: 1px dashed var(--garis-kuat);
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.tagihan__struk li {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.tagihan__baris-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.tagihan__baris-total strong {
+  font-size: 1.4rem;
+}
+
+.tagihan__progres {
+  height: 6px;
+  margin: 8px 0 6px;
+  overflow: hidden;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.tagihan__progres span {
+  display: block;
+  height: 100%;
+  background: var(--hijau-titik);
+  border-radius: inherit;
+  transform-origin: left;
+  transition: transform var(--lambat) var(--kurva);
+}
+
+.tagihan__total > .teks-redup {
+  font-size: 13px;
+}
+
+/* ---------- Bagian pembayaran ---------- */
+.tagihan__bagian {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.bagian-bayar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  background: var(--sp-field-bg);
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kontrol);
+}
+
+.bagian-bayar--berhasil {
+  background: #f3f8ee;
+  border-color: #cfe0c2;
+}
+
+.bagian-bayar__isi {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bagian-bayar__nama {
+  font-weight: 600;
+}
+
+.bagian-bayar__menu {
+  font-size: 13px;
+}
+
+.bagian-bayar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--kuning-teks);
+}
+
+.bagian-bayar--berhasil .bagian-bayar__status {
+  color: var(--hijau-teks);
+}
+
+.bagian-bayar__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Dialog pilih cara bagi ---------- */
+.bagi__pilihan {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.bagi__opsi {
+  min-height: 44px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva);
+}
+
+.bagi__opsi[aria-checked="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.bagi__rata {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bagi__baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bagi__pratinjau {
+  padding: 12px 14px;
+  font-size: 14px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.bagi__catatan {
+  font-size: 13px;
+  text-align: center;
+  color: var(--kuning-teks);
+}
+
+.bagi__rincian-galat {
+  margin-top: 4px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.bagi__per-item {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bagi__orang {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bagi__orang-baris {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+/* font-size 16px supaya HP tidak memperbesar halaman saat diketuk */
+.bagi__orang-baris input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: var(--r-kontrol);
+}
+
+.bagi__orang-baris input:focus {
+  border-color: var(--oranye);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
+}
+
+.bagi__subtotal {
+  min-width: 84px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.bagi__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.bagi__menu-item {
+  padding: 12px;
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kontrol);
+}
+
+.bagi__menu-kepala {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bagi__menu-orang {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 16px;
+}
+
+.bagi__menu-porsi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.bagi__menu-porsi > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag--terbagi {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+}
+
+/* Pengatur angka kecil (porsi, jumlah orang) */
+.porsi {
+  display: inline-grid;
+  flex: none;
+  grid-template-columns: 40px 32px 40px;
+  align-items: center;
+  height: 40px;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+}
+
+.porsi button {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0;
+  color: var(--oranye-gelap);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.porsi button:hover:not(:disabled) {
+  background: var(--naik);
+}
+
+.porsi button:disabled {
+  color: var(--garis-kuat);
+  cursor: not-allowed;
+}
+
+.porsi output {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ---------- QRIS simulasi ---------- */
+.qris {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.qris__bingkai {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 248px);
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kartu);
+}
+
+.qris__bingkai img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qris__muat {
+  width: 100%;
+  height: 100%;
+}
+
+.qris__cap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 4px 12px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--merah);
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid var(--merah);
+  border-radius: 8px;
+  transform: translate(-50%, -50%) rotate(-12deg);
+}
+
+.qris__jumlah {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.catatan-simulasi {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--kuning-teks);
+  background: #fbefcd;
+  border-radius: var(--r-kontrol);
+}
+
+.catatan-simulasi svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ---------- Tunai di kasir ---------- */
+.tunai__tagihan {
+  font-size: 2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.uang-cepat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.uang-cepat__pil {
+  min-height: 44px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+}
+
+.uang-cepat__pil:hover:not([aria-pressed="true"]) {
+  background: var(--naik);
+}
+
+.uang-cepat__pil[aria-pressed="true"] {
+  font-weight: 600;
+  color: #fff8ee;
+  background: var(--sp-terra);
+  border-color: var(--sp-terra);
+}
+
+.tunai__kembalian {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.tunai__kembalian strong {
+  font-size: 1.4rem;
+}

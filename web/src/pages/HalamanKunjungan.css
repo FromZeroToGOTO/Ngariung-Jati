@@ -5,10 +5,10 @@
   padding-bottom: 180px;
 }
 
-/* ---------- Tab Menu / Pesanan ---------- */
+/* ---------- Tab Menu / Pesanan / Tagihan ---------- */
 .tab-kunjungan {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   background: var(--naik);
@@ -85,4 +85,66 @@
 
 .total-kunjungan strong {
   font-size: 20px;
+}
+
+/* Titik di tab Tagihan: tagihan sudah dibuat, belum lunas */
+.tab-kunjungan__titik {
+  width: 8px;
+  height: 8px;
+  background: var(--oranye);
+  border-radius: 50%;
+}
+
+.total-kunjungan__tombol {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+/* ---------- Tab Tagihan ---------- */
+.panel-tagihan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-kunjungan--lunas svg {
+  color: var(--hijau-titik);
+}
+
+.panel-tagihan__kaki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.minta-tagihan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.minta-tagihan__kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.minta-tagihan__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.minta-tagihan__total strong {
+  font-size: 1.6rem;
+}
+
+.minta-tagihan__catatan {
+  font-size: 13px;
+  text-align: center;
 }

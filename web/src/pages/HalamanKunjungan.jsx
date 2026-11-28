@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Kosong } from "../components/DasborStaf";
 import Ikon from "../components/Ikon";
 import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/KatalogMenu";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { AksiMenu, DaftarPesanan, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
+import { DialogBagiTagihan, DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { FOTO_SAUNG } from "../data/foto";
 import { formatRupiah } from "../lib/antrean";
@@ -21,11 +23,13 @@ import {
 } from "../lib/keranjang";
 import { terapkanKetersediaan } from "../lib/menu";
 import { buatSoketPelanggan } from "../lib/socket";
+import { itemTertagih } from "../lib/tagihan";
 import "./HalamanKunjungan.css";
 
 // Halaman meja pelanggan (/kunjungan/:token), dibuka dari QR meja (FR-QR-01..07).
 // Data: GET /public/sessions/:token + GET /public/menu. Pesan: POST /public/tables/:qr_token/orders.
-// Real-time: room kunjungan (status pesanan, menu batal, kunjungan selesai) dan room menu (habis / ada lagi).
+// Tagihan SIMULASI: POST/GET /public/sessions/:token/bill, bayar QRIS: POST .../payments/:id/confirm.
+// Real-time: room kunjungan (status pesanan, menu batal, tagihan, kunjungan selesai) dan room menu (habis / ada lagi).
 // "Event = kabar, REST = sumber kebenaran": setiap kabar kunjungan, data diambil ulang; ditambah cadangan 30 detik.
 
 const AMBIL_ULANG_MS = 30_000;
@@ -55,6 +59,90 @@ function LangkahPesan() {
   );
 }
 
+/** Tab Tagihan: minta tagihan + cara bagi, lalu bayar per bagian dengan QRIS simulasi */
+function PanelTagihan({ sesi, tagihan, onMinta, onBayar }) {
+  if (sesi === null) {
+    return (
+      <p className="memeriksa" role="status">
+        <span className="spinner" aria-hidden="true" />
+        Memuat tagihan
+      </p>
+    );
+  }
+
+  if (tagihan) {
+    const lunas = tagihan.status === "lunas";
+    const bisaUbah = !lunas && tagihan.terbayar === 0 && sesi.status === "aktif";
+    return (
+      <div className="panel-tagihan">
+        {lunas && (
+          <div className="kartu info-kunjungan info-kunjungan--lunas">
+            <Ikon nama="centang" />
+            <div>
+              <p className="info-kunjungan__judul">Tagihan lunas</p>
+              <p className="teks-redup">Terima kasih sudah makan di Warung Pengkolan Jati. Hatur nuhun!</p>
+            </div>
+          </div>
+        )}
+        <TampilanTagihan
+          tagihan={tagihan}
+          rincian={tagihan.rincian}
+          aksiBagian={(b) => (
+            <button type="button" className="tombol tombol--utama" onClick={() => onBayar(b)}>
+              <Ikon nama="qr" />
+              Bayar QRIS
+            </button>
+          )}
+          kaki={
+            !lunas && (
+              <div className="panel-tagihan__kaki">
+                <p className="teks-redup">
+                  Mau bayar tunai? Datang ke kasir dan sebutkan meja <span className="angka">{tagihan.meja.join(" + ")}</span>.
+                </p>
+                {bisaUbah && (
+                  <button type="button" className="tautan" onClick={onMinta}>
+                    Ubah cara bagi
+                  </button>
+                )}
+              </div>
+            )
+          }
+        />
+      </div>
+    );
+  }
+
+  if (sesi.bisa_minta_tagihan) {
+    return (
+      <div className="kartu minta-tagihan">
+        <div className="minta-tagihan__kepala">
+          <p className="info-kunjungan__judul">Semua pesanan sudah disajikan</p>
+          <TandaSimulasi />
+        </div>
+        <p className="minta-tagihan__total">
+          <span>Total</span>
+          <strong className="angka">{formatRupiah(sesi.total_sementara)}</strong>
+        </p>
+        <p className="teks-redup">
+          Bayar sekaligus, bagi rata, atau per menu. Setiap orang bisa membayar bagiannya sendiri dengan QRIS dari HP masing-masing.
+        </p>
+        <button type="button" className="tombol tombol--utama tombol--besar tombol--penuh" onClick={onMinta}>
+          Minta tagihan
+        </button>
+        <p className="teks-redup minta-tagihan__catatan">Pembayaran di aplikasi ini simulasi untuk demo, tanpa uang sungguhan.</p>
+      </div>
+    );
+  }
+
+  const adaPesanan = sesi.pesanan.some((p) => p.status !== "dibatalkan");
+  if (sesi.status !== "aktif") return <Kosong judul="Tidak ada tagihan" />;
+  return adaPesanan ? (
+    <Kosong judul="Tagihan bisa diminta setelah semua pesanan disajikan">Pantau statusnya di tab Pesanan</Kosong>
+  ) : (
+    <Kosong judul="Belum ada pesanan">Pilih menu di tab Menu, lalu kirim ke dapur</Kosong>
+  );
+}
+
 export default function HalamanKunjungan() {
   const { token } = useParams();
   const { tampilkan } = useToast();
@@ -69,13 +157,29 @@ export default function HalamanKunjungan() {
   const [bukaKeranjang, setBukaKeranjang] = useState(false);
   const [pilihUkuran, setPilihUkuran] = useState(null);
   const [kirim, setKirim] = useState({ sedang: false, galat: null, habis: new Set() });
+  const [tagihan, setTagihan] = useState(null);
+  const [bukaBagi, setBukaBagi] = useState(false);
+  // Disimpan id-nya saja: kalau bagian itu keburu dibayar dari HP lain / kasir, dialognya tertutup sendiri
+  const [idBayarQris, setIdBayarQris] = useState(null);
   const jedaMuat = useRef(null);
   const saring = useSaringMenu(menu);
 
   const muatSesi = useCallback(async () => {
     try {
       const { data } = await api.get(`/public/sessions/${token}`);
+      // Tagihan diambil bersama kunjungan supaya keduanya selalu sejalan
+      let tagihanBaru = null;
+      if (data.data.status_tagihan !== "belum_ada") {
+        tagihanBaru = await api
+          .get(`/public/sessions/${token}/bill`)
+          .then((r) => r.data.data)
+          .catch((error) => {
+            if (error.response?.status === 404) return null;
+            throw error;
+          });
+      }
       setSesi(data.data);
+      setTagihan(tagihanBaru);
       setGalat("");
     } catch (error) {
       if (error.response?.status === 404) setTidakDitemukan(true);
@@ -176,6 +280,32 @@ export default function HalamanKunjungan() {
     }
   }
 
+  async function mintaTagihan(body) {
+    const sudahAda = Boolean(tagihan);
+    try {
+      await api.post(`/public/sessions/${token}/bill`, body);
+    } catch (error) {
+      // Mis. pesanan baru ditambahkan pelayan atau tagihan sudah dibayar sebagian: data diambil ulang
+      if (error.response?.status === 409) void muatSesi();
+      throw error;
+    }
+    setBukaBagi(false);
+    tampilkan(sudahAda ? "Pembagian tagihan diperbarui" : "Tagihan dibuat. Bayar dengan QRIS di sini atau di kasir");
+    await muatSesi();
+  }
+
+  async function konfirmasiQris(bagian) {
+    try {
+      await api.post(`/public/sessions/${token}/payments/${bagian.id}/confirm`);
+    } catch (error) {
+      if ([404, 409].includes(error.response?.status)) void muatSesi();
+      throw error;
+    }
+    setIdBayarQris(null);
+    tampilkan("Pembayaran berhasil (simulasi)");
+    await muatSesi();
+  }
+
   if (tidakDitemukan) {
     return (
       <KerangkaPelanggan label="Meja" judul="Pesan dari meja" foto={FOTO_SAUNG}>
@@ -192,6 +322,7 @@ export default function HalamanKunjungan() {
 
   const aktif = sesi?.status === "aktif";
   const jumlahPesanan = sesi?.pesanan.filter((p) => p.status !== "dibatalkan").length ?? 0;
+  const bagianQris = tagihan?.bagian.find((b) => b.id === idBayarQris && b.status === "menunggu");
 
   return (
     <KerangkaPelanggan
@@ -227,7 +358,7 @@ export default function HalamanKunjungan() {
           </div>
         </div>
       )}
-      {aktif && sesi.status_tagihan !== "belum_ada" && (
+      {aktif && sesi.status_tagihan !== "belum_ada" && tab === "menu" && (
         <div className="kartu info-kunjungan">
           <Ikon nama="info" />
           <p>Tagihan sudah dibuat, jadi pesanan baru tidak bisa ditambahkan lagi.</p>
@@ -240,7 +371,7 @@ export default function HalamanKunjungan() {
         </div>
       )}
 
-      <div className="tab-kunjungan" role="tablist" aria-label="Menu dan pesanan">
+      <div className="tab-kunjungan" role="tablist" aria-label="Menu, pesanan, dan tagihan">
         <button type="button" role="tab" aria-selected={tab === "menu"} onClick={() => setTab("menu")}>
           Menu
         </button>
@@ -248,9 +379,17 @@ export default function HalamanKunjungan() {
           Pesanan
           {jumlahPesanan > 0 && <span className="tab-kunjungan__hitung angka">{jumlahPesanan}</span>}
         </button>
+        <button type="button" role="tab" aria-selected={tab === "tagihan"} onClick={() => setTab("tagihan")}>
+          Tagihan
+          {tagihan?.status === "belum_lunas" && <span className="tab-kunjungan__titik" title="Belum lunas" />}
+        </button>
       </div>
 
-      {tab === "menu" ? (
+      {tab === "tagihan" ? (
+        <div role="tabpanel" aria-label="Tagihan">
+          <PanelTagihan sesi={sesi} tagihan={tagihan} onMinta={() => setBukaBagi(true)} onBayar={(b) => setIdBayarQris(b.id)} />
+        </div>
+      ) : tab === "menu" ? (
         <div role="tabpanel" aria-label="Menu">
           <AlatMenu data={menu} saring={saring} />
           <DaftarMenu
@@ -278,14 +417,22 @@ export default function HalamanKunjungan() {
               {sesi.total_sementara > 0 && (
                 <div className="kartu total-kunjungan">
                   <p>
-                    <span>Total sementara</span>
+                    <span>{sesi.status_tagihan === "belum_ada" ? "Total sementara" : "Total"}</span>
                     <strong className="angka">{formatRupiah(sesi.total_sementara)}</strong>
                   </p>
                   <small className="teks-redup">
-                    {sesi.bisa_minta_tagihan
-                      ? "Semua pesanan sudah disajikan. Minta tagihan ke pelayan atau bayar di kasir."
-                      : "Menu yang dibatalkan tidak dihitung."}
+                    {sesi.status_tagihan !== "belum_ada"
+                      ? "Tagihan sudah dibuat."
+                      : sesi.bisa_minta_tagihan
+                        ? "Semua pesanan sudah disajikan."
+                        : "Menu yang dibatalkan tidak dihitung."}
                   </small>
+                  {(sesi.bisa_minta_tagihan || sesi.status_tagihan !== "belum_ada") && (
+                    <button type="button" className="tombol tombol--garis total-kunjungan__tombol" onClick={() => setTab("tagihan")}>
+                      {sesi.status_tagihan === "belum_ada" ? "Minta tagihan" : "Lihat tagihan"}
+                      <Ikon nama="kanan" />
+                    </button>
+                  )}
                 </div>
               )}
             </>
@@ -334,6 +481,21 @@ export default function HalamanKunjungan() {
           onKirim={() => void kirimPesanan()}
           onTutup={() => setBukaKeranjang(false)}
         />
+      )}
+
+      {bukaBagi && sesi && (
+        <DialogBagiTagihan
+          judul={tagihan ? "Ubah cara bagi" : "Minta tagihan"}
+          items={itemTertagih(sesi.pesanan)}
+          jumlahOrang={sesi.jumlah_orang}
+          awal={tagihan ?? undefined}
+          onKirim={mintaTagihan}
+          onTutup={() => setBukaBagi(false)}
+        />
+      )}
+
+      {bagianQris && (
+        <DialogQris tagihan={tagihan} bagian={bagianQris} onKonfirmasi={() => konfirmasiQris(bagianQris)} onTutup={() => setIdBayarQris(null)} />
       )}
     </KerangkaPelanggan>
   );
