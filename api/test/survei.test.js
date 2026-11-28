@@ -433,3 +433,84 @@ test('GET /surveys: hanya manager, tanggal WIB, filter, ringkasan, tanpa data pr
   assert.equal((await sebagai('kasir')('/surveys')).status, 403);
   assert.equal((await request(app).get('/api/v1/surveys')).status, 401);
 });
+
+// ------------------------------------------------------------------ GET /surveys/summary
+
+test('ringkasan survei AI: isi survei periode dikirim ke AI; AI mati -> cadangan komentar bintang terendah', async () => {
+  const isi = [
+    ['SV1', '1999-02-01 10:00+07', { rating: 2, komentar: 'Lama sekali', sentimen: 'negatif', kategori: ['waktu_tunggu'], status_analisis: 'selesai' }],
+    ['SV2', '1999-02-02 10:00+07', { rating: 5, komentar: 'Enak', sentimen: 'positif', kategori: ['rasa_makanan'], status_analisis: 'selesai' }],
+    ['SV3', '1999-02-03 10:00+07', { rating: 1, status_analisis: 'tanpa_komentar' }],
+    ['SV4', '1999-02-03 12:00+07', { rating: 3, komentar: 'Biasa saja', status_analisis: 'menunggu' }],
+  ];
+  const tokenKunjungan = [];
+  for (const [nomor, waktu, kolom] of isi) {
+    const k = await kunjunganUji(nomor, { selesai: true });
+    tokenKunjungan.push(k.token);
+    await db('surveys').insert({
+      dining_session_id: k.id,
+      created_at: waktu,
+      ...(kolom.status_analisis === 'selesai' && { waktu_dianalisis: waktu }),
+      ...kolom,
+    });
+  }
+  const manager = sebagai('manager');
+  const ALAMAT = '/surveys/summary?dari=1999-02-01&sampai=1999-02-07';
+  const periode = { dari: '1999-02-01', sampai: '1999-02-07' };
+
+  ai.jawaban = { ringkasan: '  Pelanggan puas dengan rasa.  ', poin_positif: ['Rasa dipuji', '', 5], poin_perbaikan: ['Waktu tunggu'], model_versi: 'templat' };
+  const res = await manager(ALAMAT);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, {
+    sumber: 'ai',
+    periode,
+    statistik: { jumlah: 4, rata_rata_rating: 2.8 },
+    ringkasan: 'Pelanggan puas dengan rasa.',
+    poin_positif: ['Rasa dipuji'],
+    poin_perbaikan: ['Waktu tunggu'],
+  });
+  const [p] = ai.permintaan;
+  assert.deepEqual([p.url, p.kunci, p.body.dari, p.body.sampai, p.body.survei.length], ['/ai/survey/summary', 'kunci-uji', '1999-02-01', '1999-02-07', 4]);
+  assert.deepEqual(Object.keys(p.body.survei[0]).sort(), [
+    'kategori',
+    'komentar',
+    'rating',
+    'rating_pelayanan',
+    'rating_rasa',
+    'rating_waktu_tunggu',
+    'sentimen',
+    'waktu',
+  ]);
+  assert.deepEqual([p.body.survei[0].komentar, p.body.survei[0].sentimen], ['Biasa saja', null], 'terbaru dulu');
+  assert.equal(tokenKunjungan.some((t) => JSON.stringify(p.body).includes(t)), false, 'tanpa token kunjungan');
+
+  ai.mode = 'mati';
+  const cadangan = (await manager(ALAMAT)).body.data;
+  assert.deepEqual([cadangan.sumber, cadangan.ringkasan, cadangan.poin_positif, cadangan.statistik.jumlah], ['cadangan', null, [], 4]);
+  assert.deepEqual(
+    cadangan.komentar_terendah.map((k) => [k.rating, k.komentar]),
+    [
+      [2, 'Lama sekali'],
+      [3, 'Biasa saja'],
+      [5, 'Enak'],
+    ],
+    'bintang terendah dulu, survei tanpa komentar tidak ikut',
+  );
+
+  ai.mode = 'ok';
+  ai.permintaan = [];
+  const kosong = (await manager('/surveys/summary?dari=1999-03-01&sampai=1999-03-07')).body.data;
+  assert.deepEqual(kosong, {
+    sumber: 'cadangan',
+    periode: { dari: '1999-03-01', sampai: '1999-03-07' },
+    statistik: { jumlah: 0, rata_rata_rating: null },
+    ringkasan: null,
+    poin_positif: [],
+    poin_perbaikan: [],
+    komentar_terendah: [],
+  });
+  assert.equal(ai.permintaan.length, 0, 'tanpa survei, AI tidak dipanggil');
+
+  assert.equal((await manager('/surveys/summary?dari=1999-02-08&sampai=1999-02-01')).status, 400);
+  assert.equal((await sebagai('kasir')('/surveys/summary')).status, 403);
+});

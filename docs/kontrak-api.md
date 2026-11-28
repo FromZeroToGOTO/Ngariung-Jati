@@ -1095,6 +1095,10 @@ Diteruskan ke `/ai/survey/summary` (15 detik). Tidak disimpan.
 ```
 Cadangan: `sumber: "cadangan"`, `ringkasan: null`, poin kosong, + `komentar_terendah` (5 komentar rating terendah).
 
+- `dari`/`sampai` sama dengan `GET /surveys` (bawaan 7 hari terakhir). Ke AI dikirim maks 500 survei terbaru,
+  isi survei saja (tanpa meja atau token). Periode tanpa survei: AI tidak dipanggil, langsung cadangan.
+- `komentar_terendah`: `[{ rating, komentar, waktu }]`, bintang terendah dulu, survei tanpa komentar tidak ikut.
+
 ---
 
 ## J. Asisten AI dan status langsung

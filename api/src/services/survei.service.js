@@ -34,29 +34,39 @@ export const FILTER_SENTIMEN = [...SENTIMEN, 'belum_dianalisis', 'tanpa_komentar
 
 export const MAKS_PERCOBAAN = 3;
 const BATAS_WAKTU_AI_MS = 10_000;
+const BATAS_WAKTU_RINGKASAN_MS = 15_000;
 const PANJANG_MODEL = 50;
 const MAKS_PER_PUTARAN = 20;
+const MAKS_SURVEI_RINGKASAN = 500;
+const MAKS_POIN_RINGKASAN = 10;
 
 /** Analisis yang sedang berjalan di belakang layar (tes menunggunya lewat tungguAnalisis) */
 const berjalan = new Set();
 
-const tanyaAi = async (s) => {
-  const res = await fetch(`${env.aiServiceUrl}/ai/survey/analyze`, {
+const panggilAi = async (jalur, body, batasMs) => {
+  const res = await fetch(`${env.aiServiceUrl}${jalur}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': env.aiServiceApiKey },
-    body: JSON.stringify({
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(batasMs),
+  });
+  if (!res.ok) throw new Error(`layanan AI menjawab ${res.status}`);
+  return res.json();
+};
+
+const tanyaAi = (s) =>
+  panggilAi(
+    '/ai/survey/analyze',
+    {
       survey_id: s.id,
       rating: s.rating,
       rating_rasa: s.rating_rasa,
       rating_waktu_tunggu: s.rating_waktu_tunggu,
       rating_pelayanan: s.rating_pelayanan,
       komentar: s.komentar,
-    }),
-    signal: AbortSignal.timeout(BATAS_WAKTU_AI_MS),
-  });
-  if (!res.ok) throw new Error(`layanan AI menjawab ${res.status}`);
-  return res.json();
-};
+    },
+    BATAS_WAKTU_AI_MS,
+  );
 
 /** Periksa ulang jawaban AI: sentimen wajib dari daftar; kategori di luar daftar dibuang (kosong -> lainnya) */
 const periksaJawaban = (jawaban) => {
@@ -276,5 +286,69 @@ export const daftarSurvei = async ({ dari, sampai, rating, sentimen, kategori, p
     })),
     meta: { page, limit, total },
     ringkasan,
+  };
+};
+
+const daftarTeks = (nilai) =>
+  Array.isArray(nilai)
+    ? nilai
+        .filter((t) => typeof t === 'string' && t.trim())
+        .map((t) => t.trim().slice(0, 500))
+        .slice(0, MAKS_POIN_RINGKASAN)
+    : [];
+
+/**
+ * GET /surveys/summary (manager): ringkasan periode dari layanan AI (/ai/survey/summary, 15 detik), tidak disimpan.
+ * Dikirim maks 500 survei terbaru (isi survei saja, tanpa meja atau token). AI gagal / tidak ada survei ->
+ * `sumber: "cadangan"`: statistik + 5 komentar dengan bintang terendah.
+ */
+export const ringkasanSurveiAi = async ({ dari, sampai }) => {
+  const periode = db('surveys').whereRaw(`${tanggalWib('created_at')} BETWEEN ? AND ?`, [dari, sampai]);
+  const angka = await periode.clone().first(db.raw('count(*)::int AS jumlah'), db.raw('avg(rating) AS rating'));
+  const dasar = { periode: { dari, sampai }, statistik: { jumlah: angka.jumlah, rata_rata_rating: bulatkan(angka.rating) } };
+
+  if (angka.jumlah > 0) {
+    try {
+      const survei = await periode
+        .clone()
+        .orderBy([{ column: 'created_at', order: 'desc' }, { column: 'id', order: 'desc' }])
+        .limit(MAKS_SURVEI_RINGKASAN)
+        .select('rating', 'rating_rasa', 'rating_waktu_tunggu', 'rating_pelayanan', 'komentar', 'sentimen', 'kategori', 'created_at');
+      const jawaban = await panggilAi(
+        '/ai/survey/summary',
+        {
+          dari,
+          sampai,
+          survei: survei.map(({ created_at: waktu, ...s }) => ({ ...s, waktu })),
+        },
+        BATAS_WAKTU_RINGKASAN_MS,
+      );
+      const ringkasan = typeof jawaban?.ringkasan === 'string' ? jawaban.ringkasan.trim().slice(0, 2000) : '';
+      if (!ringkasan) throw new Error('ringkasan dari layanan AI kosong');
+      return {
+        sumber: 'ai',
+        ...dasar,
+        ringkasan,
+        poin_positif: daftarTeks(jawaban.poin_positif),
+        poin_perbaikan: daftarTeks(jawaban.poin_perbaikan),
+      };
+    } catch (err) {
+      if (!env.isTest) console.warn(`[survei] ringkasan pakai cadangan: ${err.message}`);
+    }
+  }
+
+  const terendah = await periode
+    .clone()
+    .whereRaw("btrim(coalesce(komentar, '')) <> ''")
+    .orderBy([{ column: 'rating' }, { column: 'created_at', order: 'desc' }, { column: 'id', order: 'desc' }])
+    .limit(5)
+    .select('rating', 'komentar', 'created_at');
+  return {
+    sumber: 'cadangan',
+    ...dasar,
+    ringkasan: null,
+    poin_positif: [],
+    poin_perbaikan: [],
+    komentar_terendah: terendah.map((s) => ({ rating: s.rating, komentar: s.komentar, waktu: s.created_at })),
   };
 };
