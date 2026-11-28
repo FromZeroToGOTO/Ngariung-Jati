@@ -1,0 +1,258 @@
+/* ================= Menu digital (dipakai pelanggan dan staf) ================= */
+
+/* ---------- Alat: cari + pil kategori + pil saringan ---------- */
+.alat-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  background: var(--krem);
+}
+
+/* Menempel di atas layar saat daftar di-scroll; tepi kiri-kanan ikut melebar supaya tidak ada celah */
+.alat-menu--lengket {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -16px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 0 var(--garis);
+}
+
+.alat-menu__cari {
+  position: relative;
+  display: block;
+}
+
+.alat-menu__cari svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--teks-redup);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* font-size 16px supaya HP tidak memperbesar halaman saat kolom diketuk */
+.alat-menu__cari input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 42px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: var(--r-kontrol);
+  transition: border-color var(--cepat) var(--kurva);
+}
+
+.alat-menu__cari input::placeholder {
+  color: var(--teks-redup);
+}
+
+.alat-menu__cari input:focus {
+  border-color: var(--oranye);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
+}
+
+.alat-menu__pil {
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pil-menu {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--cokelat-teks);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva);
+}
+
+.pil-menu:hover {
+  background: var(--naik);
+}
+
+.pil-menu[aria-pressed="true"] {
+  color: var(--krem-teks);
+  background: var(--cokelat-tua);
+  border-color: var(--cokelat-tua);
+}
+
+/* Saringan preferensi: lebih ringan, terra saat aktif */
+.pil-menu--kecil {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.pil-menu--kecil[aria-pressed="true"] {
+  color: var(--oranye-gelap);
+  background: var(--oranye-latar);
+  border-color: var(--oranye);
+}
+
+/* ---------- Daftar per kategori ---------- */
+.daftar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 8px;
+}
+
+.daftar-menu__judul {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-family: var(--huruf-judul);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.daftar-menu__judul .angka {
+  font-family: var(--huruf);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--teks-redup);
+}
+
+.daftar-menu__kartu {
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+/* ---------- Satu baris menu ---------- */
+.item-menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+}
+
+.item-menu + .item-menu {
+  border-top: 1px solid var(--garis);
+}
+
+.item-menu__isi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.item-menu__nama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.item-menu__nama .tag {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.item-menu__deskripsi {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--cokelat-teks);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.item-menu__varian {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.item-menu__varian--habis {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+}
+
+.item-menu__kanan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Baris tambahan selebar kartu (mis. sakelar per ukuran di halaman staf) */
+.item-menu__bawah {
+  grid-column: 1 / -1;
+  margin-top: -4px;
+}
+
+.item-menu__harga {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.item-menu__harga small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--teks-redup);
+}
+
+/* Habis: tetap terlihat (tamu tahu menunya ada) tetapi diredupkan */
+.item-menu--habis .item-menu__nama,
+.item-menu--habis .item-menu__deskripsi {
+  color: var(--teks-redup);
+}
+
+.tag--habis {
+  color: var(--merah);
+  background: var(--merah-latar);
+}
+
+@media (min-width: 640px) {
+  .alat-menu--lengket {
+    margin: 0;
+    padding: 12px 0;
+  }
+
+  .alat-menu__pil {
+    margin: 0;
+    padding: 0;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .item-menu {
+    padding: 16px 20px;
+  }
+}

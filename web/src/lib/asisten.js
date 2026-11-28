@@ -25,6 +25,7 @@ export function buatRiwayat(daftar) {
  */
 const HALAMAN_TERSEDIA = {
   "/antrean/daftar": "/antrean",
+  "/menu": "/menu",
 };
 
 /** { tipe: 'halaman', ke } | { tipe: 'wa', href } | null (tidak ditampilkan) */
