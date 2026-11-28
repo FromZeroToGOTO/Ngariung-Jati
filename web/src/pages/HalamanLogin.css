@@ -1,35 +1,486 @@
-.login {
+/* ================================================================
+   Login staf — desain Sumping.ai (paket aset login, tokens/tokens.css).
+   Desktop >= 1040px: foto di kiri, form di kanan. Di bawahnya bertumpuk.
+   ================================================================ */
+.masuk {
+  --sp-brick: #8a3b12;
+  --sp-terra: #a84e1c;
+  --sp-terra-dark: #7a3210;
+  --sp-gold: #e3b86a;
+  --sp-espresso: #2b1a12;
+  --sp-deep: #1e120c;
+  --sp-cream: #f5ebdd;
+  --sp-ivory: #faf6ee;
+  --sp-glow: #fbefd2;
+  --sp-text-muted: #6b5a4e;
+  --sp-label: #4a3428;
+  --sp-icon: #8c7563;
+  --sp-field-bg: #fdfaf5;
+  --sp-field-border: #e6d9c7;
+  --sp-card-border: #efe4d4;
+  --sp-chip-bg: #f8ede0;
+  --sp-font-display: "Playfair Display", Georgia, serif;
+  --sp-font-body: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100dvh;
+  font-family: var(--sp-font-body);
+  color: var(--sp-espresso);
+  background: var(--sp-ivory);
+}
+
+/* ---------- Panel foto ---------- */
+.masuk__hero {
+  position: relative;
+  display: flex;
+  flex: 1 1 560px;
+  flex-direction: column;
+  gap: 2rem;
+  min-width: 0;
+  min-height: 42rem;
+  padding: 3rem 3.5rem;
+  overflow: hidden;
+  color: var(--sp-cream);
+  background-color: var(--sp-deep);
+}
+
+.masuk__foto {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  padding: 24px 20px;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 40%;
 }
 
-.login__judul {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
+.masuk__kabur,
+.masuk__bayang {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.login__form {
+/* Kabur halus di luar elips papan nama */
+.masuk__kabur {
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+  -webkit-mask-image: radial-gradient(ellipse 46% 13% at 59% 51%, transparent 60%, #000 100%);
+  mask-image: radial-gradient(ellipse 46% 13% at 59% 51%, transparent 60%, #000 100%);
+}
+
+/* Gelap dari atas ke bawah dan dari kiri, papan nama tetap paling terang */
+.masuk__bayang {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(30, 18, 12, 0.5) 0%,
+      rgba(30, 18, 12, 0.48) 40%,
+      rgba(30, 18, 12, 0.62) 70%,
+      rgba(24, 14, 9, 0.9) 92%,
+      #180e09 100%
+    ),
+    linear-gradient(90deg, rgba(30, 18, 12, 0.35) 0%, rgba(30, 18, 12, 0) 60%);
+  -webkit-mask-image: radial-gradient(ellipse 46% 13% at 59% 51%, rgba(0, 0, 0, 0.15) 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 46% 13% at 59% 51%, rgba(0, 0, 0, 0.15) 55%, #000 100%);
+}
+
+.masuk__logo,
+.masuk__salam,
+.masuk__alamat {
+  position: relative;
+}
+
+.masuk__logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.masuk__wordmark {
+  font-family: var(--sp-font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.masuk__wordmark span {
+  color: var(--sp-gold);
+}
+
+.masuk__salam {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 20px;
+  gap: 1rem;
+  max-width: 32rem;
+  margin-top: 3.5rem;
 }
 
-.login__form .tombol--utama {
-  margin-top: 4px;
+.masuk__label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sp-gold);
 }
 
-.login__penjelasan {
-  max-width: 320px;
-  font-size: 15px;
-  color: var(--krem-teks-2);
+.masuk__label::before {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background: var(--sp-gold);
 }
 
-@media (min-width: 1024px) {
-  .login {
-    max-width: 400px;
-    margin: 0 auto;
-    padding: 32px;
+.masuk__judul {
+  font-family: var(--sp-font-display);
+  font-size: 3.75rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.masuk__kutipan {
+  margin: 0.5rem 0 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  font-family: var(--sp-font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sp-gold);
+  border-left: 2px solid var(--sp-gold);
+}
+
+.masuk__alamat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  font-size: 0.85rem;
+  color: #d8c8b8;
+}
+
+.masuk__alamat svg {
+  flex: none;
+  color: var(--sp-gold);
+  stroke-width: 2;
+}
+
+/* ---------- Sisi form ---------- */
+.masuk__sisi {
+  display: flex;
+  flex: 1 1 480px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 3rem 1.5rem;
+  background: radial-gradient(circle at 85% 8%, var(--sp-glow) 0%, var(--sp-ivory) 45%);
+}
+
+.masuk__wadah {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.masuk__kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2.5rem 2.25rem;
+  background: #fff;
+  border: 1px solid var(--sp-card-border);
+  border-radius: 1.5rem;
+  box-shadow: 0 24px 48px -24px rgba(90, 45, 15, 0.25);
+}
+
+.masuk__kepala {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.masuk__judul-kartu {
+  margin-top: 0.5rem;
+  font-family: var(--sp-font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.masuk__sub {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--sp-text-muted);
+}
+
+.masuk__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.masuk__isian {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.masuk__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.masuk__label-field {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sp-label);
+}
+
+.masuk__baris-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.masuk__lupa {
+  margin: -4px 0;
+  padding: 4px 0;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sp-terra);
+  background: none;
+  border: 0;
+  transition: color 150ms ease;
+}
+
+.masuk__lupa:hover {
+  color: var(--sp-terra-dark);
+}
+
+.masuk__kotak {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 3rem;
+  padding: 0 0.9rem;
+  color: var(--sp-icon);
+  background: var(--sp-field-bg);
+  border: 1px solid var(--sp-field-border);
+  border-radius: 0.8rem;
+  transition:
+    border-color 150ms ease,
+    outline-color 150ms ease;
+}
+
+.masuk__kotak--sandi {
+  padding-right: 0.4rem;
+}
+
+.masuk__kotak svg {
+  flex: none;
+  stroke-width: 2;
+}
+
+.masuk__kotak:focus-within {
+  border-color: var(--sp-terra);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
+}
+
+.masuk__kotak--galat {
+  border-color: #b3261e;
+}
+
+.masuk__kotak input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--sp-espresso);
+  background: transparent;
+  border: 0;
+}
+
+.masuk__kotak input:focus {
+  outline: none;
+}
+
+.masuk__mata {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--sp-icon);
+  background: transparent;
+  border: 0;
+  border-radius: 0.6rem;
+  transition: background-color 150ms ease;
+}
+
+.masuk__mata:hover {
+  background: rgba(140, 117, 99, 0.1);
+}
+
+.masuk__galat {
+  font-size: 0.82rem;
+  color: #b3261e;
+}
+
+.masuk__bantuan {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--sp-text-muted);
+}
+
+.masuk__ingat {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  color: var(--sp-label);
+  cursor: pointer;
+}
+
+.masuk__ingat input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--sp-terra);
+  cursor: pointer;
+}
+
+.masuk__pesan {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.88rem;
+  color: #b3261e;
+  background: #fbe9e4;
+  border-radius: 0.8rem;
+}
+
+.masuk__pesan svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.masuk__tombol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3.25rem;
+  font-family: var(--sp-font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff8ee;
+  background: linear-gradient(135deg, #b4561f, #7a3210);
+  border: 0;
+  border-radius: 0.9rem;
+  box-shadow: 0 10px 20px -10px rgba(122, 50, 16, 0.6);
+  transition:
+    filter 150ms ease,
+    transform 150ms ease;
+}
+
+.masuk__tombol:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.masuk__tombol:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.masuk__tombol:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.masuk__peran {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid #f0e6d8;
+}
+
+.masuk__peran p {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+
+.masuk__peran ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.masuk__peran li {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sp-terra-dark);
+  background: var(--sp-chip-bg);
+  border-radius: 999px;
+}
+
+.masuk__hak {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+  color: #7a6656;
+}
+
+/* HP: judul satu baris, kutipan disembunyikan agar papan nama tidak tertutup */
+@media (max-width: 640px) {
+  .masuk__hero {
+    min-height: 40rem;
+    padding: 2rem 1.5rem;
+  }
+
+  .masuk__foto {
+    object-position: 58% 50%;
+  }
+
+  .masuk__salam {
+    margin-top: 2rem;
+  }
+
+  .masuk__judul {
+    font-size: 2.1rem;
+  }
+
+  .masuk__kutipan {
+    display: none;
+  }
+
+  .masuk__sisi {
+    padding: 2rem 1rem;
+  }
+
+  .masuk__kartu {
+    padding: 2rem 1.5rem;
+  }
+
+  /* 16px supaya HP tidak memperbesar halaman saat kolom diketuk */
+  .masuk__kotak input {
+    font-size: 1rem;
   }
 }
