@@ -45,6 +45,7 @@ export const NAVIGASI_PER_PERAN = {
     { ...WAITERS, label: "Waiters" },
     { ke: "/kasir", label: "Kasir", ikon: "tiket" },
     MENU_HABIS,
+    { ke: "/manager/survei", label: "Survei", ikon: "bintang" },
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
   ],
 };

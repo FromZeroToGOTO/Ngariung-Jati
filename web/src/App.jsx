@@ -20,6 +20,7 @@ const HalamanQrMeja = lazy(() => import("./pages/HalamanQrMeja"));
 const HalamanScanMeja = lazy(() => import("./pages/HalamanScanMeja"));
 const HalamanSementara = lazy(() => import("./pages/HalamanSementara"));
 const HalamanStatusAntrean = lazy(() => import("./pages/HalamanStatusAntrean"));
+const HalamanSurvei = lazy(() => import("./pages/HalamanSurvei"));
 const HalamanWaiters = lazy(() => import("./pages/HalamanWaiters"));
 
 function MemuatHalaman() {
@@ -70,6 +71,7 @@ export default function App() {
               <Route element={<RuteStaf peranDiizinkan={["manager"]} />}>
                 <Route path="/manager" element={<HalamanSementara judul="Dashboard manager" />} />
                 <Route path="/manager/qr-meja" element={<HalamanQrMeja />} />
+                <Route path="/manager/survei" element={<HalamanSurvei />} />
               </Route>
 
               <Route path="*" element={<Navigate to="/login" replace />} />

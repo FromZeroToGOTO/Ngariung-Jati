@@ -1,0 +1,380 @@
+/* ================= Survei pelanggan (manager) =================
+   Warna grafik sudah divalidasi (dataviz validate_palette.js, permukaan #fff):
+   - sebaran bintang: tangga amber ordinal 1->5 (L monoton, selisih >= 0,06, ujung terang 2,04:1)
+   - sentimen: kutub biru (positif) <-> merah (negatif), tengah abu-abu netral (campuran)
+   - topik: satu warna terra (kategori bukan urutan)
+   Teks dan angka tetap memakai warna teks; warna hanya di tanda (bilah, titik). */
+
+.survei-dasbor {
+  --bintang-1: #eea753;
+  --bintang-2: #d6903b;
+  --bintang-3: #bf7b1f;
+  --bintang-4: #a86600;
+  --bintang-5: #925100;
+  --sentimen-positif: #257de0;
+  --sentimen-campuran: #c2c2c2;
+  --sentimen-negatif: #ec4647;
+  --seri-topik: #a84e1c;
+  --jalur-meter: #f3e9dd;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  transition: opacity var(--sedang) var(--kurva);
+}
+
+/* Ambil ulang: tampilan lama tetap ada, sedikit memudar (tanpa kedip kerangka) */
+.survei-dasbor--memuat {
+  opacity: 0.6;
+}
+
+/* ---------- Periode ---------- */
+.periode-survei {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.periode-survei__preset {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.periode-survei__preset button {
+  min-height: 40px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.periode-survei__preset button[aria-pressed="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.periode-survei__tanggal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+/* Isian kecil: label di atas, kotak selebar kolom (tanggal periode, saringan daftar) */
+.isian-kecil {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.isian-kecil input,
+.isian-kecil select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: var(--r-kontrol);
+}
+
+@media (min-width: 640px) {
+  .periode-survei__tanggal {
+    grid-template-columns: repeat(2, 176px);
+    width: auto;
+  }
+}
+
+/* ---------- Kartu angka ---------- */
+.ringkasan-survei {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+/* ---------- Grafik ---------- */
+.grafik-survei-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.grafik-survei {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grafik-survei__judul {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.grafik-survei__catatan {
+  margin-top: auto;
+  font-size: 13px;
+}
+
+/* Daftar meter: nama | bilah | angka, bilah sejajar */
+.meter-survei {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.meter-survei__baris {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.meter-survei__baris--lebar {
+  grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) 92px;
+}
+
+.meter-survei__nama {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meter-survei__nama svg {
+  color: var(--bintang-3);
+  fill: currentColor;
+}
+
+.meter-survei__jalur {
+  height: 12px;
+  overflow: hidden;
+  background: var(--jalur-meter);
+  border-radius: 0 4px 4px 0;
+}
+
+/* Ujung data membulat 4px, pangkal di garis dasar persegi */
+.meter-survei__isi {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+
+.meter-survei__isi--bintang-1 {
+  background: var(--bintang-1);
+}
+
+.meter-survei__isi--bintang-2 {
+  background: var(--bintang-2);
+}
+
+.meter-survei__isi--bintang-3 {
+  background: var(--bintang-3);
+}
+
+.meter-survei__isi--bintang-4 {
+  background: var(--bintang-4);
+}
+
+.meter-survei__isi--bintang-5 {
+  background: var(--bintang-5);
+}
+
+.meter-survei__isi--kategori {
+  background: var(--seri-topik);
+}
+
+.meter-survei__angka {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.meter-survei__angka .teks-redup {
+  font-weight: 400;
+}
+
+/* Bilah sentimen tersegmen tipis: 8px, ujung bulat, celah 2px warna permukaan, tanpa teks */
+.bilah-sentimen {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.bilah-sentimen__bagian {
+  min-width: 4px;
+  border-radius: 999px;
+}
+
+.sentimen--positif {
+  background: var(--sentimen-positif);
+}
+
+.sentimen--campuran {
+  background: var(--sentimen-campuran);
+}
+
+.sentimen--negatif {
+  background: var(--sentimen-negatif);
+}
+
+.legenda-sentimen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.legenda-sentimen li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.legenda-sentimen .angka {
+  font-weight: 600;
+}
+
+.legenda-sentimen .teks-redup {
+  font-weight: 400;
+}
+
+.titik-sentimen {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ---------- Daftar survei ---------- */
+.saring-survei {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: end;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.saring-survei .tautan {
+  justify-self: start;
+}
+
+.daftar-survei {
+  display: grid;
+  align-items: start;
+  gap: 10px;
+  list-style: none;
+}
+
+.item-survei {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-survei__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+
+.item-survei__bintang {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--garis-kuat);
+}
+
+.item-survei__bintang .item-survei__bintang-isi {
+  color: #c8871f;
+  fill: currentColor;
+}
+
+.item-survei__komentar {
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.item-survei__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-survei {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cokelat-tua);
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.chip-survei--topik {
+  font-weight: 500;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 1px solid var(--garis-kuat);
+}
+
+.item-survei__aspek {
+  font-size: 13px;
+}
+
+.daftar-survei__lagi {
+  justify-self: center;
+  margin: 16px auto 0;
+}
+
+button.daftar-survei__lagi {
+  display: flex;
+}
+
+p.daftar-survei__lagi {
+  text-align: center;
+  font-size: 13px;
+}
+
+@media (min-width: 1024px) {
+  .saring-survei {
+    grid-template-columns: repeat(3, 200px) auto;
+    justify-content: start;
+  }
+
+  .grafik-survei-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .daftar-survei {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

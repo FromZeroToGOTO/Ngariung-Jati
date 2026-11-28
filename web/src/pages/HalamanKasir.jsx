@@ -9,6 +9,7 @@ import { useToast } from "../context/ToastContext";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import { LABEL_METODE, itemTertagih, namaBagian } from "../lib/tagihan";
+import { hariIniWib } from "../lib/tanggal";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanKasir.css";
 
@@ -18,9 +19,6 @@ import "./HalamanKasir.css";
 //   dan meja yang sudah lunas: PATCH /sessions/:id/finish
 // - GET /bills?status=lunas&tanggal=hari ini (riwayat), GET /reports/daily (unduh Excel)
 // Real-time: tagihan:diminta (toast), tagihan:berubah, kunjungan:baru, kunjungan:selesai.
-
-const hariIniWib = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 const namaMeja = (k) => k.meja.map((m) => m.nomor).join(" + ");
 
