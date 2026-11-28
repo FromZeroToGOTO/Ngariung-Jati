@@ -5,12 +5,6 @@
   color: var(--merah);
 }
 
-.kds-bunyi--nyala {
-  color: var(--hijau-teks);
-  background: var(--hijau-latar);
-  border-color: #b9d3a8;
-}
-
 /* ---------- Tab kolom (HP) ---------- */
 .kds-tab {
   display: grid;
@@ -269,30 +263,6 @@
   min-height: 36px;
   margin-left: auto;
   font-size: 13px;
-}
-
-/* ---------- Dialog batal ---------- */
-.alasan-cepat {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pil-alasan {
-  min-height: 40px;
-  padding: 0 14px;
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--cokelat-teks);
-  background: var(--krem-kartu);
-  border: 1px solid var(--garis-kuat);
-  border-radius: 999px;
-}
-
-.pil-alasan[aria-pressed="true"] {
-  color: var(--merah);
-  background: var(--merah-latar);
-  border-color: var(--merah);
 }
 
 /* Laptop dapur: tiga kolom berdampingan, tab HP disembunyikan */

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { api } from "../lib/api";
-import { MAKS_JUMLAH, jumlahItem, totalKeranjang } from "../lib/keranjang";
+import { MAKS_JUMLAH, jumlahItem, jumlahMenuDiKeranjang, kunciBaris, totalKeranjang, ubahJumlah } from "../lib/keranjang";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
 import "./Pemesanan.css";
@@ -23,6 +23,33 @@ export function LangkahJumlah({ jumlah, onUbah, label, maks = MAKS_JUMLAH, kecil
       </button>
     </div>
   );
+}
+
+/**
+ * Tombol di baris menu: Tambah lalu pengatur jumlah (satu ukuran), atau Pilih ukuran (beberapa ukuran).
+ * onUbah menerima fungsi pengubah keranjang (setKeranjang).
+ */
+export function AksiMenu({ menu, keranjang, onTambah, onPilih, onUbah }) {
+  if (menu.varian.length > 1) {
+    const diKeranjang = jumlahMenuDiKeranjang(keranjang, menu.id);
+    return (
+      <button type="button" className="tombol tombol-tambah" onClick={() => onPilih(menu)}>
+        {diKeranjang > 0 ? <span className="angka">{diKeranjang} · Tambah</span> : "Pilih ukuran"}
+      </button>
+    );
+  }
+  const varian = menu.varian[0];
+  const kunci = kunciBaris(varian.id, "");
+  const baris = keranjang.find((b) => b.kunci === kunci);
+  if (!baris) {
+    return (
+      <button type="button" className="tombol tombol-tambah" onClick={() => onTambah({ menu, varian })} aria-label={`Tambah ${menu.nama}`}>
+        <Ikon nama="tambah" ukuran={16} />
+        Tambah
+      </button>
+    );
+  }
+  return <LangkahJumlah jumlah={baris.jumlah} label={menu.nama} kecil onUbah={(n) => onUbah((lama) => ubahJumlah(lama, kunci, n))} />;
 }
 
 /** Pilih ukuran + jumlah + catatan untuk menu dengan beberapa ukuran (Bakakak, Nila, Lemon Tea) */

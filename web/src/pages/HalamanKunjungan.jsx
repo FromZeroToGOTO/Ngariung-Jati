@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import Ikon from "../components/Ikon";
 import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/KatalogMenu";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
-import { DaftarPesanan, DialogKeranjang, DialogUkuran, LangkahJumlah } from "../components/Pemesanan";
+import { AksiMenu, DaftarPesanan, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
 import { useToast } from "../context/ToastContext";
 import { FOTO_SAUNG } from "../data/foto";
 import { formatRupiah } from "../lib/antrean";
@@ -13,8 +13,6 @@ import {
   ambilQrMeja,
   isiPesanan,
   jumlahItem,
-  jumlahMenuDiKeranjang,
-  kunciBaris,
   simpanKeranjang,
   tambahKeKeranjang,
   totalKeranjang,
@@ -339,28 +337,4 @@ export default function HalamanKunjungan() {
       )}
     </KerangkaPelanggan>
   );
-}
-
-/** Tombol di baris menu: Tambah / pengatur jumlah (satu ukuran) atau Pilih ukuran (beberapa ukuran) */
-function AksiMenu({ menu, keranjang, onTambah, onPilih, onUbah }) {
-  if (menu.varian.length > 1) {
-    const diKeranjang = jumlahMenuDiKeranjang(keranjang, menu.id);
-    return (
-      <button type="button" className="tombol tombol-tambah" onClick={() => onPilih(menu)}>
-        {diKeranjang > 0 ? <span className="angka">{diKeranjang} · Tambah</span> : "Pilih ukuran"}
-      </button>
-    );
-  }
-  const varian = menu.varian[0];
-  const kunci = kunciBaris(varian.id, "");
-  const baris = keranjang.find((b) => b.kunci === kunci);
-  if (!baris) {
-    return (
-      <button type="button" className="tombol tombol-tambah" onClick={() => onTambah({ menu, varian })} aria-label={`Tambah ${menu.nama}`}>
-        <Ikon nama="tambah" ukuran={16} />
-        Tambah
-      </button>
-    );
-  }
-  return <LangkahJumlah jumlah={baris.jumlah} label={menu.nama} kecil onUbah={(n) => onUbah((lama) => ubahJumlah(lama, kunci, n))} />;
 }

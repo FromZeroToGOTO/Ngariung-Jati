@@ -315,6 +315,13 @@ button {
   width: 100%;
 }
 
+/* Tombol sakelar yang sedang menyala, mis. "Bunyi menyala" di dapur dan waiters */
+.tombol--nyala {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+  border-color: #b9d3a8;
+}
+
 .tombol--besar {
   min-height: 52px;
   font-size: 15px;
