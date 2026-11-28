@@ -54,6 +54,9 @@ export const periksaToken = async (token) => {
   } catch {
     throw HttpError.unauthorized();
   }
+  // Tiket dari login selalu punya exp (12 jam). Tiket tanpa exp berlaku selamanya, jadi ditolak
+  // (sama seperti sambungan Socket.IO di realtime/socket.js)
+  if (typeof isi.exp !== 'number') throw HttpError.unauthorized();
 
   const id = Number(isi.sub);
   if (!Number.isSafeInteger(id) || id <= 0) throw HttpError.unauthorized();

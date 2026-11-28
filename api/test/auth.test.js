@@ -197,8 +197,11 @@ test('/auth/me ditolak 401 untuk tiket yang tidak sah', async (t) => {
     'tiket ditandatangani kunci lain': `Bearer ${jwt.sign({ peran: 'manager' }, 'kunci-lain', { subject: String(user.id) })}`,
     'tiket kedaluwarsa': `Bearer ${jwt.sign({ peran: 'waiters' }, env.jwtSecret, { subject: String(user.id), expiresIn: -10 })}`,
     'tiket algoritma none': `Bearer ${jwt.sign({ peran: 'manager' }, null, { algorithm: 'none', subject: String(user.id) })}`,
-    'tiket untuk user yang tidak ada': `Bearer ${jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: '999999999' })}`,
-    'tiket dengan sub bukan angka': `Bearer ${jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: 'admin' })}`,
+    'tiket untuk user yang tidak ada': `Bearer ${jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: '999999999', expiresIn: '1h' })}`,
+    'tiket dengan sub bukan angka': `Bearer ${jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: 'admin', expiresIn: '1h' })}`,
+    // Ditandatangani kunci yang benar, tapi tanpa exp = berlaku selamanya (W4, 28 Nov)
+    'tiket tanpa waktu kedaluwarsa': `Bearer ${jwt.sign({ peran: 'waiters' }, env.jwtSecret, { subject: String(user.id) })}`,
+    'tiket algoritma HS512': `Bearer ${jwt.sign({ peran: 'waiters' }, env.jwtSecret, { subject: String(user.id), expiresIn: '1h', algorithm: 'HS512' })}`,
   };
 
   for (const [nama, header] of Object.entries(kasus)) {
