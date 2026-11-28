@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Ikon from "../components/Ikon";
+import KerangkaPelanggan from "../components/KerangkaPelanggan";
+import NomorTiket from "../components/NomorTiket";
+import PilihJumlahOrang from "../components/PilihJumlahOrang";
 import { api, getErrorMessage } from "../lib/api";
 import {
   MAKS_ORANG,
@@ -9,19 +13,16 @@ import {
   rapikanNomorHp,
   simpanTokenAntrean,
 } from "../lib/antrean";
-import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import "./HalamanAntreanPelanggan.css";
 
 // Halaman dari QR di pintu masuk: POST /public/queue (tanpa login)
 
 // Pemeriksaan cepat di browser; pemeriksaan utama tetap di backend
-function periksa({ nama, noHp, jumlahOrang }) {
-  const galat = {};
-  if (nama.trim().length < 2) galat.nama = "Nama minimal 2 huruf";
-  if (!rapikanNomorHp(noHp)) galat.no_hp = "Nomor HP tidak valid, contoh 081234567890";
-  if (jumlahOrang < 1 || jumlahOrang > MAKS_ORANG) galat.jumlah_orang = `Jumlah orang 1–${MAKS_ORANG}`;
-  return galat;
-}
+const PERIKSA = {
+  nama: (v) => (v.trim().length < 2 ? "Nama minimal 2 huruf" : undefined),
+  no_hp: (v) => (rapikanNomorHp(v) ? undefined : "Nomor HP tidak valid, contoh 081234567890"),
+  jumlah_orang: (v) => (v < 1 || v > MAKS_ORANG ? `Jumlah orang 1–${MAKS_ORANG}` : undefined),
+};
 
 // Saat 400, backend mengirim errors: [{ field: 'no_hp', message: '...' }, ...]
 function ambilErrorPerField(error) {
@@ -30,15 +31,37 @@ function ambilErrorPerField(error) {
   return Object.fromEntries(errors.map((e) => [e.field, e.message]));
 }
 
+function LangkahAntrean() {
+  return (
+    <ol className="langkah">
+      <li>
+        <span className="langkah__no">1</span>
+        <p>Isi nama dan nomor WhatsApp</p>
+      </li>
+      <li>
+        <span className="langkah__no">2</span>
+        <p>
+          Pantau giliranmu dari HP
+          <small>Halaman status diperbarui otomatis</small>
+        </p>
+      </li>
+      <li>
+        <span className="langkah__no">3</span>
+        <p>Datang ke penerima tamu saat dipanggil</p>
+      </li>
+    </ol>
+  );
+}
+
 export default function HalamanDaftarAntrean() {
   const navigate = useNavigate();
-  const [nama, setNama] = useState("");
-  const [noHp, setNoHp] = useState("");
-  const [jumlahOrang, setJumlahOrang] = useState(2);
+  const [nilai, setNilai] = useState({ nama: "", no_hp: "", jumlah_orang: 2 });
   const [galat, setGalat] = useState({});
   const [pesan, setPesan] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
   const [antreanAktif, setAntreanAktif] = useState(null); // { token, nomor } yang tersimpan di HP ini
+  const refNama = useRef(null);
+  const refHp = useRef(null);
 
   // HP ini sudah punya antrean aktif? Tampilkan pintasan ke halaman statusnya
   useEffect(() => {
@@ -55,19 +78,33 @@ export default function HalamanDaftarAntrean() {
       });
   }, []);
 
+  function ubah(field, isi) {
+    setNilai((n) => ({ ...n, [field]: isi }));
+    // Galat yang sudah tampil langsung hilang begitu isian benar
+    if (galat[field]) setGalat((g) => ({ ...g, [field]: PERIKSA[field](isi) }));
+  }
+
+  // Periksa saat kolom ditinggalkan, bukan di setiap ketikan
+  const periksaSaatKeluar = (field) => () => {
+    if (nilai[field] !== "") setGalat((g) => ({ ...g, [field]: PERIKSA[field](nilai[field]) }));
+  };
+
   async function kirim(e) {
     e.preventDefault();
     setPesan("");
-    const galatBrowser = periksa({ nama, noHp, jumlahOrang });
-    setGalat(galatBrowser);
-    if (Object.keys(galatBrowser).length > 0) return;
+    const galatBaru = Object.fromEntries(Object.keys(PERIKSA).map((f) => [f, PERIKSA[f](nilai[f])]));
+    setGalat(galatBaru);
+    // Fokus ke kolom pertama yang salah
+    if (galatBaru.nama) return refNama.current?.focus();
+    if (galatBaru.no_hp) return refHp.current?.focus();
+    if (galatBaru.jumlah_orang) return;
 
     setSedangKirim(true);
     try {
       const { data } = await api.post("/public/queue", {
-        nama: nama.trim(),
-        no_hp: noHp,
-        jumlah_orang: jumlahOrang,
+        nama: nilai.nama.trim(),
+        no_hp: nilai.no_hp,
+        jumlah_orang: nilai.jumlah_orang,
       });
       simpanTokenAntrean(data.data.token);
       navigate(`/antrean/${data.data.token}`);
@@ -76,99 +113,112 @@ export default function HalamanDaftarAntrean() {
       const perField = ambilErrorPerField(error);
       setGalat(perField);
       setPesan(Object.keys(perField).length > 0 ? "" : getErrorMessage(error));
-    } finally {
       setSedangKirim(false);
     }
   }
 
-  const ubahJumlah = (selisih) =>
-    setJumlahOrang((n) => Math.min(MAKS_ORANG, Math.max(1, n + selisih)));
-
   return (
-    <KerangkaPelanggan judul="Daftar waiting list">
+    <KerangkaPelanggan judul="Daftar waiting list" samping={<LangkahAntrean />}>
       {antreanAktif && (
-        <p className="kartu antrean-p__pemberitahuan">
-          Kamu sudah punya antrean aktif <strong>{antreanAktif.nomor}</strong>.{" "}
-          <Link to={`/antrean/${antreanAktif.token}`}>Lihat status →</Link>
-        </p>
+        <Link className="kartu antrean-aktif muncul" to={`/antrean/${antreanAktif.token}`}>
+          <NomorTiket nomor={antreanAktif.nomor} />
+          <span className="antrean-aktif__teks">
+            <span>Kamu sudah punya antrean aktif</span>
+            <span className="teks-redup">Lihat status giliranmu</span>
+          </span>
+          <Ikon nama="kanan" />
+        </Link>
       )}
 
-      <form className="kartu antrean-p__form" onSubmit={kirim} noValidate>
-        <p className="teks-redup">
+      <form className="kartu daftar muncul" onSubmit={kirim} noValidate>
+        <p className="daftar__pengantar">
           Restoran sedang penuh. Isi data di bawah, lalu pantau giliranmu langsung dari HP.
         </p>
 
         <div className="field">
-          <label htmlFor="nama">Nama</label>
+          <label className="field__label" htmlFor="nama">
+            Nama
+          </label>
           <input
+            ref={refNama}
             id="nama"
-            value={nama}
-            onChange={(e) => setNama(e.target.value)}
+            value={nilai.nama}
+            onChange={(e) => ubah("nama", e.target.value)}
+            onBlur={periksaSaatKeluar("nama")}
             placeholder="Nama pemesan"
             autoComplete="name"
             maxLength={100}
             disabled={sedangKirim}
             aria-invalid={Boolean(galat.nama)}
+            aria-describedby={galat.nama ? "nama-galat" : undefined}
           />
-          {galat.nama && <p className="field__error">{galat.nama}</p>}
+          {galat.nama && (
+            <p id="nama-galat" className="field__error">
+              {galat.nama}
+            </p>
+          )}
         </div>
 
         <div className="field">
-          <label htmlFor="no_hp">Nomor HP (WhatsApp)</label>
+          <label className="field__label" htmlFor="no_hp">
+            Nomor HP (WhatsApp)
+          </label>
           <input
+            ref={refHp}
             id="no_hp"
             type="tel"
             inputMode="tel"
-            value={noHp}
-            onChange={(e) => setNoHp(e.target.value)}
-            placeholder="081234567890"
+            value={nilai.no_hp}
+            onChange={(e) => ubah("no_hp", e.target.value)}
+            onBlur={periksaSaatKeluar("no_hp")}
+            placeholder="0812 3456 7890"
             autoComplete="tel"
             disabled={sedangKirim}
             aria-invalid={Boolean(galat.no_hp)}
+            aria-describedby={galat.no_hp ? "no_hp-galat" : "no_hp-bantuan"}
           />
-          {galat.no_hp && <p className="field__error">{galat.no_hp}</p>}
+          {galat.no_hp ? (
+            <p id="no_hp-galat" className="field__error">
+              {galat.no_hp}
+            </p>
+          ) : (
+            <p id="no_hp-bantuan" className="field__bantuan">
+              Hanya untuk memberi tahu giliranmu lewat WhatsApp
+            </p>
+          )}
         </div>
 
         <div className="field">
-          <span className="antrean-p__label">Jumlah orang</span>
-          <div className="antrean-p__stepper">
-            <button
-              type="button"
-              className="tombol tombol--garis"
-              onClick={() => ubahJumlah(-1)}
-              disabled={sedangKirim || jumlahOrang <= 1}
-              aria-label="Kurangi jumlah orang"
-            >
-              −
-            </button>
-            <output aria-live="polite">{jumlahOrang} orang</output>
-            <button
-              type="button"
-              className="tombol tombol--garis"
-              onClick={() => ubahJumlah(1)}
-              disabled={sedangKirim || jumlahOrang >= MAKS_ORANG}
-              aria-label="Tambah jumlah orang"
-            >
-              +
-            </button>
-          </div>
-          {galat.jumlah_orang && <p className="field__error">{galat.jumlah_orang}</p>}
+          <span id="jumlah-label" className="field__label">
+            Jumlah orang
+          </span>
+          <PilihJumlahOrang
+            nilai={nilai.jumlah_orang}
+            onUbah={(n) => ubah("jumlah_orang", n)}
+            maks={MAKS_ORANG}
+            disabled={sedangKirim}
+            idLabel="jumlah-label"
+            idError={galat.jumlah_orang ? "jumlah-galat" : undefined}
+          />
+          {galat.jumlah_orang && (
+            <p id="jumlah-galat" className="field__error">
+              {galat.jumlah_orang}
+            </p>
+          )}
         </div>
 
         {pesan && (
           <p className="pesan-error" role="alert">
-            {pesan}
+            <Ikon nama="peringatan" />
+            <span>{pesan}</span>
           </p>
         )}
 
-        <button className="tombol tombol--utama tombol--penuh antrean-p__kirim" type="submit" disabled={sedangKirim}>
-          {sedangKirim ? "Mendaftarkan..." : "Ambil nomor antrean"}
+        <button className="tombol tombol--utama tombol--besar tombol--penuh" type="submit" disabled={sedangKirim}>
+          {sedangKirim && <span className="spinner" aria-hidden="true" />}
+          {sedangKirim ? "Mendaftarkan" : "Ambil nomor antrean"}
         </button>
       </form>
-
-      <p className="teks-redup antrean-p__catatan">
-        Nomor HP hanya dipakai untuk memberi tahu giliranmu lewat WhatsApp.
-      </p>
     </KerangkaPelanggan>
   );
 }

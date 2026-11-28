@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, getErrorMessage } from "../lib/api";
-import { buatSoketPelanggan } from "../lib/socket";
-import { formatJamWib, formatRupiah, hapusTokenAntrean } from "../lib/antrean";
-import { MENU_FAVORIT } from "../data/menuFavorit";
+import DialogKonfirmasi from "../components/DialogKonfirmasi";
+import Ikon from "../components/Ikon";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
+import { MENU_FAVORIT } from "../data/menuFavorit";
+import { api, getErrorMessage } from "../lib/api";
+import { formatJamWib, formatRupiah, hapusTokenAntrean } from "../lib/antrean";
+import { buatSoketPelanggan } from "../lib/socket";
 import "./HalamanAntreanPelanggan.css";
 
 // Halaman status antrean pelanggan: GET /public/queue/:token + real-time (event antrean:status).
@@ -12,6 +14,12 @@ import "./HalamanAntreanPelanggan.css";
 
 const AMBIL_ULANG_MS = 30_000; // cadangan kalau sambungan real-time putus
 const STATUS_SELESAI = new Set(["duduk", "hadir_sebagian", "dilewati", "batal"]);
+const TAHAP = [
+  ["menunggu", "Menunggu"],
+  ["dipanggil", "Dipanggil"],
+  ["duduk", "Duduk"],
+];
+const URUTAN_TAHAP = { menunggu: 0, dipanggil: 1, hadir_sebagian: 2, duduk: 2 };
 
 export default function HalamanStatusAntrean() {
   const { token } = useParams();
@@ -20,7 +28,7 @@ export default function HalamanStatusAntrean() {
   const [tidakDitemukan, setTidakDitemukan] = useState(false);
   const [tersambung, setTersambung] = useState(false);
   const [konfirmasiBatal, setKonfirmasiBatal] = useState(false);
-  const [sedangBatal, setSedangBatal] = useState(false);
+  const statusSebelumnya = useRef(null);
 
   const muat = useCallback(async () => {
     try {
@@ -67,8 +75,23 @@ export default function HalamanStatusAntrean() {
     };
   }, [token, muat]);
 
+  // Saat giliran tiba: HP bergetar sekali dan judul tab berubah, supaya terlihat walau tab lain sedang dibuka
+  const status = data?.status;
+  const nomor = data?.nomor;
+  useEffect(() => {
+    if (!status) return;
+    const judulAsli = document.title;
+    if (status === "dipanggil") {
+      if (statusSebelumnya.current && statusSebelumnya.current !== "dipanggil") navigator.vibrate?.([200, 100, 200]);
+      document.title = `Giliran kamu · ${nomor}`;
+    }
+    statusSebelumnya.current = status;
+    return () => {
+      document.title = judulAsli;
+    };
+  }, [status, nomor]);
+
   async function batalkan() {
-    setSedangBatal(true);
     try {
       await api.patch(`/public/queue/${token}/cancel`);
       hapusTokenAntrean();
@@ -76,7 +99,6 @@ export default function HalamanStatusAntrean() {
     } catch (error) {
       setGalat(getErrorMessage(error));
     } finally {
-      setSedangBatal(false);
       setKonfirmasiBatal(false);
     }
   }
@@ -84,8 +106,8 @@ export default function HalamanStatusAntrean() {
   if (tidakDitemukan) {
     return (
       <KerangkaPelanggan judul="Status antrean">
-        <div className="kartu antrean-p__tengah">
-          <p className="antrean-p__besar">Antrean tidak ditemukan</p>
+        <div className="kartu pelanggan-kosong">
+          <p className="pelanggan-kosong__judul">Antrean tidak ditemukan</p>
           <p className="teks-redup">Tautan mungkin salah atau antrean sudah dihapus.</p>
           <Link className="tombol tombol--utama" to="/antrean">
             Daftar antrean baru
@@ -98,9 +120,20 @@ export default function HalamanStatusAntrean() {
   if (!data) {
     return (
       <KerangkaPelanggan judul="Status antrean">
-        <div className="kartu antrean-p__tengah">
-          {galat ? <p className="pesan-error">{galat}</p> : <p className="teks-redup">Memuat status antrean...</p>}
-        </div>
+        {galat ? (
+          <p className="pesan-error" role="alert">
+            <Ikon nama="peringatan" />
+            <span>{galat}</span>
+          </p>
+        ) : (
+          <div className="tiket" aria-busy="true" aria-label="Memuat status antrean">
+            <div className="tiket__atas">
+              <span className="kerangka-muat" style={{ width: 96, height: 16 }} />
+              <span className="kerangka-muat" style={{ width: 160, height: 56, marginTop: 12 }} />
+              <span className="kerangka-muat" style={{ width: 140, height: 16, marginTop: 12 }} />
+            </div>
+          </div>
+        )}
       </KerangkaPelanggan>
     );
   }
@@ -109,57 +142,85 @@ export default function HalamanStatusAntrean() {
 
   return (
     <KerangkaPelanggan judul="Status antrean">
-      <section className={`kartu antrean-p__tiket antrean-p__tiket--${data.status}`}>
-        <div className="antrean-p__tiket-atas">
-          <div>
-            <p className="teks-redup">Nomor antrean</p>
-            <p className="antrean-p__nomor">{data.nomor}</p>
-            <p className="teks-redup">
-              {data.nama} · {data.jumlah_orang} orang
+      <p className="tak-terlihat" aria-live="polite">
+        {data.status === "dipanggil" ? `Sekarang giliran kamu, nomor ${data.nomor}` : ""}
+      </p>
+
+      <section className={`tiket tiket--${data.status} muncul`} aria-labelledby="judul-tiket">
+        <div className="tiket__atas">
+          <div className="tiket__baris">
+            <p id="judul-tiket" className="teks-redup">
+              Nomor antrean
+            </p>
+            <p className={"sambungan" + (tersambung ? " sambungan--aktif" : "")}>
+              {tersambung ? "Diperbarui otomatis" : "Menyambungkan"}
             </p>
           </div>
-          <p className={`antrean-p__langsung${tersambung ? " antrean-p__langsung--aktif" : ""}`}>
-            <span aria-hidden="true" />
-            {tersambung ? "Diperbarui otomatis" : "Menyambungkan..."}
+          <p className="tiket__nomor">{data.nomor}</p>
+          <p className="tiket__siapa">
+            {data.nama} · <span className="angka">{data.jumlah_orang}</span> orang
           </p>
         </div>
-        <IsiStatus data={data} />
+        <div className="tiket__sobek" aria-hidden="true" />
+        <div className="tiket__bawah">
+          {data.status in URUTAN_TAHAP && <Tahap status={data.status} />}
+          <IsiStatus data={data} />
+        </div>
       </section>
 
       {galat && (
         <p className="pesan-error" role="alert">
-          {galat}
+          <Ikon nama="peringatan" />
+          <span>{galat}</span>
         </p>
       )}
 
       {data.status === "menunggu" && <MenuFavorit />}
 
-      <div className="kartu antrean-p__aksi">
-        {bisaBatal &&
-          (konfirmasiBatal ? (
-            <>
-              <p>Yakin batal antre? Nomor {data.nomor} akan dilepas.</p>
-              <div className="antrean-p__baris-tombol">
-                <button type="button" className="tombol tombol--utama" onClick={batalkan} disabled={sedangBatal}>
-                  {sedangBatal ? "Membatalkan..." : "Ya, batalkan"}
-                </button>
-                <button type="button" className="tombol tombol--garis" onClick={() => setKonfirmasiBatal(false)}>
-                  Tidak
-                </button>
-              </div>
-            </>
-          ) : (
-            <button type="button" className="tombol tombol--garis" onClick={() => setKonfirmasiBatal(true)}>
+      {(bisaBatal || data.link_wa_outlet) && (
+        <div className="aksi-pelanggan">
+          {data.link_wa_outlet && (
+            <a className="tombol tombol--garis" href={data.link_wa_outlet} target="_blank" rel="noreferrer">
+              <Ikon nama="pesan" />
+              Hubungi restoran
+            </a>
+          )}
+          {bisaBatal && (
+            <button type="button" className="tombol tombol--hantu" onClick={() => setKonfirmasiBatal(true)}>
               Batal antre
             </button>
-          ))}
-        {data.link_wa_outlet && (
-          <a className="tombol tombol--garis" href={data.link_wa_outlet} target="_blank" rel="noreferrer">
-            Hubungi restoran (WhatsApp)
-          </a>
-        )}
-      </div>
+          )}
+        </div>
+      )}
+
+      {konfirmasiBatal && (
+        <DialogKonfirmasi
+          judul="Batal antre?"
+          pesan={`Nomor ${data.nomor} akan dilepas. Kalau masih ingin makan di sini, kamu perlu daftar ulang.`}
+          labelSetuju="Ya, batalkan"
+          bahaya
+          onSetuju={batalkan}
+          onTutup={() => setKonfirmasiBatal(false)}
+        />
+      )}
     </KerangkaPelanggan>
+  );
+}
+
+function Tahap({ status }) {
+  const sekarang = URUTAN_TAHAP[status];
+  return (
+    <ol className="tahap" aria-label="Tahap antrean">
+      {TAHAP.map(([kunci, label], i) => (
+        <li
+          key={kunci}
+          className={i < sekarang ? "tahap--selesai" : i === sekarang ? "tahap--aktif" : undefined}
+          aria-current={i === sekarang ? "step" : undefined}
+        >
+          {label}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -167,42 +228,48 @@ function IsiStatus({ data }) {
   switch (data.status) {
     case "menunggu":
       return (
-        <div className="antrean-p__isi">
-          <div className="antrean-p__angka">
+        <div className="status-isi">
+          <div className="status-angka">
             <div>
-              <strong>{data.posisi ?? "–"}</strong>
+              <strong key={`posisi-${data.posisi}`} className="angka">
+                {data.posisi ?? "–"}
+              </strong>
               <span>posisi kamu</span>
             </div>
             <div>
-              <strong>{data.antrean_di_depan ?? "–"}</strong>
+              <strong key={`depan-${data.antrean_di_depan}`} className="angka">
+                {data.antrean_di_depan ?? "–"}
+              </strong>
               <span>grup di depan</span>
             </div>
           </div>
           {data.estimasi_min !== null && data.estimasi_max !== null && (
-            <p className="antrean-p__estimasi">
-              Perkiraan menunggu{" "}
-              <strong>
-                {data.estimasi_max === 0 ? "sebentar lagi" : `${data.estimasi_min}–${data.estimasi_max} menit`}
-              </strong>
+            <p className="status-estimasi">
+              <Ikon nama="jam" />
+              <span>
+                Perkiraan menunggu{" "}
+                <strong className="angka">
+                  {data.estimasi_max === 0 ? "sebentar lagi" : `${data.estimasi_min}–${data.estimasi_max} menit`}
+                </strong>
+              </span>
             </p>
           )}
         </div>
       );
     case "dipanggil":
       return (
-        <div className="antrean-p__isi antrean-p__isi--sorot">
-          <p className="antrean-p__besar">Giliran kamu!</p>
+        <div className="status-isi">
+          <h2 className="status-judul">Sekarang giliran kamu</h2>
           <p>
-            Silakan datang ke penerima tamu
+            Datang ke penerima tamu
             {data.batas_datang ? (
               <>
                 {" "}
-                sebelum pukul <strong>{formatJamWib(data.batas_datang)}</strong>
+                sebelum pukul <strong className="angka">{formatJamWib(data.batas_datang)}</strong>
               </>
             ) : (
               " sekarang"
             )}
-            .
           </p>
           {data.batas_datang && <HitungMundur batas={data.batas_datang} />}
         </div>
@@ -210,26 +277,26 @@ function IsiStatus({ data }) {
     case "duduk":
     case "hadir_sebagian":
       return (
-        <div className="antrean-p__isi">
-          <p className="antrean-p__besar">Selamat menikmati!</p>
-          <p className="teks-redup">Terima kasih sudah menunggu.</p>
+        <div className="status-isi">
+          <h2 className="status-judul">Selamat menikmati</h2>
+          <p className="teks-redup">Terima kasih sudah menunggu</p>
         </div>
       );
     case "dilewati":
       return (
-        <div className="antrean-p__isi">
-          <p className="antrean-p__besar">Antrean dilewati</p>
+        <div className="status-isi">
+          <h2 className="status-judul">Antrean dilewati</h2>
           <p className="teks-redup">Kamu tidak datang saat dipanggil. Silakan daftar lagi.</p>
-          <Link className="tombol tombol--utama" to="/antrean">
+          <Link className="tombol tombol--utama tombol--penuh" to="/antrean">
             Daftar lagi
           </Link>
         </div>
       );
     case "batal":
       return (
-        <div className="antrean-p__isi">
-          <p className="antrean-p__besar">Antrean dibatalkan</p>
-          <Link className="tombol tombol--utama" to="/antrean">
+        <div className="status-isi">
+          <h2 className="status-judul">Antrean dibatalkan</h2>
+          <Link className="tombol tombol--utama tombol--penuh" to="/antrean">
             Daftar lagi
           </Link>
         </div>
@@ -248,25 +315,35 @@ function HitungMundur({ batas }) {
 
   const sisa = Math.max(0, Math.floor((new Date(batas).getTime() - sekarang) / 1000));
   return (
-    <p className="antrean-p__hitung-mundur" aria-live="off">
-      {Math.floor(sisa / 60)}:{String(sisa % 60).padStart(2, "0")}
-    </p>
+    <div className={"hitung-mundur" + (sisa <= 60 ? " hitung-mundur--hampir" : "")}>
+      <p className="hitung-mundur__angka angka" aria-hidden="true">
+        {Math.floor(sisa / 60)}:{String(sisa % 60).padStart(2, "0")}
+      </p>
+      <p className="teks-redup">
+        {sisa === 0 ? "Waktu hadir habis" : "Lewat dari itu, antrean dilewati otomatis"}
+      </p>
+    </div>
   );
 }
 
 function MenuFavorit() {
   return (
-    <section className="kartu">
-      <h2 className="antrean-p__subjudul">Sambil menunggu, intip menu favorit</h2>
-      <ol className="antrean-p__menu">
+    <section className="kartu menu-favorit" aria-labelledby="judul-menu">
+      <h2 id="judul-menu" className="menu-favorit__judul">
+        Sambil menunggu, intip menu favorit
+      </h2>
+      <ol className="menu-favorit__daftar">
         {MENU_FAVORIT.map((menu, i) => (
           <li key={menu.nama}>
-            <span className="antrean-p__peringkat">{i + 1}</span>
+            <span className="menu-favorit__urut angka">{i + 1}</span>
             <div>
-              <strong>{menu.nama}</strong>
-              <span className="teks-redup">{menu.keterangan}</span>
+              <p className="menu-favorit__nama">{menu.nama}</p>
+              <p className="teks-redup">{menu.keterangan}</p>
             </div>
-            <span className="antrean-p__harga">mulai {formatRupiah(menu.hargaMulai)}</span>
+            <p className="menu-favorit__harga">
+              <small>mulai</small>
+              <span className="angka">{formatRupiah(menu.hargaMulai)}</span>
+            </p>
           </li>
         ))}
       </ol>
