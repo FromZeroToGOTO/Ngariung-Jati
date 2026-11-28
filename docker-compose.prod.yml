@@ -1,0 +1,127 @@
+# Server Sumping.ai (production): 4 layanan dinyalakan sekaligus, semuanya di SATU alamat https://DOMAIN.
+#
+#   caddy  -> pintu depan HTTPS + halaman web (frontend). Satu-satunya yang terbuka ke internet: port 80 dan 443
+#   api    -> backend Express + Socket.IO
+#   ml     -> layanan AI (Daffa + Roy), hanya bisa dihubungi api
+#   db     -> PostgreSQL, hanya bisa dihubungi api
+#
+# Cara pakai (di server, dari folder root repo):
+#   cp .env.production.example .env.production   lalu isi nilainya
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# File docker-compose.yml (tanpa .prod) tetap untuk laptop: database saja.
+
+name: sumping-prod
+
+x-log: &log
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" } # log tidak memenuhi disk
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sumping
+      POSTGRES_DB: sumping
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env.production}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sumping -d sumping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Sengaja TANPA "ports": database tidak bisa dihubungi dari internet
+    <<: *log
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://sumping:${POSTGRES_PASSWORD}@db:5432/sumping
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di .env.production}
+      JWT_EXPIRES_IN: 12h
+      # Frontend ada di alamat yang sama. Tambah alamat lain di CORS_ORIGIN_TAMBAHAN kalau perlu
+      CORS_ORIGIN: https://${DOMAIN}${CORS_ORIGIN_TAMBAHAN:-}
+      # Satu proxy (Caddy) di depan api, supaya IP pengguna asli terbaca
+      TRUST_PROXY: 1
+      # Sambungan backend -> AI
+      AI_SERVICE_URL: http://ml:8001
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?isi AI_SERVICE_API_KEY di .env.production}
+      # Sambungan AI -> backend (GET /api/v1/internal/live-status)
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?isi INTERNAL_API_KEY di .env.production}
+      # Hanya dipakai saat menjalankan seed data demo secara manual
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    # Sengaja TANPA "ports": api hanya bisa dihubungi lewat Caddy
+    <<: *log
+
+  ml:
+    build:
+      context: ./ml
+      dockerfile: service/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Kunci dari backend (harus sama dengan AI_SERVICE_API_KEY di api)
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY}
+      # Otak AI pilihan tim (DECISIONS.md Roy): Groq utama, Gemini cadangan
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      LLM_FALLBACK_PROVIDER: ${LLM_FALLBACK_PROVIDER:-gemini}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Batas waktu kecil agar backend (tunggu 3-15 detik) tetap dapat jawaban/cadangan tepat waktu
+      LLM_TIMEOUT_SECONDS: 6
+      LLM_MAX_RETRIES: 1
+      LLM_RETRY_AFTER_MAX_SECONDS: 2
+      # Asisten membaca data ASLI dari backend (meja kosong, antrean, menu habis)
+      LIVE_STATUS_MODE: http
+      BACKEND_BASE_URL: http://api:3000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      RESTAURANT_WHATSAPP: 081-38-935-935
+    volumes:
+      # Index pengetahuan asisten Roy disimpan, supaya tidak dibangun ulang setiap restart
+      - ml-storage:/app/assistant/storage
+      - ml-cache:/app/assistant/cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    # Sengaja TANPA "ports": AI hanya dipanggil backend
+    <<: *log
+
+  caddy:
+    # Caddy + frontend React yang sudah dirakit (web/Dockerfile)
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      # Di server tetap 80/443. Di laptop boleh diganti (HTTP_PORT/HTTPS_PORT) kalau port itu sudah dipakai
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?isi DOMAIN (contoh 20-1-2-3.sslip.io) di .env.production}
+    volumes:
+      # Sertifikat HTTPS disimpan, supaya tidak minta ulang setiap restart
+      - caddy-data:/data
+      - caddy-config:/config
+    <<: *log
+
+volumes:
+  db-data:
+  ml-storage:
+  ml-cache:
+  caddy-data:
+  caddy-config:

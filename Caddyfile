@@ -1,0 +1,35 @@
+# Pintu depan Sumping.ai (satu alamat untuk semuanya):
+#   https://DOMAIN/            -> halaman web (frontend)
+#   https://DOMAIN/api/...     -> backend
+#   https://DOMAIN/socket.io/  -> real-time (Socket.IO)
+# Caddy otomatis mengambil sertifikat HTTPS gratis (Let's Encrypt) untuk DOMAIN.
+# Di laptop, DOMAIN=localhost memakai sertifikat lokal Caddy (browser memberi peringatan, itu normal).
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle /socket.io/* {
+		reverse_proxy api:3000
+	}
+
+	# Selain itu: halaman web. Alamat yang tidak ada (misalnya /antrean/abc) dibuka oleh React Router
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	# File hasil build Vite bernama unik (ada kode acak), jadi aman disimpan lama di browser
+	@aset path /assets/*
+	header @aset Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		# Browser hanya boleh memakai HTTPS ke alamat ini
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
