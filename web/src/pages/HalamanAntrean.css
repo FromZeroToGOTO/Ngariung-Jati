@@ -1,278 +1,364 @@
-.antrean__waktu {
-  display: flex;
+/* ================= Dashboard antrean penerima tamu ================= */
+
+.dasbor__galat {
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  margin-bottom: 16px;
 }
 
-.antrean__langsung {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
+.dasbor__galat span {
+  flex: 1;
 }
 
-.antrean__langsung > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--garis);
-}
-
-.antrean__langsung--aktif > span {
-  background: var(--hijau-teks);
-  box-shadow: 0 0 0 3px var(--hijau-latar);
-}
-
-.antrean__subjudul {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 20px 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.antrean__subjudul small {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--cokelat-teks);
-}
-
-.antrean__galat {
-  margin-top: 12px;
-}
-
-.antrean__tambah {
-  margin-top: 12px;
-}
-
-/* ---------- Ringkasan ---------- */
-.antrean__ringkasan {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.antrean__angka {
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-}
-
-.antrean__angka strong {
-  font-size: 24px;
-  line-height: 1.2;
-}
-
-.antrean__angka span {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.antrean__angka small {
-  font-size: 11px;
-  color: var(--cokelat-teks);
-}
-
-.antrean__angka--hijau strong {
-  color: var(--hijau-teks);
-}
-
-.antrean__angka--kuning {
-  border-bottom: 3px solid var(--kuning);
-}
-
-/* ---------- Sedang dipanggil ---------- */
-.antrean__dipanggil {
-  border-left: 4px solid var(--oranye);
-}
-
-.antrean__dipanggil-atas {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.antrean__nomor-besar {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.antrean__sisa-waktu {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--oranye);
-  font-variant-numeric: tabular-nums;
-}
-
-.antrean__sisa-waktu--habis {
-  font-size: 14px;
+.dasbor__galat .tautan {
+  min-height: 32px;
   color: var(--merah);
 }
 
-/* <progress>: Chrome/Edge/Safari memakai ::-webkit-*, Firefox ::-moz-* */
-.antrean__bar {
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin-top: 12px;
-  appearance: none;
-  border: 0;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--garis);
-}
-
-.antrean__bar::-webkit-progress-bar {
-  background: var(--garis);
-}
-
-.antrean__bar::-webkit-progress-value {
-  background: var(--oranye);
-}
-
-.antrean__bar::-moz-progress-bar {
-  background: var(--oranye);
-}
-
-.antrean__aksi {
+/* ---------- Ringkasan: angka saja ---------- */
+.ringkasan {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-bottom: 24px;
 }
 
-.antrean__aksi .tombol {
-  padding: 0 8px;
-}
-
-.antrean__aksi-kecil {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
-  font-size: 13px;
-}
-
-.antrean__aksi-kecil a,
-.antrean__aksi-kecil button {
-  padding: 4px 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--oranye);
-  background: none;
-  border: 0;
-  text-decoration: underline;
-}
-
-/* ---------- Daftar ---------- */
-.antrean__daftar {
+.angka-kartu {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.antrean__baris {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-}
-
-.antrean__posisi {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--cokelat-teks);
-  background: var(--krem);
-  border-radius: 50%;
-}
-
-.antrean__nomor {
-  flex: none;
-  width: 48px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.antrean__baris-isi {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-}
-
-.antrean__baris-isi .teks-redup {
-  font-size: 12px;
-}
-
-.antrean__lencana {
-  margin-left: 6px;
-  padding: 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--cokelat-tua);
-  background: var(--kuning);
-  border-radius: 6px;
-}
-
-.antrean__panggil {
-  flex: none;
-  height: 36px;
-  font-size: 13px;
-}
-
-/* ---------- Form tambah antrean manual ---------- */
-.form-tambah {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 12px;
-  border-top: 4px solid var(--oranye);
-}
-
-.form-tambah__kepala {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.form-tambah__kepala h2 {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.form-tambah__tutup {
-  height: 32px;
-  font-size: 12px;
-}
-
-.form-tambah__hasil {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   padding: 12px;
-  font-size: 14px;
-  color: var(--hijau-teks);
-  background: var(--hijau-latar);
-  border-radius: 10px;
 }
 
-@media (max-width: 380px) {
-  .antrean__aksi {
-    grid-template-columns: 1fr 1fr;
+.angka-kartu__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--cokelat-teks);
+}
+
+.angka-kartu__label--perhatian::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kuning-titik);
+}
+
+.angka-kartu__nilai {
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.angka-kartu__sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+/* ---------- Tata letak kolom ---------- */
+.dasbor {
+  display: grid;
+  gap: 32px;
+}
+
+.dasbor__kiri {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.dasbor__tumpuk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bagian__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.bagian__kepala h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bagian__hitung {
+  margin-left: 4px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--teks-redup);
+}
+
+/* ---------- Kartu sedang dipanggil (momen utama) ---------- */
+.panggil {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panggil__atas {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.panggil__nama {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.panggil__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.panggil__waktu {
+  text-align: right;
+}
+
+.panggil__sisa {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--oranye);
+  transition: color var(--lambat) var(--kurva);
+}
+
+.panggil__waktu .teks-redup {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.panggil__bar {
+  height: 4px;
+  overflow: hidden;
+  background: var(--naik);
+  border-radius: 2px;
+}
+
+.panggil__bar span {
+  display: block;
+  height: 100%;
+  background: var(--oranye);
+  transform-origin: left center;
+  /* Kemajuan berkecepatan tetap, jadi linear */
+  transition:
+    transform 1s linear,
+    background-color var(--lambat) var(--kurva);
+}
+
+.panggil--hampir .panggil__sisa {
+  color: var(--merah);
+}
+
+.panggil--hampir .panggil__bar span {
+  background: var(--merah);
+}
+
+.panggil__catatan {
+  margin-top: -8px;
+}
+
+.panggil__aksi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.panggil__hadir {
+  grid-column: 1 / -1;
+}
+
+.panggil__tautan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin: -8px 0 -12px;
+}
+
+/* ---------- Daftar antrean ---------- */
+.daftar {
+  overflow: hidden;
+  list-style: none;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.baris {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 12px 12px 16px;
+}
+
+.baris--posisi {
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
+}
+
+.baris + .baris {
+  border-top: 1px solid var(--garis);
+}
+
+.baris--baru {
+  animation: sorot-baru 1.6s var(--kurva);
+}
+
+.baris__posisi {
+  font-size: 13px;
+  color: var(--teks-redup);
+  text-align: center;
+}
+
+.baris__isi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.baris__nama {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.baris__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.baris__aksi {
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+/* ---------- Pencarian ---------- */
+.cari {
+  position: relative;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.cari svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--teks-redup);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.cari input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 40px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: var(--r-kontrol);
+  transition:
+    border-color var(--cepat) var(--kurva),
+    box-shadow var(--cepat) var(--kurva);
+}
+
+.cari input:focus {
+  outline: none;
+  border-color: var(--oranye);
+  box-shadow: 0 0 0 3px rgba(180, 83, 26, 0.16);
+}
+
+/* ---------- Keadaan kosong ---------- */
+.kosong {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 20px;
+  text-align: center;
+  border: 1px dashed var(--garis-kuat);
+  border-radius: var(--r-kartu);
+}
+
+.kosong__judul {
+  font-weight: 500;
+}
+
+/* HP kecil: tiket di kartu panggil sedikit lebih kecil supaya nama tetap lega */
+@media (max-width: 399px) {
+  .panggil .nomor-tiket--sedang {
+    min-width: 92px;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 22px;
   }
 
-  .antrean__aksi .tombol--utama {
-    grid-column: 1 / -1;
+  .panggil__sisa {
+    font-size: 26px;
+  }
+}
+
+@media (min-width: 640px) {
+  .ringkasan {
+    gap: 12px;
+  }
+
+  .angka-kartu {
+    padding: 16px 20px;
+  }
+
+  .angka-kartu__nilai {
+    font-size: 32px;
+  }
+
+  .cari input {
+    font-size: 15px;
+  }
+}
+
+/* Laptop: yang dipanggil di kiri, antrean berikutnya di kanan */
+@media (min-width: 1024px) {
+  .ringkasan {
+    grid-template-columns: repeat(3, minmax(0, 220px));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .dasbor {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 32px;
+  }
+
+  .baris {
+    min-height: 68px;
+    padding: 12px 16px 12px 20px;
   }
 }

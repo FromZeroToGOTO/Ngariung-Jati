@@ -1,30 +1,45 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import KerangkaStaf from "../components/KerangkaStaf";
 import DialogDudukkan from "../components/DialogDudukkan";
+import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import FormTambahAntrean from "../components/FormTambahAntrean";
+import Ikon from "../components/Ikon";
+import KerangkaStaf from "../components/KerangkaStaf";
+import NomorTiket from "../components/NomorTiket";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { api, getErrorMessage } from "../lib/api";
 import { PESAN_SESI_BERAKHIR, buatSoketStaf } from "../lib/socket";
 import "./HalamanAntrean.css";
 
-// Dashboard antrean penerima tamu (layar HP).
+// Dashboard antrean penerima tamu (HP, tablet, laptop).
 // Data: GET /queue + GET /tables. Aksi: PATCH /queue/:id/status, POST /sessions (lewat DialogDudukkan),
 // POST /queue (FormTambahAntrean). Real-time: event antrean:berubah / meja:berubah -> data diambil ulang.
-// Antrean yang tidak datang dalam 5 menit dilewati otomatis oleh backend (pengecek berkala).
+// Antrean yang tidak datang dalam batas toleransi dilewati otomatis oleh backend (pengecek berkala).
 
 const KAPASITAS_MEJA_TERBESAR = 6;
 const AMBIL_ULANG_MS = 30_000; // cadangan kalau sambungan real-time putus
+const SOROT_BARU_MS = 1600;
+const SISA_HAMPIR_DETIK = 60;
 
-function formatHariJam(tanggal) {
-  const hari = tanggal.toLocaleDateString("id-ID", { weekday: "long" });
+function formatTanggalJam(tanggal) {
+  const hari = tanggal.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
   const jam = tanggal.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
   return `${hari}, ${jam}`;
 }
 
 const formatDetik = (detik) => `${Math.floor(detik / 60)}:${String(detik % 60).padStart(2, "0")}`;
+const keteranganMenunggu = (menit) => (menit < 1 ? "baru masuk" : `menunggu ${menit} mnt`);
+
+/** Lama toleransi panggil (detik) dari data backend, dibulatkan ke menit agar selisih jam HP tidak terasa */
+function totalToleransi(item, dimuatPada) {
+  if (!item.waktu_dipanggil || item.sisa_detik_toleransi == null) return null;
+  const detik = item.sisa_detik_toleransi + (dimuatPada - new Date(item.waktu_dipanggil).getTime()) / 1000;
+  return Math.max(60, Math.round(detik / 60) * 60);
+}
 
 export default function HalamanAntrean() {
   const { tandaiSesiBerakhir, cekSesi } = useAuth();
+  const { tampilkan } = useToast();
   const [antrean, setAntrean] = useState(null); // { items, ringkasan }
   const [meja, setMeja] = useState(null); // ringkasan meja
   const [dimuatPada, setDimuatPada] = useState(() => Date.now());
@@ -34,12 +49,29 @@ export default function HalamanAntrean() {
   const [sedangProses, setSedangProses] = useState(null); // id antrean yang sedang diproses
   const [formTerbuka, setFormTerbuka] = useState(false);
   const [dialog, setDialog] = useState(null); // { antrean, sebagian }
+  const [konfirmasi, setKonfirmasi] = useState(null); // antrean yang akan ditandai tidak hadir
+  const [cari, setCari] = useState("");
+  const [idBaru, setIdBaru] = useState(() => new Set());
   const jedaMuat = useRef(null);
+  const idDikenal = useRef(null);
+  const jedaSorot = useRef(null);
 
   const muat = useCallback(async () => {
     try {
       const [resAntrean, resMeja] = await Promise.all([api.get("/queue"), api.get("/tables")]);
-      setAntrean(resAntrean.data.data);
+      const data = resAntrean.data.data;
+      // Antrean yang baru muncul sejak pengambilan sebelumnya disorot sekali
+      const ids = new Set(data.items.map((i) => i.id));
+      if (idDikenal.current) {
+        const baru = [...ids].filter((id) => !idDikenal.current.has(id));
+        if (baru.length > 0) {
+          setIdBaru(new Set(baru));
+          clearTimeout(jedaSorot.current);
+          jedaSorot.current = setTimeout(() => setIdBaru(new Set()), SOROT_BARU_MS);
+        }
+      }
+      idDikenal.current = ids;
+      setAntrean(data);
       setMeja(resMeja.data.data.ringkasan);
       setDimuatPada(Date.now());
       setGalat("");
@@ -86,21 +118,21 @@ export default function HalamanAntrean() {
       clearTimeout(jedaSambung);
       clearTimeout(pertama);
       clearTimeout(jedaMuat.current);
+      clearTimeout(jedaSorot.current);
       clearInterval(pewaktu);
       clearInterval(detik);
     };
   }, [muat, muatSebentarLagi, cekSesi, tandaiSesiBerakhir]);
 
-  async function ubahStatus(item, status, konfirmasi) {
-    if (konfirmasi && !window.confirm(konfirmasi)) return;
+  async function ubahStatus(item, status, pesanSukses) {
     setSedangProses(item.id);
     try {
       await api.patch(`/queue/${item.id}/status`, { status });
-      await muat();
+      tampilkan(pesanSukses);
     } catch (error) {
-      setGalat(getErrorMessage(error));
-      await muat();
+      tampilkan(getErrorMessage(error), "galat");
     } finally {
+      await muat();
       setSedangProses(null);
     }
   }
@@ -109,190 +141,187 @@ export default function HalamanAntrean() {
   const dipanggil = items.filter((i) => i.status === "dipanggil");
   const hadirSebagian = items.filter((i) => i.status === "hadir_sebagian");
   const menunggu = items.filter((i) => i.status === "menunggu");
+  const kataCari = cari.trim().toLowerCase();
+  const menungguTampil = kataCari
+    ? menunggu.filter((i) => i.nama.toLowerCase().includes(kataCari) || i.nomor.toLowerCase().includes(kataCari))
+    : menunggu;
   const berlalu = Math.floor((sekarang - dimuatPada) / 1000);
+  const sudahMuat = antrean !== null;
 
   return (
-    <KerangkaStaf judul="Antrean">
-      <p className="antrean__waktu teks-redup">
-        {formatHariJam(new Date(sekarang))}
-        <span className={"antrean__langsung" + (tersambung ? " antrean__langsung--aktif" : "")}>
-          <span aria-hidden="true" />
-          {tersambung ? "langsung" : "menyambungkan..."}
-        </span>
-      </p>
+    <KerangkaStaf
+      judul="Antrean"
+      keterangan={
+        <>
+          <span className="angka">{formatTanggalJam(new Date(sekarang))}</span>
+          <span className={"sambungan" + (tersambung ? " sambungan--aktif" : "")}>
+            {tersambung ? "Tersambung" : "Menyambungkan"}
+          </span>
+        </>
+      }
+      aksi={
+        <button type="button" className="tombol tombol--garis" onClick={() => setFormTerbuka(true)}>
+          <Ikon nama="tambah" />
+          Tambah antrean
+        </button>
+      }
+    >
+      {galat && (
+        <div className="pesan-error dasbor__galat" role="alert">
+          <Ikon nama="peringatan" />
+          <span>{galat}</span>
+          <button type="button" className="tautan" onClick={() => void muat()}>
+            Coba lagi
+          </button>
+        </div>
+      )}
 
-      <section className="antrean__ringkasan" aria-label="Ringkasan">
-        <div className="kartu antrean__angka">
-          <strong>{antrean?.ringkasan.menunggu ?? "–"}</strong>
-          <span>grup menunggu</span>
-          <small>{antrean?.ringkasan.total_orang_menunggu ?? 0} orang</small>
-        </div>
-        <div className="kartu antrean__angka antrean__angka--hijau">
-          <strong>{meja?.kosong ?? "–"}</strong>
-          <span>meja kosong</span>
-          <small>dari {meja?.total ?? 0}</small>
-        </div>
-        <div className="kartu antrean__angka antrean__angka--kuning">
-          <strong>{meja?.perlu_dibersihkan ?? "–"}</strong>
-          <span>perlu dibersihkan</span>
-          <small>meja</small>
-        </div>
+      <section className="ringkasan" aria-label="Ringkasan saat ini">
+        <Angka label="Grup menunggu" nilai={antrean?.ringkasan.menunggu} sub={`${antrean?.ringkasan.total_orang_menunggu ?? 0} orang`} />
+        <Angka label="Meja kosong" nilai={meja?.kosong} sub={`dari ${meja?.total ?? 0} meja`} />
+        <Angka
+          label="Perlu dibersihkan"
+          nilai={meja?.perlu_dibersihkan}
+          sub="meja"
+          perhatian={(meja?.perlu_dibersihkan ?? 0) > 0}
+        />
       </section>
 
-      {galat && (
-        <p className="pesan-error antrean__galat" role="alert">
-          {galat}
-        </p>
-      )}
+      <div className="dasbor">
+        <div className="dasbor__kiri">
+          <section aria-labelledby="judul-dipanggil">
+            <div className="bagian__kepala">
+              <h2 id="judul-dipanggil">
+                Sedang dipanggil <span className="bagian__hitung">{dipanggil.length}</span>
+              </h2>
+            </div>
+            {dipanggil.length === 0 ? (
+              <Kosong judul="Belum ada yang dipanggil">Tekan Panggil pada antrean berikutnya</Kosong>
+            ) : (
+              <div className="dasbor__tumpuk">
+                {dipanggil.map((item) => (
+                  <KartuPanggil
+                    key={item.id}
+                    item={item}
+                    sisa={Math.max(0, (item.sisa_detik_toleransi ?? 0) - berlalu)}
+                    total={totalToleransi(item, dimuatPada)}
+                    sibuk={sedangProses === item.id}
+                    onHadir={() => setDialog({ antrean: item, sebagian: false })}
+                    onSebagian={() => setDialog({ antrean: item, sebagian: true })}
+                    onTidakHadir={() => setKonfirmasi(item)}
+                    onBatalPanggil={() => ubahStatus(item, "menunggu", `Panggilan ${item.nomor} dibatalkan`)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
 
-      {formTerbuka ? (
-        <FormTambahAntrean onTutup={() => setFormTerbuka(false)} />
-      ) : (
-        <button
-          type="button"
-          className="tombol tombol--garis tombol--penuh antrean__tambah"
-          onClick={() => setFormTerbuka(true)}
-        >
-          + Tambah antrean manual
-        </button>
-      )}
+          {hadirSebagian.length > 0 && (
+            <section aria-labelledby="judul-sebagian">
+              <div className="bagian__kepala">
+                <h2 id="judul-sebagian">
+                  Menunggu sisa rombongan <span className="bagian__hitung">{hadirSebagian.length}</span>
+                </h2>
+              </div>
+              <ul className="daftar">
+                {hadirSebagian.map((item) => (
+                  <li key={item.id} className="baris">
+                    <NomorTiket nomor={item.nomor} />
+                    <div className="baris__isi">
+                      <p className="baris__nama" title={item.nama}>
+                        {item.nama}
+                      </p>
+                      <p className="baris__meta angka">
+                        {item.jumlah_hadir} dari {item.jumlah_orang} orang sudah duduk
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="tombol tombol--garis baris__aksi"
+                      onClick={() => ubahStatus(item, "duduk", `Rombongan ${item.nomor} sudah lengkap`)}
+                      disabled={sedangProses === item.id}
+                    >
+                      Sisa datang
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
 
-      {/* ---------- Sedang dipanggil ---------- */}
-      <h2 className="antrean__subjudul">Sedang dipanggil {dipanggil.length > 0 && `(${dipanggil.length})`}</h2>
-      {dipanggil.length === 0 ? (
-        <p className="kartu teks-redup">
-          Belum ada yang dipanggil. Tekan <strong>Panggil</strong> pada antrean di bawah.
-        </p>
-      ) : (
-        <div className="antrean__daftar">
-          {dipanggil.map((item) => {
-            const sisa = Math.max(0, (item.sisa_detik_toleransi ?? 0) - berlalu);
-            const proses = sedangProses === item.id;
-            return (
-              <section key={item.id} className="kartu antrean__dipanggil">
-                <div className="antrean__dipanggil-atas">
-                  <div>
-                    <p className="antrean__nomor-besar">{item.nomor}</p>
-                    <p className="teks-redup">
-                      {item.nama} · {item.jumlah_orang} orang
-                      {item.sumber === "booking" && <span className="antrean__lencana">booking</span>}
+        <section className="dasbor__kanan" aria-labelledby="judul-berikutnya">
+          <div className="bagian__kepala">
+            <h2 id="judul-berikutnya">
+              Berikutnya <span className="bagian__hitung">{menunggu.length}</span>
+            </h2>
+            <p className="teks-redup">Walk-in dulu, lalu booking</p>
+          </div>
+
+          {menunggu.length > 0 && (
+            <label className="cari">
+              <Ikon nama="cari" />
+              <span className="tak-terlihat">Cari antrean berikutnya</span>
+              <input
+                type="search"
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="Cari nama atau nomor"
+                autoComplete="off"
+              />
+            </label>
+          )}
+
+          {!sudahMuat ? (
+            <BarisMuat />
+          ) : menunggu.length === 0 ? (
+            <Kosong judul="Tidak ada antrean yang menunggu">Antrean baru muncul di sini secara otomatis</Kosong>
+          ) : menungguTampil.length === 0 ? (
+            <Kosong judul="Tidak ada yang cocok">Coba nama atau nomor lain</Kosong>
+          ) : (
+            <ul className="daftar">
+              {menungguTampil.map((item) => (
+                <li key={item.id} className={"baris baris--posisi" + (idBaru.has(item.id) ? " baris--baru" : "")}>
+                  <span className="baris__posisi angka" title="Posisi">
+                    {item.posisi}
+                  </span>
+                  <NomorTiket nomor={item.nomor} />
+                  <div className="baris__isi">
+                    <p className="baris__nama" title={item.nama}>
+                      {item.nama}
+                    </p>
+                    <p className="baris__meta">
+                      <span className="angka">{item.jumlah_orang} orang</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{keteranganMenunggu(item.menunggu_menit)}</span>
+                      {item.sumber === "booking" && <span className="tag">booking</span>}
+                      {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && <span className="tag">gabung meja</span>}
                     </p>
                   </div>
-                  <p
-                    className={"antrean__sisa-waktu" + (sisa === 0 ? " antrean__sisa-waktu--habis" : "")}
-                    title="Sisa waktu hadir; setelah habis antrean dilewati otomatis"
-                  >
-                    {sisa === 0 ? "waktu habis" : formatDetik(sisa)}
-                  </p>
-                </div>
-                <progress className="antrean__bar" aria-label="Sisa waktu hadir" max={300} value={Math.min(sisa, 300)} />
-
-                <div className="antrean__aksi">
                   <button
                     type="button"
-                    className="tombol tombol--utama"
-                    onClick={() => setDialog({ antrean: item, sebagian: false })}
-                    disabled={proses}
+                    className="tombol tombol--garis baris__aksi"
+                    onClick={() => ubahStatus(item, "dipanggil", `${item.nomor} dipanggil`)}
+                    disabled={sedangProses === item.id}
                   >
-                    Hadir
+                    {sedangProses === item.id && <span className="spinner" aria-hidden="true" />}
+                    Panggil
                   </button>
-                  <button
-                    type="button"
-                    className="tombol tombol--garis"
-                    onClick={() => setDialog({ antrean: item, sebagian: true })}
-                    disabled={proses || item.jumlah_orang < 2}
-                  >
-                    Hadir sebagian
-                  </button>
-                  <button
-                    type="button"
-                    className="tombol tombol--garis"
-                    onClick={() => ubahStatus(item, "dilewati", `Tandai ${item.nomor} tidak hadir? Antrean akan dilewati.`)}
-                    disabled={proses}
-                  >
-                    Tidak hadir
-                  </button>
-                </div>
-                <div className="antrean__aksi-kecil">
-                  <a href={item.link_wa_pelanggan} target="_blank" rel="noreferrer">
-                    Kabari via WhatsApp
-                  </a>
-                  <button type="button" onClick={() => ubahStatus(item, "menunggu")} disabled={proses}>
-                    Batal panggil
-                  </button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
-      {/* ---------- Hadir sebagian ---------- */}
-      {hadirSebagian.length > 0 && (
-        <>
-          <h2 className="antrean__subjudul">Menunggu sisa grup ({hadirSebagian.length})</h2>
-          <ul className="antrean__daftar">
-            {hadirSebagian.map((item) => (
-              <li key={item.id} className="kartu antrean__baris">
-                <span className="antrean__nomor">{item.nomor}</span>
-                <div className="antrean__baris-isi">
-                  <strong>{item.nama}</strong>
-                  <span className="teks-redup">
-                    {item.jumlah_hadir} dari {item.jumlah_orang} orang sudah duduk
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="tombol tombol--garis antrean__panggil"
-                  onClick={() => ubahStatus(item, "duduk")}
-                  disabled={sedangProses === item.id}
-                >
-                  Sisa datang
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {/* ---------- Berikutnya ---------- */}
-      <h2 className="antrean__subjudul">
-        Berikutnya {menunggu.length > 0 && `(${menunggu.length})`}
-        <small>walk-in dulu, lalu booking</small>
-      </h2>
-      {antrean && menunggu.length === 0 ? (
-        <p className="kartu teks-redup">Tidak ada antrean yang menunggu.</p>
-      ) : (
-        <ul className="antrean__daftar">
-          {menunggu.map((item) => (
-            <li key={item.id} className="kartu antrean__baris">
-              <span className="antrean__posisi" title="Posisi">
-                {item.posisi}
-              </span>
-              <span className="antrean__nomor">{item.nomor}</span>
-              <div className="antrean__baris-isi">
-                <strong>
-                  {item.nama} · {item.jumlah_orang} orang
-                </strong>
-                <span className="teks-redup">
-                  menunggu {item.menunggu_menit} menit
-                  {item.sumber === "booking" && <span className="antrean__lencana">booking</span>}
-                  {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && (
-                    <span className="antrean__lencana">gabung meja</span>
-                  )}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="tombol tombol--garis antrean__panggil"
-                onClick={() => ubahStatus(item, "dipanggil")}
-                disabled={sedangProses === item.id}
-              >
-                Panggil
-              </button>
-            </li>
-          ))}
-        </ul>
+      {formTerbuka && (
+        <FormTambahAntrean
+          onTutup={() => setFormTerbuka(false)}
+          onBerhasil={(hasil) => {
+            tampilkan(`${hasil.nomor} masuk antrean`);
+            muatSebentarLagi();
+          }}
+        />
       )}
 
       {dialog && (
@@ -300,12 +329,127 @@ export default function HalamanAntrean() {
           antrean={dialog.antrean}
           sebagian={dialog.sebagian}
           onTutup={() => setDialog(null)}
-          onSelesai={() => {
+          onSelesai={(namaMeja) => {
+            tampilkan(`${dialog.antrean.nomor} didudukkan di ${namaMeja}`);
             setDialog(null);
             void muat();
           }}
         />
       )}
+
+      {konfirmasi && (
+        <DialogKonfirmasi
+          judul={`Tandai ${konfirmasi.nomor} tidak hadir?`}
+          pesan={`Antrean ${konfirmasi.nama} dilewati dan tidak bisa dipanggil lagi. Pelanggan perlu daftar ulang.`}
+          labelSetuju="Tandai tidak hadir"
+          bahaya
+          onSetuju={async () => {
+            await ubahStatus(konfirmasi, "dilewati", `${konfirmasi.nomor} ditandai tidak hadir`);
+            setKonfirmasi(null);
+          }}
+          onTutup={() => setKonfirmasi(null)}
+        />
+      )}
     </KerangkaStaf>
+  );
+}
+
+function Angka({ label, nilai, sub, perhatian = false }) {
+  return (
+    <div className="kartu angka-kartu">
+      <p className={"angka-kartu__label" + (perhatian ? " angka-kartu__label--perhatian" : "")}>{label}</p>
+      <p className="angka-kartu__nilai angka">{nilai ?? "–"}</p>
+      <p className="angka-kartu__sub angka">{sub}</p>
+    </div>
+  );
+}
+
+function KartuPanggil({ item, sisa, total, sibuk, onHadir, onSebagian, onTidakHadir, onBatalPanggil }) {
+  const habis = sisa === 0;
+  const hampir = sisa <= SISA_HAMPIR_DETIK;
+  const porsi = total ? Math.min(1, sisa / total) : null;
+
+  return (
+    <article className={"kartu panggil muncul" + (hampir ? " panggil--hampir" : "")} aria-label={`Antrean ${item.nomor}`}>
+      <div className="panggil__atas">
+        <NomorTiket nomor={item.nomor} ukuran="sedang" />
+        <div className="panggil__siapa">
+          <p className="panggil__nama">{item.nama}</p>
+          <p className="panggil__meta">
+            <span className="angka">{item.jumlah_orang} orang</span>
+            {item.sumber === "booking" && <span className="tag">booking</span>}
+          </p>
+        </div>
+        <div className="panggil__waktu">
+          <p className="panggil__sisa angka">{formatDetik(sisa)}</p>
+          <p className="teks-redup">{habis ? "waktu habis" : "sisa waktu hadir"}</p>
+        </div>
+      </div>
+
+      {porsi !== null && (
+        <div
+          className="panggil__bar"
+          role="progressbar"
+          aria-label="Sisa waktu hadir"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={sisa}
+          aria-valuetext={`${formatDetik(sisa)} tersisa`}
+        >
+          <span style={{ transform: `scaleX(${porsi})` }} />
+        </div>
+      )}
+      {habis && <p className="panggil__catatan teks-redup">Akan dilewati otomatis sebentar lagi</p>}
+
+      <div className="panggil__aksi">
+        <button type="button" className="tombol tombol--utama tombol--besar panggil__hadir" onClick={onHadir} disabled={sibuk}>
+          <Ikon nama="centang" />
+          Hadir
+        </button>
+        <button type="button" className="tombol tombol--garis" onClick={onSebagian} disabled={sibuk || item.jumlah_orang < 2}>
+          Hadir sebagian
+        </button>
+        <button type="button" className="tombol tombol--garis" onClick={onTidakHadir} disabled={sibuk}>
+          Tidak hadir
+        </button>
+      </div>
+
+      <div className="panggil__tautan">
+        <a className="tautan" href={item.link_wa_pelanggan} target="_blank" rel="noreferrer">
+          <Ikon nama="pesan" />
+          Kabari via WhatsApp
+        </a>
+        <button type="button" className="tautan tautan--netral" onClick={onBatalPanggil} disabled={sibuk}>
+          Batal panggil
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function Kosong({ judul, children }) {
+  return (
+    <div className="kosong">
+      <p className="kosong__judul">{judul}</p>
+      {children && <p className="teks-redup">{children}</p>}
+    </div>
+  );
+}
+
+function BarisMuat() {
+  return (
+    <ul className="daftar" aria-busy="true" aria-label="Memuat antrean">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="baris baris--posisi">
+          <span className="kerangka-muat" style={{ width: 16, height: 16 }} />
+          <span className="kerangka-muat" style={{ width: 68, height: 32 }} />
+          <span className="baris__isi">
+            <span className="kerangka-muat" style={{ width: "60%", height: 16 }} />
+            <span className="kerangka-muat" style={{ width: "40%", height: 12, marginTop: 8 }} />
+          </span>
+          <span className="kerangka-muat" style={{ width: 80, height: 40 }} />
+        </li>
+      ))}
+    </ul>
   );
 }
