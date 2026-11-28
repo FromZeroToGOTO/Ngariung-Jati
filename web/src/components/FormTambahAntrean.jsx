@@ -58,7 +58,7 @@ export default function FormTambahAntrean({ onTutup }) {
     <form className="kartu form-tambah" onSubmit={kirim} noValidate>
       <div className="form-tambah__kepala">
         <h2>Tambah antrean manual</h2>
-        <button type="button" className="tombol tombol--garis form-tambah__tutup" onClick={onTutup}>
+        <button type="button" className="tombol tombol--lembut form-tambah__tutup" onClick={onTutup}>
           Tutup
         </button>
       </div>

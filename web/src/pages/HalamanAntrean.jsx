@@ -113,6 +113,23 @@ export default function HalamanAntrean() {
 
   return (
     <KerangkaStaf judul="Antrean">
+      {/* Satu panel ringkas, bukan deretan kotak statistik: angka ini hanya membantu memutuskan,
+          yang utama tetap karcis "Sedang dipanggil" di bawah */}
+      <section className="kartu antrean__ringkasan" aria-label="Ringkasan">
+        <p>
+          <strong>{antrean?.ringkasan.menunggu ?? "–"}</strong> grup menunggu
+          <small>{antrean ? `${antrean.ringkasan.total_orang_menunggu} orang` : "\u00a0"}</small>
+        </p>
+        <p className="antrean__ringkasan--siap">
+          <strong>{meja?.kosong ?? "–"}</strong> meja kosong
+          <small>{meja ? `dari ${meja.total} meja` : "\u00a0"}</small>
+        </p>
+        <p className={meja?.perlu_dibersihkan > 0 ? "antrean__ringkasan--kuning" : undefined}>
+          <strong>{meja?.perlu_dibersihkan ?? "–"}</strong> perlu dibersihkan
+          <small>{meja ? "meja" : "\u00a0"}</small>
+        </p>
+      </section>
+
       <p className="antrean__waktu teks-redup">
         {formatHariJam(new Date(sekarang))}
         <span className={"antrean__langsung" + (tersambung ? " antrean__langsung--aktif" : "")}>
@@ -120,24 +137,6 @@ export default function HalamanAntrean() {
           {tersambung ? "langsung" : "menyambungkan..."}
         </span>
       </p>
-
-      <section className="antrean__ringkasan" aria-label="Ringkasan">
-        <div className="kartu antrean__angka">
-          <strong>{antrean?.ringkasan.menunggu ?? "–"}</strong>
-          <span>grup menunggu</span>
-          <small>{antrean?.ringkasan.total_orang_menunggu ?? 0} orang</small>
-        </div>
-        <div className="kartu antrean__angka antrean__angka--hijau">
-          <strong>{meja?.kosong ?? "–"}</strong>
-          <span>meja kosong</span>
-          <small>dari {meja?.total ?? 0}</small>
-        </div>
-        <div className="kartu antrean__angka antrean__angka--kuning">
-          <strong>{meja?.perlu_dibersihkan ?? "–"}</strong>
-          <span>perlu dibersihkan</span>
-          <small>meja</small>
-        </div>
-      </section>
 
       {galat && (
         <p className="pesan-error antrean__galat" role="alert">
@@ -157,142 +156,160 @@ export default function HalamanAntrean() {
         </button>
       )}
 
-      {/* ---------- Sedang dipanggil ---------- */}
-      <h2 className="antrean__subjudul">Sedang dipanggil {dipanggil.length > 0 && `(${dipanggil.length})`}</h2>
-      {dipanggil.length === 0 ? (
-        <p className="kartu teks-redup">
-          Belum ada yang dipanggil. Tekan <strong>Panggil</strong> pada antrean di bawah.
-        </p>
-      ) : (
-        <div className="antrean__daftar">
-          {dipanggil.map((item) => {
-            const sisa = Math.max(0, (item.sisa_detik_toleransi ?? 0) - berlalu);
-            const proses = sedangProses === item.id;
-            return (
-              <section key={item.id} className="kartu antrean__dipanggil">
-                <div className="antrean__dipanggil-atas">
-                  <div>
-                    <p className="antrean__nomor-besar">{item.nomor}</p>
-                    <p className="teks-redup">
-                      {item.nama} · {item.jumlah_orang} orang
-                      {item.sumber === "booking" && <span className="antrean__lencana">booking</span>}
-                    </p>
-                  </div>
-                  <p
-                    className={"antrean__sisa-waktu" + (sisa === 0 ? " antrean__sisa-waktu--habis" : "")}
-                    title="Sisa waktu hadir; setelah habis antrean dilewati otomatis"
-                  >
-                    {sisa === 0 ? "waktu habis" : formatDetik(sisa)}
-                  </p>
-                </div>
-                <progress className="antrean__bar" aria-label="Sisa waktu hadir" max={300} value={Math.min(sisa, 300)} />
-
-                <div className="antrean__aksi">
-                  <button
-                    type="button"
-                    className="tombol tombol--utama"
-                    onClick={() => setDialog({ antrean: item, sebagian: false })}
-                    disabled={proses}
-                  >
-                    Hadir
-                  </button>
-                  <button
-                    type="button"
-                    className="tombol tombol--garis"
-                    onClick={() => setDialog({ antrean: item, sebagian: true })}
-                    disabled={proses || item.jumlah_orang < 2}
-                  >
-                    Hadir sebagian
-                  </button>
-                  <button
-                    type="button"
-                    className="tombol tombol--garis"
-                    onClick={() => ubahStatus(item, "dilewati", `Tandai ${item.nomor} tidak hadir? Antrean akan dilewati.`)}
-                    disabled={proses}
-                  >
-                    Tidak hadir
-                  </button>
-                </div>
-                <div className="antrean__aksi-kecil">
-                  <a href={item.link_wa_pelanggan} target="_blank" rel="noreferrer">
-                    Kabari via WhatsApp
-                  </a>
-                  <button type="button" onClick={() => ubahStatus(item, "menunggu")} disabled={proses}>
-                    Batal panggil
-                  </button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ---------- Hadir sebagian ---------- */}
-      {hadirSebagian.length > 0 && (
+      {/* Sebelum data pertama datang: "memuat", bukan "kosong" (supaya tidak dikira tidak ada antrean) */}
+      {antrean ? (
         <>
-          <h2 className="antrean__subjudul">Menunggu sisa grup ({hadirSebagian.length})</h2>
-          <ul className="antrean__daftar">
-            {hadirSebagian.map((item) => (
-              <li key={item.id} className="kartu antrean__baris">
-                <span className="antrean__nomor">{item.nomor}</span>
-                <div className="antrean__baris-isi">
-                  <strong>{item.nama}</strong>
-                  <span className="teks-redup">
-                    {item.jumlah_hadir} dari {item.jumlah_orang} orang sudah duduk
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="tombol tombol--garis antrean__panggil"
-                  onClick={() => ubahStatus(item, "duduk")}
-                  disabled={sedangProses === item.id}
-                >
-                  Sisa datang
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+          {/* ---------- Sedang dipanggil ---------- */}
+          <h2 className="antrean__subjudul">Sedang dipanggil {dipanggil.length > 0 && `(${dipanggil.length})`}</h2>
+          {dipanggil.length === 0 ? (
+            <p className="kartu teks-redup">
+              Belum ada yang dipanggil. Tekan <strong>Panggil</strong> pada antrean di bawah.
+            </p>
+          ) : (
+            <div className="antrean__daftar">
+              {dipanggil.map((item) => {
+                const sisa = Math.max(0, (item.sisa_detik_toleransi ?? 0) - berlalu);
+                const proses = sedangProses === item.id;
+                return (
+                  // Karcis: nomor di bagian atas, aksi di bawah garis sobekan
+                  <section key={item.id} className="karcis antrean__dipanggil" aria-label={`Dipanggil ${item.nomor}`}>
+                    <div className="antrean__dipanggil-atas">
+                      <div>
+                        <p className="karcis__label">Nomor dipanggil</p>
+                        <p className="antrean__nomor-besar nomor-antrean">{item.nomor}</p>
+                        <p className="antrean__siapa">
+                          {item.nama} · {item.jumlah_orang} orang
+                          {item.sumber === "booking" && <span className="chip chip--kuning antrean__chip">booking</span>}
+                        </p>
+                      </div>
+                      <p className={"antrean__sisa-waktu" + (sisa === 0 ? " antrean__sisa-waktu--habis" : "")}>
+                        <small>{sisa === 0 ? "batas hadir" : "sisa waktu hadir"}</small>
+                        <strong>{sisa === 0 ? "habis" : formatDetik(sisa)}</strong>
+                      </p>
+                    </div>
+                    <progress className="antrean__bar" aria-label="Sisa waktu hadir" max={300} value={Math.min(sisa, 300)} />
+                    <p className="antrean__catatan-waktu teks-redup">
+                      Kalau waktu habis, antrean dilewati otomatis.
+                    </p>
+                    <div className="karcis__sobek" aria-hidden="true" />
 
-      {/* ---------- Berikutnya ---------- */}
-      <h2 className="antrean__subjudul">
-        Berikutnya {menunggu.length > 0 && `(${menunggu.length})`}
-        <small>walk-in dulu, lalu booking</small>
-      </h2>
-      {antrean && menunggu.length === 0 ? (
-        <p className="kartu teks-redup">Tidak ada antrean yang menunggu.</p>
+                    <div className="antrean__aksi">
+                      <button
+                        type="button"
+                        className="tombol tombol--utama"
+                        onClick={() => setDialog({ antrean: item, sebagian: false })}
+                        disabled={proses}
+                      >
+                        Hadir
+                      </button>
+                      <button
+                        type="button"
+                        className="tombol tombol--garis"
+                        onClick={() => setDialog({ antrean: item, sebagian: true })}
+                        disabled={proses || item.jumlah_orang < 2}
+                      >
+                        Hadir sebagian
+                      </button>
+                      <button
+                        type="button"
+                        className="tombol tombol--lembut"
+                        onClick={() => ubahStatus(item, "dilewati", `Tandai ${item.nomor} tidak hadir? Antrean akan dilewati.`)}
+                        disabled={proses}
+                      >
+                        Tidak hadir
+                      </button>
+                    </div>
+                    <div className="antrean__aksi-kecil">
+                      <a href={item.link_wa_pelanggan} target="_blank" rel="noreferrer">
+                        Kabari via WhatsApp
+                      </a>
+                      <button type="button" onClick={() => ubahStatus(item, "menunggu")} disabled={proses}>
+                        Batal panggil
+                      </button>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ---------- Hadir sebagian ---------- */}
+          {hadirSebagian.length > 0 && (
+            <>
+              <h2 className="antrean__subjudul">Menunggu sisa grup ({hadirSebagian.length})</h2>
+              <ul className="daftar-garis">
+                {hadirSebagian.map((item) => (
+                  <li key={item.id} className="antrean__baris">
+                    <span className="antrean__nomor nomor-antrean">{item.nomor}</span>
+                    <div className="antrean__baris-isi">
+                      <strong>{item.nama}</strong>
+                      <span className="teks-redup">
+                        {item.jumlah_hadir} dari {item.jumlah_orang} orang sudah duduk
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="tombol tombol--lembut antrean__panggil"
+                      onClick={() => ubahStatus(item, "duduk")}
+                      disabled={sedangProses === item.id}
+                    >
+                      Sisa datang
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {/* ---------- Berikutnya ---------- */}
+          <h2 className="antrean__subjudul">
+            Berikutnya {menunggu.length > 0 && `(${menunggu.length})`}
+            <small>walk-in dulu, lalu booking</small>
+          </h2>
+          {menunggu.length === 0 ? (
+            <p className="kartu teks-redup">
+              Tidak ada antrean yang menunggu. Pelanggan baru masuk lewat QR di pintu, atau tambahkan lewat{" "}
+              <strong>Tambah antrean manual</strong>.
+            </p>
+          ) : (
+            <ul className="daftar-garis">
+              {menunggu.map((item) => (
+                <li key={item.id} className="antrean__baris">
+                  <span className="antrean__posisi" aria-label={`Posisi ${item.posisi}`}>
+                    {item.posisi}
+                  </span>
+                  <span className="antrean__nomor nomor-antrean">{item.nomor}</span>
+                  <div className="antrean__baris-isi">
+                    <strong>
+                      {item.nama} · {item.jumlah_orang} orang
+                    </strong>
+                    <span className="teks-redup">
+                      menunggu {item.menunggu_menit} menit
+                    </span>
+                    {(item.sumber === "booking" || item.jumlah_orang > KAPASITAS_MEJA_TERBESAR) && (
+                      <span className="antrean__chips">
+                        {item.sumber === "booking" && <span className="chip chip--kuning">booking</span>}
+                        {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && <span className="chip">gabung meja</span>}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="tombol tombol--utama antrean__panggil"
+                    onClick={() => ubahStatus(item, "dipanggil")}
+                    disabled={sedangProses === item.id}
+                  >
+                    Panggil
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       ) : (
-        <ul className="antrean__daftar">
-          {menunggu.map((item) => (
-            <li key={item.id} className="kartu antrean__baris">
-              <span className="antrean__posisi" title="Posisi">
-                {item.posisi}
-              </span>
-              <span className="antrean__nomor">{item.nomor}</span>
-              <div className="antrean__baris-isi">
-                <strong>
-                  {item.nama} · {item.jumlah_orang} orang
-                </strong>
-                <span className="teks-redup">
-                  menunggu {item.menunggu_menit} menit
-                  {item.sumber === "booking" && <span className="antrean__lencana">booking</span>}
-                  {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && (
-                    <span className="antrean__lencana">gabung meja</span>
-                  )}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="tombol tombol--garis antrean__panggil"
-                onClick={() => ubahStatus(item, "dipanggil")}
-                disabled={sedangProses === item.id}
-              >
-                Panggil
-              </button>
-            </li>
-          ))}
-        </ul>
+        <p className="kartu teks-redup antrean__memuat" aria-live="polite">
+          {galat ? "Antrean belum bisa dimuat. Dicoba lagi otomatis tiap 30 detik." : "Memuat antrean..."}
+        </p>
       )}
 
       {dialog && (

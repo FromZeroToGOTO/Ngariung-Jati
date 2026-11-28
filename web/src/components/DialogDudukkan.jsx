@@ -1,17 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, getErrorMessage } from "../lib/api";
 import "./DialogDudukkan.css";
 
 const MAKS_MEJA = 4; // POST /sessions: 1-4 meja, meja pertama = meja utama
 
 /**
- * Jendela "Pilih meja" saat antrean hadir: GET /tables/suggest + GET /tables?status=kosong, lalu POST /sessions.
+ * Jendela "Pilih meja": GET /tables/suggest + GET /tables?status=kosong, lalu POST /sessions.
  * Meja saran langsung terpilih; penerima tamu boleh memilih meja kosong lain (saran hanya saran).
- * sebagian = true: hanya sebagian grup yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
+ *
+ * Dua pemakaian:
+ *   - antrean diisi: antrean yang dipanggil hadir (dari dashboard antrean).
+ *     sebagian = true: hanya sebagian grup yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
+ *   - antrean kosong: tamu datang langsung tanpa antrean saat ada meja kosong (dari halaman meja).
+ *     mejaAwal = meja yang diketuk, langsung terpilih saat jendela dibuka.
  */
-export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }) {
+export default function DialogDudukkan({ antrean = null, sebagian = false, mejaAwal = null, onTutup, onSelesai }) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
-  const [jumlah, setJumlah] = useState(sebagian ? Math.max(1, antrean.jumlah_orang - 1) : antrean.jumlah_orang);
+  let jumlahAwal = mejaAwal?.kapasitas ?? 2;
+  if (antrean) jumlahAwal = sebagian ? Math.max(1, antrean.jumlah_orang - 1) : antrean.jumlah_orang;
+  const [jumlah, setJumlah] = useState(jumlahAwal);
+  const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
   const [saran, setSaran] = useState(null);
   const [mejaKosong, setMejaKosong] = useState([]);
   const [dipilih, setDipilih] = useState([]);
@@ -29,7 +37,13 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
         if (batal) return;
         setSaran(resSaran.data.data);
         setMejaKosong(resMeja.data.data.items);
-        setDipilih(resSaran.data.data.meja.map((m) => m.id));
+        // Pertama kali dibuka dari meja yang diketuk: meja itu yang terpilih. Setelah jumlah orang diubah: ikut saran
+        if (mejaAwalBelumDipakai.current) {
+          mejaAwalBelumDipakai.current = false;
+          setDipilih([mejaAwal.id]);
+        } else {
+          setDipilih(resSaran.data.data.meja.map((m) => m.id));
+        }
         setGalat("");
       })
       .catch((error) => {
@@ -38,16 +52,15 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
     return () => {
       batal = true;
     };
-  }, [jumlah]);
+  }, [jumlah, mejaAwal]);
 
-  // Esc menutup jendela
+  // <dialog> bawaan browser: showModal() memberi latar gelap, mengunci fokus, dan Esc memicu "cancel"
+  const refDialog = useRef(null);
   useEffect(() => {
-    const tutupDenganEsc = (e) => {
-      if (e.key === "Escape") onTutup();
-    };
-    document.addEventListener("keydown", tutupDenganEsc);
-    return () => document.removeEventListener("keydown", tutupDenganEsc);
-  }, [onTutup]);
+    const dialog = refDialog.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
 
   function pilih(id) {
     setDipilih((lama) => {
@@ -61,7 +74,11 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
     setSedangKirim(true);
     setGalat("");
     try {
-      await api.post("/sessions", { table_ids: dipilih, jumlah_orang: jumlah, queue_entry_id: antrean.id });
+      await api.post("/sessions", {
+        table_ids: dipilih,
+        jumlah_orang: jumlah,
+        ...(antrean && { queue_entry_id: antrean.id }),
+      });
       onSelesai();
     } catch (error) {
       setGalat(getErrorMessage(error));
@@ -73,25 +90,81 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
   const totalKursi = mejaDipilih.reduce((s, m) => s + m.kapasitas, 0);
   const bedaArea = new Set(mejaDipilih.map((m) => m.area)).size > 1;
 
+  // saran masih null = data meja belum pernah datang (memuat, atau gagal dimuat)
+  const sedangMemuat = saran === null && !galat;
+
+  let labelTombol = `Dudukkan di ${mejaDipilih.map((m) => m.nomor).join(" + ")}`;
+  if (dipilih.length === 0) labelTombol = "Pilih meja dulu";
+  if (sedangMemuat) labelTombol = "Memuat meja...";
+  if (sedangKirim) labelTombol = "Menyimpan...";
+
+  let isiMeja;
+  if (saran === null) {
+    isiMeja = sedangMemuat && <p className="teks-redup">Memuat meja kosong...</p>;
+  } else if (mejaKosong.length === 0) {
+    isiMeja = (
+      <p className="teks-redup">
+        Tidak ada meja kosong. Tunggu sampai ada meja yang selesai dibersihkan, lalu buka jendela ini lagi.
+      </p>
+    );
+  } else {
+    isiMeja = (
+      <div className="dialog__meja">
+        {mejaKosong.map((m) => {
+          const urut = dipilih.indexOf(m.id);
+          return (
+            <button
+              key={m.id}
+              type="button"
+              className={"dialog__meja-item" + (urut >= 0 ? " dialog__meja-item--dipilih" : "")}
+              onClick={() => pilih(m.id)}
+              aria-pressed={urut >= 0}
+            >
+              <strong>{m.nomor}</strong>
+              <span>
+                {m.kapasitas} kursi · {m.area}
+              </span>
+              {urut === 0 && dipilih.length > 1 && <small>utama</small>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <div className="dialog-latar" onClick={onTutup}>
-      <div
-        className="dialog kartu"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="judul-dudukkan"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // Klik di latar gelap (di luar isi) menutup jendela: target klik = elemen <dialog> itu sendiri
+    <dialog
+      ref={refDialog}
+      className="dialog"
+      aria-labelledby="judul-dudukkan"
+      onCancel={(e) => {
+        e.preventDefault();
+        onTutup();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onTutup();
+      }}
+    >
+      <div className="dialog__isi">
         <div className="dialog__kepala">
           <h2 id="judul-dudukkan">
-            {sebagian ? "Hadir sebagian" : "Hadir"} · {antrean.nomor}
+            {antrean ? (
+              <>
+                {sebagian ? "Hadir sebagian" : "Hadir"} · <span className="nomor-antrean">{antrean.nomor}</span>
+              </>
+            ) : (
+              "Dudukkan tamu"
+            )}
           </h2>
           <button type="button" className="dialog__tutup" onClick={onTutup} aria-label="Tutup">
             ×
           </button>
         </div>
         <p className="teks-redup">
-          {antrean.nama} · didaftarkan {antrean.jumlah_orang} orang
+          {antrean
+            ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang`
+            : "Tamu datang langsung, tanpa nomor antrean."}
         </p>
 
         <div className="dialog__jumlah">
@@ -102,7 +175,7 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
               className="tombol tombol--garis"
               onClick={() => setJumlah((n) => Math.max(1, n - 1))}
               disabled={jumlah <= 1}
-              aria-label="Kurangi"
+              aria-label="Kurangi jumlah orang"
             >
               −
             </button>
@@ -112,7 +185,7 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
               className="tombol tombol--garis"
               onClick={() => setJumlah((n) => Math.min(maksOrang, n + 1))}
               disabled={jumlah >= maksOrang}
-              aria-label="Tambah"
+              aria-label="Tambah jumlah orang"
             >
               +
             </button>
@@ -133,30 +206,7 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
         )}
 
         <p className="dialog__label">Meja kosong (pilih maks {MAKS_MEJA}, yang pertama = meja utama)</p>
-        {mejaKosong.length === 0 ? (
-          <p className="teks-redup">Tidak ada meja kosong.</p>
-        ) : (
-          <div className="dialog__meja">
-            {mejaKosong.map((m) => {
-              const urut = dipilih.indexOf(m.id);
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={"dialog__meja-item" + (urut >= 0 ? " dialog__meja-item--dipilih" : "")}
-                  onClick={() => pilih(m.id)}
-                  aria-pressed={urut >= 0}
-                >
-                  <strong>{m.nomor}</strong>
-                  <span>
-                    {m.kapasitas} kursi · {m.area}
-                  </span>
-                  {urut === 0 && dipilih.length > 1 && <small>utama</small>}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {isiMeja}
 
         {mejaDipilih.length > 0 && totalKursi < jumlah && (
           <p className="dialog__peringatan">
@@ -174,15 +224,11 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
           type="button"
           className="tombol tombol--utama tombol--penuh"
           onClick={dudukkan}
-          disabled={sedangKirim || dipilih.length === 0 || bedaArea}
+          disabled={sedangKirim || sedangMemuat || dipilih.length === 0 || bedaArea}
         >
-          {sedangKirim
-            ? "Menyimpan..."
-            : dipilih.length === 0
-              ? "Pilih meja dulu"
-              : `Dudukkan di ${mejaDipilih.map((m) => m.nomor).join(" + ")}`}
+          {labelTombol}
         </button>
       </div>
-    </div>
+    </dialog>
   );
 }

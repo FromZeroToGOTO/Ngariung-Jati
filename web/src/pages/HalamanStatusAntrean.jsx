@@ -108,13 +108,14 @@ export default function HalamanStatusAntrean() {
   const bisaBatal = ["menunggu", "dipanggil"].includes(data.status);
 
   return (
-    <KerangkaPelanggan judul="Status antrean">
-      <section className={`kartu antrean-p__tiket antrean-p__tiket--${data.status}`}>
+    <KerangkaPelanggan judul="Status antrean" judulTab={`Status antrean ${data.nomor}`}>
+      {/* Karcis antrean: nomor di atas, keadaan antrean di bawah garis sobekan */}
+      <section className={`karcis antrean-p__tiket antrean-p__tiket--${data.status}`}>
         <div className="antrean-p__tiket-atas">
           <div>
-            <p className="teks-redup">Nomor antrean</p>
-            <p className="antrean-p__nomor">{data.nomor}</p>
-            <p className="teks-redup">
+            <p className="karcis__label">Nomor antrean</p>
+            <p className="antrean-p__nomor nomor-antrean">{data.nomor}</p>
+            <p className="antrean-p__siapa">
               {data.nama} · {data.jumlah_orang} orang
             </p>
           </div>
@@ -123,6 +124,7 @@ export default function HalamanStatusAntrean() {
             {tersambung ? "Diperbarui otomatis" : "Menyambungkan..."}
           </p>
         </div>
+        <div className="karcis__sobek" aria-hidden="true" />
         <IsiStatus data={data} />
       </section>
 
@@ -143,13 +145,13 @@ export default function HalamanStatusAntrean() {
                 <button type="button" className="tombol tombol--utama" onClick={batalkan} disabled={sedangBatal}>
                   {sedangBatal ? "Membatalkan..." : "Ya, batalkan"}
                 </button>
-                <button type="button" className="tombol tombol--garis" onClick={() => setKonfirmasiBatal(false)}>
+                <button type="button" className="tombol tombol--lembut" onClick={() => setKonfirmasiBatal(false)}>
                   Tidak
                 </button>
               </div>
             </>
           ) : (
-            <button type="button" className="tombol tombol--garis" onClick={() => setKonfirmasiBatal(true)}>
+            <button type="button" className="tombol tombol--lembut" onClick={() => setKonfirmasiBatal(true)}>
               Batal antre
             </button>
           ))}
@@ -167,26 +169,22 @@ function IsiStatus({ data }) {
   switch (data.status) {
     case "menunggu":
       return (
-        <div className="antrean-p__isi">
-          <div className="antrean-p__angka">
-            <div>
-              <strong>{data.posisi ?? "–"}</strong>
-              <span>posisi kamu</span>
-            </div>
-            <div>
-              <strong>{data.antrean_di_depan ?? "–"}</strong>
-              <span>grup di depan</span>
-            </div>
+        <dl className="antrean-p__rincian">
+          <div>
+            <dt>Posisi kamu</dt>
+            <dd>{data.posisi ?? "–"}</dd>
+          </div>
+          <div>
+            <dt>Grup di depan</dt>
+            <dd>{data.antrean_di_depan ?? "–"}</dd>
           </div>
           {data.estimasi_min !== null && data.estimasi_max !== null && (
-            <p className="antrean-p__estimasi">
-              Perkiraan menunggu{" "}
-              <strong>
-                {data.estimasi_max === 0 ? "sebentar lagi" : `${data.estimasi_min}–${data.estimasi_max} menit`}
-              </strong>
-            </p>
+            <div>
+              <dt>Perkiraan menunggu</dt>
+              <dd>{data.estimasi_max === 0 ? "sebentar lagi" : `${data.estimasi_min}–${data.estimasi_max} menit`}</dd>
+            </div>
           )}
-        </div>
+        </dl>
       );
     case "dipanggil":
       return (
@@ -261,7 +259,7 @@ function MenuFavorit() {
       <ol className="antrean-p__menu">
         {MENU_FAVORIT.map((menu, i) => (
           <li key={menu.nama}>
-            <span className="antrean-p__peringkat">{i + 1}</span>
+            <span className="antrean-p__peringkat">{i + 1}.</span>
             <div>
               <strong>{menu.nama}</strong>
               <span className="teks-redup">{menu.keterangan}</span>

@@ -94,7 +94,7 @@ export default function HalamanDaftarAntrean() {
       )}
 
       <form className="kartu antrean-p__form" onSubmit={kirim} noValidate>
-        <p className="teks-redup">
+        <p className="antrean-p__pengantar">
           Restoran sedang penuh. Isi data di bawah, lalu pantau giliranmu langsung dari HP.
         </p>
 

@@ -1,17 +1,29 @@
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useJudulHalaman } from "../lib/judulHalaman";
 import { NAMA_PERAN } from "../lib/peran";
 import "./KerangkaStaf.css";
 
-// Kerangka semua halaman staf: bar atas (nama aplikasi, judul, staf yang login, tombol Keluar) + isi
+// Tab per peran, hanya ke halaman yang sudah ada. Peran lain belum punya lebih dari satu halaman
+const TAB_PERAN = {
+  penerima_tamu: [
+    { ke: "/penerima-tamu", label: "Antrean" },
+    { ke: "/penerima-tamu/meja", label: "Meja" },
+  ],
+};
+
+// Kerangka semua halaman staf: bar atas (nama aplikasi, judul, staf yang login, tombol Keluar), tab, isi
 export default function KerangkaStaf({ judul, children }) {
   const { user, logout } = useAuth();
+  useJudulHalaman(judul);
+  const tab = TAB_PERAN[user?.peran];
 
   return (
     <div className="kerangka">
       <header className="kerangka__bar">
         <div className="kerangka__bar-isi">
           <div>
-            <p className="kerangka__merek merek">Ngariung Jati</p>
+            <p className="kerangka__merek merek">Sumping.ai</p>
             <h1 className="kerangka__judul">{judul}</h1>
           </div>
           <div className="kerangka__akun">
@@ -24,6 +36,15 @@ export default function KerangkaStaf({ judul, children }) {
             </button>
           </div>
         </div>
+        {tab && (
+          <nav className="kerangka__tab" aria-label="Halaman">
+            {tab.map((t) => (
+              <NavLink key={t.ke} to={t.ke} end className="kerangka__tab-item">
+                {t.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </header>
       <main className="kerangka__isi">{children}</main>
     </div>

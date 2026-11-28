@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getErrorMessage } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { useJudulHalaman } from "../lib/judulHalaman";
 import { halamanAwal } from "../lib/peran";
 import "./HalamanLogin.css";
 
@@ -15,6 +16,7 @@ function ambilErrorPerField(error) {
 export default function HalamanLogin() {
   const { login, user, status, cekSesi } = useAuth();
   const navigate = useNavigate();
+  useJudulHalaman("Masuk");
 
   const [form, setForm] = useState({ username: "", password: "" });
   const [errorField, setErrorField] = useState({});
@@ -61,9 +63,15 @@ export default function HalamanLogin() {
 
   return (
     <main className="login">
+      <section className="login__kepala">
+        <p className="login__label">Khusus staf, Warung Pengkolan Jati Cabang 2</p>
+        <h1 className="login__judul merek">Sumping.ai</h1>
+        <p className="login__tagline">Antrean, meja, dan pesanan Warung Pengkolan Jati dalam satu layar.</p>
+      </section>
+
       <div className="login__kartu kartu">
-        <p className="login__label">Khusus staf · Cabang 2</p>
-        <h1 className="login__judul merek">Ngariung Jati</h1>
+        <h2 className="login__sapaan">Masuk</h2>
+        <p className="teks-redup">Gunakan akun staf yang diberikan manager.</p>
 
         <form className="login__form" onSubmit={handleSubmit} noValidate>
           <div className="field">

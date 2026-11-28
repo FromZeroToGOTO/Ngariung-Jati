@@ -1,34 +1,35 @@
-.dialog-latar {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(58, 36, 22, 0.45);
-}
-
-/* Di HP muncul dari bawah (bottom sheet), di laptop di tengah */
+/* <dialog> bawaan browser. Di HP menempel di bawah layar, di laptop di tengah.
+   Satu-satunya elemen berbayangan: jendela ini memang berada di atas halaman */
 .dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   width: 100%;
   max-width: 480px;
   max-height: 90svh;
-  overflow-y: auto;
-  padding: 20px 16px;
+  margin: auto auto 0;
+  padding: 0;
+  color: var(--teks-tua);
+  background: var(--latar-kartu);
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  box-shadow: var(--bayangan-jendela);
+}
+
+.dialog::backdrop {
+  background: rgba(46, 32, 20, 0.55);
+}
+
+/* Isi diberi padding sendiri, supaya klik di dalam jendela tidak dianggap klik di latar */
+.dialog__isi {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 20px;
   text-align: left;
-  border-radius: 18px 18px 0 0;
 }
 
 @media (min-width: 600px) {
-  .dialog-latar {
-    align-items: center;
-  }
-
   .dialog {
-    border-radius: 18px;
+    margin: auto;
+    border-radius: 12px;
   }
 }
 
@@ -36,41 +37,63 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--garis);
 }
 
 .dialog__kepala h2 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
 }
 
-.dialog__tutup {
-  width: 36px;
-  height: 36px;
-  font-size: 24px;
-  line-height: 1;
-  color: var(--cokelat-teks);
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
+.dialog__kepala .nomor-antrean {
+  color: var(--utama);
 }
 
+.dialog__tutup {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--teks-tua);
+  background: transparent;
+  border: 1.5px solid var(--garis);
+  border-radius: var(--sudut-kontrol);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.dialog__tutup:hover {
+  background: var(--utama-sorot);
+  border-color: var(--garis-tegas);
+}
+
+.dialog__tutup:active {
+  background: var(--utama-tekan);
+}
+
+/* Jumlah orang: label kiri, stepper kanan */
 .dialog__jumlah {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .dialog__jumlah > div {
   display: grid;
-  grid-template-columns: 40px 90px 40px;
+  grid-template-columns: 44px 84px 44px;
   align-items: center;
 }
 
 .dialog__jumlah .tombol {
-  height: 40px;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
   font-size: 20px;
 }
@@ -83,16 +106,18 @@
 .dialog__saran {
   padding: 10px 12px;
   font-size: 14px;
-  background: var(--krem);
-  border-radius: 10px;
+  color: var(--siap-teks);
+  background: var(--siap-latar);
+  border-radius: var(--sudut-kontrol);
 }
 
 .dialog__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cokelat-teks);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teks-redup);
 }
 
+/* Pilihan meja: kotak bergaris, yang terpilih terisi warna utama */
 .dialog__meja {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
@@ -104,37 +129,63 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-height: 56px;
   padding: 8px 10px;
-  font-size: 15px;
-  color: var(--cokelat-tua);
-  background: #fff;
-  border: 1px solid var(--garis);
-  border-radius: 10px;
+  font-size: 16px;
+  color: var(--teks-tua);
+  background: var(--latar-kartu);
+  border: 1.5px solid var(--garis);
+  border-radius: var(--sudut-kontrol);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.dialog__meja-item strong {
+  font-family: var(--huruf-judul);
+  font-weight: 700;
 }
 
 .dialog__meja-item span {
-  font-size: 11px;
-  color: var(--cokelat-teks);
+  font-size: 12px;
+  color: var(--teks-redup);
 }
 
 .dialog__meja-item small {
   position: absolute;
   top: 6px;
-  right: 6px;
-  font-size: 9px;
+  right: 8px;
+  font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
-  color: var(--oranye);
+  /* teks terang di atas warna utama: 5,9 : 1 */
+  color: var(--teks-terang);
 }
 
-.dialog__meja-item--dipilih {
-  background: #fdf0e6;
-  border-color: var(--oranye);
-  box-shadow: inset 0 0 0 1px var(--oranye);
+.dialog__meja-item:hover:not(.dialog__meja-item--dipilih) {
+  border-color: var(--utama);
+}
+
+.dialog__meja-item:active {
+  background: var(--utama-muda);
+}
+
+.dialog__meja-item--dipilih,
+.dialog__meja-item--dipilih:active {
+  color: #fff;
+  background: var(--utama);
+  border-color: var(--utama);
+}
+
+.dialog__meja-item--dipilih span {
+  color: var(--teks-terang);
 }
 
 .dialog__peringatan {
-  font-size: 13px;
+  padding: 10px 12px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--oranye);
+  color: var(--kuning-teks);
+  background: var(--kuning-latar);
+  border-radius: var(--sudut-kontrol);
 }

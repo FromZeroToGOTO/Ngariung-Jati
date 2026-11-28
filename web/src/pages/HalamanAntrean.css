@@ -1,43 +1,75 @@
+/* Dashboard antrean penerima tamu. Titik fokus: karcis "Sedang dipanggil" (lihat DESIGN.md) */
+
+/* ---------- Ringkasan: satu panel, tiga angka dipisah garis ---------- */
+.antrean__ringkasan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 12px 0;
+}
+
+.antrean__ringkasan p {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.antrean__ringkasan p + p {
+  border-left: 1px solid var(--garis);
+}
+
+.antrean__ringkasan strong {
+  font-family: var(--huruf-judul);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.antrean__ringkasan small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--teks-redup);
+}
+
+/* Warna hanya kalau angkanya punya arti: biru = ada meja siap, kuning = ada meja yang perlu dibersihkan */
+.antrean__ringkasan--siap strong {
+  color: var(--siap-teks);
+}
+
+.antrean__ringkasan--kuning strong {
+  color: var(--kuning-teks);
+}
+
+/* ---------- Waktu dan sambungan ---------- */
 .antrean__waktu {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-top: 12px;
 }
 
+/* Titik menandai keadaan nyata (tersambung real-time atau belum), tanpa efek berpendar */
 .antrean__langsung {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .antrean__langsung > span {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--garis);
+  background: var(--garis-tegas);
 }
 
 .antrean__langsung--aktif > span {
-  background: var(--hijau-teks);
-  box-shadow: 0 0 0 3px var(--hijau-latar);
-}
-
-.antrean__subjudul {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 20px 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.antrean__subjudul small {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--cokelat-teks);
+  background: var(--siap-teks);
 }
 
 .antrean__galat {
@@ -48,46 +80,31 @@
   margin-top: 12px;
 }
 
-/* ---------- Ringkasan ---------- */
-.antrean__ringkasan {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.antrean__subjudul {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 12px;
+  margin: 24px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
 }
 
-.antrean__angka {
+.antrean__subjudul small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--teks-redup);
+}
+
+.antrean__memuat {
+  margin-top: 24px;
+}
+
+/* ---------- Sedang dipanggil (karcis) ---------- */
+.antrean__daftar {
   display: flex;
   flex-direction: column;
-  padding: 12px;
-}
-
-.antrean__angka strong {
-  font-size: 24px;
-  line-height: 1.2;
-}
-
-.antrean__angka span {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.antrean__angka small {
-  font-size: 11px;
-  color: var(--cokelat-teks);
-}
-
-.antrean__angka--hijau strong {
-  color: var(--hijau-teks);
-}
-
-.antrean__angka--kuning {
-  border-bottom: 3px solid var(--kuning);
-}
-
-/* ---------- Sedang dipanggil ---------- */
-.antrean__dipanggil {
-  border-left: 4px solid var(--oranye);
+  gap: 12px;
 }
 
 .antrean__dipanggil-atas {
@@ -98,20 +115,46 @@
 }
 
 .antrean__nomor-besar {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: 48px;
+  line-height: 1.05;
+  color: var(--utama);
 }
 
+.antrean__siapa {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.antrean__chip {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+/* Sisa waktu hadir: label kecil + angka besar, rata kanan */
 .antrean__sisa-waktu {
-  font-size: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.antrean__sisa-waktu small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.antrean__sisa-waktu strong {
+  font-family: var(--huruf-judul);
+  font-size: 28px;
   font-weight: 700;
-  color: var(--oranye);
+  line-height: 1.1;
+  color: var(--teks-tua);
   font-variant-numeric: tabular-nums;
 }
 
-.antrean__sisa-waktu--habis {
-  font-size: 14px;
+.antrean__sisa-waktu--habis strong {
   color: var(--merah);
 }
 
@@ -120,87 +163,93 @@
   display: block;
   width: 100%;
   height: 6px;
-  margin-top: 12px;
+  margin-top: 14px;
   appearance: none;
   border: 0;
   border-radius: 3px;
   overflow: hidden;
-  background: var(--garis);
+  background: var(--utama-muda);
 }
 
 .antrean__bar::-webkit-progress-bar {
-  background: var(--garis);
+  background: var(--utama-muda);
 }
 
 .antrean__bar::-webkit-progress-value {
-  background: var(--oranye);
+  background: var(--utama);
 }
 
 .antrean__bar::-moz-progress-bar {
-  background: var(--oranye);
+  background: var(--utama);
+}
+
+.antrean__catatan-waktu {
+  margin-top: 6px;
+  font-size: 12px;
 }
 
 .antrean__aksi {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 8px;
-  margin-top: 14px;
 }
 
 .antrean__aksi .tombol {
   padding: 0 8px;
+  font-size: 14px;
 }
 
 .antrean__aksi-kecil {
   display: flex;
   justify-content: space-between;
-  margin-top: 10px;
-  font-size: 13px;
+  gap: 16px;
+  margin-top: 4px;
 }
 
+/* Tampil seperti tautan, tetapi area sentuh tetap 44 px. Garis bawah supaya tidak dibedakan dengan warna saja */
 .antrean__aksi-kecil a,
 .antrean__aksi-kecil button {
-  padding: 4px 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--oranye);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--utama);
   background: none;
   border: 0;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-/* ---------- Daftar ---------- */
-.antrean__daftar {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.antrean__aksi-kecil a:hover,
+.antrean__aksi-kecil button:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
 }
 
+/* ---------- Daftar bergaris (Berikutnya, Menunggu sisa grup) ---------- */
 .antrean__baris {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 10px 12px;
 }
 
 .antrean__posisi {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  font-size: 12px;
+  width: 20px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--cokelat-teks);
-  background: var(--krem);
-  border-radius: 50%;
+  color: var(--teks-redup);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .antrean__nomor {
   flex: none;
-  width: 48px;
-  font-size: 15px;
-  font-weight: 700;
+  min-width: 56px;
+  font-size: 20px;
+  color: var(--utama);
 }
 
 .antrean__baris-isi {
@@ -208,27 +257,30 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  font-size: 14px;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.antrean__baris-isi strong {
+  font-weight: 700;
 }
 
 .antrean__baris-isi .teks-redup {
-  font-size: 12px;
+  font-size: 13px;
 }
 
-.antrean__lencana {
-  margin-left: 6px;
-  padding: 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--cokelat-tua);
-  background: var(--kuning);
-  border-radius: 6px;
+.antrean__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
 }
 
 .antrean__panggil {
   flex: none;
-  height: 36px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 
 /* ---------- Form tambah antrean manual ---------- */
@@ -237,7 +289,7 @@
   flex-direction: column;
   gap: 14px;
   margin-top: 12px;
-  border-top: 4px solid var(--oranye);
+  padding: 18px 16px;
 }
 
 .form-tambah__kepala {
@@ -247,24 +299,25 @@
 }
 
 .form-tambah__kepala h2 {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 
 .form-tambah__tutup {
-  height: 32px;
-  font-size: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
 }
 
 .form-tambah__hasil {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 14px;
   font-size: 14px;
-  color: var(--hijau-teks);
-  background: var(--hijau-latar);
-  border-radius: 10px;
+  color: var(--siap-teks);
+  background: var(--siap-latar);
+  border-radius: var(--sudut-kontrol);
 }
 
 @media (max-width: 380px) {
@@ -274,5 +327,10 @@
 
   .antrean__aksi .tombol--utama {
     grid-column: 1 / -1;
+  }
+
+  .antrean__nomor {
+    min-width: 48px;
+    font-size: 18px;
   }
 }

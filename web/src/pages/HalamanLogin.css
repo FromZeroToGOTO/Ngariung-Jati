@@ -1,40 +1,65 @@
+/* Login: kepala rata cokelat muda berisi nama aplikasi, form di panel putih di bawahnya */
 .login {
   min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
   text-align: left;
 }
 
+.login__kepala {
+  padding: 40px 16px 32px;
+  color: var(--teks-tua);
+  background: var(--kepala);
+}
+
+.login__kepala > *,
 .login__kartu {
-  width: 100%;
-  max-width: 380px;
-  padding: 28px 24px;
-  border-top: 4px solid var(--oranye);
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .login__label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--oranye);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kepala-label);
 }
 
 .login__judul {
   margin-top: 4px;
-  font-size: 30px;
-  line-height: 1.25;
+  font-size: 34px;
+  line-height: 1.15;
+}
+
+.login__tagline {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--kepala-redup);
+}
+
+.login__kartu {
+  margin-top: 24px;
+  padding: 24px 20px;
+}
+
+/* Di layar sempit panel menempel ke tepi supaya kolom isian selebar mungkin */
+@media (max-width: 432px) {
+  .login__kartu {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}
+
+.login__sapaan {
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .login__form {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: 24px;
+  margin-top: 20px;
 }
 
 .login__form .tombol {
-  height: 48px;
-  font-size: 15px;
+  margin-top: 4px;
 }

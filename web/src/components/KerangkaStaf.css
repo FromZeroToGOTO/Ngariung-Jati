@@ -1,12 +1,13 @@
+/* Kepala rata cokelat muda: nama aplikasi, judul layar, staf yang login, tombol Keluar */
 .kerangka {
   min-height: 100svh;
   text-align: left;
 }
 
 .kerangka__bar {
-  padding: 14px 16px;
-  color: var(--krem-teks);
-  background: var(--cokelat-tua);
+  padding: 12px 16px;
+  color: var(--teks-tua);
+  background: var(--kepala);
 }
 
 .kerangka__bar-isi,
@@ -23,14 +24,14 @@
 }
 
 .kerangka__merek {
-  font-size: 13px;
-  color: var(--oranye-muda);
+  font-size: 14px;
+  color: var(--kepala-label);
 }
 
 .kerangka__judul {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .kerangka__akun {
@@ -48,30 +49,35 @@
 }
 
 .kerangka__nama small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
-  opacity: 0.75;
+  color: var(--kepala-redup);
 }
 
 .kerangka__keluar {
-  height: 34px;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--krem-teks);
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--teks-tua);
   background: transparent;
-  border: 1px solid rgba(251, 243, 228, 0.4);
-  border-radius: 8px;
+  border: 1.5px solid rgba(46, 32, 20, 0.4);
+  border-radius: var(--sudut-kontrol);
+  transition: background-color 0.15s;
 }
 
 .kerangka__keluar:hover {
-  background: rgba(251, 243, 228, 0.1);
+  background: rgba(46, 32, 20, 0.08);
 }
 
-/* +32px = padding kiri-kanan, supaya tepi isi sejajar dengan isi bar atas */
+.kerangka__keluar:active {
+  background: rgba(46, 32, 20, 0.16);
+}
+
+/* +32px = padding kiri-kanan, supaya tepi isi sejajar dengan bar */
 .kerangka__isi {
   max-width: calc(720px + 32px);
-  padding: 16px;
+  padding: 16px 16px 40px;
 }
 
 /* Di HP, nama staf disembunyikan supaya bar tidak sesak */
@@ -79,4 +85,35 @@
   .kerangka__nama {
     display: none;
   }
+}
+
+/* Tab halaman: tanda halaman aktif = garis bawah tebal + huruf tebal (bukan warna saja) */
+.kerangka__tab {
+  display: flex;
+  gap: 4px;
+  max-width: 720px;
+  margin: 8px auto -12px;
+}
+
+.kerangka__tab-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--kepala-redup);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.kerangka__tab-item:hover {
+  color: var(--teks-tua);
+  border-bottom-color: rgba(46, 32, 20, 0.25);
+}
+
+.kerangka__tab-item.active {
+  font-weight: 700;
+  color: var(--teks-tua);
+  border-bottom-color: var(--utama);
 }

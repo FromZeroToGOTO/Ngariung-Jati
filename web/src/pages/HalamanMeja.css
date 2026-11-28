@@ -1,0 +1,164 @@
+/* Manajemen meja: grid meja per area. Status ditandai tulisan + warna + bentuk garis (bukan warna saja) */
+
+.meja__ringkasan p {
+  font-size: 13px;
+}
+
+.meja__keterangan {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.meja__pesan {
+  margin-top: 16px;
+}
+
+.meja__area {
+  margin-top: 24px;
+}
+
+.meja__judul-area {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.meja__judul-area small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--teks-redup);
+}
+
+.meja__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+/* Satu petak = satu meja */
+.meja__petak {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 96px;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--teks-tua);
+  background: var(--latar-kartu);
+  border: 1.5px solid var(--garis-tegas);
+  border-radius: var(--sudut-kontrol);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.meja__petak:hover {
+  border-color: var(--teks-tua);
+}
+
+.meja__nomor {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.meja__kursi {
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.meja__status {
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.meja__info {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Kosong: putih, tulisan status biru (biru = siap, lihat DESIGN.md) */
+.meja__petak--kosong .meja__status {
+  color: var(--siap-teks);
+}
+
+.meja__petak--kosong:active {
+  background: var(--siap-latar);
+}
+
+/* Terisi: latar warna utama muda, garis utama */
+.meja__petak--terisi {
+  background: var(--utama-muda);
+  border-color: var(--utama);
+}
+
+.meja__petak--terisi .meja__status,
+.meja__petak--terisi .meja__info {
+  color: var(--utama-gelap);
+}
+
+.meja__petak--terisi:active {
+  background: var(--utama-tekan);
+}
+
+/* Perlu dibersihkan: kuning dengan garis putus-putus */
+.meja__petak--perlu_dibersihkan {
+  background: var(--kuning-latar);
+  border-style: dashed;
+  border-color: var(--kuning-teks);
+}
+
+.meja__petak--perlu_dibersihkan .meja__status {
+  color: var(--kuning-teks);
+}
+
+.meja__petak--perlu_dibersihkan:active {
+  background: #f6e3b4;
+}
+
+/* ---------- Jendela meja ---------- */
+.meja-rincian > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.meja-rincian > div + div {
+  border-top: 1px solid var(--garis);
+}
+
+.meja-rincian dt {
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.meja-rincian dd {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.meja-konfirmasi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--utama-muda);
+  border-radius: var(--sudut-kontrol);
+}
+
+.meja-konfirmasi__tombol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

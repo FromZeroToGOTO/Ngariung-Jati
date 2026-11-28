@@ -1,97 +1,231 @@
 @import "tailwindcss";
 
 /* ================================================================
-   Tema Ngariung Jati — warna diambil dari mockup Figma.
+   Tema Sumping.ai: "karcis dan papan antrean" Warung Pengkolan Jati, krem hangat dan terakota.
+   Arah dan alasan tiap keputusan ada di DESIGN.md (root repo).
    Semua halaman memakai variabel dan kelas dasar di file ini.
    ================================================================ */
 :root {
-  --cokelat-tua: #3a2416; /* teks utama, kepala halaman */
-  --cokelat-teks: #6b5240; /* teks keterangan */
-  --krem: #f7f1e6; /* latar halaman */
-  --krem-kartu: #fffcf6; /* latar kartu */
-  --krem-teks: #fbf3e4; /* teks di atas cokelat tua */
-  --garis: #e6d8c3;
-  --oranye: #b4531a; /* tombol utama */
-  --oranye-gelap: #9c4716;
-  --oranye-muda: #f3b36b;
-  --kuning: #f4c95d;
-  --hijau-latar: #e2ecd8;
-  --hijau-teks: #2f5d34;
+  /* Krem hangat + terakota (cokelat kemerahan), dari referensi tampilan pemilik produk */
+  --teks-tua: #2b1d16; /* teks utama, juga teks di kepala */
+  --kepala: #f6e6d4; /* kepala halaman: peach muda, rata */
+  --kepala-label: #9a4421; /* nama warung di kepala (5,3 : 1) */
+  --kepala-redup: #6b5a4e; /* keterangan di kepala (5,4 : 1) */
+  --utama: #9c4621; /* terakota: tombol, tautan, nomor antrean */
+  --utama-gelap: #7a3518;
+  --utama-muda: #fbe9dc; /* peach: chip, tombol lembut */
+  --utama-sorot: #f6dcc8; /* latar tombol garis/lembut saat disorot */
+  --utama-tekan: #efcdb3; /* latar tombol garis/lembut saat ditekan */
+  --teks-redup: #6b5a4e; /* teks keterangan */
+  --teks-chip: #5c3420; /* teks di chip peach (9,0 : 1) */
+
+  /* Latar dan garis */
+  --latar: #faf5ee; /* latar halaman: krem hangat */
+  --latar-kartu: #ffffff;
+  --latar-isian: #fffaf4; /* kolom isian: krem sangat muda */
+  --teks-terang: #fffaf5; /* teks di atas warna utama */
+  --garis: #f0e2d2; /* pemisah baris dan tepi panel */
+  --garis-tegas: #a3897a; /* batas kolom isian (3,2 : 1) */
+
+  /* Status (punya arti, bukan hiasan). "Siap" biru supaya tidak tertukar dengan warna utama */
+  --siap-latar: #e4eef8;
+  --siap-teks: #1d5486;
+  --kuning-latar: #fcf1d6;
+  --kuning-teks: #7a5608;
   --merah: #b3261e;
   --merah-latar: #fbe9e4;
 
-  --huruf: "Plus Jakarta Sans", system-ui, sans-serif;
-  --huruf-judul: "Young Serif", Georgia, serif;
+  /* Bentuk: sudut kecil dan tegas, tanpa bayangan (kecuali jendela di atas layar) */
+  --sudut-panel: 8px;
+  --sudut-kontrol: 6px;
+  --sudut-tag: 4px;
+  --bayangan-jendela: 0 -8px 28px rgba(46, 32, 20, 0.18);
+
+  /* Satu font untuk semua: serif tebal yang mirip huruf di menu warung. Georgia sebagai cadangan */
+  --huruf: "Brygada 1918", Georgia, "Times New Roman", serif;
+  --huruf-judul: var(--huruf);
 }
 
 body {
   min-height: 100svh;
-  background: var(--krem);
-  color: var(--cokelat-tua);
+  background: var(--latar);
+  color: var(--teks-tua);
   font-family: var(--huruf);
   -webkit-font-smoothing: antialiased;
 }
 
-button {
+button,
+label[for] {
   cursor: pointer;
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 :focus-visible {
-  outline: 2px solid var(--oranye);
+  outline: 2px solid var(--utama);
   outline-offset: 2px;
 }
 
-/* ---------- Kartu ---------- */
+/* ---------- Panel ---------- */
+/* Putih dengan garis tepi tipis. Tidak melayang: tanpa bayangan */
 .kartu {
   padding: 16px;
-  background: var(--krem-kartu);
+  background: var(--latar-kartu);
   border: 1px solid var(--garis);
-  border-radius: 14px;
+  border-radius: var(--sudut-panel);
 }
 
-/* ---------- Tombol ---------- */
+/* Daftar bergaris: satu panel, baris dipisah garis (bukan tumpukan kartu) */
+.daftar-garis {
+  background: var(--latar-kartu);
+  border: 1px solid var(--garis);
+  border-radius: var(--sudut-panel);
+}
+
+.daftar-garis > li + li {
+  border-top: 1px solid var(--garis);
+}
+
+/* ---------- Karcis: motif identitas ----------
+   Karcis antrean kertas: nomor besar, garis sobekan putus-putus, dan dua lekukan setengah
+   lingkaran di sisi. Lekukan = lingkaran berwarna latar halaman yang setengahnya keluar karcis,
+   jadi karcis sengaja tanpa garis tepi. Hanya untuk nomor antrean (staf dan pelanggan). */
+.karcis {
+  --pad-karcis: 18px;
+  padding: var(--pad-karcis);
+  background: var(--latar-kartu);
+  border-radius: var(--sudut-panel);
+}
+
+.karcis__sobek {
+  position: relative;
+  height: 0;
+  margin: 18px 0;
+  border-top: 2px dashed var(--garis);
+}
+
+.karcis__sobek::before,
+.karcis__sobek::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  background: var(--latar);
+  border-radius: 50%;
+}
+
+.karcis__sobek::before {
+  left: calc(-1 * var(--pad-karcis) - 10px);
+}
+
+.karcis__sobek::after {
+  right: calc(-1 * var(--pad-karcis) - 10px);
+}
+
+.karcis__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+/* ---------- Tombol (kotak bersudut kecil) ---------- */
 .tombol {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  font-size: 14px;
+  min-height: 48px;
+  padding: 0 18px;
+  font-size: 15px;
   font-weight: 700;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  line-height: 1.2;
+  border-radius: var(--sudut-kontrol);
+  border: 1.5px solid transparent;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .tombol--utama {
   color: #fff;
-  background: var(--oranye);
+  background: var(--utama);
 }
 
 .tombol--utama:hover:not(:disabled) {
-  background: var(--oranye-gelap);
+  background: var(--utama-gelap);
 }
 
+.tombol--utama:active:not(:disabled) {
+  background: var(--teks-tua);
+}
+
+/* Tombol kedua: garis warna utama */
 .tombol--garis {
-  color: var(--cokelat-tua);
-  background: transparent;
-  border-color: var(--cokelat-tua);
+  color: var(--utama);
+  background: var(--latar-kartu);
+  border-color: var(--utama);
 }
 
+/* Saat disorot/ditekan teks digelapkan supaya kontras tetap di atas 4,5 : 1 */
 .tombol--garis:hover:not(:disabled) {
-  background: var(--garis);
+  color: var(--utama-gelap);
+  background: var(--utama-sorot);
+}
+
+.tombol--garis:active:not(:disabled) {
+  color: var(--utama-gelap);
+  background: var(--utama-tekan);
+}
+
+/* Tombol lembut: aksi ringan atau membatalkan */
+.tombol--lembut {
+  color: var(--utama);
+  background: var(--utama-muda);
+}
+
+.tombol--lembut:hover:not(:disabled) {
+  color: var(--utama-gelap);
+  background: var(--utama-sorot);
+}
+
+.tombol--lembut:active:not(:disabled) {
+  color: var(--utama-gelap);
+  background: var(--utama-tekan);
 }
 
 .tombol--penuh {
   width: 100%;
 }
 
-/* ---------- Field formulir ---------- */
+/* ---------- Tag (label status kecil) ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teks-chip);
+  background: var(--utama-muda);
+  border-radius: var(--sudut-tag);
+  white-space: nowrap;
+}
+
+.chip--kuning {
+  color: var(--kuning-teks);
+  background: var(--kuning-latar);
+}
+
+.chip--siap {
+  color: var(--siap-teks);
+  background: var(--siap-latar);
+}
+
+/* ---------- Field formulir (bergaris, putih) ---------- */
 .field {
   display: flex;
   flex-direction: column;
@@ -99,27 +233,41 @@ button:disabled {
 }
 
 .field label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--teks-tua);
 }
 
 /* font-size 16px supaya HP tidak auto-zoom saat input diketuk */
 .field input {
-  height: 46px;
+  height: 48px;
   padding: 0 14px;
   font-size: 16px;
-  color: var(--cokelat-tua);
-  background: #fff;
-  border: 1px solid var(--garis);
-  border-radius: 10px;
+  color: var(--teks-tua);
+  background: var(--latar-isian);
+  border: 1.5px solid var(--garis-tegas);
+  border-radius: var(--sudut-kontrol);
+  transition: border-color 0.15s;
+}
+
+.field input:hover:not(:disabled) {
+  border-color: var(--teks-tua);
+}
+
+/* Fokus: garis jadi warna utama dan lebih tebal (pengganti outline bawaan) */
+.field input:focus {
+  border-color: var(--utama);
+  box-shadow: 0 0 0 1px var(--utama);
+  outline: none;
 }
 
 .field input::placeholder {
-  color: #8a7868;
+  color: var(--teks-redup);
 }
 
 .field input[aria-invalid="true"] {
   border-color: var(--merah);
+  box-shadow: 0 0 0 1px var(--merah);
 }
 
 .field__error {
@@ -128,20 +276,38 @@ button:disabled {
 }
 
 .pesan-error {
-  padding: 10px 12px;
+  padding: 12px 14px;
   font-size: 14px;
   color: var(--merah);
   background: var(--merah-latar);
-  border-radius: 10px;
+  border-radius: var(--sudut-kontrol);
 }
 
 /* ---------- Teks bantu ---------- */
 .teks-redup {
-  font-size: 13px;
-  color: var(--cokelat-teks);
+  font-size: 14px;
+  color: var(--teks-redup);
 }
 
-.merek {
+/* Ketebalan paling tinggi (700): nama aplikasi dan nomor antrean, sama di layar staf dan pelanggan */
+.merek,
+.nomor-antrean {
   font-family: var(--huruf-judul);
-  font-weight: 400;
+  font-weight: 700;
+}
+
+.nomor-antrean {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* HP diatur "Kurangi gerakan": transisi dimatikan */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
