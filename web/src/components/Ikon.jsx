@@ -46,6 +46,12 @@ const JALUR = {
   ),
   kanan: <path d="M9 6l6 6-6 6" />,
   kiri: <path d="M15 6l-6 6 6 6" />,
+  pensil: (
+    <>
+      <path d="M4 20l1.2-4.4L16.4 4.4a2.1 2.1 0 0 1 3 3L8.2 18.6z" />
+      <path d="M14.5 6.3l3.2 3.2" />
+    </>
+  ),
   kalender: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />

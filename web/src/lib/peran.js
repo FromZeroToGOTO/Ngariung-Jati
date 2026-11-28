@@ -24,11 +24,9 @@ export const DESKRIPSI_PERAN = {
 };
 
 /**
- * Menu navigasi di bawah bar staf (hanya tampil kalau lebih dari satu halaman).
- * Manager boleh memakai semua halaman staf (aturan kontrak API), jadi menunya paling lengkap.
+ * Menu samping staf (KerangkaStaf). Setiap halaman punya ikon berbeda, karena saat menu dikecilkan hanya ikonnya
+ * yang terlihat. Manager boleh memakai semua halaman staf (aturan kontrak API), jadi menunya paling lengkap.
  */
-// Menu samping staf (KerangkaStaf). Setiap halaman punya ikon berbeda, karena saat menu dikecilkan
-// hanya ikonnya yang terlihat
 const ANTREAN = { ke: "/penerima-tamu", label: "Antrean", ikon: "tiket" };
 const MEJA = { ke: "/penerima-tamu/meja", label: "Meja", ikon: "meja" };
 const BOOKING = { ke: "/penerima-tamu/booking", label: "Booking", ikon: "kalender" };
@@ -51,6 +49,7 @@ export const NAVIGASI_PER_PERAN = {
     { ...WAITERS, label: "Waiters" },
     KASIR,
     MENU_HABIS,
+    { ke: "/manager/menu", label: "Kelola menu", ikon: "pensil" },
     { ke: "/manager/survei", label: "Survei", ikon: "bintang" },
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
   ],

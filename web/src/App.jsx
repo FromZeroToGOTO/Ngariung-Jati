@@ -15,6 +15,7 @@ const HalamanDaftarAntrean = lazy(() => import("./pages/HalamanDaftarAntrean"));
 const HalamanDapur = lazy(() => import("./pages/HalamanDapur"));
 const HalamanDasborManager = lazy(() => import("./pages/HalamanDasborManager"));
 const HalamanKasir = lazy(() => import("./pages/HalamanKasir"));
+const HalamanKelolaMenu = lazy(() => import("./pages/HalamanKelolaMenu"));
 const HalamanKunjungan = lazy(() => import("./pages/HalamanKunjungan"));
 const HalamanLogin = lazy(() => import("./pages/HalamanLogin"));
 const HalamanMeja = lazy(() => import("./pages/HalamanMeja"));
@@ -82,6 +83,7 @@ export default function App() {
               <Route element={<RuteStaf peranDiizinkan={["manager"]} />}>
                 <Route path="/manager" element={<HalamanDasborManager />} />
                 <Route path="/manager/qr-meja" element={<HalamanQrMeja />} />
+                <Route path="/manager/menu" element={<HalamanKelolaMenu />} />
                 <Route path="/manager/survei" element={<HalamanSurvei />} />
               </Route>
 
