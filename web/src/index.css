@@ -379,32 +379,31 @@ button {
 }
 
 /* Label gaya Sumping.ai: ditulis biasa, ditampilkan kapital lewat CSS (pembaca layar tidak mengeja) */
+/* Label dan kolom sama dengan form login: label huruf biasa, kolom putih 52px */
 .field__label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sp-label);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sp-espresso);
 }
 
 /* font-size 16px supaya HP tidak memperbesar halaman saat input diketuk */
 .field input {
   width: 100%;
-  height: 48px;
-  padding: 0 0.9rem;
+  height: 3.25rem;
+  padding: 0 1.1rem;
   font-family: inherit;
   font-size: 16px;
   color: var(--cokelat-tua);
-  background: var(--sp-field-bg);
-  border: 1px solid var(--sp-field-border);
-  border-radius: 0.8rem;
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
   transition:
     border-color var(--cepat) var(--kurva),
     outline-color var(--cepat) var(--kurva);
 }
 
 .field input:hover:not(:disabled) {
-  border-color: var(--garis-kuat);
+  border-color: #c4b19a;
 }
 
 .field input:focus {
@@ -474,15 +473,15 @@ button {
 }
 
 .pilihan button {
-  min-height: 44px;
+  min-height: 3.25rem;
   font-family: inherit;
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--cokelat-tua);
-  background: var(--sp-field-bg);
-  border: 1px solid var(--sp-field-border);
-  border-radius: 0.8rem;
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
   transition:
     background-color var(--cepat) var(--kurva),
     border-color var(--cepat) var(--kurva),
@@ -526,7 +525,7 @@ button {
 }
 
 .stepper .tombol {
-  min-height: 48px;
+  min-height: 3.25rem;
   padding: 0;
 }
 

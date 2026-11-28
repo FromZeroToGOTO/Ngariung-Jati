@@ -126,6 +126,7 @@ export default function FormTambahAntrean({ onTutup, onBerhasil }) {
           <input
             ref={refNama}
             id="tambah-nama"
+            placeholder="Masukkan nama tamu"
             value={nama}
             onChange={(e) => setNama(e.target.value)}
             maxLength={100}

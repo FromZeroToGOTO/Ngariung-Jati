@@ -152,7 +152,7 @@ export default function HalamanDaftarAntrean() {
             value={nilai.nama}
             onChange={(e) => ubah("nama", e.target.value)}
             onBlur={periksaSaatKeluar("nama")}
-            placeholder="Nama pemesan"
+            placeholder="Masukkan nama pemesan"
             autoComplete="name"
             maxLength={100}
             disabled={sedangKirim}
