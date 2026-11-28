@@ -344,3 +344,21 @@
     font-size: 72px;
   }
 }
+
+/* Restoran tutup: diberi tahu sebelum formulir diisi (dari GET /public/info) */
+.info-tutup {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.info-tutup svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--oranye);
+}
+
+.info-tutup__judul {
+  font-weight: 600;
+}

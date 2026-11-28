@@ -7,6 +7,7 @@ import RuteStaf from "./components/RuteStaf";
 // Setiap halaman dimuat saat dibuka (code splitting): pelanggan yang scan QR lewat data seluler tidak ikut
 // mengunduh halaman staf (Kitchen Display, kasir) maupun library QR.
 const HalamanAntrean = lazy(() => import("./pages/HalamanAntrean"));
+const HalamanBeranda = lazy(() => import("./pages/HalamanBeranda"));
 const HalamanCatatPesanan = lazy(() => import("./pages/HalamanCatatPesanan"));
 const HalamanDaftarAntrean = lazy(() => import("./pages/HalamanDaftarAntrean"));
 const HalamanDapur = lazy(() => import("./pages/HalamanDapur"));
@@ -42,7 +43,9 @@ export default function App() {
               {/* Publik */}
               <Route path="/login" element={<HalamanLogin />} />
 
-              {/* Pelanggan (tanpa login), di luar RuteStaf. QR di pintu masuk -> /antrean */}
+              {/* Pelanggan (tanpa login), di luar RuteStaf. Beranda untuk yang membuka alamat situs langsung;
+                  QR di pintu masuk -> /antrean */}
+              <Route path="/" element={<HalamanBeranda />} />
               <Route path="/antrean" element={<HalamanDaftarAntrean />} />
               <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
               <Route path="/menu" element={<HalamanMenu />} />
@@ -74,7 +77,8 @@ export default function App() {
                 <Route path="/manager/survei" element={<HalamanSurvei />} />
               </Route>
 
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              {/* Alamat tidak dikenal -> beranda (ada tautan "Masuk sebagai staf") */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </ToastProvider>

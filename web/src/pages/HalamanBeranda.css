@@ -1,0 +1,130 @@
+/* ================= Beranda pelanggan ================= */
+
+.beranda-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.beranda-status__keadaan {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.beranda-status__titik {
+  width: 10px;
+  height: 10px;
+  background: var(--teks-redup);
+  border-radius: 50%;
+}
+
+.beranda-status__keadaan--buka .beranda-status__titik {
+  background: var(--hijau-titik);
+  box-shadow: 0 0 0 4px var(--hijau-latar);
+}
+
+/* ---------- Pilihan utama ---------- */
+.beranda-aksi {
+  display: grid;
+  gap: 10px;
+}
+
+.beranda-aksi__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  color: var(--cokelat-tua);
+  text-decoration: none;
+  transition:
+    border-color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.beranda-aksi__item:hover {
+  border-color: var(--garis-kuat);
+}
+
+.beranda-aksi__item:active {
+  transform: scale(0.99);
+}
+
+.beranda-aksi__item > svg {
+  color: var(--teks-redup);
+}
+
+.beranda-aksi__ikon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--oranye-gelap);
+  background: var(--oranye-latar);
+  border-radius: var(--r-kontrol);
+}
+
+.beranda-aksi__teks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.beranda-aksi__teks strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.beranda-aksi__teks .teks-redup {
+  font-size: 14px;
+}
+
+/* ---------- Info ---------- */
+.beranda-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.beranda-info__judul {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.beranda-info dl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.beranda-info dt {
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.beranda-info dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.beranda-info dd .tautan {
+  min-height: 32px;
+}
+
+.beranda-info__fasilitas {
+  gap: 6px;
+}
+
+.beranda-staf {
+  display: flex;
+  justify-content: center;
+}

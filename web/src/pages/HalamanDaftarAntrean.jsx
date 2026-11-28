@@ -61,8 +61,28 @@ export default function HalamanDaftarAntrean() {
   const [pesan, setPesan] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
   const [antreanAktif, setAntreanAktif] = useState(null); // { token, nomor } yang tersimpan di HP ini
+  const [info, setInfo] = useState(null); // GET /public/info: jam buka, buka_sekarang
   const refNama = useRef(null);
   const refHp = useRef(null);
+
+  // Restoran tutup? Beri tahu sebelum formulir diisi (backend tetap menolak dengan 409). Diulang tiap menit
+  useEffect(() => {
+    let batal = false;
+    const muat = () =>
+      api
+        .get("/public/info")
+        .then(({ data }) => !batal && setInfo(data.data))
+        .catch(() => {
+          /* info hanya pelengkap: formulir tetap bisa dipakai */
+        });
+    void muat();
+    const pewaktu = setInterval(() => void muat(), 60_000);
+    return () => {
+      batal = true;
+      clearInterval(pewaktu);
+    };
+  }, []);
+  const tutup = info?.buka_sekarang === false;
 
   // HP ini sudah punya antrean aktif? Tampilkan pintasan ke halaman statusnya
   useEffect(() => {
@@ -137,10 +157,24 @@ export default function HalamanDaftarAntrean() {
         </Link>
       )}
 
+      {tutup && (
+        <div className="kartu info-tutup" role="status">
+          <Ikon nama="jam" />
+          <div>
+            <p className="info-tutup__judul">Restoran sedang tutup</p>
+            <p className="teks-redup angka">
+              Waiting list dibuka pukul {info.jam_buka.replace(":", ".")}–{info.jam_tutup.replace(":", ".")} WIB.
+            </p>
+          </div>
+        </div>
+      )}
+
       <form className="kartu form-daftar muncul" onSubmit={kirim} noValidate>
-        <p className="form-daftar__pengantar">
-          Restoran sedang penuh. Isi data di bawah, lalu pantau giliranmu langsung dari HP.
-        </p>
+        {!tutup && (
+          <p className="form-daftar__pengantar">
+            Restoran sedang penuh. Isi data di bawah, lalu pantau giliranmu langsung dari HP.
+          </p>
+        )}
 
         <div className="field">
           <label className="field__label" htmlFor="nama">
@@ -221,9 +255,9 @@ export default function HalamanDaftarAntrean() {
           </p>
         )}
 
-        <button className="tombol tombol--utama tombol--besar tombol--penuh" type="submit" disabled={sedangKirim}>
+        <button className="tombol tombol--utama tombol--besar tombol--penuh" type="submit" disabled={sedangKirim || tutup}>
           {sedangKirim && <span className="spinner" aria-hidden="true" />}
-          {sedangKirim ? "Mendaftarkan" : "Ambil nomor antrean"}
+          {sedangKirim ? "Mendaftarkan" : tutup ? `Dibuka pukul ${info.jam_buka.replace(":", ".")}` : "Ambil nomor antrean"}
         </button>
       </form>
     </KerangkaPelanggan>
