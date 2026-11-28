@@ -1,84 +1,252 @@
+/* ================= Kerangka halaman staf: menu samping + isi ================= */
+
 .staf {
+  --lebar-samping: 248px;
+  --garis-gelap: rgba(245, 235, 221, 0.12);
+  --sorot-gelap: rgba(251, 243, 228, 0.08);
   min-height: 100dvh;
 }
 
+/* Cincin fokus terra kurang kontras di latar gelap: pakai emas */
+.staf__bar :focus-visible,
+.samping :focus-visible {
+  outline-color: var(--sp-gold);
+}
+
+/* ---------- Bar atas: HP dan tablet tegak ---------- */
 .staf__bar {
   position: sticky;
   top: 0;
   z-index: var(--z-bar);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 0 16px 0 6px;
   color: var(--krem-teks);
   background: var(--cokelat-tua);
 }
 
-.staf__bar-isi,
-.staf__isi {
-  width: 100%;
-  max-width: 1344px;
-  margin: 0 auto;
-  padding-left: 16px;
-  padding-right: 16px;
+.staf__tombol-menu,
+.samping__tutup {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--krem-teks);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-kontrol);
+  transition: background-color var(--cepat) var(--kurva);
 }
 
-.staf__bar-isi {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 56px;
+.staf__tombol-menu:hover,
+.samping__tutup:hover {
+  background: var(--sorot-gelap);
 }
 
-.staf__merek {
-  display: flex;
+.staf__latar {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-dialog) - 1);
+  background: rgba(30, 18, 10, 0.48);
+  animation: pudar var(--sedang) var(--kurva);
 }
 
-.staf__cabang {
-  padding-left: 12px;
-  font-size: 13px;
-  line-height: 20px;
-  white-space: nowrap;
-  color: var(--krem-teks-2);
-  border-left: 1px solid rgba(245, 235, 221, 0.2);
-}
-
-.staf__kanan {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-}
-
-.staf__akun {
+/* ---------- Menu samping: laci di HP ---------- */
+.samping {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  width: min(296px, 86vw);
+  padding: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--krem-teks);
+  background: var(--cokelat-tua);
+  /* Tertutup: di luar layar dan tidak bisa difokus (visibility berganti setelah animasi geser selesai) */
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition:
+    transform var(--sedang) var(--kurva),
+    visibility 0s linear var(--sedang);
+}
+
+.staf--laci-buka .samping {
+  visibility: visible;
+  transform: none;
+  box-shadow: var(--bayang-melayang);
+  transition:
+    transform var(--sedang) var(--kurva),
+    visibility 0s;
+}
+
+.samping__kepala {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 0 14px 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--garis-gelap);
+}
+
+.samping__merek {
+  display: flex;
+  min-width: 0;
+}
+
+.samping__cabang {
+  grid-column: 1;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--krem-teks-2);
+}
+
+.samping__tutup {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.samping__nav {
+  flex: 1;
+}
+
+.samping__nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+}
+
+/* Satu gaya untuk tautan halaman, Keluar, dan tombol kecilkan menu */
+.samping__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font-family: var(--huruf);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--krem-teks-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-kontrol);
+  transition:
+    color var(--cepat) var(--kurva),
+    background-color var(--cepat) var(--kurva);
+}
+
+.samping__item svg {
+  flex: none;
+}
+
+.samping__item:hover {
+  color: var(--krem-teks);
+  background: var(--sorot-gelap);
+}
+
+.samping__item.active {
+  color: var(--krem-teks);
+  background: rgba(227, 184, 106, 0.16);
+}
+
+.samping__item.active svg {
+  color: var(--sp-gold);
+}
+
+/* Garis emas di tepi kiri halaman yang sedang dibuka */
+.samping__item.active::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sp-gold);
+}
+
+.samping__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.samping__kaki {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--garis-gelap);
+}
+
+.samping__akun {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 8px;
+}
+
+.samping__inisial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--cokelat-tua);
+  background: var(--sp-gold);
+  border-radius: 50%;
+}
+
+.samping__akun-teks {
+  display: flex;
+  flex-direction: column;
   font-size: 13px;
   line-height: 1.3;
 }
 
-.staf__akun span {
-  font-weight: 500;
+.samping__akun-teks span {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
 }
 
-.staf__akun small {
+.samping__akun-teks small {
   font-size: 12px;
   color: var(--krem-teks-2);
 }
 
-.staf__keluar {
-  min-height: 40px;
-  padding: 0 12px;
-  color: var(--krem-teks-2);
-  background: transparent;
-  border-color: rgba(251, 243, 228, 0.2);
+/* Kecilkan menu hanya ada di layar lebar */
+.samping__ciutkan {
+  display: none;
 }
 
-.staf__keluar:hover {
-  color: var(--krem-teks);
-  background: rgba(251, 243, 228, 0.08);
-}
-
+/* ---------- Isi halaman ---------- */
 .staf__isi {
-  padding-top: 20px;
-  padding-bottom: 48px;
+  width: 100%;
+  max-width: 1344px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
 }
 
 .staf__isi:focus {
@@ -116,68 +284,8 @@
   gap: 8px;
 }
 
-/* HP: nama cabang dan nama staf disembunyikan, tombol aksi halaman selebar layar */
-/* ---------- Menu antarhalaman: tab di bawah bar, bisa digeser di HP ---------- */
-.staf__nav {
-  border-top: 1px solid rgba(245, 235, 221, 0.12);
-}
-
-.staf__nav-isi {
-  display: flex;
-  gap: 4px;
-  max-width: 1344px;
-  margin: 0 auto;
-  padding: 0 8px;
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-width: none;
-}
-
-.staf__tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--krem-teks-2);
-  transition: color var(--cepat) var(--kurva);
-}
-
-.staf__tab:hover {
-  color: var(--krem-teks);
-}
-
-.staf__tab.active {
-  color: var(--krem-teks);
-}
-
-/* Garis emas di bawah tab yang sedang dibuka */
-.staf__tab.active::after {
-  content: "";
-  position: absolute;
-  right: 12px;
-  bottom: 0;
-  left: 12px;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--sp-gold);
-}
-
-.staf__tab svg {
-  flex: none;
-}
-
+/* HP: tombol aksi halaman selebar layar */
 @media (max-width: 559px) {
-  .staf__akun,
-  .staf__cabang {
-    display: none;
-  }
-
   .staf__aksi {
     width: 100%;
   }
@@ -188,22 +296,8 @@
 }
 
 @media (min-width: 640px) {
-  .staf__bar-isi,
   .staf__isi {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-
-  .staf__bar-isi {
-    height: 60px;
-  }
-
-  .staf__nav-isi {
-    padding: 0 12px;
-  }
-
-  .staf__isi {
-    padding-top: 28px;
+    padding: 28px 24px 48px;
   }
 
   .staf__judul {
@@ -211,19 +305,112 @@
   }
 }
 
+/* ---------- Layar lebar: menu menempel di kiri, bisa dikecilkan ---------- */
+@media (min-width: 900px) {
+  .staf {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .staf--ciut {
+    --lebar-samping: 76px;
+  }
+
+  .staf__bar,
+  .staf__latar,
+  .samping__tutup {
+    display: none;
+  }
+
+  .samping {
+    position: sticky;
+    z-index: var(--z-bar);
+    flex: none;
+    width: var(--lebar-samping);
+    height: 100dvh;
+    padding: 16px;
+    visibility: visible;
+    transform: none;
+    transition: width var(--sedang) var(--kurva);
+  }
+
+  .samping__ciutkan {
+    display: flex;
+  }
+
+  .staf__isi {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Bilah keranjang (Catat pesanan) mulai dari tepi menu, bukan menutupinya */
+  .staf .bilah-keranjang {
+    left: var(--lebar-samping);
+    transition: left var(--sedang) var(--kurva);
+  }
+
+  /* Menu kecil: ikon saja; nama muncul sebagai label di kanan ikon saat ditunjuk atau difokus.
+     Teksnya tetap ada (hanya transparan), jadi pembaca layar tetap membacakan nama halaman */
+  .staf--ciut .samping {
+    overflow: visible;
+  }
+
+  .staf--ciut .samping__kepala {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 6px 0 14px;
+  }
+
+  .staf--ciut .samping__cabang,
+  .staf--ciut .logo-sumping__teks {
+    display: none;
+  }
+
+  .staf--ciut .samping__item {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    margin: 0 auto;
+  }
+
+  .staf--ciut .samping__akun {
+    justify-content: center;
+    padding: 4px 0 8px;
+  }
+
+  .staf--ciut .samping__label {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 22px);
+    z-index: 1;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--krem-teks);
+    white-space: nowrap;
+    background: var(--sp-deep);
+    border-radius: 8px;
+    box-shadow: var(--bayang-kecil);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-4px, -50%);
+    transition:
+      opacity var(--cepat) var(--kurva),
+      transform var(--cepat) var(--kurva);
+  }
+
+  .staf--ciut .samping__item:hover .samping__label,
+  .staf--ciut .samping__item:focus-visible .samping__label,
+  .staf--ciut .samping__akun:hover .samping__label {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
 @media (min-width: 1024px) {
-  .staf__bar-isi,
   .staf__isi {
-    padding-left: 32px;
-    padding-right: 32px;
-  }
-
-  .staf__isi {
-    padding-top: 32px;
-  }
-
-  .staf__nav-isi {
-    padding: 0 20px;
+    padding: 32px 32px 48px;
   }
 
   .staf__kepala {

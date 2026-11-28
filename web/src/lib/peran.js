@@ -27,23 +27,27 @@ export const DESKRIPSI_PERAN = {
  * Menu navigasi di bawah bar staf (hanya tampil kalau lebih dari satu halaman).
  * Manager boleh memakai semua halaman staf (aturan kontrak API), jadi menunya paling lengkap.
  */
-const ANTREAN = { ke: "/penerima-tamu", label: "Antrean", ikon: "daftar" };
+// Menu samping staf (KerangkaStaf). Setiap halaman punya ikon berbeda, karena saat menu dikecilkan
+// hanya ikonnya yang terlihat
+const ANTREAN = { ke: "/penerima-tamu", label: "Antrean", ikon: "tiket" };
 const MEJA = { ke: "/penerima-tamu/meja", label: "Meja", ikon: "meja" };
 const MENU_HABIS = { ke: "/menu-habis", label: "Menu habis", ikon: "garpu" };
 const DAPUR = { ke: "/dapur", label: "Kitchen Display", ikon: "lonceng" };
 const WAITERS = { ke: "/waiters", label: "Pesanan", ikon: "daftar" };
+const KASIR = { ke: "/kasir", label: "Kasir", ikon: "struk" };
 
 export const NAVIGASI_PER_PERAN = {
   penerima_tamu: [ANTREAN, MEJA],
   waiters: [WAITERS, MENU_HABIS],
   dapur: [DAPUR, MENU_HABIS],
+  kasir: [KASIR],
   manager: [
-    { ke: "/manager", label: "Dashboard", ikon: "info" },
+    { ke: "/manager", label: "Dashboard", ikon: "dasbor" },
     ANTREAN,
     MEJA,
     { ...DAPUR, label: "Dapur" },
     { ...WAITERS, label: "Waiters" },
-    { ke: "/kasir", label: "Kasir", ikon: "tiket" },
+    KASIR,
     MENU_HABIS,
     { ke: "/manager/survei", label: "Survei", ikon: "bintang" },
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
