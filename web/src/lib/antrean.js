@@ -17,7 +17,9 @@ export function rapikanNomorHp(masukan) {
 
 // Token antrean disimpan di HP pelanggan supaya halaman status bisa dibuka lagi walau tab tertutup.
 // Dibungkus try/catch karena localStorage bisa diblokir (mode privat).
-const KUNCI_TOKEN = "ngariung_antrean";
+const KUNCI_TOKEN = "sumping_antrean";
+// Nama kunci sebelum merek Sumping.ai; token lama dibaca sekali lalu dipindah ke kunci baru
+const KUNCI_LAMA = "ngariung_antrean";
 
 export function simpanTokenAntrean(token) {
   try {
@@ -29,7 +31,14 @@ export function simpanTokenAntrean(token) {
 
 export function ambilTokenAntrean() {
   try {
-    return localStorage.getItem(KUNCI_TOKEN);
+    const token = localStorage.getItem(KUNCI_TOKEN);
+    if (token) return token;
+    const lama = localStorage.getItem(KUNCI_LAMA);
+    if (lama) {
+      localStorage.setItem(KUNCI_TOKEN, lama);
+      localStorage.removeItem(KUNCI_LAMA);
+    }
+    return lama;
   } catch {
     return null;
   }
@@ -38,6 +47,7 @@ export function ambilTokenAntrean() {
 export function hapusTokenAntrean() {
   try {
     localStorage.removeItem(KUNCI_TOKEN);
+    localStorage.removeItem(KUNCI_LAMA);
   } catch {
     /* abaikan */
   }
