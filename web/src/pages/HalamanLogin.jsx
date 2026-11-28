@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getErrorMessage } from "../lib/api";
+import Ikon from "../components/Ikon";
+import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { useAuth } from "../context/AuthContext";
+import { getErrorMessage } from "../lib/api";
 import { halamanAwal } from "../lib/peran";
 import "./HalamanLogin.css";
 
@@ -20,6 +22,7 @@ export default function HalamanLogin() {
   const [errorField, setErrorField] = useState({});
   const [pesanError, setPesanError] = useState("");
   const [sedangMasuk, setSedangMasuk] = useState(false);
+  const [lihatSandi, setLihatSandi] = useState(false);
 
   // Kalau token lama masih berlaku, tidak perlu login ulang
   useEffect(() => {
@@ -51,70 +54,95 @@ export default function HalamanLogin() {
       // 400 → pesan per field; 401 / 403 / 429 → pesan umum (sudah bahasa Indonesia dari backend)
       const perField = ambilErrorPerField(error);
       setErrorField(perField);
-      setPesanError(
-        Object.keys(perField).length > 0 ? "" : getErrorMessage(error),
-      );
+      setPesanError(Object.keys(perField).length > 0 ? "" : getErrorMessage(error));
     } finally {
       setSedangMasuk(false);
     }
   }
 
   return (
-    <main className="login">
-      <div className="login__kartu kartu">
-        <p className="login__label">Khusus staf · Cabang 2</p>
-        <h1 className="login__judul merek">Ngariung Jati</h1>
+    <KerangkaPelanggan
+      judul="Khusus staf"
+      tengah
+      samping={
+        <p className="login__penjelasan">
+          Masuk dengan akun peranmu untuk mengelola antrean, pesanan, dapur, dan tagihan
+        </p>
+      }
+    >
+      <div className="kartu login muncul">
+        <h2 className="login__judul">Masuk</h2>
 
         <form className="login__form" onSubmit={handleSubmit} noValidate>
           <div className="field">
-            <label htmlFor="username">Nama pengguna</label>
+            <label className="field__label" htmlFor="username">
+              Nama pengguna
+            </label>
             <input
               id="username"
               name="username"
               autoComplete="username"
               autoCapitalize="none"
+              spellCheck={false}
               value={form.username}
               onChange={ubah}
               disabled={sedangMasuk}
               aria-invalid={Boolean(errorField.username)}
+              aria-describedby={errorField.username ? "username-galat" : undefined}
             />
             {errorField.username && (
-              <p className="field__error">{errorField.username}</p>
+              <p id="username-galat" className="field__error">
+                {errorField.username}
+              </p>
             )}
           </div>
 
           <div className="field">
-            <label htmlFor="password">Kata sandi</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={form.password}
-              onChange={ubah}
-              disabled={sedangMasuk}
-              aria-invalid={Boolean(errorField.password)}
-            />
+            <label className="field__label" htmlFor="password">
+              Kata sandi
+            </label>
+            <div className="field__kotak">
+              <input
+                id="password"
+                name="password"
+                type={lihatSandi ? "text" : "password"}
+                autoComplete="current-password"
+                value={form.password}
+                onChange={ubah}
+                disabled={sedangMasuk}
+                aria-invalid={Boolean(errorField.password)}
+                aria-describedby={errorField.password ? "password-galat" : undefined}
+              />
+              <button
+                type="button"
+                className="tombol tombol--hantu tombol--ikon"
+                onClick={() => setLihatSandi((v) => !v)}
+                aria-pressed={lihatSandi}
+                aria-label={lihatSandi ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              >
+                <Ikon nama={lihatSandi ? "mata-tutup" : "mata"} />
+              </button>
+            </div>
             {errorField.password && (
-              <p className="field__error">{errorField.password}</p>
+              <p id="password-galat" className="field__error">
+                {errorField.password}
+              </p>
             )}
           </div>
 
           {pesanError && (
             <p className="pesan-error" role="alert">
-              {pesanError}
+              <Ikon nama="peringatan" />
+              <span>{pesanError}</span>
             </p>
           )}
 
-          <button
-            className="tombol tombol--utama tombol--penuh"
-            type="submit"
-            disabled={sedangMasuk}
-          >
-            {sedangMasuk ? "Memproses..." : "Masuk"}
+          <button className="tombol tombol--utama tombol--besar tombol--penuh" type="submit" disabled={sedangMasuk}>
+            {sedangMasuk && <span className="spinner" aria-hidden="true" />}
+            {sedangMasuk ? "Memproses" : "Masuk"}
           </button>
         </form>
       </div>
-    </main>
+    </KerangkaPelanggan>
   );
 }
