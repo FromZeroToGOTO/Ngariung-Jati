@@ -23,6 +23,7 @@ import {
   tandaiDisampaikan,
   ubahStatusPesanan,
 } from '../services/pesanan.service.js';
+import { skemaTanggal } from '../utils/tanggal.js';
 import { skemaIsiPesanan } from './pemesanan-publik.routes.js';
 
 const id = Joi.number().integer().positive().required();
@@ -59,7 +60,7 @@ pesananRoutes.get(
     query: Joi.object({
       status: Joi.string().valid('pre_order', 'diterima', 'dimasak', 'siap_saji', 'disajikan', 'dibatalkan'),
       dining_session_id: Joi.number().integer().positive(),
-      tanggal: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/),
+      tanggal: skemaTanggal,
       sumber: Joi.string().valid('qr_meja', 'waiters', 'pre_order'),
       page: Joi.number().integer().min(1).default(1),
       limit: Joi.number().integer().min(1).max(100).default(20),

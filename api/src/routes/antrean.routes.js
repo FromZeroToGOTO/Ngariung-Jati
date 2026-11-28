@@ -10,6 +10,7 @@ import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
 import { rapikanNomorHp } from '../utils/nomor-hp.js';
+import { skemaTanggal } from '../utils/tanggal.js';
 import {
   daftarAntreanAktif,
   daftarAntreanStaf,
@@ -39,9 +40,7 @@ const skemaTambah = Joi.object({
 
 const skemaDaftar = Joi.object({
   status: Joi.string().valid('aktif', 'semua').default('aktif'),
-  tanggal: Joi.string()
-    .pattern(/^\d{4}-\d{2}-\d{2}$/)
-    .when('status', { is: 'semua', then: Joi.required() }),
+  tanggal: skemaTanggal.when('status', { is: 'semua', then: Joi.required() }),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(20),
 });
