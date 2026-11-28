@@ -27,7 +27,7 @@ cd api
 cp .env.example .env        # lalu isi JWT_SECRET (string acak) dan SEED_DEMO_PASSWORD
                             # (min. 8 karakter; password demo dibagikan lewat chat pribadi)
 npm install
-npm run migrate             # buat 13 tabel
+npm run migrate             # buat 15 tabel
 npm run seed                # isi 5 akun demo, 11 pengaturan, 27 meja, 53 menu
 npm run dev                 # cek: http://localhost:3000/api/v1/health
 
@@ -43,6 +43,16 @@ meja (QR yang sudah dicetak tidak berlaku lagi). Hanya untuk laptop/demo; ditola
 Melihat isi database di pgAdmin: host `localhost`, port **5434**, database/username/password `sumping`.
 
 Akun demo: `penerima1`, `waiters1`, `dapur1`, `kasir1`, `manager1` (password = `SEED_DEMO_PASSWORD`).
+
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| [`docs/kontrak-api.md`](docs/kontrak-api.md) | Semua endpoint `/api/v1`, bentuk JSON, hak akses, event real-time, kontrak layanan AI |
+| [`docs/skema-database.md`](docs/skema-database.md) | 15 tabel database, kolom, dan aturannya |
+| [`docs/metrik-dashboard.md`](docs/metrik-dashboard.md) | Rumus setiap angka di dashboard manager |
+| [`docs/uji-keamanan.md`](docs/uji-keamanan.md) | Hasil review kode dan uji keamanan backend |
+| [`docs/deploy.md`](docs/deploy.md) | Cara memasang Sumping.ai di server (Docker + HTTPS) |
 
 ## Alur kerja Git
 

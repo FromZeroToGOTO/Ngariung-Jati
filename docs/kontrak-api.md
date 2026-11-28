@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: DRAF v1, menunggu persetujuan tim (target dikunci 22–29 Nov 2026)**
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 28 Nov 2026: analitik, hasil review dan uji keamanan)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -97,7 +97,8 @@ Semua `message` dalam **bahasa Indonesia** dan boleh langsung ditampilkan ke pen
 | 403 | Sudah login tetapi **peran tidak boleh** | Waiters membuka `/settings` |
 | 404 | Data tidak ditemukan | Token antrean salah |
 | 409 | **Bentrok dengan keadaan sekarang** | Meja sudah terisi, nomor HP masih antre, menu habis, kuota booking penuh |
-| 413 | Data yang dikirim terlalu besar (lebih dari 1 MB) | `Data yang dikirim terlalu besar` |
+| 413 | Data yang dikirim terlalu besar (lebih dari 1 MB; upload CSV analitik 5 MB) | `Data yang dikirim terlalu besar` |
+| 415 | Jenis berkas tidak didukung (upload) | `Berkas harus berformat .csv` |
 | 429 | Terlalu sering mencoba | Login salah 5 kali |
 | 500 | Kesalahan server | Bug, database mati |
 
@@ -120,6 +121,9 @@ Pesan umum untuk semua endpoint staf:
 | Nomor HP | Boleh dikirim `0812...`, `+62812...`, `62812...` (spasi dan strip dibuang). **Disimpan dan dikirim balik sebagai `62812...`** |
 | Token pelanggan | Acak dan panjang, tidak bisa ditebak. Jangan ditampilkan di layar staf |
 | Harga & total | **Selalu dihitung backend.** Frontend tidak pernah mengirim harga atau total |
+| Karakter NUL (`\u0000`) | Ditolak **400** di semua endpoint (alamat, query, dan isi JSON): `errors: [{ field, message: "… berisi karakter yang tidak didukung" }]`. Teks biasa, emoji, dan huruf beraksen tetap boleh |
+| Panjang teks | Dihitung **per karakter** seperti database: satu emoji = 1 karakter |
+| Token login | Wajib punya waktu kedaluwarsa (`exp`). Token tanpa `exp`, algoritma selain HS256, atau akun yang sudah nonaktif → **401** |
 
 ### Batas percobaan (429)
 
@@ -129,6 +133,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /public/queue` | 5 kali dalam 10 menit per perangkat |
 | `POST /public/bookings` | 5 kali dalam 10 menit per perangkat |
 | `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per meja |
+| `POST /public/sessions/:token/bill` | 10 kali per menit per kunjungan (minta + atur ulang pembagian) |
 | `POST /public/recommendations` | 20 kali per menit per perangkat |
 | `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
 
@@ -208,7 +213,8 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | K | `GET /settings` | M | W | 1 |
 | K | `PATCH /settings/:kunci` | M | W | 1 |
 | K | `POST /analytics/upload` | M | W | 3 |
-| K | `GET /analytics` | M | W | 3 |
+| K | `GET /analytics/uploads` | M | W | 3 |
+| K | `GET /analytics/uploads/:id` | M | W | 3 |
 | K | `GET /dashboard/manager` | M | T | 3 |
 | K | `GET /dashboard/forecast` | M | T | 3 |
 | K | `POST /dashboard/simulate` | M | T | 3 |
@@ -882,6 +888,8 @@ disampaikan"), dapur, dan HP pelanggan (langsung tampil dicoret + total baru).
 
 ### `GET /orders/cancelled-items?disampaikan=false`
 
+Tidak dibagi per halaman; paling banyak 200 menu terbaru.
+
 ```json
 {
   "status": "success",
@@ -1127,6 +1135,8 @@ Cadangan: `sumber: "cadangan"`, `ringkasan: null`, poin kosong, + `komentar_tere
 - **Obrolan tidak disimpan** di database.
 - Cadangan (AI mati / > 10 detik): jawaban templat berdasarkan kata kunci (jam buka, lokasi, fasilitas, booking,
   meja kosong dari data langsung, menu andalan), atau "Maaf, asisten sedang tidak tersedia…" + tombol WA.
+  Batas 10 detik dihitung **dari awal chat**, termasuk waktu membaca konteks antrean, jadi pelanggan tidak pernah
+  menunggu lebih dari ±10 detik.
 
 **400** pesan kosong / terlalu panjang. **429** lebih dari 10 pesan per menit.
 
@@ -1206,11 +1216,123 @@ jam_tutup`, sama dengan aturan daftar waiting list. Jawaban boleh disimpan 60 de
 **400** dengan pesan jelas (contoh `Batas terlambat dapur harus antara 10 dan 120 menit`). **404**
 `Pengaturan tidak ditemukan` (kunci baru hanya lewat seed/migration). Berlaku langsung; data lama tidak berubah.
 
-### `POST /analytics/upload` dan `GET /analytics` ⚠️ menunggu Devario
+### Analitik: data penjualan lama dari CSV
 
-Kerangka sementara: upload CSV (multipart, maks 5 MB) → **201**
-`{ "baris_diterima": 1240, "baris_ditolak": 3, "kesalahan": [ { "baris": 17, "pesan": "Kolom tanggal tidak valid" } ] }`,
-**400** `Format CSV tidak sesuai`. Isi CSV, metrik, dan apakah data perlu disimpan (tabel baru) menunggu Devario.
+Manager meng-upload catatan penjualan lama (dari Excel) untuk analisis tim data. Usulan Devario (27 Nov),
+diputuskan Juanda 28 Nov. Disimpan di tabel `analytics_imports` dan `analytics_rows` (skema bagian 14–15).
+
+**Isi berkas CSV.** Lima kolom wajib, baris pertama = judul kolom:
+
+| Kolom | Aturan |
+|---|---|
+| `tanggal` | `YYYY-MM-DD` (WIB). Tidak boleh setelah hari ini, tidak boleh lebih dari 24 bulan lalu |
+| `nama_menu` | Dicocokkan dengan nama menu (huruf besar-kecil dan spasi berlebih diabaikan). Menu yang **tidak dikenal tetap disimpan** + peringatan |
+| `nama_varian` | Dicocokkan dengan ukuran menu itu. Boleh kosong untuk menu yang punya `Reguler` (diisi `Reguler`). Menu yang punya Sedang/Besar wajib diisi |
+| `jumlah` | Bilangan bulat 1–10000 |
+| `harga_satuan` | Bilangan bulat rupiah 1–1000000, tanpa titik/koma |
+
+- Pemisah koma atau titik koma (Excel Indonesia). BOM UTF-8 boleh. Urutan kolom bebas, judul tanpa beda huruf
+  besar-kecil, kolom lain diabaikan, baris kosong dilewati. Maksimal 5 MB dan 50.000 baris data.
+- Satu baris = total satu menu + ukuran pada satu tanggal.
+
+```csv
+tanggal,nama_menu,nama_varian,jumlah,harga_satuan
+2026-01-03,Nasi,Reguler,12,5000
+2026-01-03,Bakakak Ayam Kampung,Sedang,7,120000
+2026-01-03,Lemon Tea,Es,9,15000
+```
+
+### `POST /analytics/upload`
+
+Form upload (`multipart/form-data`), berkas di field **`berkas`**, harus `.csv`. Peran: manager.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 3, "berkas": "januari-2026.csv",
+    "baris_diterima": 1238, "baris_ditolak": 2, "baris_dilewati": 38,
+    "tanggal_diterima": ["2026-01-01", "2026-01-02"], "tanggal_diganti": ["2026-01-02"], "tanggal_dilewati": ["2026-01-20"],
+    "kesalahan_total": 2, "kesalahan": [ { "baris": 17, "pesan": "Tanggal tidak valid, format YYYY-MM-DD, contoh 2026-01-03" } ],
+    "peringatan_total": 1, "peringatan": [ "Menu \"Kopi Lama\" tidak ada di daftar menu sekarang, tetap disimpan (5 baris)" ]
+  }
+}
+```
+
+| Field | Arti |
+|---|---|
+| `baris_diterima` | Baris yang tersimpan |
+| `baris_ditolak` | Baris yang salah (rinciannya di `kesalahan`) |
+| `baris_dilewati` | Baris benar yang **tidak disimpan** karena tanggalnya dilewati |
+| `tanggal_diterima` | Tanggal yang datanya tersimpan dari berkas ini |
+| `tanggal_diganti` | Bagian dari `tanggal_diterima` yang **menimpa** data upload sebelumnya |
+| `tanggal_dilewati` | Tanggal yang punya baris salah → seluruh tanggal itu tidak disimpan, data lamanya tetap |
+| `kesalahan` / `peringatan` | Paling banyak 50 butir; jumlah sebenarnya di `*_total`. `baris` 1 = baris pertama setelah judul |
+
+**Aturan simpan:**
+- Upload ulang tanggal yang sama **mengganti** data tanggal itu (tidak menggandakan). Tanggal lain tetap.
+- Tanggal yang ada baris salahnya **dilewati seluruhnya**, supaya data lengkap tidak diganti data yang kurang.
+  Manager memperbaiki berkas lalu upload ulang tanggal itu.
+- Baris ganda (tanggal + menu + ukuran sama) **ditolak semua**: harganya bisa beda, tidak bisa ditebak yang benar.
+- Dua upload bersamaan diproses bergiliran. Tidak ada endpoint hapus: salah upload diperbaiki dengan upload ulang.
+
+**Pesan per baris:** `Tanggal tidak valid, …`, `Tanggal belum terjadi`, `Tanggal terlalu lama (paling lama 24
+bulan ke belakang)`, `Nama menu wajib diisi`, `Varian "Jumbo" tidak ada untuk menu Nasi`, `Varian wajib diisi
+untuk menu Bakakak Ayam Kampung (pilihan: Sedang, Besar)`, `Jumlah harus bilangan bulat 1 sampai 10000`,
+`Harga satuan harus bilangan bulat 1 sampai 1000000, tanpa titik/koma`, `Data ganda untuk tanggal …, menu …,
+varian … (baris 11, 12)`.
+
+**Gagal seluruh berkas** (tidak ada yang disimpan):
+
+| Kode | `message` |
+|---|---|
+| 400 | `Kolom wajib tidak ada: harga_satuan` · `Format CSV tidak sesuai` · `Berkas CSV kosong` · `Berkas tidak berisi baris data` · `Berkas kosong` |
+| 400 | `Berkas berisi karakter yang tidak didukung. Simpan ulang dari Excel sebagai "CSV UTF-8"` (misalnya disimpan sebagai "Unicode Text") |
+| 400 | `Tidak ada baris yang bisa diterima` + `errors: [{ field: "baris 17", message }]` (maks 50) |
+| 400 | `Kirim berkas lewat form upload (multipart/form-data) di field "berkas"` · `Kirim tepat satu berkas di field "berkas"` |
+| 413 | `Berkas melebihi 5 MB` |
+| 415 | `Berkas harus berformat .csv` |
+
+### `GET /analytics/uploads?page=1&limit=20`
+
+Berkas yang pernah di-upload, terbaru dulu (limit maks 100). Peran: manager.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      {
+        "id": 3, "berkas": "januari-2026.csv", "diunggah_oleh": "Demo Manager", "waktu_unggah": "2026-11-27T08:15:00.000Z",
+        "baris_diterima": 1238, "baris_ditolak": 2, "periode_mulai": "2026-01-01", "periode_selesai": "2026-01-31",
+        "jumlah_baris": 1238, "tanggal_terisi": 30
+      }
+    ],
+    "meta": { "page": 1, "limit": 20, "total": 4 }
+  }
+}
+```
+`baris_diterima`/`baris_ditolak` = hasil saat upload (tetap). `jumlah_baris`/`tanggal_terisi` = data dari berkas
+ini yang **masih dipakai sekarang**; berkurang kalau tanggalnya diganti upload lain. `diunggah_oleh` `null` kalau
+akunnya sudah dihapus.
+
+### `GET /analytics/uploads/:id?dari=&sampai=&page=1&limit=30`
+
+Satu upload (field sama dengan item di atas) + rincian **per tanggal**, urut tanggal. Bawaan 30 tanggal pertama
+(limit maks 366). `dari`/`sampai` opsional; `dari` setelah `sampai` → **400**. Id tidak ada → **404**
+`Data upload tidak ditemukan`.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 3, "berkas": "januari-2026.csv", "…": "field lain sama dengan item daftar",
+    "tanggal": [ { "tanggal": "2026-01-01", "jumlah_baris": 41, "total_porsi": 236, "total_penjualan": 6125000 } ],
+    "meta": { "page": 1, "limit": 30, "total": 30 }
+  }
+}
+```
+`total_penjualan` = jumlah dari `jumlah × harga_satuan` (rupiah). `meta.total` = jumlah tanggal.
 
 ### `GET /dashboard/manager?tanggal=2026-11-22`
 
@@ -1255,7 +1377,9 @@ Cadangan: rata-rata hari yang sama 4 minggu terakhir. Data kurang → `tersedia:
 { "tanggal": "2026-11-24", "tambah_meja": 3, "kenaikan_pengunjung_persen": 20 }
 ```
 Diteruskan ke `/ai/simulate` (15 detik). Jawaban: `sebelum`, `sesudah`, `kesimpulan`. AI mati → 200,
-`tersedia: false`, `pesan: "Layanan simulasi sedang tidak tersedia"`.
+`tersedia: false`, `pesan: "Layanan simulasi sedang tidak tersedia"`. Belum ada meja aktif → 200, `tersedia:
+false`, `pesan: "Belum ada meja aktif untuk disimulasikan"`. Jawaban `tersedia: false` selalu berisi `tanggal`
+dan `skenario`.
 
 - `tambah_meja` bilangan bulat −27..50 (bawaan 0), `kenaikan_pengunjung_persen` −90..300 (bawaan 0), batas sama
   dengan model. Jumlah meja setelah skenario kurang dari 1 → **400**.
@@ -1345,8 +1469,8 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
-| `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }` |
-| `tagihan:diminta` | cashier, waiters | Tagihan dibuat | `{ nomor, meja, total, metode_split }` |
+| `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }`. `total_baru` = total **pesanan itu** (bukan total sementara kunjungan) |
+| `tagihan:diminta` | cashier, waiters | Tagihan dibuat (**sekali**; atur ulang pembagian hanya mengirim `tagihan:berubah`) | `{ nomor, meja, total, metode_split }` |
 | `tagihan:berubah` | cashier, kunjungan | Dibayar, lunas, diatur ulang | `{ nomor, status, terbayar, sisa, bagian: [{ id, status }] }` |
 | `survei:baru` | manager | Survei masuk | `{ rating, rating_rasa, rating_waktu_tunggu, rating_pelayanan, meja }` |
 
@@ -1447,7 +1571,9 @@ mengubah hasil.
 
 `sentimen` ∈ `positif` / `negatif` / `campuran` (`campuran` = pujian dan keluhan dalam satu komentar).
 `kategori` = topik yang dibahas komentar, minimal 1, ⊆ `rasa_makanan`, `waktu_tunggu`, `pelayanan`, `harga`,
-`suasana_tempat`, `fasilitas_kebersihan`, `lokasi_akses`, `lainnya`. Di luar itu dianggap gagal.
+`suasana_tempat`, `fasilitas_kebersihan`, `lokasi_akses`, `lainnya`. `model_versi` wajib berisi teks. Di luar itu
+(termasuk satu kategori asing di antara yang benar) dianggap **gagal** dan dicoba ulang, tidak disimpan sebagai
+`lainnya`.
 Rincian definisi tiap kategori: `ml/service/docs/rancangan_analisis_survei.md`.
 
 ### 5. `POST /ai/survey/summary`
@@ -1539,7 +1665,8 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 
 | Hal | Menunggu | Dampak |
 |---|---|---|
-| Isi CSV, metrik analitik, perlu disimpan atau tidak | Devario | Mungkin tabel ke-14 (migration baru `006_...`) |
+| ~~Isi CSV analitik, perlu disimpan atau tidak~~ | ✅ diputuskan 28 Nov (bagian K, migration `007`) | Metrik dari data impor menyusul sebagai endpoint baru bila dibutuhkan |
+| Link QR meja permanen: orang yang pernah memindai bisa membuka kunjungan berikutnya di meja itu (lihat tagihan, konfirmasi QRIS) | Tim | Pilihan: konfirmasi QRIS dari HP tetap dicek kasir, atau akses QR hanya beberapa menit setelah duduk |
 | Pajak / service charge | PIC | 1 baris baru di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
 | `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |

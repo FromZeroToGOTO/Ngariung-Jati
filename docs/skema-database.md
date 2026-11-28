@@ -1,9 +1,9 @@
 # Skema Database Sumping.ai
 
-> **Status: DRAF v1 — menunggu persetujuan tim** (target dikunci: 22 November 2026)
+> **Status: v1 dipakai tim** (dikunci 22 November 2026; + 2 tabel analitik 28 November 2026, migration 007)
 > Penanggung jawab: Juanda Sitorus · Database: PostgreSQL 16 · Cabang: Warung Pengkolan Jati Cabang 2
 
-Dokumen ini berisi rancangan 13 tabel database untuk aplikasi Sumping.ai. Setelah disetujui tim,
+Dokumen ini berisi rancangan 15 tabel database untuk aplikasi Sumping.ai (13 tabel inti + 2 tabel analitik). Setelah disetujui tim,
 rancangan ini **dikunci** dan menjadi acuan bersama untuk backend, frontend, data sintetis, dan layanan AI.
 Perubahan setelah dikunci harus dibahas dulu di grup tim.
 
@@ -29,7 +29,9 @@ lalu tulis pertanyaan atau usulan perubahan di grup sebelum tanggal kunci.
    [bills](#10-bills--tagihan) ·
    [payments](#11-payments--pembayaran) ·
    [surveys](#12-surveys--survei-kepuasan) ·
-   [settings](#13-settings--pengaturan)
+   [settings](#13-settings--pengaturan) ·
+   [analytics_imports](#14-analytics_imports--upload-data-penjualan-migration-007) ·
+   [analytics_rows](#15-analytics_rows--isi-data-penjualan)
 4. [Data awal](#data-awal)
 5. [Untuk tiap anggota tim](#untuk-tiap-anggota-tim)
 6. [Pertanyaan untuk PIC](#pertanyaan-untuk-pic)
@@ -69,6 +71,9 @@ erDiagram
     dining_sessions ||--o| bills : "ditagih"
     bills ||--|{ payments : "dibayar"
     dining_sessions ||--o| surveys : "dinilai"
+    users ||--o{ analytics_imports : "upload (manager)"
+    analytics_imports ||--|{ analytics_rows : "berisi"
+    menu_variants |o--o{ analytics_rows : "dikenali"
 ```
 
 ---
@@ -549,6 +554,47 @@ Pasangan nama → nilai. Menambah aturan baru cukup menambah baris, tanpa mengub
 | `booking.maks_hari_ke_depan` | `14` | Usulan, belum dikonfirmasi |
 | `booking.toleransi_telat_menit` | `15` | Jawaban PIC Cabang 2 |
 | `dapur.batas_terlambat_menit` | `45` | ⚠️ Asumsi (PIC: 30–60 menit saat ramai) |
+
+---
+
+## 14. `analytics_imports` — Upload data penjualan (migration 007)
+
+Satu baris per berkas CSV yang di-upload manager (`POST /analytics/upload`, kontrak bagian K). **Tidak pernah
+dihapus**, jadi menjadi riwayat upload. Usulan Devario 27 Nov, diputuskan 28 Nov.
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `nama_berkas` | VARCHAR(255) | ✅ | Nama berkas tanpa folder, tidak boleh kosong |
+| `diunggah_oleh` | BIGINT → `users.id` | — | `ON DELETE SET NULL` |
+| `baris_diterima` | INTEGER | ✅ | Baris yang tersimpan saat upload, **minimal 1** (upload tanpa baris diterima dijawab 400, tidak dicatat) |
+| `baris_ditolak` | INTEGER | ✅ | `>= 0` |
+| `periode_mulai`, `periode_selesai` | DATE | ✅ | Tanggal terawal dan terakhir dari baris yang diterima, `periode_selesai >= periode_mulai` |
+| `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | `created_at` = waktu upload |
+
+---
+
+## 15. `analytics_rows` — Isi data penjualan
+
+Satu baris = **total satu menu + ukuran pada satu tanggal**. Bentuknya mengikuti `order_items`, dengan
+`order_id` diganti `tanggal` (data lama tidak punya pesanan atau kunjungan).
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `import_id` | BIGINT → `analytics_imports.id` | ✅ | Berkas asal. `ON DELETE RESTRICT` |
+| `tanggal` | DATE | ✅ | Tanggal penjualan (WIB) |
+| `nama_menu` | VARCHAR(100) | ✅ | **Disalin** saat upload (nama resmi kalau menunya dikenal), tidak boleh kosong |
+| `nama_varian` | VARCHAR(50) | ✅ | Disalin, tidak boleh kosong |
+| `menu_variant_id` | BIGINT → `menu_variants.id` | — | **Kosong kalau menu/ukuran tidak ada di daftar menu sekarang** (data lama tetap disimpan). `ON DELETE SET NULL` |
+| `jumlah` | INTEGER | ✅ | **1–10000** |
+| `harga_satuan` | INTEGER | ✅ | **1–1000000** rupiah, disimpan per baris supaya laporan lama tidak berubah saat harga menu naik |
+| `created_at` | TIMESTAMPTZ | ✅ | |
+
+**Unik:** (`tanggal`, `lower(nama_menu)`, `lower(nama_varian)`): data tidak pernah dobel, tanpa beda huruf
+besar-kecil. **Upload ulang** sebuah tanggal menghapus semua baris tanggal itu lalu menulis yang baru (dalam satu
+transaksi, upload bersamaan bergiliran lewat advisory lock). Index tambahan: `import_id`, `menu_variant_id`.
+
 ---
 
 ## Data awal
@@ -587,7 +633,7 @@ masih perkiraan sementara dan nanti diganti dari `menu.csv` (Devario).
 |---|---|---|
 | **Farrel** | `tables`, `queue_entries`, `bookings`, `menu_items`, `menu_variants`, `orders` (QR meja) | Status dan aturan di dokumen ini = aturan validasi di UI |
 | **Rayhan** | `queue_entries`, `dining_sessions`, `tables` | Dataset sintetis `queue_events` ≈ `queue_entries`, `table_sessions` ≈ `dining_sessions`. Mohon samakan nama kolom agar seed langsung masuk |
-| **Devario** | `menu_items`, `menu_variants`, `orders`, `order_items` | Kolom `menu.csv` mohon disamakan dengan §5 dan §6 (`kategori`, `satuan`, `tag`, `kelas_masak`, `andalan`, varian + harga) |
+| **Devario** | `menu_items`, `menu_variants`, `orders`, `order_items`, `analytics_rows` | Kolom `menu.csv` mohon disamakan dengan §5 dan §6 (`kategori`, `satuan`, `tag`, `kelas_masak`, `andalan`, varian + harga). Data penjualan lama masuk lewat upload CSV ke §14–15 |
 | **Roy** | `menu_items`, `tables`, `queue_entries`, `surveys`, `settings` | Tool live-status membaca meja kosong, panjang antrean, dan menu habis lewat backend, bukan langsung ke database |
 | **Daffa** | `surveys` | Backend mengisi `sentimen`, `kategori`, `model_analisis` dari respons `POST /ai/survey/analyze` |
 
