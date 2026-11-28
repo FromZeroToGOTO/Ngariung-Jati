@@ -11,6 +11,15 @@ const TAB_PERAN = {
     { ke: "/penerima-tamu/meja", label: "Meja" },
     { ke: "/penerima-tamu/booking", label: "Booking" },
   ],
+  // Halaman pesanan / Kitchen Display masih dibuat (milik Juanda); ketersediaan menu sudah bisa dipakai
+  waiters: [
+    { ke: "/waiters", label: "Pesanan" },
+    { ke: "/waiters/menu", label: "Ketersediaan menu" },
+  ],
+  dapur: [
+    { ke: "/dapur", label: "Kitchen Display" },
+    { ke: "/dapur/menu", label: "Ketersediaan menu" },
+  ],
 };
 
 // Kerangka semua halaman staf: bar atas (nama aplikasi, judul, staf yang login, tombol Keluar), tab, isi

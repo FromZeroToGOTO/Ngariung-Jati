@@ -172,6 +172,9 @@ export default function HalamanDaftarAntrean() {
       <p className="teks-redup antrean-p__catatan">
         Mau datang di hari lain (Senin–Jumat)? <Link to="/booking">Booking tempat dulu</Link>
       </p>
+      <p className="teks-redup antrean-p__catatan">
+        <Link to="/menu">Lihat menu dan harga</Link>
+      </p>
     </KerangkaPelanggan>
   );
 }

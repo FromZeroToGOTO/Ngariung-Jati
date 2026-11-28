@@ -1,0 +1,51 @@
+/* Ketersediaan menu (dapur dan waiters): satu baris per menu, tombol Habis / Ada lagi di kanan */
+
+.stok__pesan,
+.stok__kategori {
+  margin-top: 12px;
+}
+
+.stok__item {
+  padding: 10px 0;
+}
+
+.stok__baris {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stok__tombol {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* Menu yang habis: latar merah muda supaya mudah ditemukan saat bahan datang lagi */
+.stok__item--habis {
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: var(--merah-latar);
+}
+
+.stok__ukuran {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 16px;
+}
+
+.stok__ukuran li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.stok__ukuran-habis {
+  color: var(--merah);
+  font-weight: 700;
+}

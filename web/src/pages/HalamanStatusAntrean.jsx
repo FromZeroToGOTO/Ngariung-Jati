@@ -268,6 +268,9 @@ function MenuFavorit() {
           </li>
         ))}
       </ol>
+      <Link className="tombol tombol--garis tombol--penuh menu-favorit__lengkap" to="/menu">
+        Lihat menu lengkap
+      </Link>
     </section>
   );
 }

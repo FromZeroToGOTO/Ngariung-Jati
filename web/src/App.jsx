@@ -5,8 +5,10 @@ import HalamanAntrean from "./pages/HalamanAntrean";
 import HalamanBooking from "./pages/HalamanBooking";
 import HalamanBookingStaf from "./pages/HalamanBookingStaf";
 import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
+import HalamanKetersediaanMenu from "./pages/HalamanKetersediaanMenu";
 import HalamanLogin from "./pages/HalamanLogin";
 import HalamanMeja from "./pages/HalamanMeja";
+import HalamanMenu from "./pages/HalamanMenu";
 import HalamanSementara from "./pages/HalamanSementara";
 import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
 import HalamanStatusBooking from "./pages/HalamanStatusBooking";
@@ -23,6 +25,7 @@ export default function App() {
           <Route path="/antrean" element={<HalamanDaftarAntrean />} />
           <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
           <Route path="/booking" element={<HalamanBooking />} />
+          <Route path="/menu" element={<HalamanMenu />} />
           <Route path="/booking/:token" element={<HalamanStatusBooking />} />
 
           {/* Staf: wajib login + peran sesuai */}
@@ -36,12 +39,14 @@ export default function App() {
               path="/waiters"
               element={<HalamanSementara judul="Pencatatan Pesanan" />}
             />
+            <Route path="/waiters/menu" element={<HalamanKetersediaanMenu />} />
           </Route>
           <Route element={<RuteStaf peranDiizinkan={["dapur"]} />}>
             <Route
               path="/dapur"
               element={<HalamanSementara judul="Kitchen Display" />}
             />
+            <Route path="/dapur/menu" element={<HalamanKetersediaanMenu />} />
           </Route>
           <Route element={<RuteStaf peranDiizinkan={["kasir"]} />}>
             <Route

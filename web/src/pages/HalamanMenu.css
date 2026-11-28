@@ -1,0 +1,242 @@
+/* Menu digital pelanggan: gaya daftar menu cetak (nama kiri, harga kanan, dipisah garis).
+   Foto tampil di kiri hanya kalau foto_url ada; tidak ada kotak foto kosong. */
+
+/* ---------- Filter ---------- */
+.menu__filter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Tombol filter: aktif = terisi warna utama + tanda centang (bukan warna saja) */
+.menu__chip {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--teks-tua);
+  background: var(--latar-kartu);
+  border: 1.5px solid var(--garis-tegas);
+  border-radius: var(--sudut-kontrol);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.menu__chip:hover {
+  border-color: var(--utama);
+}
+
+.menu__chip[aria-pressed="true"] {
+  color: #fff;
+  background: var(--utama);
+  border-color: var(--utama);
+}
+
+.menu__chip[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.menu__select {
+  height: 48px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--teks-tua);
+  background: var(--latar-isian);
+  border: 1.5px solid var(--garis-tegas);
+  border-radius: var(--sudut-kontrol);
+}
+
+.menu__select:focus {
+  border-color: var(--utama);
+  box-shadow: 0 0 0 1px var(--utama);
+  outline: none;
+}
+
+/* ---------- Rekomendasi ---------- */
+.menu__subjudul {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.menu__saran {
+  margin-top: 8px;
+}
+
+.menu__saran li + li {
+  border-top: 1px solid var(--garis);
+}
+
+.menu__saran-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  color: var(--teks-tua);
+  text-decoration: none;
+}
+
+.menu__saran-item strong {
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.menu__saran-item:hover strong {
+  text-decoration-thickness: 2px;
+}
+
+.menu__saran-harga {
+  font-weight: 700;
+  color: var(--utama);
+  text-align: right;
+}
+
+.menu__saran-item .teks-redup {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+
+/* ---------- Lompat ke kategori ---------- */
+.menu__lompat {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.menu__lompat a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--utama);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.menu__keterangan {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- Daftar menu ---------- */
+.menu__kategori {
+  scroll-margin-top: 12px;
+}
+
+.menu__daftar > li + li {
+  border-top: 1px solid var(--garis);
+}
+
+.menu__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  scroll-margin-top: 12px;
+}
+
+.menu__item:target {
+  background: var(--utama-muda);
+  box-shadow: 0 0 0 8px var(--utama-muda);
+}
+
+.menu__foto {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--sudut-kontrol);
+}
+
+.menu__isi {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu__nama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.menu__deskripsi {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.menu__satuan {
+  margin-top: 2px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--teks-redup);
+}
+
+/* Harga per ukuran, rata kanan */
+.menu__harga {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.menu__harga li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.menu__harga strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--teks-tua);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ukuran habis: harga dicoret + tulisan "habis" */
+.menu__harga--habis strong {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+}
+
+.menu__harga small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--merah);
+}
+
+/* Menu habis: label "Habis" merah, nama dan harga diredupkan */
+.menu__habis {
+  color: var(--merah);
+  background: var(--merah-latar);
+}
+
+.menu__item--habis .menu__nama,
+.menu__item--habis .menu__harga strong {
+  color: var(--teks-redup);
+}
+
+.menu__item--habis .menu__harga strong {
+  text-decoration: line-through;
+}
