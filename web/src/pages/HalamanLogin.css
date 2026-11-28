@@ -143,52 +143,59 @@
   stroke-width: 2;
 }
 
-/* ---------- Sisi form ---------- */
+/* ---------- Sisi form: terbuka tanpa kartu, lebar dan lega ---------- */
 .masuk__sisi {
   display: flex;
   flex: 1 1 480px;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   min-width: 0;
-  padding: 3rem 1.5rem;
   background: radial-gradient(circle at 85% 8%, var(--sp-glow) 0%, var(--sp-ivory) 45%);
 }
 
 .masuk__wadah {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 1.25rem;
+  justify-content: center;
   width: 100%;
-  max-width: 26rem;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 3.5rem 2.5rem;
 }
 
-.masuk__kartu {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 2.5rem 2.25rem;
-  background: #fff;
-  border: 1px solid var(--sp-card-border);
-  border-radius: 1.5rem;
-  box-shadow: 0 24px 48px -24px rgba(90, 45, 15, 0.25);
+/* Logo di atas, dipisah garis tipis dari isi form */
+.masuk__merek-form {
+  margin-bottom: 2.5rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--sp-card-border);
 }
 
 .masuk__kepala {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
 }
 
-.masuk__judul-kartu {
-  margin-top: 0.5rem;
-  font-family: var(--sp-font-display);
-  font-size: 2rem;
+.masuk__label-form {
+  font-size: 0.8rem;
   font-weight: 700;
-  line-height: 1.15;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sp-terra);
+}
+
+.masuk__judul-form {
+  margin-top: 0.75rem;
+  font-family: var(--sp-font-display);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--sp-espresso);
 }
 
 .masuk__sub {
-  font-size: 0.92rem;
+  margin-top: 0.9rem;
+  font-size: 1.05rem;
   line-height: 1.55;
   color: var(--sp-text-muted);
 }
@@ -196,27 +203,26 @@
 .masuk__form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.75rem;
+  margin-top: 2.5rem;
 }
 
 .masuk__isian {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1.5rem;
 }
 
 .masuk__field {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.6rem;
 }
 
 .masuk__label-field {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sp-label);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sp-espresso);
 }
 
 .masuk__baris-label {
@@ -229,7 +235,7 @@
   margin: -4px 0;
   padding: 4px 0;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--sp-terra);
   background: none;
@@ -244,20 +250,24 @@
 .masuk__kotak {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  height: 3rem;
-  padding: 0 0.9rem;
+  gap: 0.8rem;
+  height: 3.75rem;
+  padding: 0 1.1rem;
   color: var(--sp-icon);
-  background: var(--sp-field-bg);
-  border: 1px solid var(--sp-field-border);
-  border-radius: 0.8rem;
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
   transition:
     border-color 150ms ease,
     outline-color 150ms ease;
 }
 
+.masuk__kotak:hover {
+  border-color: #c4b19a;
+}
+
 .masuk__kotak--sandi {
-  padding-right: 0.4rem;
+  padding-right: 0.5rem;
 }
 
 .masuk__kotak svg {
@@ -280,10 +290,14 @@
   min-width: 0;
   height: 100%;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: var(--sp-espresso);
   background: transparent;
   border: 0;
+}
+
+.masuk__kotak input::placeholder {
+  color: var(--sp-icon);
 }
 
 .masuk__kotak input:focus {
@@ -322,15 +336,15 @@
 .masuk__ingat {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  font-size: 0.88rem;
+  gap: 0.6rem;
+  font-size: 0.95rem;
   color: var(--sp-label);
   cursor: pointer;
 }
 
 .masuk__ingat input {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   accent-color: var(--sp-terra);
   cursor: pointer;
@@ -357,9 +371,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 3.25rem;
+  height: 3.75rem;
   font-family: var(--sp-font-display);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   color: #fff8ee;
@@ -385,30 +399,35 @@
   cursor: not-allowed;
 }
 
-.masuk__peran {
+/* ---------- Pita kaki: peran yang punya akses + hak cipta ---------- */
+.masuk__kaki {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid #f0e6d8;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.75rem 1.5rem 2rem;
+  text-align: center;
+  background: #fff;
+  border-top: 1px solid var(--sp-card-border);
 }
 
-.masuk__peran p {
-  font-size: 0.75rem;
+.masuk__kaki-judul {
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--sp-text-muted);
 }
 
-.masuk__peran ul {
+.masuk__peran {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.5rem;
   list-style: none;
 }
 
 .masuk__peran li {
-  padding: 0.3rem 0.7rem;
-  font-size: 0.78rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--sp-terra-dark);
   background: var(--sp-chip-bg);
@@ -418,7 +437,6 @@
 .masuk__hak {
   font-size: 0.78rem;
   line-height: 1.5;
-  text-align: center;
   color: #7a6656;
 }
 
@@ -449,16 +467,24 @@
     font-size: 2.1rem;
   }
 
-  .masuk__sisi {
-    padding: 2rem 1rem;
+  .masuk__wadah {
+    padding: 2.25rem 1.25rem 2.5rem;
   }
 
-  .masuk__kartu {
-    padding: 2rem 1.5rem;
+  .masuk__merek-form {
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.5rem;
   }
 
-  /* 16px supaya HP tidak memperbesar halaman saat kolom diketuk */
-  .masuk__kotak input {
-    font-size: 1rem;
+  .masuk__judul-form {
+    font-size: 2.1rem;
+  }
+
+  .masuk__form {
+    margin-top: 2rem;
+  }
+
+  .masuk__kotak {
+    height: 3.5rem;
   }
 }
