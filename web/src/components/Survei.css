@@ -1,0 +1,150 @@
+/* ================= Survei kepuasan (HP pelanggan) ================= */
+
+.survei {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.survei__judul {
+  font-family: var(--huruf-judul);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.survei__utama {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.survei__arti {
+  min-height: 1.5em;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--oranye-gelap);
+}
+
+.survei__aspek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.survei__aspek legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.survei__baris-aspek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 14px;
+}
+
+/* font-size 16px supaya HP tidak memperbesar halaman saat diketuk */
+.survei__komentar {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--cokelat-tua);
+  resize: vertical;
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
+}
+
+.survei__komentar:focus {
+  border-color: var(--oranye);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
+}
+
+.survei__komentar::placeholder {
+  color: var(--sp-icon);
+}
+
+.survei__hitung {
+  text-align: right;
+}
+
+.survei__anonim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* ---------- Bintang ---------- */
+.bintang {
+  display: inline-flex;
+}
+
+.bintang__tombol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  /* Garis bintang kosong cukup kontras (>= 3:1) supaya terlihat bisa diketuk */
+  color: var(--sp-icon);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-kontrol);
+  transition:
+    color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.bintang--besar .bintang__tombol {
+  width: 52px;
+  height: 52px;
+}
+
+/* Hanya di perangkat dengan hover sungguhan: di HP, hover "menempel" setelah diketuk */
+@media (hover: hover) {
+  .bintang__tombol:not(.bintang__tombol--isi):hover {
+    color: var(--sp-gold);
+  }
+}
+
+.bintang__tombol:active {
+  transform: scale(0.9);
+}
+
+.bintang__tombol--isi {
+  color: #c8871f;
+}
+
+.bintang__tombol--isi svg {
+  fill: currentColor;
+}
+
+/* ---------- Ajakan dan terima kasih ---------- */
+.survei-terima-kasih svg,
+.ajak-survei > svg {
+  color: #c8871f;
+  fill: currentColor;
+}
+
+.ajak-survei {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ajak-survei > div {
+  flex: 1 1 180px;
+}

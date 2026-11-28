@@ -5,6 +5,7 @@ import Ikon from "../components/Ikon";
 import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/KatalogMenu";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { AksiMenu, DaftarPesanan, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
+import { FormSurvei, TerimaKasihSurvei } from "../components/Survei";
 import { DialogBagiTagihan, DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { FOTO_SAUNG } from "../data/foto";
@@ -59,8 +60,8 @@ function LangkahPesan() {
   );
 }
 
-/** Tab Tagihan: minta tagihan + cara bagi, lalu bayar per bagian dengan QRIS simulasi */
-function PanelTagihan({ sesi, tagihan, onMinta, onBayar }) {
+/** Tab Tagihan: minta tagihan + cara bagi, bayar per bagian dengan QRIS simulasi, lalu survei setelah lunas */
+function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei }) {
   if (sesi === null) {
     return (
       <p className="memeriksa" role="status">
@@ -84,6 +85,8 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar }) {
             </div>
           </div>
         )}
+        {lunas && sesi.bisa_survei && <FormSurvei onKirim={onKirimSurvei} />}
+        {lunas && sesi.survei_terisi && <TerimaKasihSurvei />}
         <TampilanTagihan
           tagihan={tagihan}
           rincian={tagihan.rincian}
@@ -306,6 +309,19 @@ export default function HalamanKunjungan() {
     await muatSesi();
   }
 
+  async function kirimSurvei(body) {
+    let jawaban;
+    try {
+      jawaban = await api.post(`/public/sessions/${token}/survey`, body);
+    } catch (error) {
+      // Mis. sudah diisi dari HP lain di meja yang sama, atau lewat 24 jam
+      if (error.response?.status === 409) void muatSesi();
+      throw error;
+    }
+    tampilkan(jawaban.data.data.pesan);
+    await muatSesi();
+  }
+
   if (tidakDitemukan) {
     return (
       <KerangkaPelanggan label="Meja" judul="Pesan dari meja" foto={FOTO_SAUNG}>
@@ -358,7 +374,7 @@ export default function HalamanKunjungan() {
           </div>
         </div>
       )}
-      {aktif && sesi.status_tagihan !== "belum_ada" && tab === "menu" && (
+      {aktif && sesi.status_tagihan === "belum_lunas" && tab === "menu" && (
         <div className="kartu info-kunjungan">
           <Ikon nama="info" />
           <p>Tagihan sudah dibuat, jadi pesanan baru tidak bisa ditambahkan lagi.</p>
@@ -368,6 +384,19 @@ export default function HalamanKunjungan() {
         <div className="kartu info-kunjungan">
           <Ikon nama="qr" />
           <p>Untuk memesan dari HP ini, scan QR yang tertempel di meja.</p>
+        </div>
+      )}
+
+      {sesi?.bisa_survei && tab !== "tagihan" && (
+        <div className="kartu info-kunjungan ajak-survei">
+          <Ikon nama="bintang" />
+          <div>
+            <p className="info-kunjungan__judul">Bagaimana kunjunganmu?</p>
+            <p className="teks-redup">Beri penilaian singkat, tidak sampai satu menit.</p>
+          </div>
+          <button type="button" className="tombol tombol--garis" onClick={() => setTab("tagihan")}>
+            Beri penilaian
+          </button>
         </div>
       )}
 
@@ -387,7 +416,13 @@ export default function HalamanKunjungan() {
 
       {tab === "tagihan" ? (
         <div role="tabpanel" aria-label="Tagihan">
-          <PanelTagihan sesi={sesi} tagihan={tagihan} onMinta={() => setBukaBagi(true)} onBayar={(b) => setIdBayarQris(b.id)} />
+          <PanelTagihan
+            sesi={sesi}
+            tagihan={tagihan}
+            onMinta={() => setBukaBagi(true)}
+            onBayar={(b) => setIdBayarQris(b.id)}
+            onKirimSurvei={kirimSurvei}
+          />
         </div>
       ) : tab === "menu" ? (
         <div role="tabpanel" aria-label="Menu">

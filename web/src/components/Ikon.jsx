@@ -129,6 +129,8 @@ const JALUR = {
       <circle cx="12" cy="9.5" r="2.5" />
     </>
   ),
+  // Bintang penilaian; diisi warna lewat CSS (fill: currentColor) saat dipilih
+  bintang: <path d="M12 3.6l2.5 5.3 5.8.8-4.2 4 1 5.7L12 16.7l-5.1 2.7 1-5.7-4.2-4 5.8-.8z" />,
 };
 
 export default function Ikon({ nama, ukuran = 18, label, className }) {
