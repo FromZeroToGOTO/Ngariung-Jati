@@ -4,6 +4,7 @@ import Ikon from "../components/Ikon";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import NomorTiket from "../components/NomorTiket";
 import PilihJumlahOrang from "../components/PilihJumlahOrang";
+import { FOTO_SAUNG } from "../data/foto";
 import { api, getErrorMessage } from "../lib/api";
 import {
   MAKS_ORANG,
@@ -118,7 +119,7 @@ export default function HalamanDaftarAntrean() {
   }
 
   return (
-    <KerangkaPelanggan judul="Daftar waiting list" samping={<LangkahAntrean />} tengah>
+    <KerangkaPelanggan judul="Daftar waiting list" samping={<LangkahAntrean />} tengah foto={FOTO_SAUNG}>
       {antreanAktif && (
         <Link className="kartu antrean-aktif muncul" to={`/antrean/${antreanAktif.token}`}>
           <NomorTiket nomor={antreanAktif.nomor} />
