@@ -1,46 +1,141 @@
 .pelanggan {
-  min-height: 100svh;
-  text-align: left;
+  min-height: 100dvh;
 }
 
-.pelanggan__kepala {
-  padding: 20px 16px 28px;
+.pelanggan__panel {
   color: var(--krem-teks);
   background: var(--cokelat-tua);
 }
 
-.pelanggan__kepala,
-.pelanggan__isi {
-  /* Isi maksimal 480 px di tengah (+32 px padding) */
-  padding-left: max(16px, calc((100% - 480px) / 2));
-  padding-right: max(16px, calc((100% - 480px) / 2));
+.pelanggan__panel-isi {
+  max-width: 512px;
+  margin: 0 auto;
+  padding: 20px 16px 36px;
 }
 
-.pelanggan__label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.pelanggan__cabang {
+  font-size: 13px;
   color: var(--oranye-muda);
 }
 
 .pelanggan__merek {
-  font-size: 26px;
-  line-height: 1.3;
+  margin-top: 4px;
+  font-size: 28px;
+  line-height: 1.15;
 }
 
 .pelanggan__judul {
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 15px;
-  font-weight: 600;
-  opacity: 0.85;
+  font-weight: 500;
+  color: var(--krem-teks-2);
+}
+
+.pelanggan__samping {
+  display: none;
 }
 
 .pelanggan__isi {
+  padding: 0 16px 40px;
+}
+
+.pelanggan__kolom {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  /* Kartu pertama sedikit menumpuk ke kepala cokelat */
-  margin-top: -12px;
-  padding-bottom: 32px;
+  max-width: 480px;
+  margin: -16px auto 0;
+}
+
+/* Langkah di panel kiri (laptop) */
+.langkah {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  list-style: none;
+}
+
+.langkah li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: start;
+  font-size: 15px;
+  color: var(--krem-teks);
+}
+
+.langkah__no {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--oranye-muda);
+  border: 1px solid rgba(243, 179, 107, 0.5);
+  border-radius: 50%;
+}
+
+.langkah p {
+  padding-top: 3px;
+}
+
+.langkah small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--krem-teks-2);
+}
+
+@media (min-width: 1024px) {
+  .pelanggan {
+    display: grid;
+    grid-template-columns: minmax(400px, 5fr) 7fr;
+  }
+
+  .pelanggan__panel {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .pelanggan__panel-isi {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 0 0 auto;
+    padding: 56px 48px;
+  }
+
+  .pelanggan__merek {
+    margin-top: 8px;
+    font-size: 48px;
+    line-height: 1.1;
+  }
+
+  .pelanggan__judul {
+    margin-top: 12px;
+    font-size: 18px;
+    font-weight: 400;
+  }
+
+  .pelanggan__samping {
+    display: block;
+    margin-top: auto;
+  }
+
+  .pelanggan__isi {
+    padding: 72px 48px;
+  }
+
+  .pelanggan__kolom {
+    gap: 16px;
+    margin: 0 auto;
+  }
+
+  .pelanggan--tengah .pelanggan__isi {
+    display: flex;
+    align-items: center;
+  }
 }
