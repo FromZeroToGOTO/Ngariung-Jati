@@ -177,7 +177,8 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | D | `GET /public/bookings/:token` | 🌐 | T | 3 |
 | D | `PATCH /public/bookings/:token/cancel` | 🌐 | T | 3 |
 | D | `GET /bookings` | P M | T | 3 |
-| D | `GET /bookings/dates`, `GET /bookings/slots` | P M | T | 3 |
+| D | `GET /bookings/dates` | P M | T | 3 |
+| D | `GET /bookings/slots` | P M | T | 3 |
 | D | `POST /bookings` | P M | T | 3 |
 | D | `PATCH /bookings/:id/status` | P M | T | 3 |
 | E | `GET /public/menu` | 🌐 | W | 2 |
