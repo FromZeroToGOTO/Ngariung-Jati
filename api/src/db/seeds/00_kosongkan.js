@@ -13,6 +13,8 @@ import { ambilPasswordDemo } from './01_users.js';
 import { cekDataMenu } from './04_menu.js';
 
 const SEMUA_TABEL = [
+  'analytics_rows',
+  'analytics_imports',
   'surveys',
   'payments',
   'bills',
