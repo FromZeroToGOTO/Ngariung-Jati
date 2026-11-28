@@ -6,12 +6,10 @@ import Ikon from "../components/Ikon";
 import LogoSumping from "../components/LogoSumping";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/api";
-import { HALAMAN_PER_PERAN, NAMA_PERAN, halamanAwal } from "../lib/peran";
+import { halamanAwal } from "../lib/peran";
 import "./HalamanLogin.css";
 
 // Halaman login staf, mengikuti desain Sumping.ai (paket aset login: reference/login.html).
-// Peran yang ditampilkan = semua peran yang punya halaman di aplikasi (lib/peran.js).
-const DAFTAR_PERAN = Object.keys(HALAMAN_PER_PERAN).map((kunci) => NAMA_PERAN[kunci]);
 
 // Saat 400, backend mengirim errors: [{ field: 'username', message: '...' }, ...]
 function ambilErrorPerField(error) {
@@ -228,12 +226,6 @@ export default function HalamanLogin() {
         </div>
 
         <footer className="masuk__kaki">
-          <p className="masuk__kaki-judul">Akses tersedia untuk peran</p>
-          <ul className="masuk__peran">
-            {DAFTAR_PERAN.map((nama) => (
-              <li key={nama}>{nama}</li>
-            ))}
-          </ul>
           <p className="masuk__hak">© 2026 Sumping.ai · Warung Pengkolan Jati 2</p>
         </footer>
       </main>
