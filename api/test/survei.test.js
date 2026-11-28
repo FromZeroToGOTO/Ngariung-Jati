@@ -283,19 +283,39 @@ test('AI mati atau jawabannya di luar kontrak: gagal, dicoba ulang pengecek berk
   assert.deepEqual(await analisisSurveiTertunda({ hanyaId: [id] }), ['gagal']);
   assert.equal((await survei(id)).percobaan_analisis, 2);
 
-  // Percobaan 3 berhasil: kategori di luar daftar dibuang, yang dobel disatukan
-  ai.jawaban = { sentimen: 'negatif', kategori: ['waktu_tunggu', 'parkir_luas', 'harga', 'harga'], skor_sentimen: 0.8, model_versi: 'uji-v2' };
+  // Percobaan 3 berhasil: kategori yang dobel disatukan
+  ai.jawaban = { sentimen: 'negatif', kategori: ['waktu_tunggu', 'harga', 'harga'], skor_sentimen: 0.8, model_versi: 'uji-v2' };
   assert.deepEqual(await analisisSurveiTertunda({ hanyaId: [id] }), ['selesai']);
   const s = await survei(id);
   assert.deepEqual([s.status_analisis, s.sentimen, s.kategori, s.percobaan_analisis], ['selesai', 'negatif', ['waktu_tunggu', 'harga'], 3]);
   assert.deepEqual(await analisisSurveiTertunda({ hanyaId: [id] }), [], 'yang sudah selesai tidak dikirim lagi');
+});
 
-  // Semua kategori di luar daftar -> lainnya
-  const k2 = await kunjunganUji('SV2');
+test('jawaban AI dengan kategori atau model_versi di luar kontrak: gagal (tidak disimpan sebagai selesai)', async () => {
+  const k = await kunjunganUji('SV2');
   ai.jawaban = { sentimen: 'positif', kategori: ['parkir_luas'], skor_sentimen: 0.9, model_versi: 'uji-v2' };
-  const r2 = await kirim(k2.token, { rating: 5, komentar: 'Mantap' });
+  const r = await kirim(k.token, { rating: 5, komentar: 'Mantap, parkirnya luas' });
   await tungguAnalisis();
-  assert.deepEqual((await survei(r2.body.data.id)).kategori, ['lainnya']);
+  const id = r.body.data.id;
+  const awal = await survei(id);
+  assert.deepEqual([awal.status_analisis, awal.sentimen, awal.kategori], ['gagal', null, null]);
+
+  const salah = [
+    { sentimen: 'positif', kategori: ['harga', 'rasa'], model_versi: 'v' }, // satu kategori lama (migration 005)
+    { sentimen: 'positif', kategori: [], model_versi: 'v' },
+    { sentimen: 'positif', model_versi: 'v' },
+    { sentimen: 'positif', kategori: [{ x: 1 }, 'harga', null], model_versi: 'v' },
+    { sentimen: 'positif', kategori: ['harga'] },
+    { sentimen: 'positif', kategori: ['harga'], model_versi: { a: 1 } },
+    { sentimen: 'positif', kategori: ['harga'], model_versi: '   ' },
+  ];
+  for (const jawaban of salah) {
+    await db('surveys').where({ id }).update({ status_analisis: 'gagal', percobaan_analisis: 0 });
+    ai.jawaban = jawaban;
+    assert.deepEqual(await analisisSurveiTertunda({ hanyaId: [id] }), ['gagal'], JSON.stringify(jawaban));
+  }
+  const akhir = await survei(id);
+  assert.deepEqual([akhir.status_analisis, akhir.sentimen, akhir.kategori], ['gagal', null, null]);
 });
 
 test('pengecek berkala: menunggu lebih dari 2 menit ikut dikirim, yang baru dan yang sudah 3 kali gagal tidak', async () => {

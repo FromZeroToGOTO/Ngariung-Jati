@@ -68,12 +68,20 @@ const tanyaAi = (s) =>
     BATAS_WAKTU_AI_MS,
   );
 
-/** Periksa ulang jawaban AI: sentimen wajib dari daftar; kategori di luar daftar dibuang (kosong -> lainnya) */
+/**
+ * Periksa ulang jawaban AI sesuai kontrak (kontrak layanan AI no. 4): sentimen dari daftar, kategori minimal 1
+ * dan SEMUANYA dari 8 kategori, model_versi wajib. Di luar itu dianggap gagal -> dicoba ulang (maks 3 kali),
+ * supaya hasil yang salah tidak diam-diam tersimpan sebagai "selesai" dan mengacaukan grafik kategori.
+ */
 const periksaJawaban = (jawaban) => {
   if (!SENTIMEN.includes(jawaban?.sentimen)) throw new Error('sentimen dari layanan AI tidak sesuai kontrak');
-  const kategori = Array.isArray(jawaban.kategori) ? [...new Set(jawaban.kategori.filter((k) => KATEGORI.includes(k)))] : [];
+  const { kategori } = jawaban;
+  if (!Array.isArray(kategori) || kategori.length === 0 || !kategori.every((k) => KATEGORI.includes(k))) {
+    throw new Error('kategori dari layanan AI tidak sesuai kontrak');
+  }
   const model = typeof jawaban.model_versi === 'string' ? jawaban.model_versi.trim().slice(0, PANJANG_MODEL) : '';
-  return { sentimen: jawaban.sentimen, kategori: kategori.length > 0 ? kategori : ['lainnya'], model: model || null };
+  if (!model) throw new Error('model_versi dari layanan AI kosong');
+  return { sentimen: jawaban.sentimen, kategori: [...new Set(kategori)], model };
 };
 
 /**

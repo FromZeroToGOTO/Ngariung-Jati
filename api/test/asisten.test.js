@@ -19,21 +19,26 @@ import http from 'node:http';
 import request from 'supertest';
 
 // ----- Layanan AI tiruan (harus jalan sebelum modul aplikasi dimuat, karena env dibaca saat import) -----
-const ai = { mode: 'ok', tindakan: [], chat: [] };
+// tundaWaitTime / tundaChat: berapa ms layanan AI tiruan menunda jawaban (uji AI lambat)
+const ai = { mode: 'ok', tindakan: [], chat: [], tundaWaitTime: 0, tundaChat: 0 };
+const tunda = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
 const serverAi = http.createServer((req, res) => {
   let isi = '';
   req.on('data', (potongan) => {
     isi += potongan;
   });
-  req.on('end', () => {
-    const kirim = (kode, body) =>
-      res.writeHead(kode, { 'Content-Type': 'application/json' }).end(body === undefined ? '' : JSON.stringify(body));
+  req.on('end', async () => {
+    const kirim = (kode, body) => {
+      if (!res.destroyed) res.writeHead(kode, { 'Content-Type': 'application/json' }).end(body === undefined ? '' : JSON.stringify(body));
+    };
 
     if (req.url === '/ai/wait-time') {
+      await tunda(ai.tundaWaitTime);
       kirim(200, { estimasi_menit: 30, estimasi_min: 25, estimasi_max: 45, model_versi: 'dummy' });
       return;
     }
     ai.chat.push({ url: req.url, kunci: req.headers['x-api-key'], mentah: isi, body: JSON.parse(isi || '{}') });
+    await tunda(ai.tundaChat);
     if (ai.mode === 'mati') kirim(500);
     else if (ai.mode === 'tolak') kirim(422, { detail: 'pesan tidak valid' });
     else if (ai.mode === 'rusak') kirim(200, { jawaban: '   ', tindakan: [], model_versi: 'dummy' });
@@ -51,7 +56,7 @@ const { db } = await import('../src/db/knex.js');
 const { PENGATURAN } = await import('../src/db/seeds/02_settings.js');
 const { INFO_RESTORAN } = await import('../src/config/restoran.js');
 const { resetBatasPermintaan } = await import('../src/middlewares/batas-permintaan.js');
-const { resetAsisten } = await import('../src/services/asisten.service.js');
+const { rapikanJawabanAi, resetAsisten } = await import('../src/services/asisten.service.js');
 const { resetEstimasi } = await import('../src/services/estimasi-tunggu.service.js');
 
 const app = createApp();
@@ -151,6 +156,8 @@ beforeEach(() => {
   ai.mode = 'ok';
   ai.tindakan = [];
   ai.chat = [];
+  ai.tundaWaitTime = 0;
+  ai.tundaChat = 0;
   resetAsisten();
   resetEstimasi();
   resetBatasPermintaan();
@@ -252,6 +259,30 @@ test('AI mati: jawaban templat, lalu AI tidak dipanggil lagi selama jeda', async
   const kedua = await harus200({ pesan: 'Jam berapa tutup?' });
   assert.equal(kedua.sumber, 'cadangan', 'masih dalam jeda setelah gagal');
   assert.equal(ai.chat.length, 1, 'AI tidak dipanggil lagi');
+});
+
+test('AI lambat: batas 10 detik dihitung dari awal chat, termasuk waktu membaca estimasi antrean', async () => {
+  // Estimasi AI macet (dipotong 3 detik), lalu chat AI baru menjawab setelah 8 detik.
+  // Dulu: 3 + 8 = 11 detik dengan sumber ai. Sekarang chat AI hanya diberi sisa ±7 detik -> cadangan, total <= ±10 detik
+  ai.tundaWaitTime = 5000;
+  ai.tundaChat = 8000;
+  const mulai = Date.now();
+  const hasil = await harus200({ pesan: 'Masih lama nggak?', konteks: { queue_token: data.antrean.token } });
+  const lama = Date.now() - mulai;
+  assert.equal(hasil.sumber, 'cadangan');
+  assert.ok(lama < 11_000, `chat harus dijawab paling lambat ±10 detik, ternyata ${lama} ms`);
+  assert.ok(lama >= 9_000, `chat AI tetap diberi sisa waktu, bukan langsung cadangan (${lama} ms)`);
+});
+
+test('nomor WA outlet kosong: link wa.me/undefined dari AI tidak dianggap sah', () => {
+  // Pengaturan yang hilang memakai nomor bawaan, jadi ini pengaman terakhir kalau nilainya kosong
+  for (const nomor of [undefined, null, '']) {
+    const hasil = rapikanJawabanAi(
+      { jawaban: 'Hubungi kami', tindakan: [{ label: 'WA', link: 'https://wa.me/undefined' }, { label: 'Menu', link: '/menu' }] },
+      nomor,
+    );
+    assert.deepEqual(hasil.tindakan, [{ label: 'Menu', link: '/menu' }]);
+  }
 });
 
 test('jawaban templat per topik', async () => {

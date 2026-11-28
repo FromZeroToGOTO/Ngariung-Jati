@@ -20,7 +20,10 @@ import { HttpError } from '../utils/http-error.js';
 import { bacaPengaturanAntrean, lihatAntreanPublik } from './antrean.service.js';
 import { bacaStatusLangsung } from './status-langsung.service.js';
 
+/** Batas TOTAL satu chat sampai jawaban AI (kontrak: cadangan paling lambat 10 detik) */
 const BATAS_WAKTU_AI_MS = 10_000;
+/** Kalau sisa waktu lebih kecil dari ini, AI tidak dipanggil (hampir pasti tidak sempat menjawab) */
+const MIN_SISA_AI_MS = 1_000;
 /** Setelah AI gagal, langsung pakai templat selama jeda ini (pelanggan tidak menunggu 10 detik berulang-ulang) */
 const JEDA_SETELAH_GAGAL_MS = 30_000;
 const MAKS_TINDAKAN = 2;
@@ -110,6 +113,8 @@ const linkWaOutlet = (nomorWa) => `https://wa.me/${nomorWa}`;
 /** Hanya halaman yang diizinkan kontrak atau WhatsApp OUTLET INI (bukan nomor WhatsApp lain) */
 const linkDiizinkan = (link, nomorWa) => {
   if (LINK_HALAMAN.includes(link)) return true;
+  // Nomor WA belum diisi di pengaturan -> tidak ada link WA yang sah (bukan "https://wa.me/undefined")
+  if (!nomorWa) return false;
   const wa = linkWaOutlet(nomorWa);
   return link === wa || link.startsWith(`${wa}?`);
 };
@@ -136,12 +141,13 @@ export const rapikanJawabanAi = (jawaban, nomorWa) => {
 
 class JawabanAiDitolak extends Error {}
 
-const tanyaAi = async (masukan, nomorWa) => {
+/** batasMs = sisa waktu dari batas total chat (lihat tanyaAsisten) */
+const tanyaAi = async (masukan, nomorWa, batasMs) => {
   const res = await fetch(`${env.aiServiceUrl}/ai/assistant/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': env.aiServiceApiKey },
     body: JSON.stringify(masukan),
-    signal: AbortSignal.timeout(BATAS_WAKTU_AI_MS),
+    signal: AbortSignal.timeout(batasMs),
   });
   // 422: layanan AI menolak isi permintaan INI (bukan tanda layanannya rusak)
   if (res.status === 422) throw new JawabanAiDitolak('layanan AI menolak permintaan (422)');
@@ -242,7 +248,7 @@ const jawabCadangan = async (pesan, konteks) => {
       case 'lokasi':
         return {
           jawaban: `Alamat ${INFO_RESTORAN.nama}: ${INFO_RESTORAN.alamat}. Untuk petunjuk arah, hubungi kami lewat WhatsApp.`,
-          tindakan: [tindakanWa(nomorWa)],
+          tindakan: nomorWa ? [tindakanWa(nomorWa)] : [],
         };
       case 'fasilitas':
         return { jawaban: `Fasilitas yang tersedia: ${gabungDaftar(INFO_RESTORAN.fasilitas)}.`, tindakan: [] };
@@ -267,13 +273,18 @@ const jawabCadangan = async (pesan, konteks) => {
  * Mengembalikan { jawaban, sumber: 'ai' | 'cadangan', tindakan }. Tidak melempar error karena AI.
  */
 export const tanyaAsisten = async ({ pesan, riwayat = [], konteks: token = {} }) => {
+  // Batas 10 detik dihitung dari AWAL chat. Membaca konteks antrean bisa memakai sampai 3 detik (estimasi AI),
+  // jadi AI chat hanya mendapat sisanya. Tanpa ini pelanggan bisa menunggu 3 + 10 = 13 detik.
+  const mulai = Date.now();
   const [konteks, pengaturan] = await Promise.all([bacaKonteks(token), bacaPengaturanAntrean()]);
+  const sisaMs = BATAS_WAKTU_AI_MS - (Date.now() - mulai);
 
-  if (Date.now() - waktuGagalTerakhir >= JEDA_SETELAH_GAGAL_MS) {
+  if (Date.now() - waktuGagalTerakhir >= JEDA_SETELAH_GAGAL_MS && sisaMs >= MIN_SISA_AI_MS) {
     try {
       const hasil = await tanyaAi(
         { pesan, riwayat, ...(konteks && { konteks }), waktu: new Date().toISOString() },
         pengaturan['restoran.wa_outlet'],
+        sisaMs,
       );
       return { jawaban: hasil.jawaban, sumber: 'ai', tindakan: hasil.tindakan };
     } catch (err) {
