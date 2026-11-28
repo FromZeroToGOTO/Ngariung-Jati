@@ -102,6 +102,11 @@ Data tetap aman: database, sertifikat HTTPS, dan index asisten AI disimpan di vo
 (`db-data`, `caddy-data`, `ml-storage`). Migration baru otomatis dijalankan saat `api` menyala.
 **Jangan** menjalankan seed lagi kecuali memang ingin mengosongkan data.
 
+## Uji beban setelah deploy
+
+Ukur "pesanan tampil di Kitchen Display < 5 detik" dan kapasitas server dengan skrip uji beban, mengikuti
+[`uji-beban.md`](uji-beban.md) bagian "Di server Azure". Jalankan di luar jam demo.
+
 ## Perintah berguna
 
 ```bash

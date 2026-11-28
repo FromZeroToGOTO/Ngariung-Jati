@@ -52,6 +52,7 @@ Akun demo: `penerima1`, `waiters1`, `dapur1`, `kasir1`, `manager1` (password = `
 | [`docs/skema-database.md`](docs/skema-database.md) | 15 tabel database, kolom, dan aturannya |
 | [`docs/metrik-dashboard.md`](docs/metrik-dashboard.md) | Rumus setiap angka di dashboard manager |
 | [`docs/uji-keamanan.md`](docs/uji-keamanan.md) | Hasil review kode dan uji keamanan backend |
+| [`docs/uji-beban.md`](docs/uji-beban.md) | Uji beban: pesanan sampai di Kitchen Display < 5 detik, kapasitas server |
 | [`docs/deploy.md`](docs/deploy.md) | Cara memasang Sumping.ai di server (Docker + HTTPS) |
 
 ## Alur kerja Git

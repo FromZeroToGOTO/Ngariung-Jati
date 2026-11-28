@@ -16,7 +16,8 @@
     "migrate": "npm run knex -- migrate:latest",
     "migrate:rollback": "npm run knex -- migrate:rollback",
     "migrate:make": "npm run knex -- migrate:make",
-    "seed": "npm run knex -- seed:run"
+    "seed": "npm run knex -- seed:run",
+    "uji-beban": "node --env-file-if-exists=.env scripts/uji-beban.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
