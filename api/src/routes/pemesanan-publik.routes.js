@@ -1,0 +1,89 @@
+/**
+ * Kelompok F: pemesanan pelanggan lewat QR meja (docs/kontrak-api.md). Publik, tanpa login.
+ *   GET  /api/v1/public/tables/:qr_token          meja dari QR + kunjungan aktifnya
+ *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur (5 pesanan / 5 menit per meja)
+ *   GET  /api/v1/public/sessions/:token           pesanan, total sementara, status tagihan
+ *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
+ */
+import { Router } from 'express';
+import Joi from 'joi';
+import { validate } from '../middlewares/validate.js';
+import { batasPermintaan } from '../middlewares/batas-permintaan.js';
+import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik } from '../services/pesanan.service.js';
+import { rekomendasiMenu } from '../services/rekomendasi.service.js';
+
+const skemaQr = Joi.object({ qr_token: Joi.string().max(200).required() });
+const skemaToken = Joi.object({ token: Joi.string().max(200).required() });
+const catatan = Joi.string().trim().max(200).allow('', null);
+
+/** Isi pesanan, dipakai juga POST /orders (waiters) */
+export const skemaIsiPesanan = Joi.object({
+  items: Joi.array()
+    .items(
+      Joi.object({
+        menu_variant_id: Joi.number().integer().positive().required(),
+        jumlah: Joi.number().integer().min(1).max(50).required(),
+        catatan,
+      }),
+    )
+    .min(1)
+    .max(30)
+    .required(),
+  catatan,
+});
+
+// Dihitung per MEJA (QR yang sama), bukan per HP: satu meja bisa dipakai beberapa HP sekaligus
+const batasPesanan = batasPermintaan({
+  nama: 'pesanan_qr',
+  maks: 5,
+  jendelaMs: 5 * 60 * 1000,
+  pesan: 'Terlalu banyak pesanan, tunggu sebentar',
+  kunci: (req) => req.params.qr_token,
+});
+
+export const mejaPublikRoutes = Router();
+
+mejaPublikRoutes.get('/:qr_token', validate({ params: skemaQr }), async (req, res) => {
+  res.status(200).json({ status: 'success', data: await lihatMejaPublik(req.params.qr_token) });
+});
+
+mejaPublikRoutes.post(
+  '/:qr_token/orders',
+  validate({ params: skemaQr, body: skemaIsiPesanan }),
+  batasPesanan,
+  async (req, res) => {
+    const hasil = await buatPesanan({
+      qrToken: req.params.qr_token,
+      items: req.body.items,
+      catatan: req.body.catatan,
+      sumber: 'qr_meja',
+    });
+    res.status(201).json({ status: 'success', data: hasil });
+  },
+);
+
+export const kunjunganPublikRoutes = Router();
+
+kunjunganPublikRoutes.get('/:token', validate({ params: skemaToken }), async (req, res) => {
+  res.status(200).json({ status: 'success', data: await lihatKunjunganPublik(req.params.token) });
+});
+
+export const rekomendasiRoutes = Router();
+
+const batasRekomendasi = batasPermintaan({ nama: 'rekomendasi', maks: 20, jendelaMs: 60 * 1000 });
+
+rekomendasiRoutes.post(
+  '/',
+  validate({
+    body: Joi.object({
+      jumlah_orang: Joi.number().integer().min(1).max(30),
+      keranjang: Joi.array().items(Joi.number().integer().positive()).max(30).default([]),
+      preferensi: Joi.array().items(Joi.string().trim().max(30)).max(10).default([]),
+      budget_per_orang: Joi.number().integer().min(0).max(10_000_000),
+    }),
+  }),
+  batasRekomendasi,
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await rekomendasiMenu(req.body) });
+  },
+);

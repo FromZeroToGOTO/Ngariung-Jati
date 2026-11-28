@@ -147,7 +147,7 @@ export const dudukkanPelanggan = async (data, idStaf) => {
  * Meja setiap kunjungan aktif: meja utama dulu, lalu meja tambahan (gabung meja), urut nomor.
  * Mengembalikan Map table_id meja utama -> [{ id, nomor }].
  */
-const bacaMejaKunjungan = async (idMejaUtama, koneksi = db) => {
+export const bacaMejaKunjungan = async (idMejaUtama, koneksi = db) => {
   const peta = new Map(idMejaUtama.map((id) => [id, []]));
   if (idMejaUtama.length === 0) return peta;
   const baris = await koneksi('tables')

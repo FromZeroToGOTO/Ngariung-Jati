@@ -15,8 +15,16 @@ const semuaCatatan = new Set();
 
 /**
  * Pemakaian: router.post('/', batasPermintaan({ nama: 'antrean', maks: 5, jendelaMs: 600000 }), handler)
+ * `kunci` (opsional) = apa yang dihitung, bawaan alamat IP. Contoh pesanan QR dihitung per meja:
+ *   batasPermintaan({ ..., kunci: (req) => req.params.qr_token })
  */
-export const batasPermintaan = ({ nama, maks, jendelaMs, pesan = 'Terlalu banyak percobaan, coba lagi nanti' }) => {
+export const batasPermintaan = ({
+  nama,
+  maks,
+  jendelaMs,
+  pesan = 'Terlalu banyak percobaan, coba lagi nanti',
+  kunci: bacaKunci = (req) => req.ip,
+}) => {
   /** ip -> [waktu permintaan...] */
   const catatan = new Map();
   semuaCatatan.add(catatan);
@@ -30,7 +38,7 @@ export const batasPermintaan = ({ nama, maks, jendelaMs, pesan = 'Terlalu banyak
   }, jendelaMs).unref();
 
   return (req, _res, next) => {
-    const kunci = `${nama}|${req.ip}`;
+    const kunci = `${nama}|${bacaKunci(req)}`;
     const sekarang = Date.now();
     const waktu = (catatan.get(kunci) ?? []).filter((w) => sekarang - w < jendelaMs);
 
