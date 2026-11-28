@@ -119,7 +119,13 @@ export default function HalamanDaftarAntrean() {
   }
 
   return (
-    <KerangkaPelanggan judul="Daftar waiting list" samping={<LangkahAntrean />} tengah foto={FOTO_SAUNG}>
+    <KerangkaPelanggan
+      label="Waiting list"
+      judul="Wilujeng sumping."
+      samping={<LangkahAntrean />}
+      tengah
+      foto={FOTO_SAUNG}
+    >
       {antreanAktif && (
         <Link className="kartu antrean-aktif muncul" to={`/antrean/${antreanAktif.token}`}>
           <NomorTiket nomor={antreanAktif.nomor} />

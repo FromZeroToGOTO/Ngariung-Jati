@@ -1,35 +1,44 @@
+import Ikon from "./Ikon";
+import LogoSumping from "./LogoSumping";
 import "./KerangkaPelanggan.css";
 
 /**
- * Kerangka halaman bermerek (pelanggan tanpa login, juga halaman login staf).
- * HP: pita cokelat berisi nama restoran, kartu pertama sedikit menumpuk ke pita.
- * Laptop (>= 1024px): dua kolom, panel merek di kiri (tetap saat di-scroll), isi di kanan.
- * `foto` (lihat data/foto.js) mengisi pita/panel dengan foto warung yang memudar ke cokelat.
- * `samping` hanya tampil di panel kiri versi laptop. `tengah` memusatkan isi secara vertikal.
+ * Kerangka halaman pelanggan (tanpa login) dengan kepala foto gaya Sumping.ai, senada dengan halaman login.
+ * HP: pita foto ringkas (logo, label, judul) supaya formulir atau tiket tetap terlihat di layar pertama.
+ * Laptop (>= 1024px): panel foto di kiri yang tetap saat di-scroll, dengan alamat di bawah; isi di kanan.
+ * `label` = konteks kecil di atas judul (mis. "Waiting list"), `foto` dari data/foto.js,
+ * `samping` hanya tampil di panel laptop, `tengah` memusatkan isi secara vertikal (halaman pendek).
  */
-export default function KerangkaPelanggan({ judul, samping, tengah = false, foto, children }) {
-  const kelas = ["pelanggan", tengah && "pelanggan--tengah", foto && "pelanggan--foto"].filter(Boolean).join(" ");
-
+export default function KerangkaPelanggan({ label, judul, samping, tengah = false, foto, children }) {
   return (
-    <div className={kelas}>
+    <div className={"pelanggan" + (tengah ? " pelanggan--tengah" : "")}>
       <header className="pelanggan__panel">
         <div className="pelanggan__lekat">
           {foto && (
             <img
               className="pelanggan__foto"
               src={foto.src}
-              alt={foto.alt}
+              srcSet={foto.srcSet}
+              sizes="(min-width: 1024px) 42vw, 100vw"
               width={foto.lebar}
               height={foto.tinggi}
-              style={{ objectPosition: foto.posisi, aspectRatio: `${foto.lebar} / ${foto.tinggi}` }}
+              alt={foto.alt}
+              style={{ objectPosition: foto.posisi }}
               fetchPriority="high"
             />
           )}
+          <div className="pelanggan__bayang" aria-hidden="true" />
           <div className="pelanggan__panel-isi">
-            <p className="pelanggan__cabang">Warung Pengkolan Jati · Cabang 2</p>
-            <p className="pelanggan__merek merek">Ngariung Jati</p>
-            {judul && <h1 className="pelanggan__judul">{judul}</h1>}
-            {samping && <div className="pelanggan__samping">{samping}</div>}
+            <LogoSumping varian="terang" ukuran="sedang" />
+            <div className="pelanggan__salam">
+              {label && <p className="pelanggan__label">{label}</p>}
+              {judul && <h1 className="pelanggan__judul">{judul}</h1>}
+              {samping && <div className="pelanggan__samping">{samping}</div>}
+            </div>
+            <p className="pelanggan__alamat">
+              <Ikon nama="lokasi" ukuran={16} />
+              Warung Pengkolan Jati 2 · Sawah Pojok, Cimalaka, Sumedang
+            </p>
           </div>
         </div>
       </header>

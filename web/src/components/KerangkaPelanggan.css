@@ -1,42 +1,86 @@
+/* Kepala foto halaman pelanggan, gaya Sumping.ai (senada dengan panel foto di halaman login) */
 .pelanggan {
   min-height: 100dvh;
 }
 
 .pelanggan__panel {
-  color: var(--krem-teks);
-  background: var(--cokelat-tua);
+  color: var(--sp-cream);
+  background: var(--sp-deep);
 }
 
 .pelanggan__lekat {
   position: relative;
+  overflow: hidden;
+}
+
+.pelanggan__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Gelap dari atas ke bawah dan dari kiri, seperti panel login, supaya teks krem dan emas terbaca */
+.pelanggan__bayang {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(30, 18, 12, 0.55) 0%,
+      rgba(30, 18, 12, 0.5) 40%,
+      rgba(30, 18, 12, 0.7) 75%,
+      rgba(24, 14, 9, 0.92) 100%
+    ),
+    linear-gradient(90deg, rgba(30, 18, 12, 0.35) 0%, rgba(30, 18, 12, 0) 60%);
 }
 
 .pelanggan__panel-isi {
   position: relative;
+  display: flex;
+  flex-direction: column;
   max-width: 512px;
   margin: 0 auto;
-  padding: 20px 16px 36px;
+  padding: 20px 16px 44px;
 }
 
-.pelanggan__cabang {
-  font-size: 13px;
-  color: var(--oranye-muda);
+.pelanggan__salam {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 28px;
 }
 
-.pelanggan__merek {
-  margin-top: 4px;
-  font-size: 28px;
-  line-height: 1.15;
+.pelanggan__label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sp-gold);
+}
+
+.pelanggan__label::before {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background: var(--sp-gold);
 }
 
 .pelanggan__judul {
-  margin-top: 4px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--krem-teks-2);
+  font-family: var(--huruf-judul);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
-.pelanggan__samping {
+.pelanggan__samping,
+.pelanggan__alamat {
   display: none;
 }
 
@@ -49,29 +93,7 @@
   flex-direction: column;
   gap: 12px;
   max-width: 480px;
-  margin: -16px auto 0;
-}
-
-/* ---------- Dengan foto warung ---------- */
-/* HP: foto di bagian atas pita, memudar ke cokelat; teks merek mulai di bawahnya pada cokelat,
-   jadi tidak bertumpuk dengan papan nama atau lampion di foto */
-.pelanggan--foto .pelanggan__lekat {
-  overflow: hidden;
-}
-
-.pelanggan__foto {
-  position: absolute;
-  inset: 0 0 auto 0;
-  width: 100%;
-  height: 200px;
-  object-fit: cover;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
-}
-
-.pelanggan--foto .pelanggan__panel-isi {
-  z-index: 1;
-  padding-top: 176px;
+  margin: -20px auto 0;
 }
 
 /* Langkah di panel kiri (laptop) */
@@ -88,7 +110,7 @@
   gap: 12px;
   align-items: start;
   font-size: 15px;
-  color: var(--krem-teks);
+  color: var(--sp-cream);
 }
 
 .langkah__no {
@@ -98,8 +120,8 @@
   height: 28px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--oranye-muda);
-  border: 1px solid rgba(243, 179, 107, 0.5);
+  color: var(--sp-gold);
+  border: 1px solid rgba(227, 184, 106, 0.6);
   border-radius: 50%;
 }
 
@@ -111,7 +133,7 @@
   display: block;
   margin-top: 2px;
   font-size: 13px;
-  color: var(--krem-teks-2);
+  color: #d8c8b8;
 }
 
 @media (min-width: 1024px) {
@@ -120,7 +142,7 @@
     grid-template-columns: minmax(400px, 5fr) 7fr;
   }
 
-  /* Panel cokelat selalu setinggi halaman; isinya yang menempel saat di-scroll */
+  /* Panel foto selalu setinggi layar dan tetap saat isi di kanan di-scroll */
   .pelanggan__lekat {
     position: sticky;
     top: 0;
@@ -128,29 +150,45 @@
   }
 
   .pelanggan__panel-isi {
-    display: flex;
-    flex-direction: column;
     height: 100%;
-    max-width: 480px;
-    margin: 0 0 0 auto;
-    padding: 56px 48px;
+    max-width: none;
+    margin: 0;
+    padding: 3rem 3.5rem;
   }
 
-  .pelanggan__merek {
-    margin-top: 8px;
-    font-size: 48px;
-    line-height: 1.1;
+  .pelanggan__salam {
+    gap: 1rem;
+    max-width: 32rem;
+    margin-top: 3.5rem;
+  }
+
+  .pelanggan__label {
+    font-size: 0.8rem;
   }
 
   .pelanggan__judul {
-    margin-top: 12px;
-    font-size: 18px;
-    font-weight: 400;
+    font-size: 3rem;
+    line-height: 1.05;
   }
 
   .pelanggan__samping {
     display: block;
+    margin-top: 1.5rem;
+  }
+
+  .pelanggan__alamat {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin-top: auto;
+    font-size: 0.85rem;
+    color: #d8c8b8;
+  }
+
+  .pelanggan__alamat svg {
+    flex: none;
+    color: var(--sp-gold);
+    stroke-width: 2;
   }
 
   .pelanggan__isi {
@@ -162,36 +200,8 @@
     margin: 0 auto;
   }
 
-  /* Halaman pendek (login, daftar): kedua kolom dipusatkan supaya seimbang */
-  .pelanggan--tengah .pelanggan__panel-isi {
-    justify-content: center;
-  }
-
-  .pelanggan--tengah .pelanggan__samping {
-    margin-top: 48px;
-  }
-
   .pelanggan--tengah .pelanggan__isi {
     display: flex;
     align-items: center;
-  }
-
-  /* Laptop dengan foto: foto selebar panel di atas (dekat ukuran aslinya supaya tetap tajam),
-     memudar ke cokelat; teks merek duduk di bawah pada cokelat yang tenang */
-  .pelanggan--foto .pelanggan__foto {
-    height: auto;
-    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
-  }
-
-  .pelanggan--foto .pelanggan__panel-isi,
-  .pelanggan--foto.pelanggan--tengah .pelanggan__panel-isi {
-    justify-content: flex-end;
-    padding-top: 56px;
-  }
-
-  .pelanggan--foto .pelanggan__samping,
-  .pelanggan--foto.pelanggan--tengah .pelanggan__samping {
-    margin-top: 32px;
   }
 }
