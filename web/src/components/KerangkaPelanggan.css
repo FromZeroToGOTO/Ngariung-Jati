@@ -7,7 +7,12 @@
   background: var(--cokelat-tua);
 }
 
+.pelanggan__lekat {
+  position: relative;
+}
+
 .pelanggan__panel-isi {
+  position: relative;
   max-width: 512px;
   margin: 0 auto;
   padding: 20px 16px 36px;
@@ -45,6 +50,38 @@
   gap: 12px;
   max-width: 480px;
   margin: -16px auto 0;
+}
+
+/* ---------- Dengan foto warung ---------- */
+/* HP: foto mengisi pita; gradasi cokelat dari bawah menjaga teks merek tetap terbaca */
+.pelanggan--foto .pelanggan__lekat {
+  overflow: hidden;
+}
+
+.pelanggan__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pelanggan--foto .pelanggan__lekat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(58, 36, 22, 0.1) 0%,
+    rgba(58, 36, 22, 0.45) 45%,
+    rgba(58, 36, 22, 0.94) 78%,
+    var(--cokelat-tua) 100%
+  );
+}
+
+.pelanggan--foto .pelanggan__panel-isi {
+  z-index: 1;
+  padding-top: 120px;
 }
 
 /* Langkah di panel kiri (laptop) */
@@ -94,12 +131,16 @@
   }
 
   /* Panel cokelat selalu setinggi halaman; isinya yang menempel saat di-scroll */
-  .pelanggan__panel-isi {
+  .pelanggan__lekat {
     position: sticky;
     top: 0;
+    height: 100dvh;
+  }
+
+  .pelanggan__panel-isi {
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    height: 100%;
     max-width: 480px;
     margin: 0 0 0 auto;
     padding: 56px 48px;
@@ -143,5 +184,29 @@
   .pelanggan--tengah .pelanggan__isi {
     display: flex;
     align-items: center;
+  }
+
+  /* Laptop dengan foto: foto selebar panel di atas (dekat ukuran aslinya supaya tetap tajam),
+     memudar ke cokelat; teks merek duduk di bawah pada cokelat yang tenang */
+  .pelanggan--foto .pelanggan__lekat::after {
+    content: none;
+  }
+
+  .pelanggan--foto .pelanggan__foto {
+    inset: 0 0 auto 0;
+    height: auto;
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  }
+
+  .pelanggan--foto .pelanggan__panel-isi,
+  .pelanggan--foto.pelanggan--tengah .pelanggan__panel-isi {
+    justify-content: flex-end;
+    padding-top: 56px;
+  }
+
+  .pelanggan--foto .pelanggan__samping,
+  .pelanggan--foto.pelanggan--tengah .pelanggan__samping {
+    margin-top: 32px;
   }
 }
