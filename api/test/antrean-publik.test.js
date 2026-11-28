@@ -7,6 +7,8 @@
  *   - satu nomor HP tidak bisa punya dua antrean aktif
  *   - posisi dan estimasi ikut berubah tanpa refresh (event real-time antrean:status)
  *   - estimasi dari model AI; kalau AI rusak/mati memakai hitungan cadangan
+ *   - batas 429 per nomor HP (+ 50 per IP), supaya pelanggan satu Wi-Fi tidak saling menolak
+ *   - kabar antrean:berubah berisi posisi; antrean hari sebelumnya ditutup pengecek berkala
  *
  * Layanan AI diganti server tiruan kecil di tes ini. Data uji memakai nomor HP 62899900... dan
  * dihapus di akhir. Pengaturan asli disimpan lalu dikembalikan, jadi data laptopmu tidak berubah.
@@ -53,6 +55,7 @@ const { env } = await import('../src/config/env.js');
 const { initRealtime } = await import('../src/realtime/socket.js');
 const { PENGATURAN } = await import('../src/db/seeds/02_settings.js');
 const { resetBatasPermintaan } = await import('../src/middlewares/batas-permintaan.js');
+const { tutupAntreanHariSebelumnya } = await import('../src/services/antrean.service.js');
 const { resetEstimasi, hitungCadangan } = await import('../src/services/estimasi-tunggu.service.js');
 
 const app = createApp();
@@ -264,14 +267,26 @@ test('restoran tutup -> 409 dengan jam buka', async () => {
   assert.equal(res.body.message, `Restoran sedang tutup, buka pukul ${buka}`);
 });
 
-test('batas 5 pendaftaran / 10 menit per perangkat -> 429 + Retry-After; input salah tidak dihitung', async () => {
+test('batas 5 percobaan / 10 menit per NOMOR HP -> 429 + Retry-After; input salah tidak dihitung', async () => {
   for (let i = 0; i < 3; i += 1) assert.equal((await daftarBaru({ no_hp: 'salah' })).status, 400);
-  for (let i = 0; i < 5; i += 1) assert.equal((await daftarBaru()).status, 201);
+  const no = hpBaru();
+  const status = [];
+  for (let i = 0; i < 5; i += 1) status.push((await daftarBaru({ no_hp: no })).status);
+  assert.deepEqual(status, [201, 409, 409, 409, 409], 'nomor yang sama: sekali berhasil, sisanya sudah antre');
 
-  const res = await daftarBaru();
+  const res = await daftarBaru({ no_hp: no });
   assert.equal(res.status, 429);
   assert.equal(res.body.message, 'Terlalu banyak percobaan, coba lagi nanti');
   assert.ok(Number(res.headers['retry-after']) > 0);
+  // Format lain dari nomor yang sama tetap terhitung (dibaca setelah dirapikan menjadi 62...)
+  assert.equal((await daftarBaru({ no_hp: `+62${no.slice(1)}` })).status, 429);
+});
+
+test('satu Wi-Fi restoran (IP sama): pelanggan ke-6 dan seterusnya tetap bisa daftar; batas 50 per IP', async () => {
+  // Dulu pelanggan ke-6 dari IP yang sama ditolak 429 (review 27 Nov)
+  for (let i = 0; i < 50; i += 1) assert.equal((await daftarBaru()).status, 201, `pelanggan ke-${i + 1}`);
+  const ke51 = await daftarBaru();
+  assert.equal(ke51.status, 429, 'pengaman: lebih dari 50 nomor dari satu IP dalam 10 menit');
 });
 
 // ===== Lihat status =====
@@ -401,7 +416,75 @@ test('real-time: pelanggan menerima posisi baru saat antrean di depannya batal; 
   const berubah = await kabarPenerima;
   assert.equal(berubah.antrean.nomor, a.nomor);
   assert.equal(berubah.antrean.status, 'batal');
+  assert.equal(berubah.antrean.posisi, null, 'yang batal tidak punya posisi');
   assert.ok(!('token' in berubah.antrean), 'token pelanggan tidak boleh sampai ke layar staf');
+  // Posisi terbaru semua yang menunggu ikut dikirim: B maju satu
+  const idB = (await db('queue_entries').where({ token: b.token }).first('id')).id;
+  assert.equal(berubah.urutan.find((u) => u.id === idB).posisi, posisiB - 1);
+});
+
+test('real-time: antrean baru dikabarkan ke penerima tamu DENGAN posisinya (dulu selalu null)', async () => {
+  await daftarBaru();
+  const penerima = await hp({ token: tiketPenerima });
+  const kabar = tungguEvent(penerima, 'antrean:berubah', (isi) => isi.aksi === 'daftar');
+  const baru = (await daftarBaru()).body.data;
+  const isi = await kabar;
+  const posisi = (await lihat(baru.token)).body.data.posisi;
+  assert.equal(isi.antrean.nomor, baru.nomor);
+  assert.ok(Number.isInteger(isi.antrean.posisi) && isi.antrean.posisi >= 2);
+  assert.equal(isi.antrean.posisi, posisi);
+  assert.deepEqual(
+    isi.urutan.map((u) => u.posisi),
+    isi.urutan.map((_, i) => i + 1),
+    'urutan berisi posisi 1, 2, 3, ... untuk semua yang menunggu',
+  );
+});
+
+// ===== Pengecek berkala: antrean hari sebelumnya =====
+
+test('antrean kemarin yang masih aktif ditutup; nomornya bisa daftar lagi hari ini; antrean hari ini tetap', async () => {
+  const kemarin = db.raw("(now() AT TIME ZONE 'Asia/Jakarta')::date - 1");
+  const lama = async (status, ubahan = {}) => {
+    const no = hpBaru();
+    const [e] = await db('queue_entries')
+      .insert({
+        tanggal: kemarin,
+        nomor: 9000 + urutHp,
+        nama: 'Tamu Kemarin',
+        no_hp: `62${no.slice(1)}`,
+        jumlah_orang: 4,
+        token: `kemarin${urutHp}${'x'.repeat(20)}`,
+        status,
+        ...ubahan,
+      })
+      .returning(['id', 'no_hp']);
+    return { ...e, noAsli: no };
+  };
+  const menunggu = await lama('menunggu');
+  const dipanggil = await lama('dipanggil', { waktu_dipanggil: db.raw("now() - interval '1 day'") });
+  const sebagian = await lama('hadir_sebagian', {
+    waktu_dipanggil: db.raw("now() - interval '1 day'"),
+    waktu_duduk: db.raw("now() - interval '1 day'"),
+    jumlah_hadir: 2,
+  });
+  const hariIni = (await daftarBaru()).body.data;
+
+  // Sebelum ditutup: nomor yang kemarin tidak datang ditolak daftar hari ini
+  assert.equal((await daftarBaru({ no_hp: menunggu.noAsli })).status, 409);
+
+  const ditutup = await tutupAntreanHariSebelumnya();
+  const status = async (id) => db('queue_entries').where({ id }).first('status', 'waktu_selesai', 'jumlah_hadir');
+  assert.deepEqual(
+    [menunggu, dipanggil, sebagian].map((e) => ditutup.find((d) => d.id === e.id)?.status),
+    ['batal', 'dilewati', 'duduk'],
+  );
+  assert.ok((await status(menunggu.id)).waktu_selesai);
+  assert.ok((await status(dipanggil.id)).waktu_selesai);
+  assert.equal((await status(sebagian.id)).jumlah_hadir, 2, 'catatan jumlah yang hadir dibiarkan');
+  assert.equal((await db('queue_entries').where({ token: hariIni.token }).first()).status, 'menunggu', 'hari ini tidak disentuh');
+
+  assert.equal((await daftarBaru({ no_hp: menunggu.noAsli })).status, 201, 'hari ini boleh daftar lagi');
+  assert.deepEqual(await tutupAntreanHariSebelumnya(), [], 'dijalankan lagi tidak mengubah apa-apa');
 });
 
 test('real-time: pelanggan yang membatalkan sendiri menerima status batal', async () => {

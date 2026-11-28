@@ -130,7 +130,7 @@ Pesan umum untuk semua endpoint staf:
 | Endpoint | Batas |
 |---|---|
 | `POST /auth/login` | 5 kali gagal dalam 15 menit |
-| `POST /public/queue` | 5 kali dalam 10 menit per perangkat |
+| `POST /public/queue` | 5 kali dalam 10 menit per **nomor HP** + 50 kali dalam 10 menit per perangkat (IP). Pelanggan yang memakai Wi-Fi restoran yang sama tidak saling menolak |
 | `POST /public/bookings` | 5 kali dalam 10 menit per perangkat |
 | `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per meja |
 | `POST /public/sessions/:token/bill` | 10 kali per menit per kunjungan (minta + atur ulang pembagian) |
@@ -1618,7 +1618,7 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `meja:berubah` | reception, waiters | Duduk, selesai, meja dibersihkan | Meja yang berubah (bentuk `GET /tables`) |
 | `kunjungan:baru` | waiters, cashier | `POST /sessions` | Item `GET /sessions/active` |
 | `kunjungan:selesai` | waiters, cashier, kunjungan | Kunjungan diselesaikan | `{ id, meja, waktu_selesai }` |
-| `antrean:berubah` | reception | Daftar, dipanggil, duduk, dilewati, batal | `{ aksi, antrean }` |
+| `antrean:berubah` | reception | Daftar, dipanggil, duduk, dilewati, batal | `{ aksi, antrean, urutan }`. `antrean.posisi` terisi kalau masih menunggu (lainnya `null`); `urutan` = `[{ id, posisi }]` posisi terbaru SEMUA yang menunggu, untuk memperbarui setiap baris tanpa muat ulang |
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
 | `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking: { id, kode, status } }` (halaman booking mengambil ulang `GET /bookings`) |
 | `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
@@ -1811,6 +1811,7 @@ Tugas kecil yang berjalan di dalam server backend (bukan endpoint).
 | Tugas | Jadwal | Yang dilakukan |
 |---|---|---|
 | Lewati antrean | Tiap 30 detik | `dipanggil` > `antrean.toleransi_panggil_menit` → `dilewati` (+ pre-order ikut batal) |
+| Tutup antrean kemarin | Tiap 5 menit | Antrean **hari sebelumnya** yang masih aktif: `menunggu` → `batal`, `dipanggil` → `dilewati`, `hadir_sebagian` → `duduk` (+ pre-order ikut batal). Supaya nomor HP-nya bisa daftar lagi hari ini |
 | Batal booking | Tiap 1 menit | `aktif` dan lewat jam booking + `booking.toleransi_telat_menit` → `batal_otomatis` |
 | Analisis survei ulang | Tiap 10 menit | (`gagal`, atau `menunggu` lebih dari 2 menit karena server sempat mati) dan `percobaan_analisis < 3` → kirim ulang ke AI |
 

@@ -1,6 +1,6 @@
 /**
  * Kelompok C: waiting list, sisi pelanggan (docs/kontrak-api.md). Publik, tanpa login.
- *   POST   /api/v1/public/queue                     daftar antrean (5 kali / 10 menit per perangkat)
+ *   POST   /api/v1/public/queue                     daftar antrean (5 kali / 10 menit per nomor HP, 50 per IP)
  *   GET    /api/v1/public/queue/:token              status, posisi, estimasi, pre-order
  *   PATCH  /api/v1/public/queue/:token/cancel       batal antre (pre-order ikut batal)
  *   POST   /api/v1/public/queue/:token/pre-order    pesan dulu sambil menunggu; kirim lagi = ganti (kelompok G)
@@ -31,8 +31,19 @@ const skemaDaftar = Joi.object({
 
 const skemaToken = Joi.object({ token: Joi.string().max(200).required() });
 
-// Batas dihitung SETELAH validasi: salah ketik nomor HP tidak menghabiskan jatah 5 kali
-const batasDaftar = batasPermintaan({ nama: 'antrean_publik', maks: 5, jendelaMs: 10 * 60 * 1000 });
+// Batas dihitung SETELAH validasi: salah ketik nomor HP tidak menghabiskan jatah.
+// Dua lapis (review 27 Nov): pelanggan yang memakai Wi-Fi restoran yang sama punya IP yang sama, jadi batas
+// 5 kali per IP menolak pelanggan ke-6. Sekarang 5 kali per NOMOR HP (satu orang tidak bisa membanjiri) +
+// 50 kali per IP (pengaman supaya satu komputer tidak bisa mendaftarkan banyak nomor palsu sekaligus)
+const SEPULUH_MENIT = 10 * 60 * 1000;
+const batasDaftarPerHp = batasPermintaan({
+  nama: 'antrean_publik_hp',
+  maks: 5,
+  jendelaMs: SEPULUH_MENIT,
+  kunci: (req) => req.body.no_hp, // sudah dirapikan validasi menjadi 62...
+});
+const batasDaftarPerIp = batasPermintaan({ nama: 'antrean_publik_ip', maks: 50, jendelaMs: SEPULUH_MENIT });
+const batasDaftar = [batasDaftarPerIp, batasDaftarPerHp];
 
 // Pre-order dihitung per ANTREAN (token yang sama). Token asal-asalan tidak dihitung (langsung dijawab 404),
 // supaya tidak membuat catatan baru di memori server untuk setiap token acak

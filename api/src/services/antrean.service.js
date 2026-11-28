@@ -180,9 +180,16 @@ const hitungPosisiDanEstimasi = async (entri) => {
 export const kabarkanPerubahanAntrean = async (aksi, entri) => {
   try {
     const pengaturan = await bacaPengaturanAntrean();
-    emitTo(ROOM_STAF.penerima_tamu, 'antrean:berubah', { aksi, antrean: bentukStaf(entri, { pengaturan }) });
-
     const urutan = await bacaUrutanMenunggu(db, entri.id);
+
+    // Posisi ikut dikirim (review 27 Nov: dulu selalu null sampai layar dimuat ulang). `urutan` = posisi terbaru
+    // SEMUA yang menunggu, karena satu perubahan (batal, dipanggil) menggeser posisi semua yang di belakangnya
+    const posisi = urutan.find((u) => u.id === entri.id);
+    emitTo(ROOM_STAF.penerima_tamu, 'antrean:berubah', {
+      aksi,
+      antrean: bentukStaf(entri, { pengaturan, posisi: posisi ? posisi.grup_di_depan + 1 : null }),
+      urutan: urutan.map((u) => ({ id: u.id, posisi: u.grup_di_depan + 1 })),
+    });
 
     // Antrean yang berubah tapi sudah tidak menunggu (dipanggil, batal, dilewati, duduk) tetap diberi tahu
     if (!urutan.some((u) => u.id === entri.id)) {
@@ -485,6 +492,41 @@ export const lewatiAntreanKedaluwarsa = async () => {
   for (const entri of dilewati) await kabarkanPerubahanAntrean('dilewati', entri);
   return dilewati;
 };
+
+/**
+ * Pengecek berkala (tiap 5 menit): antrean dari HARI SEBELUMNYA yang masih aktif ditutup (review 27 Nov).
+ * Tanpa ini antrean yang tidak datang sampai restoran tutup tetap aktif selamanya, dan karena satu nomor HP
+ * hanya boleh punya satu antrean aktif (unique index), pelanggan itu ditolak saat mendaftar keesokan harinya.
+ *   menunggu       -> batal      (restoran sudah tutup)
+ *   dipanggil      -> dilewati   (dipanggil tapi tidak datang)
+ *   hadir_sebagian -> duduk      (sebagian rombongan sudah duduk; jumlah_hadir dibiarkan sebagai catatan)
+ * Pre-order yang belum dikirim ke dapur ikut batal. Antrean hari ini tidak disentuh.
+ * Tidak mengirim kabar real-time (antrean kemarin sudah tidak tampil di layar hari ini).
+ * Mengembalikan daftar antrean yang ditutup (untuk tes).
+ */
+export const tutupAntreanHariSebelumnya = async () =>
+  db.transaction(async (trx) => {
+    const kemarin = (q) => q.whereRaw(`tanggal < ${TANGGAL_HARI_INI}`);
+    const ubah = (dari, ke, ubahan = {}) =>
+      trx('queue_entries')
+        .where({ status: dari })
+        .modify(kemarin)
+        .update({ status: ke, ...ubahan })
+        .returning(['id', 'nomor', 'tanggal', 'status']);
+
+    const ditutup = [
+      ...(await ubah('menunggu', 'batal', { waktu_selesai: trx.fn.now() })),
+      ...(await ubah('dipanggil', 'dilewati', { waktu_selesai: trx.fn.now() })),
+      ...(await ubah('hadir_sebagian', 'duduk')),
+    ];
+    await batalkanPreOrderMenunggu(
+      trx,
+      ditutup.map((e) => e.id),
+      'Antrean ditutup karena hari sudah berganti',
+    );
+    if (ditutup.length > 0 && !env.isTest) console.info(`[antrean] ${ditutup.length} antrean hari sebelumnya ditutup`);
+    return ditutup;
+  });
 
 const cariDenganToken = async (token) => {
   if (typeof token !== 'string' || !POLA_TOKEN.test(token)) return null;
