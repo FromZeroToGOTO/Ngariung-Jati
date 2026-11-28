@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* Font di-host sendiri (lisensi SIL OFL, lihat src/assets/fonts/OFL-*.txt) */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./assets/fonts/PlusJakartaSans-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./assets/fonts/PlayfairDisplay-Variable.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./assets/fonts/PlayfairDisplay-Italic-Variable.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* ================================================================
    Tema Ngariung Jati — palet dan huruf dari mockup Figma tim.
    Arah: hangat, sigap, tenang. Kerangka tenang; warna dan detail hanya
