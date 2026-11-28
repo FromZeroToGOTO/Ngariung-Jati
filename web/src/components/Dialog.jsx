@@ -18,6 +18,7 @@ export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, childr
   const idKet = useId();
   const kotak = useRef(null);
   const isi = useRef(null);
+  const kakiRef = useRef(null);
   const tutupRef = useRef(onTutup);
   const [keluar, setKeluar] = useState(false);
 
@@ -46,7 +47,9 @@ export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, childr
     const overflowLama = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    const pertama = isi.current?.querySelector(BISA_FOKUS);
+    // Fokus awal: isian pertama; kalau tidak ada (dialog konfirmasi), tombol pertama di kaki,
+    // yaitu tombol aman "Batal", supaya Enter tidak langsung menjalankan aksi yang merusak
+    const pertama = isi.current?.querySelector(BISA_FOKUS) ?? kakiRef.current?.querySelector(BISA_FOKUS);
     (pertama ?? kotak.current).focus({ preventScroll: true });
 
     const saatTombol = (e) => {
@@ -109,7 +112,11 @@ export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, childr
         <div ref={isi} className="dialog__isi">
           {children}
         </div>
-        {kaki && <div className="dialog__kaki">{kaki}</div>}
+        {kaki && (
+          <div ref={kakiRef} className="dialog__kaki">
+            {kaki}
+          </div>
+        )}
       </div>
     </div>,
     document.body,
