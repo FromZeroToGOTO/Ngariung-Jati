@@ -10,6 +10,7 @@ const HalamanAntrean = lazy(() => import("./pages/HalamanAntrean"));
 const HalamanCatatPesanan = lazy(() => import("./pages/HalamanCatatPesanan"));
 const HalamanDaftarAntrean = lazy(() => import("./pages/HalamanDaftarAntrean"));
 const HalamanDapur = lazy(() => import("./pages/HalamanDapur"));
+const HalamanDasborManager = lazy(() => import("./pages/HalamanDasborManager"));
 const HalamanKasir = lazy(() => import("./pages/HalamanKasir"));
 const HalamanKunjungan = lazy(() => import("./pages/HalamanKunjungan"));
 const HalamanLogin = lazy(() => import("./pages/HalamanLogin"));
@@ -18,7 +19,6 @@ const HalamanMenu = lazy(() => import("./pages/HalamanMenu"));
 const HalamanMenuHabis = lazy(() => import("./pages/HalamanMenuHabis"));
 const HalamanQrMeja = lazy(() => import("./pages/HalamanQrMeja"));
 const HalamanScanMeja = lazy(() => import("./pages/HalamanScanMeja"));
-const HalamanSementara = lazy(() => import("./pages/HalamanSementara"));
 const HalamanStatusAntrean = lazy(() => import("./pages/HalamanStatusAntrean"));
 const HalamanSurvei = lazy(() => import("./pages/HalamanSurvei"));
 const HalamanWaiters = lazy(() => import("./pages/HalamanWaiters"));
@@ -69,7 +69,7 @@ export default function App() {
                 <Route path="/kasir" element={<HalamanKasir />} />
               </Route>
               <Route element={<RuteStaf peranDiizinkan={["manager"]} />}>
-                <Route path="/manager" element={<HalamanSementara judul="Dashboard manager" />} />
+                <Route path="/manager" element={<HalamanDasborManager />} />
                 <Route path="/manager/qr-meja" element={<HalamanQrMeja />} />
                 <Route path="/manager/survei" element={<HalamanSurvei />} />
               </Route>

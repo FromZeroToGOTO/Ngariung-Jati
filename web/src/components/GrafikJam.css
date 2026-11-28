@@ -1,0 +1,192 @@
+/* ================= Grafik per jam =================
+   Warna seri sudah divalidasi (dataviz validate_palette.js, permukaan #fff):
+   terra #a84e1c (kolom) dan biru #257de0 (garis): CVD dE 27,8, normal dE 30,1, kontras >= 3:1. */
+
+.grafik-jam {
+  --seri-1: #a84e1c;
+  --seri-2: #257de0;
+  --garis-bantu: #efe4d4;
+  --garis-dasar: #c9b8a4;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grafik-jam__atas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.grafik-jam__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+  list-style: none;
+}
+
+.grafik-jam__legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grafik-jam__kunci--kolom {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.grafik-jam__kunci--garis {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.grafik-jam__kunci.seri-1 {
+  background: var(--seri-1);
+}
+
+.grafik-jam__kunci.seri-2 {
+  background: var(--seri-2);
+}
+
+.grafik-jam__plot {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+}
+
+.grafik-jam__plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.grafik-jam__bantu {
+  stroke: var(--garis-bantu);
+  stroke-width: 1;
+}
+
+.grafik-jam__dasar {
+  stroke: var(--garis-dasar);
+  stroke-width: 1;
+}
+
+.grafik-jam__sumbu {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--teks-redup);
+}
+
+.grafik-jam__sorot {
+  fill: var(--naik);
+  opacity: 0.6;
+}
+
+.grafik-jam__kolom.seri-1 {
+  fill: var(--seri-1);
+}
+
+.grafik-jam__kolom.seri-2 {
+  fill: var(--seri-2);
+}
+
+.grafik-jam__garis {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.seri-1 .grafik-jam__garis {
+  stroke: var(--seri-1);
+}
+
+.seri-2 .grafik-jam__garis {
+  stroke: var(--seri-2);
+}
+
+/* Titik bercincin warna permukaan supaya tetap terbaca di atas kolom */
+.grafik-jam__titik {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.seri-1 .grafik-jam__titik {
+  fill: var(--seri-1);
+}
+
+.seri-2 .grafik-jam__titik {
+  fill: var(--seri-2);
+}
+
+.grafik-jam__rentang line {
+  stroke: var(--cokelat-teks);
+  stroke-width: 1.5;
+}
+
+.grafik-jam__sentuh {
+  fill: transparent;
+  cursor: default;
+}
+
+.grafik-jam__sentuh:focus-visible {
+  outline: none;
+  stroke: var(--oranye);
+  stroke-width: 2;
+}
+
+.grafik-jam__tooltip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--cokelat-tua);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kontrol);
+  box-shadow: var(--bayang-melayang);
+  transform: translate(-50%, -100%);
+}
+
+.grafik-jam__tooltip--bawah {
+  transform: translate(-50%, 0);
+}
+
+.grafik-jam__tabel-bungkus {
+  overflow-x: auto;
+}
+
+.grafik-jam__tabel {
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.grafik-jam__tabel th,
+.grafik-jam__tabel td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--garis);
+}
+
+.grafik-jam__tabel th:first-child {
+  text-align: left;
+}
+
+.grafik-jam__tabel thead th {
+  font-weight: 600;
+  color: var(--cokelat-teks);
+}

@@ -1,0 +1,261 @@
+/* ================= Dashboard manager ================= */
+
+.dasbor-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Pilih tanggal ---------- */
+.pilih-tanggal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pilih-tanggal__preset {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.pilih-tanggal__preset button {
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.pilih-tanggal__preset button[aria-pressed="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.pilih-tanggal input,
+.isian-dasbor input {
+  min-height: 40px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: var(--r-kontrol);
+}
+
+/* ---------- Kartu angka ---------- */
+.kpi-dasbor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+/* ---------- Kartu ---------- */
+.kartu-dasbor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kartu-dasbor__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kartu-dasbor__judul {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.kartu-dasbor__subjudul {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kartu-dasbor__tebal {
+  font-weight: 600;
+  color: var(--cokelat-tua);
+}
+
+.kartu-dasbor .tautan {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.dasbor-manager__baris {
+  display: grid;
+  gap: 16px;
+}
+
+/* ---------- Pendapatan ---------- */
+.pendapatan-dasbor {
+  gap: 4px;
+}
+
+.pendapatan-dasbor__total {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---------- Menu terlaris ---------- */
+.terlaris {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  list-style: none;
+}
+
+.terlaris__baris {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.terlaris__urut {
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.terlaris__isi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.terlaris__nama {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.terlaris__jalur {
+  height: 8px;
+  overflow: hidden;
+  background: #f3e9dd;
+  border-radius: 0 4px 4px 0;
+}
+
+.terlaris__jalur span {
+  display: block;
+  height: 100%;
+  background: #a84e1c;
+  border-radius: 0 4px 4px 0;
+}
+
+.terlaris__jumlah {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- Simulasi ---------- */
+.simulasi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.simulasi .tombol {
+  grid-column: 1 / -1;
+}
+
+.isian-dasbor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.isian-dasbor input {
+  width: 100%;
+}
+
+.hasil-simulasi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  font-size: 14px;
+  border-top: 1px solid var(--garis);
+}
+
+.hasil-simulasi table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.hasil-simulasi th,
+.hasil-simulasi td {
+  padding: 6px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--garis);
+}
+
+.hasil-simulasi th[scope="row"] {
+  font-weight: 500;
+  text-align: left;
+}
+
+.hasil-simulasi thead th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+}
+
+.hasil-simulasi__dasar {
+  font-size: 12px;
+}
+
+/* ---------- Ringkasan survei ---------- */
+.ringkasan-survei-ai {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.poin-survei {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (min-width: 1024px) {
+  .kpi-dasbor {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .dasbor-manager__baris {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .simulasi {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .simulasi .tombol {
+    grid-column: auto;
+  }
+}
