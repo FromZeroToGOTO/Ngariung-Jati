@@ -27,8 +27,9 @@ export class HttpError extends Error {
     return new HttpError(404, message);
   }
 
-  static conflict(message = 'Data bentrok dengan data yang sudah ada') {
-    return new HttpError(409, message);
+  // details: rincian per baris, mis. menu mana saja yang habis ({ field: 'items[0]', message: '...' })
+  static conflict(message = 'Data bentrok dengan data yang sudah ada', details) {
+    return new HttpError(409, message, details);
   }
 
   static tooManyRequests(message = 'Terlalu banyak percobaan, coba lagi nanti') {
