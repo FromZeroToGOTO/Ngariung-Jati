@@ -12,14 +12,18 @@ const DURASI_KELUAR_MS = 140;
  * - Fokus pindah ke isi dialog, Tab berputar di dalamnya, lalu kembali ke tombol pemicu.
  * - Scroll halaman di belakang dikunci selama dialog terbuka.
  * - `kaki` = tombol aksi yang selalu terlihat di bawah, walau isi dialog di-scroll.
+ * - `kelas` = kelas tambahan untuk kotak dialog (misalnya tinggi tetap), `fokusAwal` = ref elemen yang
+ *   difokuskan saat dibuka (bawaan: isian pertama).
  */
-export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, children }) {
+export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, kelas, fokusAwal, children }) {
   const idJudul = useId();
   const idKet = useId();
   const kotak = useRef(null);
   const isi = useRef(null);
   const kakiRef = useRef(null);
   const tutupRef = useRef(onTutup);
+  // Hanya dibaca sekali saat dibuka, jadi disimpan sebagai ref (bukan dependensi efek)
+  const fokusAwalRef = useRef(fokusAwal);
   const [keluar, setKeluar] = useState(false);
 
   useEffect(() => {
@@ -49,7 +53,8 @@ export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, childr
 
     // Fokus awal: isian pertama; kalau tidak ada (dialog konfirmasi), tombol pertama di kaki,
     // yaitu tombol aman "Batal", supaya Enter tidak langsung menjalankan aksi yang merusak
-    const pertama = isi.current?.querySelector(BISA_FOKUS) ?? kakiRef.current?.querySelector(BISA_FOKUS);
+    const pertama =
+      fokusAwalRef.current?.current ?? isi.current?.querySelector(BISA_FOKUS) ?? kakiRef.current?.querySelector(BISA_FOKUS);
     (pertama ?? kotak.current).focus({ preventScroll: true });
 
     const saatTombol = (e) => {
@@ -87,7 +92,7 @@ export default function Dialog({ judul, keterangan, onTutup, lebar, kaki, childr
     >
       <div
         ref={kotak}
-        className="dialog"
+        className={"dialog" + (kelas ? ` ${kelas}` : "")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idJudul}
