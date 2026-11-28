@@ -7,6 +7,7 @@ import RuteStaf from "./components/RuteStaf";
 // Setiap halaman dimuat saat dibuka (code splitting): pelanggan yang scan QR lewat data seluler tidak ikut
 // mengunduh halaman staf (Kitchen Display, kasir) maupun library QR.
 const HalamanAntrean = lazy(() => import("./pages/HalamanAntrean"));
+const HalamanCatatPesanan = lazy(() => import("./pages/HalamanCatatPesanan"));
 const HalamanDaftarAntrean = lazy(() => import("./pages/HalamanDaftarAntrean"));
 const HalamanDapur = lazy(() => import("./pages/HalamanDapur"));
 const HalamanKunjungan = lazy(() => import("./pages/HalamanKunjungan"));
@@ -18,6 +19,7 @@ const HalamanQrMeja = lazy(() => import("./pages/HalamanQrMeja"));
 const HalamanScanMeja = lazy(() => import("./pages/HalamanScanMeja"));
 const HalamanSementara = lazy(() => import("./pages/HalamanSementara"));
 const HalamanStatusAntrean = lazy(() => import("./pages/HalamanStatusAntrean"));
+const HalamanWaiters = lazy(() => import("./pages/HalamanWaiters"));
 
 function MemuatHalaman() {
   return (
@@ -51,8 +53,9 @@ export default function App() {
                 <Route path="/penerima-tamu" element={<HalamanAntrean />} />
                 <Route path="/penerima-tamu/meja" element={<HalamanMeja />} />
               </Route>
-              <Route element={<RuteStaf peranDiizinkan={["waiters"]} />}>
-                <Route path="/waiters" element={<HalamanSementara judul="Pencatatan pesanan" />} />
+              <Route element={<RuteStaf peranDiizinkan={["waiters", "manager"]} />}>
+                <Route path="/waiters" element={<HalamanWaiters />} />
+                <Route path="/waiters/pesan/:id" element={<HalamanCatatPesanan />} />
               </Route>
               <Route element={<RuteStaf peranDiizinkan={["dapur", "manager"]} />}>
                 <Route path="/dapur" element={<HalamanDapur />} />

@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Kosong } from "../components/DasborStaf";
+import { namaMenuPesanan } from "../components/DialogBatalPesanan";
+import Ikon from "../components/Ikon";
+import KerangkaStaf from "../components/KerangkaStaf";
+import { useToast } from "../context/ToastContext";
+import { formatJamWib } from "../lib/antrean";
+import { api, getErrorMessage } from "../lib/api";
+import { bunyikan, siapkanAudio } from "../lib/bunyi";
+import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
+import "./HalamanWaiters.css";
+
+// Layar waiters (HP): GET /orders?status=siap_saji, GET /orders/cancelled-items, GET /sessions/active.
+// Tab Antar: pesanan siap diantar (PATCH status disajikan) + menu batal yang wajib disampaikan ke meja.
+// Tab Meja: kunjungan aktif -> catat pesanan untuk tamu yang perlu dibantu (/waiters/pesan/:id).
+// Real-time: pesanan:siap (bunyi + getar + toast), menu batal, perubahan pesanan dan kunjungan.
+
+const LABEL_TAGIHAN = { belum_ada: null, belum_lunas: "Tagihan belum lunas", lunas: "Lunas" };
+const menitSejak = (waktu, sekarang) => Math.max(0, Math.floor((sekarang - new Date(waktu).getTime()) / 60_000));
+
+export default function HalamanWaiters() {
+  const { tampilkan } = useToast();
+  const [siap, setSiap] = useState(null);
+  const [batal, setBatal] = useState(null);
+  const [kunjungan, setKunjungan] = useState(null);
+  const [galat, setGalat] = useState("");
+  const [tab, setTab] = useState("antar");
+  const [sedang, setSedang] = useState(null); // "saji-12" atau "info-103"
+  const [sekarang, setSekarang] = useState(() => Date.now());
+  const [bunyi, setBunyi] = useState(false);
+  const audio = useRef(null);
+
+  const muat = useCallback(async () => {
+    try {
+      const [rSiap, rBatal, rKunjungan] = await Promise.all([
+        api.get("/orders", { params: { status: "siap_saji", limit: 100 } }),
+        api.get("/orders/cancelled-items"),
+        api.get("/sessions/active"),
+      ]);
+      setSiap(rSiap.data.data.items);
+      setBatal(rBatal.data.data.items);
+      setKunjungan(rKunjungan.data.data.items);
+      setSekarang(Date.now());
+      setGalat("");
+    } catch (error) {
+      setGalat(getErrorMessage(error));
+    }
+  }, []);
+
+  const muatSebentarLagi = useMuatOtomatis(muat);
+  const beriTahu = (pesan) => {
+    if (bunyi) bunyikan(audio.current);
+    navigator.vibrate?.([150, 80, 150]);
+    tampilkan(pesan, "info");
+  };
+  const tersambung = useSoketStaf(
+    {
+      "pesanan:siap": (isi) => {
+        beriTahu(`Meja ${isi.meja.join(" + ")} siap diantar`);
+        muatSebentarLagi();
+      },
+      "pesanan:item_batal": (isi) => {
+        beriTahu(`${isi.item.nama_menu} dibatalkan di meja ${isi.meja.join(" + ")}, sampaikan ke tamu`);
+        muatSebentarLagi();
+      },
+      "pesanan:status": muatSebentarLagi,
+      "pesanan:baru": muatSebentarLagi,
+      "kunjungan:baru": muatSebentarLagi,
+      "kunjungan:selesai": muatSebentarLagi,
+    },
+    () => void muat(),
+  );
+
+  useEffect(() => {
+    const pewaktu = setInterval(() => setSekarang(Date.now()), 30_000);
+    return () => clearInterval(pewaktu);
+  }, []);
+
+  function nyalakanBunyi() {
+    if (bunyi) {
+      setBunyi(false);
+      return;
+    }
+    audio.current = siapkanAudio(audio.current);
+    if (!audio.current) return;
+    bunyikan(audio.current);
+    setBunyi(true);
+  }
+
+  async function aksi(kunci, permintaan, pesanSukses) {
+    setSedang(kunci);
+    try {
+      await permintaan();
+      tampilkan(pesanSukses);
+    } catch (error) {
+      tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      await muat();
+      setSedang(null);
+    }
+  }
+
+  const jumlahAntar = (siap?.length ?? 0) + (batal?.length ?? 0);
+
+  return (
+    <KerangkaStaf
+      judul="Pesanan"
+      keterangan={
+        <span className={"sambungan" + (tersambung ? " sambungan--aktif" : "")}>{tersambung ? "Tersambung" : "Menyambungkan"}</span>
+      }
+      aksi={
+        <button type="button" className={"tombol tombol--garis" + (bunyi ? " tombol--nyala" : "")} onClick={nyalakanBunyi} aria-pressed={bunyi}>
+          <Ikon nama="lonceng" />
+          {bunyi ? "Bunyi menyala" : "Nyalakan bunyi"}
+        </button>
+      }
+    >
+      {galat && (
+        <div className="pesan-error dasbor__galat" role="alert">
+          <Ikon nama="peringatan" />
+          <span>{galat}</span>
+          <button type="button" className="tautan" onClick={() => void muat()}>
+            Coba lagi
+          </button>
+        </div>
+      )}
+
+      <div className="tab-waiters" role="tablist" aria-label="Tugas waiters">
+        <button type="button" role="tab" aria-selected={tab === "antar"} onClick={() => setTab("antar")}>
+          Antar
+          {jumlahAntar > 0 && <span className="tab-waiters__hitung angka">{jumlahAntar}</span>}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "meja"} onClick={() => setTab("meja")}>
+          Meja
+          <span className="angka teks-redup">{kunjungan?.length ?? ""}</span>
+        </button>
+      </div>
+
+      {tab === "antar" ? (
+        <div className="waiters" role="tabpanel" aria-label="Antar">
+          <section aria-labelledby="judul-siap">
+            <div className="bagian__kepala">
+              <h2 id="judul-siap">
+                Siap diantar <span className="bagian__hitung">{siap?.length ?? ""}</span>
+              </h2>
+              <p className="teks-redup">Paling lama siap di atas</p>
+            </div>
+            {siap === null ? (
+              <span className="kerangka-muat" style={{ display: "block", height: 140, borderRadius: 16 }} />
+            ) : siap.length === 0 ? (
+              <Kosong judul="Belum ada yang siap">Pesanan muncul di sini begitu dapur menekan Siap saji</Kosong>
+            ) : (
+              <div className="waiters__tumpuk">
+                {siap.map((p) => (
+                  <article key={p.id} className="kartu kartu-antar muncul">
+                    <header className="kartu-antar__kepala">
+                      <p className="kartu-antar__meja">{p.meja.join(" + ")}</p>
+                      <p className="kartu-antar__waktu angka">
+                        <Ikon nama="jam" ukuran={16} />
+                        siap {menitSejak(p.waktu_siap, sekarang)} mnt
+                      </p>
+                    </header>
+                    <ul className="kartu-antar__items">
+                      {p.items
+                        .filter((i) => !i.dibatalkan)
+                        .map((i) => (
+                          <li key={i.id}>
+                            <span className="angka">{i.jumlah}×</span>
+                            <span>
+                              {namaMenuPesanan(i)}
+                              {i.catatan && <small>{i.catatan}</small>}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                    <button
+                      type="button"
+                      className="tombol tombol--utama tombol--besar tombol--penuh"
+                      disabled={sedang === `saji-${p.id}`}
+                      onClick={() =>
+                        aksi(`saji-${p.id}`, () => api.patch(`/orders/${p.id}/status`, { status: "disajikan" }), `Meja ${p.meja.join(" + ")} sudah disajikan`)
+                      }
+                    >
+                      {sedang === `saji-${p.id}` ? <span className="spinner" aria-hidden="true" /> : <Ikon nama="centang" />}
+                      Sudah disajikan
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="judul-batal">
+            <div className="bagian__kepala">
+              <h2 id="judul-batal">
+                Perlu disampaikan <span className="bagian__hitung">{batal?.length ?? ""}</span>
+              </h2>
+              <p className="teks-redup">Datangi meja, beri tahu tamu</p>
+            </div>
+            {batal === null ? null : batal.length === 0 ? (
+              <Kosong judul="Tidak ada menu batal yang perlu disampaikan" />
+            ) : (
+              <ul className="daftar-batal">
+                {batal.map((b) => (
+                  <li key={b.id} className="kartu kartu-batal">
+                    <div className="kartu-batal__isi">
+                      <p className="kartu-batal__meja">{b.meja.join(" + ")}</p>
+                      <p className="kartu-batal__menu">
+                        <span className="angka">{b.jumlah}×</span> {namaMenuPesanan(b)}
+                      </p>
+                      <p className="teks-redup kartu-batal__meta">
+                        {b.alasan_batal}
+                        {b.dibatalkan_oleh && ` · ${b.dibatalkan_oleh}`} · <span className="angka">{formatJamWib(b.waktu_batal)}</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="tombol tombol--garis"
+                      disabled={sedang === `info-${b.id}`}
+                      onClick={() =>
+                        aksi(`info-${b.id}`, () => api.patch(`/orders/${b.order_id}/items/${b.id}/informed`), `Pembatalan ${b.nama_menu} sudah disampaikan`)
+                      }
+                    >
+                      {sedang === `info-${b.id}` && <span className="spinner" aria-hidden="true" />}
+                      Sudah disampaikan
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div role="tabpanel" aria-label="Meja">
+          {kunjungan === null ? (
+            <span className="kerangka-muat" style={{ display: "block", height: 120, borderRadius: 16 }} />
+          ) : kunjungan.length === 0 ? (
+            <Kosong judul="Belum ada meja terisi">Meja yang didudukkan penerima tamu muncul di sini</Kosong>
+          ) : (
+            <ul className="daftar-meja-waiters">
+              {kunjungan.map((k) => (
+                <li key={k.id} className="kartu meja-waiters">
+                  <div>
+                    <p className="meja-waiters__nomor">{k.meja.map((m) => m.nomor).join(" + ")}</p>
+                    <p className="teks-redup angka">
+                      {k.jumlah_orang} orang · duduk {menitSejak(k.waktu_duduk, sekarang)} mnt · {k.jumlah_pesanan} pesanan
+                    </p>
+                    {LABEL_TAGIHAN[k.status_tagihan] && <span className="tag">{LABEL_TAGIHAN[k.status_tagihan]}</span>}
+                  </div>
+                  <Link className="tombol tombol--utama" to={`/waiters/pesan/${k.id}`}>
+                    <Ikon nama="tambah" />
+                    Catat pesanan
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </KerangkaStaf>
+  );
+}

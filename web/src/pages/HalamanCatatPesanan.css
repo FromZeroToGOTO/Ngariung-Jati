@@ -1,0 +1,101 @@
+/* ================= Waiters: catat pesanan dan pesanan meja ================= */
+/* Tab memakai gaya HalamanWaiters.css (diimpor di HalamanCatatPesanan.jsx) */
+
+/* Ruang di bawah untuk bilah pesanan */
+.ada-keranjang .staf__isi {
+  padding-bottom: 120px;
+}
+
+.catatan-tagihan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--kuning-teks);
+}
+
+.pesanan-meja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pesanan-staf {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pesanan-staf--batal {
+  opacity: 0.7;
+}
+
+.pesanan-staf__kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.pesanan-staf__items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  list-style: none;
+  border-top: 1px dashed var(--garis-kuat);
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.pesanan-staf__items li {
+  display: grid;
+  /* Kolom terakhir tetap 36px (tombol batal atau kosong) supaya harga selalu sejajar */
+  grid-template-columns: 32px minmax(0, 1fr) auto 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.pesanan-staf__items small {
+  display: block;
+  font-size: 12px;
+  color: var(--cokelat-teks);
+}
+
+.pesanan-staf__item--batal > .angka,
+.pesanan-staf__item--batal .pesanan-staf__nama {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+}
+
+.pesanan-staf__items small.pesanan-staf__alasan {
+  color: var(--merah);
+}
+
+.pesanan-staf__items .tombol--ikon {
+  width: 36px;
+  min-height: 36px;
+}
+
+.pesanan-staf__kaki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.pesanan-meja__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 4px 0;
+  font-size: 15px;
+}
+
+.pesanan-meja__total strong {
+  font-size: 20px;
+}

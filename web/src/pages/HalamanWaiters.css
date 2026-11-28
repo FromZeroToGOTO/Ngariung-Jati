@@ -1,0 +1,173 @@
+/* ================= Layar waiters ================= */
+
+.tab-waiters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.tab-waiters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.tab-waiters button[aria-selected="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.tab-waiters__hitung {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: #fff8ee;
+  background: var(--oranye);
+  border-radius: 999px;
+}
+
+.waiters {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.waiters__tumpuk {
+  display: grid;
+  gap: 12px;
+}
+
+/* ---------- Siap diantar ---------- */
+.kartu-antar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #f3f8ee;
+  border-color: #cfe0c2;
+}
+
+.kartu-antar__kepala {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kartu-antar__meja {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.kartu-antar__waktu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--hijau-teks);
+}
+
+.kartu-antar__items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.kartu-antar__items li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.kartu-antar__items small {
+  display: block;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--oranye-gelap);
+}
+
+/* ---------- Perlu disampaikan ---------- */
+.daftar-batal,
+.daftar-meja-waiters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.kartu-batal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow:
+    inset 4px 0 0 var(--merah),
+    var(--bayang-kecil);
+}
+
+.kartu-batal__isi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kartu-batal__meja {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.kartu-batal__menu {
+  font-weight: 500;
+  color: var(--merah);
+}
+
+.kartu-batal__meta {
+  font-size: 13px;
+}
+
+/* ---------- Meja aktif ---------- */
+.meja-waiters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meja-waiters__nomor {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.meja-waiters .tag {
+  margin-top: 6px;
+}
+
+@media (min-width: 1024px) {
+  .waiters__tumpuk {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+}

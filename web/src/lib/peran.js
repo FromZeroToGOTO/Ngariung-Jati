@@ -31,16 +31,18 @@ const ANTREAN = { ke: "/penerima-tamu", label: "Antrean", ikon: "daftar" };
 const MEJA = { ke: "/penerima-tamu/meja", label: "Meja", ikon: "meja" };
 const MENU_HABIS = { ke: "/menu-habis", label: "Menu habis", ikon: "garpu" };
 const DAPUR = { ke: "/dapur", label: "Kitchen Display", ikon: "lonceng" };
+const WAITERS = { ke: "/waiters", label: "Pesanan", ikon: "daftar" };
 
 export const NAVIGASI_PER_PERAN = {
   penerima_tamu: [ANTREAN, MEJA],
-  waiters: [{ ke: "/waiters", label: "Pesanan", ikon: "daftar" }, MENU_HABIS],
+  waiters: [WAITERS, MENU_HABIS],
   dapur: [DAPUR, MENU_HABIS],
   manager: [
     { ke: "/manager", label: "Dashboard", ikon: "info" },
     ANTREAN,
     MEJA,
     { ...DAPUR, label: "Dapur" },
+    { ...WAITERS, label: "Waiters" },
     MENU_HABIS,
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
   ],
