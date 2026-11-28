@@ -16,22 +16,32 @@ export const EVENT_SESI_BERAKHIR = 'sumping:sesi-berakhir'
 
 const TOKEN_KEY = 'sumping_token'
 
-export const setToken = (token) => {
+/**
+ * Token login staf (kunci 'sumping_token', lihat kontrak).
+ * "Ingat saya" dicentang (bawaan) -> localStorage, tetap ada setelah browser ditutup.
+ * Tidak dicentang -> sessionStorage, hilang saat browser ditutup (cocok untuk perangkat bersama).
+ */
+export const getToken = () => {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
+    return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY)
   } catch {
-    /* localStorage tidak tersedia (mode privat) */
+    return null /* storage tidak tersedia (mode privat) */
+  }
+}
+
+export const setToken = (token, { ingat = true } = {}) => {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
+    if (token) (ingat ? localStorage : sessionStorage).setItem(TOKEN_KEY, token)
+  } catch {
+    /* storage tidak tersedia (mode privat) */
   }
 }
 
 api.interceptors.request.use((config) => {
-  try {
-    const token = localStorage.getItem(TOKEN_KEY)
-    if (token) config.headers.Authorization = `Bearer ${token}`
-  } catch {
-    /* abaikan */
-  }
+  const token = getToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 

@@ -1,4 +1,5 @@
 import { io } from "socket.io-client";
+import { getToken } from "./api";
 
 /**
  * Sambungan real-time (Socket.IO), lihat docs/kontrak-api.md bagian "Real-time".
@@ -17,14 +18,8 @@ export const PESAN_SESI_BERAKHIR = "Sesi login berakhir, silakan login kembali";
 
 /**
  * Sambungan staf: membawa tiket login, backend otomatis memasukkan ke room sesuai peran.
- * Tiket dibaca dari localStorage yang sama dengan api.js (kunci 'sumping_token', lihat kontrak).
+ * Tiket dibaca lewat getToken() di api.js (kunci 'sumping_token', lihat kontrak), dari localStorage
+ * atau sessionStorage sesuai pilihan "Ingat saya" saat login.
  */
-export const buatSoketStaf = () => {
-  let token = null;
-  try {
-    token = localStorage.getItem("sumping_token");
-  } catch {
-    /* localStorage tidak tersedia */
-  }
-  return io(alamatServer, { autoConnect: false, transports: ["websocket", "polling"], auth: { token } });
-};
+export const buatSoketStaf = () =>
+  io(alamatServer, { autoConnect: false, transports: ["websocket", "polling"], auth: { token: getToken() } });

@@ -27,11 +27,11 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // POST /auth/login
-  const login = useCallback(async (username, password) => {
+  // POST /auth/login. ingat = false: token hilang saat browser ditutup (lihat setToken di lib/api.js)
+  const login = useCallback(async (username, password, { ingat = true } = {}) => {
     const res = await api.post("/auth/login", { username, password });
     const { token, user } = res.data.data;
-    setToken(token); // setelah ini semua request otomatis membawa token
+    setToken(token, { ingat }); // setelah ini semua request otomatis membawa token
     setUser(user);
     setStatus("masuk");
     return user;
