@@ -13,7 +13,9 @@ import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { buatToken, kabarkanPerubahanAntrean } from './antrean.service.js';
+import { alasanTolakKedatangan, pengaturanBooking } from './aturan-booking.js';
 import { bentukMeja, kabarkanMeja, kueriMeja } from './meja.service.js';
+import { bacaPengaturan } from './settings.service.js';
 
 const TIDAK_BISA_DIDUDUKKAN = 'Antrean ini tidak bisa didudukkan';
 
@@ -54,7 +56,11 @@ export const dudukkanPelanggan = async (data, idStaf) => {
         if (booking.status === 'batal_otomatis') {
           throw HttpError.conflict('Booking sudah dibatalkan otomatis karena terlambat');
         }
-        if (booking.status !== 'aktif') throw HttpError.conflict(TIDAK_BISA_DIDUDUKKAN);
+        if (booking.status !== 'aktif') throw HttpError.conflict('Booking ini sudah tidak aktif');
+        // Lewat toleransi telat, atau booking untuk hari lain
+        const atur = pengaturanBooking(await bacaPengaturan(trx));
+        const tolak = alasanTolakKedatangan({ booking, sekarang: new Date(), atur });
+        if (tolak) throw HttpError.conflict(tolak);
       }
 
       const [mejaUtama, ...mejaTambahan] = urutMeja;

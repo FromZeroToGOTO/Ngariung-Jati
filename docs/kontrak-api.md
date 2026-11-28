@@ -170,11 +170,13 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | C | `GET /queue` | P M | W | 1 |
 | C | `POST /queue` | P M | W | 1 |
 | C | `PATCH /queue/:id/status` | P M | W | 1 |
+| D | `GET /public/bookings/dates` | 🌐 | T | 3 |
 | D | `GET /public/bookings/slots` | 🌐 | T | 3 |
 | D | `POST /public/bookings` | 🌐 | T | 3 |
 | D | `GET /public/bookings/:token` | 🌐 | T | 3 |
 | D | `PATCH /public/bookings/:token/cancel` | 🌐 | T | 3 |
 | D | `GET /bookings` | P M | T | 3 |
+| D | `GET /bookings/dates`, `GET /bookings/slots` | P M | T | 3 |
 | D | `POST /bookings` | P M | T | 3 |
 | D | `PATCH /bookings/:id/status` | P M | T | 3 |
 | E | `GET /public/menu` | 🌐 | W | 2 |
@@ -360,8 +362,10 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
 | 400 | Field salah | `Input tidak valid` |
 | 404 | Meja / antrean / booking tidak ada | `Meja tidak ditemukan` |
 | 409 | Meja sudah dipakai (misalnya dua penerima tamu menekan bersamaan) | `Meja M01 sedang dipakai` |
-| 409 | Antrean bukan `dipanggil` / booking bukan `aktif` | `Antrean ini tidak bisa didudukkan` |
+| 409 | Antrean bukan `dipanggil` | `Antrean ini tidak bisa didudukkan` |
+| 409 | Booking sudah `hadir` / `dibatalkan` | `Booking ini sudah tidak aktif` |
 | 409 | Booking sudah lewat toleransi | `Booking sudah dibatalkan otomatis karena terlambat` |
+| 409 | Booking untuk tanggal lain | `Booking ini untuk Senin, 30 November 2026, bukan hari ini` |
 
 ### `GET /sessions/active`
 
@@ -539,6 +543,25 @@ setelah jam booking): ada meja → `POST /sessions` + `booking_id`; belum ada me
 Aturan (angka dari `settings`): hanya Senin–Jumat dan bukan libur nasional · slot tiap **30 menit**
 09:00–17:00 · kuota **10 grup per hari** (yang batal tidak dihitung) · paling lambat **6 jam** sebelumnya ·
 paling jauh **14 hari** ke depan · satu nomor HP satu booking aktif per hari · tanpa DP dan tanpa minimal.
+Libur nasional dibaca dari `api/src/config/libur-nasional.js` (SKB 3 Menteri, ditambah setiap tahun; cuti bersama
+tidak termasuk). Aturan dihitung di `api/src/services/aturan-booking.js`.
+
+### `GET /public/bookings/dates`
+
+Pilihan tanggal untuk formulir booking: hari ini sampai `booking.maks_hari_ke_depan` hari ke depan, satu item per
+tanggal. Isinya sama dengan `slots` tanpa daftar jam (satu kueri, bukan satu permintaan per tanggal).
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      { "tanggal": "2026-11-28", "bisa_booking": false, "alasan": "Booking hanya untuk hari biasa (Senin–Jumat)", "sisa_kuota": 0 },
+      { "tanggal": "2026-11-30", "bisa_booking": true, "sisa_kuota": 10 }
+    ]
+  }
+}
+```
 
 ### `GET /public/bookings/slots?tanggal=2026-11-25`
 
@@ -552,62 +575,112 @@ paling jauh **14 hari** ke depan · satu nomor HP satu booking aktif per hari ·
 }
 ```
 Tidak bisa → tetap 200: `{ "bisa_booking": false, "alasan": "Booking hanya untuk hari biasa (Senin–Jumat)", "sisa_kuota": 0, "slots": [] }`.
-Alasan lain: `Tanggal ini hari libur nasional`, `Kuota booking hari ini sudah penuh`,
-`Booking paling jauh 14 hari ke depan`, `Tanggal sudah lewat`. Slot < 6 jam dari sekarang → `tersedia: false`.
+Alasan lain (urutan pemeriksaan): `Tanggal sudah lewat`, `Booking paling jauh 14 hari ke depan`,
+`Tanggal ini hari libur nasional (Kelahiran Yesus Kristus)`, `Booking sedang ditutup` (kuota 0),
+`Kuota booking tanggal ini sudah penuh`, `Booking paling lambat 6 jam sebelumnya` (semua slot terlalu dekat).
+Slot < 6 jam dari sekarang → `tersedia: false`. `tanggal` wajib (400).
 
 ### `POST /public/bookings`
 
 ```json
 { "nama": "Rina", "no_hp": "081377778888", "jumlah_orang": 12, "tanggal": "2026-11-25", "jam": "12:30", "catatan": "Minta saung kalau bisa" }
 ```
-`catatan` opsional (maks 200). `jam` harus salah satu slot. Semua aturan dicek ulang di backend; kuota dicek
-di dalam transaksi dengan penguncian.
+`catatan` opsional (maks 200, kosong → `null`). `jam` harus salah satu slot. Semua aturan dicek ulang di backend;
+kuota dan nomor ganda dicek di dalam transaksi dengan penguncian per tanggal (booking bersamaan tidak melewati
+kuota). Kode booking: `BK-` + 4 huruf/angka tanpa 0/O, 1/I/L, dan U (mudah diucapkan lewat telepon).
 
-**201:**
+**201** (bentuk sama dengan `GET /public/bookings/:token`, ditambah `token` dan `link_booking`):
 ```json
 {
   "status": "success",
   "data": {
-    "kode": "BK-7F3Q", "nama": "Rina", "jumlah_orang": 12,
+    "kode": "BK-7F3Q", "nama": "Rina", "no_hp": "62813****8888", "jumlah_orang": 12,
+    "tanggal": "2026-11-25", "jam": "12:30",
     "waktu_booking": "2026-11-25T05:30:00.000Z", "batas_hadir": "2026-11-25T05:45:00.000Z",
-    "status": "aktif", "token": "b2Rt9...", "link_booking": "/booking/b2Rt9...",
-    "link_wa_outlet": "https://wa.me/628138935935?text=Halo%2C%20saya%20booking%20BK-7F3Q"
+    "catatan": "Minta saung kalau bisa", "status": "aktif", "bisa_dibatalkan": true,
+    "waktu_hadir": null, "waktu_batal": null,
+    "link_wa_outlet": "https://wa.me/628138935935?text=Halo%2C%20saya%20booking%20BK-7F3Q",
+    "token": "b2Rt9...", "link_booking": "/booking/b2Rt9..."
   }
 }
 ```
 
 | Kode | `message` |
 |---|---|
-| 400 | `Input tidak valid` |
-| 409 | `Booking hanya untuk hari biasa (Senin–Jumat)` |
-| 409 | `Booking paling lambat 6 jam sebelumnya` |
+| 400 | `Input tidak valid` (jam bukan slot: field `jam`, `Pilih jam booking 09:00–17:00, tiap 30 menit`) |
+| 409 | `Tanggal sudah lewat` |
 | 409 | `Booking paling jauh 14 hari ke depan` |
+| 409 | `Booking hanya untuk hari biasa (Senin–Jumat)` |
+| 409 | `Tanggal ini hari libur nasional (Kelahiran Yesus Kristus)` |
+| 409 | `Booking sedang ditutup` |
 | 409 | `Kuota booking tanggal ini sudah penuh` |
+| 409 | `Booking paling lambat 6 jam sebelumnya` |
 | 409 | `Nomor ini sudah punya booking di tanggal tersebut (BK-7F3Q)` |
 | 429 | `Terlalu banyak percobaan, coba lagi nanti` |
 
 ### `GET /public/bookings/:token`
 
-Data booking (nomor HP disamarkan) + `bisa_dibatalkan`. **404** kalau token salah.
+Bentuk sama dengan jawaban 201 tanpa `token`/`link_booking`: nomor HP disamarkan, `tanggal` dan `jam` dalam WIB,
+`batas_hadir` = jam booking + toleransi, `bisa_dibatalkan` = status masih `aktif`. **404** `Booking tidak ditemukan`.
 
 ### `PATCH /public/bookings/:token/cancel`
 
-Tanpa body. **200** → `dibatalkan` (kuota kembali). **409** `Booking ini sudah tidak aktif`.
+Tanpa body. **200** → `dibatalkan` (kuota kembali), bentuk sama dengan `GET`. **409** `Booking ini sudah tidak aktif`.
 
 ### `GET /bookings`
 
-Bawaan hari ini. Filter `?tanggal=`, `?status=`, `?cari=` (kode/nama/HP). Dibagi per halaman, urut jam datang.
-Setiap item punya `sumber` (`online` / `staf`) dan `link_wa_pelanggan` (pengingat).
-`ringkasan`: `{ tanggal, aktif, hadir, kuota_terpakai, kuota_maks }`.
+Bawaan hari ini (WIB). Filter `?tanggal=`, `?status=semua|aktif|hadir|batal|batal_otomatis|dibatalkan` (`batal` =
+keduanya), `?cari=` (kode, nama, atau HP; HP boleh ditulis `08...`). Dibagi per halaman, urut jam datang.
+Token pelanggan tidak dikirim.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      {
+        "id": 7, "kode": "BK-7F3Q", "nama": "Rina", "no_hp": "6281377778888", "jumlah_orang": 12,
+        "tanggal": "2026-11-25", "jam": "12:30", "waktu_booking": "2026-11-25T05:30:00.000Z",
+        "batas_hadir": "2026-11-25T05:45:00.000Z", "catatan": "Minta saung kalau bisa", "status": "aktif",
+        "sumber": "online", "terlambat": false, "waktu_hadir": null, "waktu_batal": null,
+        "created_at": "2026-11-23T02:10:00.000Z",
+        "link_wa_pelanggan": "https://wa.me/6281377778888?text=Halo%20Rina%2C%20ini%20dari%20..."
+      }
+    ],
+    "meta": { "page": 1, "limit": 20, "total": 1 },
+    "ringkasan": { "tanggal": "2026-11-25", "aktif": 1, "hadir": 0, "batal": 0, "kuota_terpakai": 1, "kuota_maks": 10 }
+  }
+}
+```
+`sumber`: `online` (pelanggan) / `staf` (dicatat staf). `terlambat`: masih `aktif` tetapi sudah lewat `batas_hadir`.
+`link_wa_pelanggan` berisi pesan pengingat (tanggal, jam, batas datang). `ringkasan` untuk seluruh tanggal itu,
+tidak ikut filter `status`/`cari`.
+
+### `GET /bookings/dates` dan `GET /bookings/slots?tanggal=`
+
+Sama dengan versi publik, tetapi aturan 6 jam diganti "jam belum lewat", supaya staf bisa mencatat booking mendadak.
+Alasan saat semua jam sudah lewat: `Jam booking sudah lewat`.
 
 ### `POST /bookings`
 
-Sama dengan `POST /public/bookings`. **Staf boleh melewati aturan 6 jam**; aturan lain tetap.
+Sama dengan `POST /public/bookings`, tanpa batas 429. **Staf boleh melewati aturan 6 jam** (jam yang sudah lewat →
+409 `Jam booking sudah lewat`); aturan lain tetap. Jawaban = item `GET /bookings` + `token` + `link_booking`, supaya
+staf bisa mengirim link booking ke tamu lewat WhatsApp. `dibuat_oleh` = staf yang mencatat.
 
 ### `PATCH /bookings/:id/status`
 
-Hanya `{ "status": "dibatalkan" }` dari `aktif`. `hadir` terisi otomatis lewat `POST /sessions` /
-`POST /queue`.
+Hanya `{ "status": "dibatalkan" }` dari `aktif` (status lain → 400). **404** `Booking tidak ditemukan`, **409**
+`Booking ini sudah tidak aktif`. `hadir` terisi otomatis lewat `POST /sessions` / `POST /queue`.
+
+### Saat tamu booking datang
+
+`POST /sessions` atau `POST /queue` dengan `booking_id`. Datang lebih awal di hari yang sama boleh.
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 409 | Lewat jam booking + toleransi (walau pengecek berkala belum sempat membatalkan) | `Booking sudah dibatalkan otomatis karena terlambat` |
+| 409 | Booking untuk tanggal lain | `Booking ini untuk Senin, 30 November 2026, bukan hari ini` |
+| 409 | Sudah `hadir` atau `dibatalkan` | `Booking ini sudah tidak aktif` |
 
 ---
 
@@ -1488,7 +1561,7 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `kunjungan:selesai` | waiters, cashier, kunjungan | Kunjungan diselesaikan | `{ id, meja, waktu_selesai }` |
 | `antrean:berubah` | reception | Daftar, dipanggil, duduk, dilewati, batal | `{ aksi, antrean }` |
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
-| `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking }` |
+| `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking: { id, kode, status } }` (halaman booking mengambil ulang `GET /bookings`) |
 | `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
 | `menu:diubah` | menu, semua staf | Manager mengubah menu/ukuran (`PATCH /menu/:id`, `PATCH /menu-variants/:id`) | `{ menu_item_id, diperbarui }` → muat ulang `GET /menu` / `GET /public/menu` |
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
@@ -1695,4 +1768,5 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 | Pajak / service charge | PIC | 1 baris baru di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
 | `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |
+| Booking di hari libur nasional (sekarang ditolak) dan tanggal libur 2027 yang masih perkiraan | PIC, SKB 2027 | Hanya `api/src/config/libur-nasional.js` |
 | Pemilik endpoint AI (tabel di atas) | Tim AI | Koreksi kolom "Pemilik" |

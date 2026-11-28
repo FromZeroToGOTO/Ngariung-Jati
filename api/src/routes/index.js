@@ -16,6 +16,7 @@ import { surveiRoutes } from './survei.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import infoPublikRoutes from './info-publik.routes.js';
 import analitikRoutes from './analitik.routes.js';
+import { bookingPublikRoutes, bookingStafRoutes } from './booking.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -28,6 +29,8 @@ router.use('/auth', authRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/public/queue', antreanPublikRoutes);
 router.use('/queue', antreanRoutes);
+router.use('/public/bookings', bookingPublikRoutes);
+router.use('/bookings', bookingStafRoutes);
 router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
 router.use('/public/menu', menuPublikRoutes);

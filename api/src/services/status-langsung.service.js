@@ -10,22 +10,14 @@
  *   - `menu_habis`: `varian: null` = semua ukuran habis (menu ditandai habis, atau semua varian aktifnya habis).
  */
 import { db } from '../db/knex.js';
+import { namaLiburNasional } from '../config/libur-nasional.js';
+import { hariIniWib } from '../utils/tanggal.js';
 import { bacaKeadaanRestoran, hitungCadangan } from './estimasi-tunggu.service.js';
 import { bacaPengaturanAntrean, jamSekarangWib, TANGGAL_HARI_INI } from './antrean.service.js';
+import { BOOKING_BAWAAN, STATUS_BOOKING_TERHITUNG } from './aturan-booking.js';
 
 /** Ukuran rombongan baru untuk estimasi "kalau daftar sekarang" (sebagian besar meja berisi 4 kursi) */
 const UKURAN_GRUP_BARU = 4;
-
-/** Dipakai kalau pengaturan booking belum ada di tabel settings (misalnya database tes tanpa seed) */
-const BOOKING_BAWAAN = {
-  'booking.jam_mulai': '09:00',
-  'booking.jam_akhir': '17:00',
-  'booking.maks_per_hari': 10,
-  'booking.min_jam_sebelum': 6,
-};
-
-/** Booking yang menghabiskan kuota (yang batal tidak dihitung, docs/skema-database.md bagian 4) */
-const STATUS_BOOKING_TERHITUNG = ['aktif', 'hadir'];
 
 /** "13:45" -> 825 */
 const keMenit = (jam) => {
@@ -81,9 +73,8 @@ export const bacaMenuHabis = async () => {
 };
 
 /**
- * Bisa booking untuk HARI INI? Hari biasa, kuota masih ada, dan slot terakhir masih memenuhi
- * "paling lambat N jam sebelumnya". Libur nasional belum diperiksa: daftar liburnya baru ada saat fitur
- * booking (minggu 3, `date-holidays`) dibuat; saat itu pakai pemeriksaan yang sama dari service booking.
+ * Bisa booking untuk HARI INI? Hari biasa (Senin–Jumat dan bukan libur nasional), kuota masih ada, dan slot
+ * terakhir masih memenuhi "paling lambat N jam sebelumnya".
  */
 export const nilaiBookingHariIni = ({ hariBiasa, terpakai, jamSekarang, pengaturan }) => {
   const atur = { ...BOOKING_BAWAAN, ...pengaturan };
@@ -99,7 +90,7 @@ const bacaBookingHariIni = async (pengaturan) => {
     .whereRaw(`(waktu_booking AT TIME ZONE 'Asia/Jakarta')::date = ${TANGGAL_HARI_INI}`)
     .first(db.raw('count(*)::int AS terpakai'));
   return nilaiBookingHariIni({
-    hariBiasa: hariIniHariBiasaWib(),
+    hariBiasa: hariIniHariBiasaWib() && !namaLiburNasional(hariIniWib()),
     terpakai,
     jamSekarang: jamSekarangWib(),
     pengaturan,

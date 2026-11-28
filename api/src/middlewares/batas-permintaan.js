@@ -1,7 +1,7 @@
 /**
  * Batas permintaan per perangkat untuk endpoint publik (kontrak API "Batas percobaan (429)"):
  *   POST /public/queue     5 kali dalam 10 menit per perangkat
- *   POST /public/bookings  5 kali dalam 10 menit per perangkat (nanti)
+ *   POST /public/bookings  5 kali dalam 10 menit per perangkat
  *
  * "Perangkat" = alamat IP. Penghitung disimpan di memori server (sama seperti batas login):
  * sederhana dan cukup untuk satu server, hilang kalau server di-restart.

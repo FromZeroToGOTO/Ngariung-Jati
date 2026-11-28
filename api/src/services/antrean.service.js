@@ -23,6 +23,7 @@ import { HttpError } from '../utils/http-error.js';
 import { samarkanNomorHp } from '../utils/nomor-hp.js';
 import { bacaPengaturan } from './settings.service.js';
 import { bacaKeadaanRestoran, hitungEstimasi } from './estimasi-tunggu.service.js';
+import { alasanTolakKedatangan, pengaturanBooking } from './aturan-booking.js';
 import { emitTo, roomAntrean, ROOM_STAF } from '../realtime/socket.js';
 
 export const STATUS_AKTIF = ['menunggu', 'dipanggil', 'hadir_sebagian'];
@@ -230,6 +231,9 @@ const buatAntrean = async (data) => {
           throw HttpError.conflict('Booking sudah dibatalkan otomatis karena terlambat');
         }
         if (booking.status !== 'aktif') throw HttpError.conflict('Booking ini sudah tidak aktif');
+        // Lewat toleransi telat, atau booking untuk hari lain
+        const tolak = alasanTolakKedatangan({ booking, sekarang: new Date(), atur: pengaturanBooking(pengaturan) });
+        if (tolak) throw HttpError.conflict(tolak);
         isi = { nama: booking.nama, no_hp: booking.no_hp, jumlah_orang: booking.jumlah_orang, sumber: 'booking' };
       }
 

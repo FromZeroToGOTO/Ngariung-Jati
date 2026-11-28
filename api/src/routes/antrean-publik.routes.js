@@ -8,7 +8,7 @@ import { Router } from 'express';
 import Joi from 'joi';
 import { validate } from '../middlewares/validate.js';
 import { batasPermintaan } from '../middlewares/batas-permintaan.js';
-import { rapikanNomorHp } from '../utils/nomor-hp.js';
+import { skemaNomorHp } from '../utils/nomor-hp.js';
 import {
   daftarAntreanPublik,
   lihatAntreanPublik,
@@ -20,11 +20,7 @@ const router = Router();
 const skemaDaftar = Joi.object({
   nama: Joi.string().trim().min(2).max(100).required(),
   // Boleh 0812..., +62812..., 62812... (spasi/strip dibuang). Hasilnya selalu 62...
-  no_hp: Joi.alternatives()
-    .try(Joi.string().trim().max(30), Joi.number().integer())
-    .required()
-    .custom((nilai, helpers) => rapikanNomorHp(nilai) ?? helpers.error('any.invalid'))
-    .messages({ 'any.invalid': 'no_hp tidak valid, contoh 081234567890', 'alternatives.types': 'no_hp harus berupa teks' }),
+  no_hp: skemaNomorHp.required(),
   jumlah_orang: Joi.number().integer().min(1).max(30).required(),
 });
 

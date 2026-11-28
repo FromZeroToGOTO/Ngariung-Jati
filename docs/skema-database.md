@@ -232,7 +232,7 @@ aktif ──► hadir            (datang ≤ 15 menit setelah jam booking → ma
 
 | Aturan | Nilai awal | Dijaga oleh |
 |---|---|---|
-| Hanya hari biasa (bukan Sabtu, Minggu, libur nasional) | — | Kode + library `date-holidays` |
+| Hanya hari biasa (bukan Sabtu, Minggu, libur nasional) | — | Kode + daftar libur `api/src/config/libur-nasional.js` |
 | Jam booking | 09:00–17:00 | Kode |
 | Maksimal per hari | 10 booking (grup); booking batal tidak dihitung | Kode |
 | Paling lambat | 6 jam sebelum jam kedatangan | Kode |
