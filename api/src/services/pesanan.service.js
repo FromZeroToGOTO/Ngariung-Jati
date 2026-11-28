@@ -14,8 +14,9 @@
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
-import { emitTo, ROOM_STAF } from '../realtime/socket.js';
+import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { bacaMejaKunjungan } from './kunjungan.service.js';
+import { bacaPengaturan } from './settings.service.js';
 
 export const PESAN_MEJA_BELUM_DIBUKA = 'Meja belum dibuka. Silakan hubungi pelayan.';
 const PESAN_TAGIHAN_SUDAH_DIBUAT = 'Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan';
@@ -262,4 +263,220 @@ export const lihatKunjunganPublik = async (token) => {
     bisa_survei:
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
   };
+};
+
+// ------------------------------------------------------------------ Kitchen Display dan status pesanan
+
+const STATUS_DAPUR = ['diterima', 'dimasak', 'siap_saji'];
+const BATAS_TERLAMBAT_BAWAAN = 45;
+
+/**
+ * Perpindahan status yang boleh (kontrak G, "Status hanya bisa maju") dan peran yang melakukannya.
+ * Manager boleh semuanya.
+ */
+const TRANSISI = {
+  diterima: { dimasak: 'dapur', siap_saji: 'dapur' }, // diterima -> siap_saji: menu cepat, dua waktu sekaligus
+  dimasak: { siap_saji: 'dapur' },
+  siap_saji: { disajikan: 'waiters' },
+};
+
+/** Status yang masih boleh dibatalkan, per peran (kontrak G "PATCH /orders/:id/cancel") */
+const BOLEH_BATAL = {
+  waiters: ['pre_order', 'diterima'],
+  dapur: ['pre_order', 'diterima', 'dimasak'],
+  manager: ['pre_order', 'diterima', 'dimasak'],
+};
+
+const roomPesanan = (idKunjungan) => [
+  ROOM_STAF.dapur,
+  ROOM_STAF.waiters,
+  ...(idKunjungan ? [roomKunjungan(idKunjungan)] : []),
+];
+
+/** Nomor meja (meja utama dulu) untuk banyak kunjungan sekaligus: Map id kunjungan -> ['M05', 'M06'] */
+const bacaNomorMeja = async (idKunjungan, koneksi = db) => {
+  const hasil = new Map();
+  if (idKunjungan.length === 0) return hasil;
+  const kunjungan = await koneksi('dining_sessions').whereIn('id', idKunjungan).select('id', 'table_id');
+  const meja = await bacaMejaKunjungan([...new Set(kunjungan.map((k) => k.table_id))], koneksi);
+  for (const k of kunjungan) hasil.set(k.id, (meja.get(k.table_id) ?? []).map((m) => m.nomor));
+  return hasil;
+};
+
+const bacaBatasTerlambat = async () => {
+  const pengaturan = await bacaPengaturan();
+  const batas = Number(pengaturan['dapur.batas_terlambat_menit']);
+  return Number.isInteger(batas) && batas > 0 ? batas : BATAS_TERLAMBAT_BAWAAN;
+};
+
+/**
+ * GET /kitchen/orders: pesanan aktif dapur per kolom (diterima, dimasak, siap_saji), paling lama masuk di atas.
+ * Kartu merah (terlambat) kalau lebih dari dapur.batas_terlambat_menit sejak masuk dapur dan belum siap.
+ * Menu yang dibatalkan tetap ikut (dicoret di layar). Tanpa harga.
+ */
+export const daftarPesananDapur = async () => {
+  const [batas, pesanan] = await Promise.all([
+    bacaBatasTerlambat(),
+    db('orders').whereIn('status', STATUS_DAPUR).orderBy([{ column: 'waktu_masuk_dapur' }, { column: 'id' }]),
+  ]);
+  const [isi, meja] = await Promise.all([
+    pesanan.length
+      ? db('order_items')
+          .whereIn(
+            'order_id',
+            pesanan.map((p) => p.id),
+          )
+          .orderBy('id')
+      : [],
+    bacaNomorMeja([...new Set(pesanan.map((p) => p.dining_session_id))]),
+  ]);
+
+  const sekarang = Date.now();
+  const kolom = Object.fromEntries(STATUS_DAPUR.map((s) => [s, []]));
+  for (const p of pesanan) {
+    const items = isi.filter((i) => i.order_id === p.id);
+    kolom[p.status].push(
+      bentukKartuDapur(p, meja.get(p.dining_session_id) ?? [], items, { sekarang, batasTerlambatMenit: batas }),
+    );
+  }
+  return { ...kolom, batas_terlambat_menit: batas };
+};
+
+const isiStatus = (p, meja) => ({
+  id: p.id,
+  meja,
+  status: p.status,
+  waktu_dimasak: p.waktu_dimasak,
+  waktu_siap: p.waktu_siap,
+  waktu_disajikan: p.waktu_disajikan,
+});
+
+/**
+ * PATCH /orders/:id/status. Dapur: diterima -> dimasak -> siap_saji (atau langsung siap_saji).
+ * Waiters: siap_saji -> disajikan. Waktu layanan diisi otomatis (data waktu layanan Project Plan).
+ */
+export const ubahStatusPesanan = async (id, statusBaru, user) => {
+  const pesanan = await db.transaction(async (trx) => {
+    const lama = await trx('orders').where({ id }).forUpdate().first();
+    if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
+
+    const peranYangBoleh = TRANSISI[lama.status]?.[statusBaru];
+    if (!peranYangBoleh) throw HttpError.conflict(`Status tidak bisa diubah dari ${lama.status} ke ${statusBaru}`);
+    if (user.peran !== 'manager' && user.peran !== peranYangBoleh) throw HttpError.forbidden();
+
+    const sekarang = trx.fn.now();
+    const ubahan = { status: statusBaru };
+    if (statusBaru === 'dimasak') ubahan.waktu_dimasak = sekarang;
+    if (statusBaru === 'siap_saji') {
+      ubahan.waktu_siap = sekarang;
+      if (!lama.waktu_dimasak) ubahan.waktu_dimasak = sekarang;
+    }
+    if (statusBaru === 'disajikan') ubahan.waktu_disajikan = sekarang;
+
+    const [baru] = await trx('orders').where({ id }).update(ubahan).returning('*');
+    return baru;
+  });
+
+  const meja = (await bacaNomorMeja([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  const isi = isiStatus(pesanan, meja);
+  emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', isi);
+  if (pesanan.status === 'siap_saji') {
+    const items = await db('order_items').where({ order_id: pesanan.id, dibatalkan: false }).orderBy('id');
+    emitTo(ROOM_STAF.waiters, 'pesanan:siap', {
+      id: pesanan.id,
+      meja,
+      items: items.map((i) => ({ nama_menu: i.nama_menu, nama_varian: i.nama_varian, jumlah: i.jumlah, catatan: i.catatan })),
+    });
+  }
+  return isi;
+};
+
+/** Pemeriksaan bersama batal pesanan / batal per menu: status masih boleh dibatalkan oleh peran ini */
+const periksaBolehBatal = async (trx, pesanan, user) => {
+  if (pesanan.status === 'dibatalkan') throw HttpError.conflict('Pesanan sudah dibatalkan');
+  if (['siap_saji', 'disajikan'].includes(pesanan.status)) {
+    throw HttpError.conflict('Pesanan sudah selesai dimasak, tidak bisa dibatalkan');
+  }
+  if (!(BOLEH_BATAL[user.peran] ?? []).includes(pesanan.status)) {
+    throw HttpError.conflict('Pesanan sudah dimasak, minta dapur untuk membatalkan');
+  }
+  if (pesanan.dining_session_id) {
+    const tagihan = await trx('bills').where({ dining_session_id: pesanan.dining_session_id }).first('id');
+    if (tagihan) throw HttpError.conflict('Tagihan sudah dibuat, pesanan tidak bisa dibatalkan');
+  }
+};
+
+/** PATCH /orders/:id/cancel: batalkan seluruh pesanan (tidak ikut tagihan) */
+export const batalkanPesanan = async (id, alasan, user) => {
+  const pesanan = await db.transaction(async (trx) => {
+    const lama = await trx('orders').where({ id }).forUpdate().first();
+    if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
+    await periksaBolehBatal(trx, lama, user);
+    const [baru] = await trx('orders')
+      .where({ id })
+      .update({ status: 'dibatalkan', waktu_batal: trx.fn.now(), alasan_batal: alasan, dibatalkan_oleh: user.id })
+      .returning('*');
+    return baru;
+  });
+
+  const meja = (await bacaNomorMeja([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  const isi = { ...isiStatus(pesanan, meja), alasan_batal: pesanan.alasan_batal };
+  emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', isi);
+  return isi;
+};
+
+/**
+ * PATCH /orders/:id/items/:itemId/cancel: batal satu menu (mis. belut baru saja habis), menu lain tetap dimasak.
+ * Semua menu dibatalkan -> pesanan otomatis `dibatalkan`. Waiters wajib memberi tahu pelanggan
+ * (daftar "Perlu disampaikan"), jadi kabar dikirim ke waiters, dapur, dan HP pelanggan.
+ */
+export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
+  const hasil = await db.transaction(async (trx) => {
+    const pesanan = await trx('orders').where({ id: idPesanan }).forUpdate().first();
+    if (!pesanan) throw HttpError.notFound('Pesanan tidak ditemukan');
+    const item = await trx('order_items').where({ id: idItem, order_id: idPesanan }).forUpdate().first();
+    if (!item) throw HttpError.notFound('Menu tidak ditemukan di pesanan ini');
+    if (item.dibatalkan) throw HttpError.conflict('Menu ini sudah dibatalkan');
+    await periksaBolehBatal(trx, pesanan, user);
+
+    const sekarang = trx.fn.now();
+    const [itemBaru] = await trx('order_items')
+      .where({ id: idItem })
+      .update({ dibatalkan: true, waktu_batal: sekarang, alasan_batal: alasan, dibatalkan_oleh: user.id })
+      .returning('*');
+
+    const sisa = await trx('order_items').where({ order_id: idPesanan, dibatalkan: false }).select('harga_satuan', 'jumlah');
+    let pesananBaru = pesanan;
+    if (sisa.length === 0) {
+      [pesananBaru] = await trx('orders')
+        .where({ id: idPesanan })
+        .update({
+          status: 'dibatalkan',
+          waktu_batal: sekarang,
+          alasan_batal: 'Semua menu dibatalkan',
+          dibatalkan_oleh: user.id,
+        })
+        .returning('*');
+    }
+    return { item: itemBaru, pesanan: pesananBaru, totalBaru: sisa.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0) };
+  });
+
+  const { item, pesanan, totalBaru } = hasil;
+  const meja = (await bacaNomorMeja([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  const isi = {
+    item: { id: item.id, nama_menu: item.nama_menu, nama_varian: item.nama_varian, jumlah: item.jumlah },
+    order_id: pesanan.id,
+    meja,
+    alasan_batal: item.alasan_batal,
+    total_baru: totalBaru,
+    status_pesanan: pesanan.status,
+  };
+  emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:item_batal', isi);
+  if (pesanan.status === 'dibatalkan') {
+    emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', {
+      ...isiStatus(pesanan, meja),
+      alasan_batal: pesanan.alasan_batal,
+    });
+  }
+  return isi;
 };
