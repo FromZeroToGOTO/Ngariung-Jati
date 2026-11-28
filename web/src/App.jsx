@@ -5,6 +5,7 @@ import RuteStaf from "./components/RuteStaf";
 import HalamanAntrean from "./pages/HalamanAntrean";
 import HalamanDaftarAntrean from "./pages/HalamanDaftarAntrean";
 import HalamanLogin from "./pages/HalamanLogin";
+import HalamanMeja from "./pages/HalamanMeja";
 import HalamanSementara from "./pages/HalamanSementara";
 import HalamanStatusAntrean from "./pages/HalamanStatusAntrean";
 
@@ -21,9 +22,10 @@ export default function App() {
             <Route path="/antrean" element={<HalamanDaftarAntrean />} />
             <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
 
-            {/* Staf: wajib login + peran sesuai */}
-            <Route element={<RuteStaf peranDiizinkan={["penerima_tamu"]} />}>
+            {/* Staf: wajib login + peran sesuai. Manager boleh membuka semua halaman staf (kontrak API) */}
+            <Route element={<RuteStaf peranDiizinkan={["penerima_tamu", "manager"]} />}>
               <Route path="/penerima-tamu" element={<HalamanAntrean />} />
+              <Route path="/penerima-tamu/meja" element={<HalamanMeja />} />
             </Route>
             <Route element={<RuteStaf peranDiizinkan={["waiters"]} />}>
               <Route path="/waiters" element={<HalamanSementara judul="Pencatatan pesanan" />} />

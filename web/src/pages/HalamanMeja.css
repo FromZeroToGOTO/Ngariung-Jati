@@ -1,0 +1,271 @@
+/* ================= Denah meja penerima tamu ================= */
+
+/* ---------- Saring status: pil yang bisa digeser di HP ---------- */
+.saring {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.saring__pilihan {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cokelat-teks);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva);
+}
+
+.saring__pilihan:hover {
+  background: var(--naik);
+}
+
+.saring__pilihan .angka {
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.saring__pilihan[aria-pressed="true"] {
+  color: var(--krem-teks);
+  background: var(--cokelat-tua);
+  border-color: var(--cokelat-tua);
+}
+
+.saring__pilihan[aria-pressed="true"] .angka {
+  color: var(--krem-teks-2);
+}
+
+/* ---------- Area dan denah ---------- */
+.area + .area {
+  margin-top: 28px;
+}
+
+.denah {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+/* ---------- Kartu meja: warna mengikuti status ---------- */
+.kartu-meja {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 92px;
+  padding: 12px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: 14px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.kartu-meja:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.kartu-meja:disabled {
+  cursor: progress;
+}
+
+.kartu-meja__atas {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kartu-meja__nomor {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.kartu-meja__kursi {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.kartu-meja__keadaan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Titik status di depan keterangan */
+.kartu-meja__keadaan::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.kartu-meja__keadaan:has(.spinner)::before {
+  display: none;
+}
+
+/* Lama duduk di bawah jumlah orang (meja terisi) */
+.kartu-meja__durasi {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -2px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.kartu-meja__petunjuk {
+  font-size: 11px;
+  color: var(--kuning-teks);
+}
+
+/* Kosong: hijau, siap dipakai */
+.kartu-meja--kosong {
+  background: #f3f8ee;
+  border-color: #cfe0c2;
+}
+
+.kartu-meja--kosong .kartu-meja__keadaan {
+  color: var(--hijau-teks);
+}
+
+.kartu-meja--kosong:hover {
+  background: var(--hijau-latar);
+}
+
+/* Terisi: putih dengan aksen terra di kiri */
+.kartu-meja--terisi {
+  box-shadow: inset 3px 0 0 var(--oranye);
+}
+
+.kartu-meja--terisi .kartu-meja__keadaan {
+  color: var(--oranye-gelap);
+}
+
+.kartu-meja--terisi:hover {
+  background: var(--naik);
+}
+
+/* Meja tambahan (gabung meja): lebih redup, menunjuk ke meja utama */
+.kartu-meja--gabung {
+  background: var(--sp-field-bg);
+  box-shadow: inset 3px 0 0 var(--garis-kuat);
+}
+
+.kartu-meja--gabung .kartu-meja__keadaan {
+  color: var(--cokelat-teks);
+}
+
+/* Perlu dibersihkan: kuning, garis putus-putus */
+.kartu-meja--perlu_dibersihkan {
+  background: #fdf6e3;
+  border: 1px dashed var(--kuning-titik);
+}
+
+.kartu-meja--perlu_dibersihkan .kartu-meja__keadaan {
+  color: var(--kuning-teks);
+}
+
+.kartu-meja--perlu_dibersihkan:hover {
+  background: #fbefcd;
+}
+
+/* ---------- Dialog kunjungan ---------- */
+.rincian-kunjungan {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rincian-kunjungan div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.rincian-kunjungan dt {
+  font-size: 12px;
+  color: var(--cokelat-teks);
+}
+
+.rincian-kunjungan dd {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tag--tagihan-lunas {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+}
+
+.tag--tagihan-belum_lunas {
+  color: var(--kuning-teks);
+  background: #fbefcd;
+}
+
+.catatan-selesai {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+
+.catatan-selesai svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.catatan-selesai--perhatian {
+  color: var(--kuning-teks);
+}
+
+@media (min-width: 640px) {
+  .denah {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .denah {
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 12px;
+  }
+
+  .kartu-meja {
+    min-height: 104px;
+    padding: 14px;
+  }
+}

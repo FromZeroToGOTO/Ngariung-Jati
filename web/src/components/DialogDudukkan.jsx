@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, getErrorMessage } from "../lib/api";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
@@ -9,19 +9,28 @@ const MAKS_MEJA = 4; // POST /sessions: 1-4 meja, meja pertama = meja utama
 const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1) : "Lainnya");
 
 /**
- * Jendela "Pilih meja" saat antrean hadir: GET /tables/suggest + GET /tables?status=kosong, lalu POST /sessions.
+ * Jendela "Pilih meja": GET /tables/suggest + GET /tables?status=kosong, lalu POST /sessions.
  * Meja saran langsung terpilih; penerima tamu boleh memilih meja kosong lain (saran hanya saran).
- * sebagian = true: hanya sebagian rombongan yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
+ *
+ * - `antrean` diisi: antrean yang hadir (queue_entry_id ikut dikirim).
+ *   sebagian = true: hanya sebagian rombongan yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
+ * - `antrean` kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
+ *   `mejaAwal` = meja yang diketuk di denah; dipilih lebih dulu menggantikan saran (sekali saat dibuka).
  * onSelesai(namaMeja) dipanggil setelah berhasil, mis. "M05 + M06".
  */
-export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }) {
+export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
-  const [jumlah, setJumlah] = useState(sebagian ? Math.max(1, antrean.jumlah_orang - 1) : antrean.jumlah_orang);
+  const [jumlah, setJumlah] = useState(() => {
+    if (sebagian) return Math.max(1, antrean.jumlah_orang - 1);
+    if (antrean) return antrean.jumlah_orang;
+    return Math.min(mejaAwal?.kapasitas ?? 4, maksOrang);
+  });
   const [saran, setSaran] = useState(null);
   const [mejaKosong, setMejaKosong] = useState(null);
   const [dipilih, setDipilih] = useState([]);
   const [galat, setGalat] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
+  const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
 
   // Saran meja + daftar meja kosong, diambil ulang setiap jumlah orang berubah
   useEffect(() => {
@@ -32,9 +41,16 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
     ])
       .then(([resSaran, resMeja]) => {
         if (batal) return;
+        const kosong = resMeja.data.data.items;
         setSaran(resSaran.data.data);
-        setMejaKosong(resMeja.data.data.items);
-        setDipilih(resSaran.data.data.meja.map((m) => m.id));
+        setMejaKosong(kosong);
+        // Meja yang diketuk di denah dipakai sekali, selama masih kosong; setelah itu ikut saran
+        if (mejaAwalBelumDipakai.current && kosong.some((m) => m.id === mejaAwal.id)) {
+          setDipilih([mejaAwal.id]);
+        } else {
+          setDipilih(resSaran.data.data.meja.map((m) => m.id));
+        }
+        mejaAwalBelumDipakai.current = false;
         setGalat("");
       })
       .catch((error) => {
@@ -43,7 +59,7 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
     return () => {
       batal = true;
     };
-  }, [jumlah]);
+  }, [jumlah, mejaAwal]);
 
   // Meja kosong dikelompokkan per area, urutan area mengikuti data dari backend
   const perArea = useMemo(() => {
@@ -67,7 +83,11 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
     setSedangKirim(true);
     setGalat("");
     try {
-      await api.post("/sessions", { table_ids: dipilih, jumlah_orang: jumlah, queue_entry_id: antrean.id });
+      await api.post("/sessions", {
+        table_ids: dipilih,
+        jumlah_orang: jumlah,
+        ...(antrean && { queue_entry_id: antrean.id }),
+      });
       onSelesai(namaMeja);
     } catch (error) {
       setGalat(getErrorMessage(error));
@@ -85,8 +105,10 @@ export default function DialogDudukkan({ antrean, sebagian, onTutup, onSelesai }
 
   return (
     <Dialog
-      judul={`${sebagian ? "Hadir sebagian" : "Dudukkan"} ${antrean.nomor}`}
-      keterangan={`${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang`}
+      judul={antrean ? `${sebagian ? "Hadir sebagian" : "Dudukkan"} ${antrean.nomor}` : "Dudukkan tamu"}
+      keterangan={
+        antrean ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang` : "Tamu langsung duduk, tanpa antrean"
+      }
       onTutup={onTutup}
       lebar="640px"
       kaki={
