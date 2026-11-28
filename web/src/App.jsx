@@ -6,6 +6,7 @@ import RuteStaf from "./components/RuteStaf";
 
 // Setiap halaman dimuat saat dibuka (code splitting): pelanggan yang scan QR lewat data seluler tidak ikut
 // mengunduh halaman staf (Kitchen Display, kasir) maupun library QR.
+const HalamanAnalitik = lazy(() => import("./pages/HalamanAnalitik"));
 const HalamanAntrean = lazy(() => import("./pages/HalamanAntrean"));
 const HalamanBeranda = lazy(() => import("./pages/HalamanBeranda"));
 const HalamanBooking = lazy(() => import("./pages/HalamanBooking"));
@@ -84,6 +85,7 @@ export default function App() {
                 <Route path="/manager" element={<HalamanDasborManager />} />
                 <Route path="/manager/qr-meja" element={<HalamanQrMeja />} />
                 <Route path="/manager/menu" element={<HalamanKelolaMenu />} />
+                <Route path="/manager/analitik" element={<HalamanAnalitik />} />
                 <Route path="/manager/survei" element={<HalamanSurvei />} />
               </Route>
 

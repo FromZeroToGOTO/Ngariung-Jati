@@ -46,6 +46,20 @@ const JALUR = {
   ),
   kanan: <path d="M9 6l6 6-6 6" />,
   kiri: <path d="M15 6l-6 6 6 6" />,
+  grafik: (
+    <>
+      <path d="M4 20h16" />
+      <rect x="5.5" y="11" width="3" height="6" rx="1" />
+      <rect x="10.5" y="5" width="3" height="12" rx="1" />
+      <rect x="15.5" y="8.5" width="3" height="8.5" rx="1" />
+    </>
+  ),
+  unggah: (
+    <>
+      <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+    </>
+  ),
   pensil: (
     <>
       <path d="M4 20l1.2-4.4L16.4 4.4a2.1 2.1 0 0 1 3 3L8.2 18.6z" />

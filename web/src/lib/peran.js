@@ -51,6 +51,7 @@ export const NAVIGASI_PER_PERAN = {
     MENU_HABIS,
     { ke: "/manager/menu", label: "Kelola menu", ikon: "pensil" },
     { ke: "/manager/survei", label: "Survei", ikon: "bintang" },
+    { ke: "/manager/analitik", label: "Analitik", ikon: "grafik" },
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
   ],
 };
