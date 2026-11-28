@@ -12,6 +12,8 @@ import { batasPermintaan } from '../middlewares/batas-permintaan.js';
 import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik } from '../services/pesanan.service.js';
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
+import { kirimSurvei } from '../services/survei.service.js';
+import { skemaSurvei } from './survei.routes.js';
 import { skemaBagiTagihan } from './tagihan.routes.js';
 
 const skemaQr = Joi.object({ qr_token: Joi.string().max(200).required() });
@@ -93,6 +95,11 @@ kunjunganPublikRoutes.post(
     res.status(200).json({ status: 'success', data: hasil });
   },
 );
+
+// Kelompok I: survei setelah lunas (maks 24 jam, sekali). Analisis AI menyusul di belakang layar
+kunjunganPublikRoutes.post('/:token/survey', validate({ params: skemaToken, body: skemaSurvei }), async (req, res) => {
+  res.status(201).json({ status: 'success', data: await kirimSurvei(req.params.token, req.body) });
+});
 
 export const rekomendasiRoutes = Router();
 

@@ -1,15 +1,18 @@
 /**
  * Pengecek berkala (kontrak API "Pengecek berkala"): tugas kecil yang berjalan di dalam server backend.
  *
- *   Lewati antrean | tiap 30 detik | `dipanggil` > antrean.toleransi_panggil_menit -> `dilewati`
+ *   Lewati antrean        | tiap 30 detik | `dipanggil` > antrean.toleransi_panggil_menit -> `dilewati`
+ *   Analisis survei ulang | tiap 10 menit | `gagal`, atau `menunggu` > 2 menit, dan percobaan < 3 -> kirim ulang ke AI
  *
- * (Batal booking dan analisis survei ulang ditambahkan di sini saat fiturnya dibuat.)
+ * (Batal booking ditambahkan di sini saat fiturnya dibuat.)
  * Tidak dijalankan saat tes; tes memanggil fungsinya langsung.
  */
 import { env } from '../config/env.js';
 import { lewatiAntreanKedaluwarsa } from './antrean.service.js';
+import { analisisSurveiTertunda } from './survei.service.js';
 
 const JEDA_LEWATI_ANTREAN_MS = 30_000;
+const JEDA_ANALISIS_SURVEI_MS = 10 * 60_000;
 
 /** Jalankan tugas tiap `jeda` ms, tanpa tumpang tindih kalau satu putaran lebih lama dari jedanya */
 const jadwalkan = (nama, jeda, tugas) => {
@@ -31,6 +34,9 @@ const jadwalkan = (nama, jeda, tugas) => {
 
 /** Mulai semua pengecek. Mengembalikan fungsi untuk menghentikannya */
 export const mulaiPengecekBerkala = () => {
-  const daftar = [jadwalkan('lewati antrean', JEDA_LEWATI_ANTREAN_MS, lewatiAntreanKedaluwarsa)];
+  const daftar = [
+    jadwalkan('lewati antrean', JEDA_LEWATI_ANTREAN_MS, lewatiAntreanKedaluwarsa),
+    jadwalkan('analisis survei ulang', JEDA_ANALISIS_SURVEI_MS, analisisSurveiTertunda),
+  ];
   return () => daftar.forEach(clearInterval);
 };

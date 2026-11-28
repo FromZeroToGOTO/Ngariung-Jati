@@ -771,12 +771,13 @@ dapur (< 5 detik). **Langsung masuk dapur** tanpa dicek waiters. Pelanggan **tid
       }
     ],
     "total_sementara": 120000, "status_tagihan": "belum_ada",
-    "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false
+    "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false, "survei_terisi": false
   }
 }
 ```
 Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. `bisa_minta_tagihan` true kalau
 semua pesanan sudah `disajikan`/`dibatalkan`. `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
+`survei_terisi` true kalau survei kunjungan ini sudah dikirim (HP menampilkan terima kasih, bukan formulir).
 `meja` kunjungan yang sudah selesai = meja utamanya saja (tanda gabung meja dilepas saat selesai).
 **404** `Kunjungan tidak ditemukan`.
 
@@ -1060,6 +1061,12 @@ Ada komentar → `/ai/survey/analyze` (sentimen dan kategori ditentukan dari tek
 Filter: `?dari=`, `?sampai=`, `?rating=`, `?sentimen=`, `?kategori=`. Dibagi per halaman, terbaru dulu.
 Item: `id, rating, rating_rasa, rating_waktu_tunggu, rating_pelayanan, komentar, sentimen, kategori,
 status_analisis, meja, waktu`. **Tanpa nama dan nomor HP.**
+
+- `dari`/`sampai` = tanggal WIB. Bawaan 7 hari terakhir sampai hari ini; rentang paling lama 366 hari.
+- `sentimen`: `positif` / `campuran` / `negatif`, atau `belum_dianalisis` (`menunggu`/`gagal`) dan `tanpa_komentar`.
+- `kategori`: salah satu dari 8 kategori survei. `sentimen` dan `kategori` item `null` kalau belum/tidak dianalisis.
+- Jawaban: `{ periode: { dari, sampai }, items, meta, ringkasan }`. **`ringkasan` dihitung dari seluruh periode**;
+  filter `rating`/`sentimen`/`kategori` hanya menyaring daftar.
 
 ```json
 "ringkasan": {

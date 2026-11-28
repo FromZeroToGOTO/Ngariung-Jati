@@ -27,7 +27,9 @@ export const ROOM_STAF = {
   dapur: 'kitchen',
   kasir: 'cashier',
 };
-const ROOM_MANAGER = [...Object.values(ROOM_STAF), 'manager'];
+/** Room khusus manager (mis. survei:baru). Manager juga ikut di semua room staf */
+export const ROOM_MANAGER = 'manager';
+const ROOM_SEMUA_MANAGER = [...Object.values(ROOM_STAF), ROOM_MANAGER];
 
 /** Room pelanggan (nama memakai id internal, bukan token) */
 export const ROOM_MENU = 'menu';
@@ -75,7 +77,7 @@ const periksaSambungan = async (socket, next) => {
 /** Staf: masuk room sesuai peran, dan diputus saat tiket kedaluwarsa */
 const pasangStaf = (socket) => {
   const { user, kedaluwarsa } = socket.data;
-  socket.join(user.peran === 'manager' ? ROOM_MANAGER : [ROOM_STAF[user.peran]]);
+  socket.join(user.peran === 'manager' ? ROOM_SEMUA_MANAGER : [ROOM_STAF[user.peran]]);
 
   // Putus saat tiket kedaluwarsa. Kalau masa tiket sangat panjang, timer dipasang ulang bertahap
   let pemutus;

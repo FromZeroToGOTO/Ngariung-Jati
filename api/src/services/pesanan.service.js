@@ -192,7 +192,8 @@ export const lihatMejaPublik = async (qrToken) => {
   };
 };
 
-const BATAS_SURVEI_MS = 24 * 60 * 60 * 1000;
+/** Survei bisa diisi paling lambat 24 jam setelah lunas (kontrak kelompok I) */
+export const BATAS_SURVEI_MS = 24 * 60 * 60 * 1000;
 
 /**
  * GET /public/sessions/:token: meja, semua pesanan (yang batal tetap tampil tetapi tidak dihitung),
@@ -262,6 +263,8 @@ export const lihatKunjunganPublik = async (token) => {
     bisa_minta_tagihan: aktif && !tagihan && totalSementara > 0 && semuaSelesai,
     bisa_survei:
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
+    // Supaya HP bisa menampilkan "terima kasih" (bukan formulir) saat halaman dibuka lagi
+    survei_terisi: Boolean(survei),
   };
 };
 
