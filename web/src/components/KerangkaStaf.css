@@ -117,6 +117,61 @@
 }
 
 /* HP: nama cabang dan nama staf disembunyikan, tombol aksi halaman selebar layar */
+/* ---------- Menu antarhalaman: tab di bawah bar, bisa digeser di HP ---------- */
+.staf__nav {
+  border-top: 1px solid rgba(245, 235, 221, 0.12);
+}
+
+.staf__nav-isi {
+  display: flex;
+  gap: 4px;
+  max-width: 1344px;
+  margin: 0 auto;
+  padding: 0 8px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.staf__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--krem-teks-2);
+  transition: color var(--cepat) var(--kurva);
+}
+
+.staf__tab:hover {
+  color: var(--krem-teks);
+}
+
+.staf__tab.active {
+  color: var(--krem-teks);
+}
+
+/* Garis emas di bawah tab yang sedang dibuka */
+.staf__tab.active::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--sp-gold);
+}
+
+.staf__tab svg {
+  flex: none;
+}
+
 @media (max-width: 559px) {
   .staf__akun,
   .staf__cabang {
@@ -143,6 +198,10 @@
     height: 60px;
   }
 
+  .staf__nav-isi {
+    padding: 0 12px;
+  }
+
   .staf__isi {
     padding-top: 28px;
   }
@@ -161,6 +220,10 @@
 
   .staf__isi {
     padding-top: 32px;
+  }
+
+  .staf__nav-isi {
+    padding: 0 20px;
   }
 
   .staf__kepala {

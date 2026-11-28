@@ -1,5 +1,6 @@
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { NAMA_PERAN } from "../lib/peran";
+import { NAMA_PERAN, NAVIGASI_PER_PERAN } from "../lib/peran";
 import Ikon from "./Ikon";
 import LogoSumping from "./LogoSumping";
 import "./KerangkaStaf.css";
@@ -7,9 +8,11 @@ import "./KerangkaStaf.css";
 /**
  * Kerangka semua halaman staf: bar atas (merek, cabang, staf yang login, Keluar), lalu kepala halaman
  * (judul, keterangan, aksi) dan isi. Lebar isi mengikuti layar sampai 1280px.
+ * Peran dengan lebih dari satu halaman mendapat baris menu di bawah bar (lib/peran.js).
  */
 export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
   const { user, logout } = useAuth();
+  const navigasi = NAVIGASI_PER_PERAN[user?.peran] ?? [];
 
   return (
     <div className="staf">
@@ -35,6 +38,21 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
             </button>
           </div>
         </div>
+        {navigasi.length > 1 && (
+          <nav className="staf__nav" aria-label="Menu staf">
+            <ul className="staf__nav-isi">
+              {navigasi.map(({ ke, label, ikon }) => (
+                <li key={ke}>
+                  {/* end: "/penerima-tamu" tidak ikut aktif saat membuka "/penerima-tamu/meja" */}
+                  <NavLink to={ke} end className="staf__tab">
+                    <Ikon nama={ikon} ukuran={16} />
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
 
       <main id="isi" className="staf__isi" tabIndex={-1}>
