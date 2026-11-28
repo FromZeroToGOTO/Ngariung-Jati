@@ -21,6 +21,7 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
+    "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "joi": "^18.3.2",

@@ -11,6 +11,8 @@ import { validate } from '../middlewares/validate.js';
 import { batasPermintaan } from '../middlewares/batas-permintaan.js';
 import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik } from '../services/pesanan.service.js';
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
+import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
+import { skemaBagiTagihan } from './tagihan.routes.js';
 
 const skemaQr = Joi.object({ qr_token: Joi.string().max(200).required() });
 const skemaToken = Joi.object({ token: Joi.string().max(200).required() });
@@ -67,6 +69,30 @@ export const kunjunganPublikRoutes = Router();
 kunjunganPublikRoutes.get('/:token', validate({ params: skemaToken }), async (req, res) => {
   res.status(200).json({ status: 'success', data: await lihatKunjunganPublik(req.params.token) });
 });
+
+// Kelompok H dari HP pelanggan: minta tagihan + cara bagi (kirim ulang = atur ulang), lihat, bayar QRIS simulasi
+kunjunganPublikRoutes.post('/:token/bill', validate({ params: skemaToken, body: skemaBagiTagihan }), async (req, res) => {
+  const { tagihan, baru } = await buatTagihan({ token: req.params.token }, req.body);
+  res.status(baru ? 201 : 200).json({ status: 'success', data: tagihan });
+});
+
+kunjunganPublikRoutes.get('/:token/bill', validate({ params: skemaToken }), async (req, res) => {
+  res.status(200).json({ status: 'success', data: await lihatTagihanPublik(req.params.token) });
+});
+
+kunjunganPublikRoutes.post(
+  '/:token/payments/:id/confirm',
+  validate({ params: skemaToken.keys({ id: Joi.number().integer().positive().required() }) }),
+  async (req, res) => {
+    const hasil = await bayarBagian({
+      idPembayaran: req.params.id,
+      token: req.params.token,
+      metode: 'qris_simulasi',
+      lokasi: 'meja',
+    });
+    res.status(200).json({ status: 'success', data: hasil });
+  },
+);
 
 export const rekomendasiRoutes = Router();
 

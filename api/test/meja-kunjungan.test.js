@@ -240,6 +240,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     'jumlah_orang',
     'jumlah_pesanan',
     'meja',
+    'pesanan_belum_disajikan',
     'status_tagihan',
     'waktu_duduk',
   ]);
@@ -250,6 +251,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
   );
   assert.equal(a.jumlah_orang, 7);
   assert.equal(a.jumlah_pesanan, 1);
+  assert.equal(a.pesanan_belum_disajikan, 1, 'pesanan diterima belum disajikan, pesanan batal tidak dihitung');
   assert.equal(a.durasi_menit, 0);
   assert.equal(a.status_tagihan, 'belum_ada');
   assert.deepEqual(
@@ -257,6 +259,12 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     ['MK3'],
   );
   assert.equal(b.jumlah_pesanan, 0);
+  assert.equal(b.pesanan_belum_disajikan, 0);
+
+  await db('orders')
+    .where({ dining_session_id: gabung, status: 'diterima' })
+    .update({ status: 'disajikan', waktu_dimasak: db.fn.now(), waktu_siap: db.fn.now(), waktu_disajikan: db.fn.now() });
+  assert.equal((await ambil())[0].pesanan_belum_disajikan, 0, 'semua sudah disajikan: tagihan bisa dibuat');
 
   await buatTagihan(gabung, 'belum_lunas');
   assert.equal((await ambil())[0].status_tagihan, 'belum_lunas');

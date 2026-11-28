@@ -367,13 +367,14 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
       {
         "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
         "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
-        "jumlah_pesanan": 2, "status_tagihan": "belum_ada"
+        "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "status_tagihan": "belum_ada"
       }
     ]
   }
 }
 ```
-`status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`.
+`status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`. `pesanan_belum_disajikan` = pesanan `diterima`,
+`dimasak`, atau `siap_saji`; tagihan baru bisa dibuat kalau nilainya 0.
 
 ### `PATCH /sessions/:id/finish`
 
@@ -1000,7 +1001,8 @@ Sama dengan jawaban 201, ditambah rincian menu seperti struk. **404** `Tagihan b
 ### `GET /bills`
 
 Filter `?status=belum_lunas` (bawaan), `?tanggal=`. Dibagi per halaman. Item: `id, nomor, meja, total,
-terbayar, sisa, metode_split, jumlah_bagian, status, waktu_dibuat`.
+terbayar, sisa, metode_split, jumlah_bagian, status, waktu_dibuat, waktu_lunas, dining_session_id`, dan
+`bagian` (bagian aktif, sama dengan jawaban 201) supaya kasir bisa langsung menerima pembayaran.
 
 ### `PATCH /payments/:id/pay`
 

@@ -9,6 +9,8 @@ import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
 import { daftarKunjunganAktif, dudukkanPelanggan, selesaikanKunjungan } from '../services/kunjungan.service.js';
+import { buatTagihan } from '../services/tagihan.service.js';
+import { skemaBagiTagihan } from './tagihan.routes.js';
 
 const router = Router();
 
@@ -36,6 +38,12 @@ router.get('/active', aksesStaf('penerima_tamu', 'waiters', 'kasir'), async (_re
 router.patch('/:id/finish', aksesStaf('penerima_tamu', 'kasir'), validate({ params: skemaId }), async (req, res) => {
   const { hasil } = await selesaikanKunjungan(req.params.id);
   res.status(200).json({ status: 'success', data: hasil });
+});
+
+// Buat tagihan untuk meja (waiters, kasir, manager). Kirim ulang = atur ulang pembagian
+router.post('/:id/bill', aksesStaf('waiters', 'kasir'), validate({ params: skemaId, body: skemaBagiTagihan }), async (req, res) => {
+  const { tagihan, baru } = await buatTagihan({ idKunjungan: req.params.id }, req.body);
+  res.status(baru ? 201 : 200).json({ status: 'success', data: tagihan });
 });
 
 export default router;

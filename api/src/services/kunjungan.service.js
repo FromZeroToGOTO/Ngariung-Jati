@@ -161,6 +161,7 @@ export const bacaMejaKunjungan = async (idMejaUtama, koneksi = db) => {
 /**
  * GET /sessions/active: kunjungan yang sedang berjalan, terlama duduk di atas.
  * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas.
+ * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters).
  */
 export const daftarKunjunganAktif = async () => {
   const kunjungan = await db('dining_sessions as k')
@@ -177,6 +178,9 @@ export const daftarKunjunganAktif = async () => {
       db.raw(
         "(SELECT count(*)::int FROM orders o WHERE o.dining_session_id = k.id AND o.status <> 'dibatalkan') AS jumlah_pesanan",
       ),
+      db.raw(
+        "(SELECT count(*)::int FROM orders o WHERE o.dining_session_id = k.id AND o.status IN ('diterima', 'dimasak', 'siap_saji')) AS pesanan_belum_disajikan",
+      ),
     );
 
   const meja = await bacaMejaKunjungan(kunjungan.map((k) => k.table_id));
@@ -188,6 +192,7 @@ export const daftarKunjunganAktif = async () => {
       durasi_menit: k.durasi_menit,
       meja: meja.get(k.table_id) ?? [],
       jumlah_pesanan: k.jumlah_pesanan,
+      pesanan_belum_disajikan: k.pesanan_belum_disajikan,
       status_tagihan: k.status_tagihan ?? 'belum_ada',
     })),
   };
