@@ -77,6 +77,9 @@ services:
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Batas waktu kecil agar backend (tunggu 3-15 detik) tetap dapat jawaban/cadangan tepat waktu
+      # Batas permintaan per menit ke penyedia LLM (paket gratis Groq juga dibatasi token per hari, lihat
+      # ml/service/docs/deployment.md bagian 7). Ubah lewat .env.production kalau perlu
+      LLM_RPM: ${LLM_RPM:-20}
       LLM_TIMEOUT_SECONDS: 6
       LLM_MAX_RETRIES: 1
       LLM_RETRY_AFTER_MAX_SECONDS: 2
