@@ -672,14 +672,38 @@ masuk tidak otomatis batal.** **409** `Menu ini sudah tidak dijual` kalau `aktif
 
 ### `PATCH /menu/:id`
 
-Kirim field yang diubah saja (minimal 1): `nama`, `kategori`, `deskripsi`, `satuan`, `tag`, `kelas_masak`,
-`andalan`, `foto_url`, `aktif`. **409** `Nama menu sudah dipakai`.
+Manager. Kirim field yang diubah saja (minimal 1): `nama`, `kategori`, `deskripsi`, `satuan`, `tag`, `kelas_masak`,
+`andalan`, `foto_url`, `aktif`.
+
+```jsonc
+{ "harga": 130000 }                                   // contoh PATCH /menu-variants/:id
+{ "foto_url": "https://…/bakakak.jpg", "andalan": true }  // contoh PATCH /menu/:id
+```
+
+| Field | Aturan |
+|---|---|
+| `nama` | 1–100 karakter, unik **tanpa beda huruf besar-kecil** |
+| `kategori` | `makanan` / `sambel` / `cemilan` / `aneka_gorengan` / `minuman` |
+| `deskripsi`, `satuan` | Maks 500 / 50 karakter. `""` atau `null` = dikosongkan |
+| `tag` | Maks 10, huruf kecil/angka/`_`, tidak dobel (huruf besar dikecilkan). `[]` = tanpa tag |
+| `kelas_masak` | `cepat` / `normal` / `lama` |
+| `foto_url` | Harus `https://…`, maks 500. `""` atau `null` = tanpa foto |
+| `andalan`, `aktif` | `true` / `false`. `aktif: false` = tidak dijual lagi (hilang dari menu pelanggan) |
+
+**200:** data menu lengkap dengan semua ukurannya, **bentuk sama dengan item `GET /menu`** (staf), plus `kategori`.
+**400** kiriman kosong (`field: "body"`, `Kirim minimal satu kolom yang diubah`) atau isi salah. **404**
+`Menu tidak ditemukan`. **409** `Nama menu sudah dipakai`.
 
 ### `PATCH /menu-variants/:id`
 
-Field: `nama`, `harga` (> 0), `aktif`. **409** `Menu harus punya minimal 1 varian aktif`,
+Manager. Field: `nama` (1–50 karakter, unik dalam menu itu tanpa beda huruf besar-kecil), `harga` (bilangan bulat
+1–1000000), `aktif`. Jawaban sama dengan `PATCH /menu/:id` (menu induk lengkap). **404** `Varian tidak ditemukan`.
+**409** `Menu harus punya minimal 1 varian aktif` (juga terjaga saat dua manager menekan bersamaan),
 `Nama varian sudah dipakai di menu ini`. Perubahan harga **tidak** mengubah pesanan lama (harga disalin saat
 memesan).
+
+Kedua endpoint mengirim event **`menu:diubah`** (pelanggan yang membuka menu + semua staf) supaya daftar menu dimuat
+ulang. Kalau `aktif` ikut berubah, `menu:ketersediaan` juga dikirim.
 
 ---
 
@@ -1466,6 +1490,7 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
 | `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking }` |
 | `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
+| `menu:diubah` | menu, semua staf | Manager mengubah menu/ukuran (`PATCH /menu/:id`, `PATCH /menu-variants/:id`) | `{ menu_item_id, diperbarui }` → muat ulang `GET /menu` / `GET /public/menu` |
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |

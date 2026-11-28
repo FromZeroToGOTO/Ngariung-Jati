@@ -165,3 +165,95 @@ export const ubahKetersediaanVarian = async (id, tersedia) => {
   await kabarkanKetersediaan(varian.menu_item_id);
   return { id: varian.id, menu: varian.menu, nama: varian.nama, tersedia };
 };
+
+// ------------------------------------------------------------------ ubah menu (manager, kontrak kelompok E)
+
+/** menu:diubah dikirim ke pelanggan yang membuka menu dan SEMUA staf, supaya daftar menu mereka dimuat ulang */
+const ROOM_MENU_DIUBAH = [ROOM_MENU, ...Object.values(ROOM_STAF)];
+
+/** Data menu staf terbaru (bentuk sama dengan item GET /menu, termasuk ukuran yang tidak dijual) */
+const bacaMenuStaf = async (idMenu) => {
+  const [baris] = await bacaMenu({ idMenu, semua: true });
+  return { ...bentukMenu(baris.menu, baris.varian, true), kategori: baris.menu.kategori };
+};
+
+/**
+ * Kabar setelah transaksi selesai. menu:diubah selalu; menu:ketersediaan juga kalau `aktif` ikut berubah,
+ * karena itu mengubah bisa_dipesan (layar yang hanya mendengar menu:ketersediaan tetap benar).
+ */
+const kabarkanPerubahanMenu = async (idMenu, ubahAktif) => {
+  const hasil = await bacaMenuStaf(idMenu);
+  emitTo(ROOM_MENU_DIUBAH, 'menu:diubah', { menu_item_id: idMenu, diperbarui: await bacaWaktuDiperbarui() });
+  if (ubahAktif) await kabarkanKetersediaan(idMenu);
+  return hasil;
+};
+
+/** Teks kosong dari form ("") disimpan sebagai null untuk kolom yang boleh kosong */
+const kosongJadiNull = (data, kolom) => {
+  const hasil = { ...data };
+  for (const k of kolom) if (hasil[k] === '') hasil[k] = null;
+  return hasil;
+};
+
+/** Pelanggaran unik dari database (dua manager menyimpan nama yang sama bersamaan) -> 409 yang jelas */
+const tanganiUnik = (err, pesan) => {
+  if (err?.code === '23505') throw HttpError.conflict(pesan);
+  throw err;
+};
+
+/**
+ * PATCH /menu/:id. Hanya kolom yang dikirim yang diubah. Nama dibandingkan tanpa beda huruf besar-kecil,
+ * supaya tidak ada dua menu yang terlihat kembar ("Nasi Liwet" dan "nasi liwet").
+ */
+export const ubahMenu = async (id, data) => {
+  const isi = kosongJadiNull(data, ['deskripsi', 'satuan', 'foto_url']);
+  try {
+    await db.transaction(async (trx) => {
+      const menu = await trx('menu_items').where({ id }).forUpdate().first('id');
+      if (!menu) throw HttpError.notFound('Menu tidak ditemukan');
+      if (isi.nama !== undefined) {
+        const kembar = await trx('menu_items').whereRaw('lower(nama) = lower(?)', [isi.nama]).whereNot({ id }).first('id');
+        if (kembar) throw HttpError.conflict('Nama menu sudah dipakai');
+      }
+      await trx('menu_items').where({ id }).update(isi);
+    });
+  } catch (err) {
+    tanganiUnik(err, 'Nama menu sudah dipakai');
+  }
+  return kabarkanPerubahanMenu(id, isi.aktif !== undefined);
+};
+
+/**
+ * PATCH /menu-variants/:id. Baris MENU dikunci dulu, jadi dua perubahan pada menu yang sama berjalan bergiliran:
+ * dua manager yang mematikan dua ukuran terakhir bersamaan tidak bisa membuat menu tanpa ukuran aktif.
+ * Harga baru tidak mengubah pesanan lama (harga disalin ke order_items saat memesan).
+ */
+export const ubahVarian = async (id, data) => {
+  let idMenu;
+  try {
+    await db.transaction(async (trx) => {
+      const awal = await trx('menu_variants').where({ id }).first('menu_item_id');
+      if (!awal) throw HttpError.notFound('Varian tidak ditemukan');
+      idMenu = awal.menu_item_id;
+      await trx('menu_items').where({ id: idMenu }).forUpdate().first('id');
+      const varian = await trx('menu_variants').where({ id }).first('id', 'aktif');
+
+      if (data.nama !== undefined) {
+        const kembar = await trx('menu_variants')
+          .where({ menu_item_id: idMenu })
+          .whereRaw('lower(nama) = lower(?)', [data.nama])
+          .whereNot({ id })
+          .first('id');
+        if (kembar) throw HttpError.conflict('Nama varian sudah dipakai di menu ini');
+      }
+      if (data.aktif === false && varian.aktif) {
+        const lainAktif = await trx('menu_variants').where({ menu_item_id: idMenu, aktif: true }).whereNot({ id }).first('id');
+        if (!lainAktif) throw HttpError.conflict('Menu harus punya minimal 1 varian aktif');
+      }
+      await trx('menu_variants').where({ id }).update(data);
+    });
+  } catch (err) {
+    tanganiUnik(err, 'Nama varian sudah dipakai di menu ini');
+  }
+  return kabarkanPerubahanMenu(idMenu, data.aktif !== undefined);
+};

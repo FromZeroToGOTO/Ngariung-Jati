@@ -23,7 +23,8 @@ export const validate = (schemas) => (req, _res, next) => {
     });
 
     if (error) {
-      fieldErrors.push(...error.details.map((d) => ({ field: d.path.join('.'), message: d.message })));
+      // Kesalahan pada seluruh isi (mis. "minimal satu kolom") tidak punya path -> pakai nama bagiannya (body/query)
+      fieldErrors.push(...error.details.map((d) => ({ field: d.path.join('.') || part, message: d.message })));
     } else if (part === 'query') {
       // Express 5: req.query adalah getter, jadi simpan hasilnya terpisah
       req.validatedQuery = value;
