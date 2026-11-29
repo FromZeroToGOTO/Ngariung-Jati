@@ -8,12 +8,27 @@ import { TandaSimulasi } from "../components/Tagihan";
 import { formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import { formatTanggal, hariIniWib, mundurHari } from "../lib/tanggal";
-import { useMuatOtomatis } from "../lib/useSoketStaf";
+import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanDasborManager.css";
 
 // Dashboard manager (/manager): GET /dashboard/manager (rumus: docs/metrik-dashboard.md), GET /dashboard/forecast
 // (besok), POST /dashboard/simulate, GET /surveys/summary (7 hari sampai tanggal terpilih).
-// Angka hari ini diambil ulang tiap menit. Fitur AI tidak pernah membuat halaman gagal: cadangan ditandai.
+// Angka hari ini diambil ulang setiap ada kabar real-time yang memengaruhinya, ditambah tiap menit sebagai cadangan
+// (dan untuk angka yang berubah karena waktu, mis. pesanan terlambat). Fitur AI tidak pernah membuat halaman gagal:
+// cadangan ditandai.
+
+// Kabar yang bisa mengubah angka hari ini: kunjungan, antrean, dapur, okupansi meja, pendapatan, menu terlaris, survei
+const EVENT_DASBOR = [
+  "antrean:berubah",
+  "kunjungan:baru",
+  "kunjungan:selesai",
+  "meja:berubah",
+  "pesanan:baru",
+  "pesanan:status",
+  "pesanan:item_batal",
+  "tagihan:berubah",
+  "survei:baru",
+];
 
 const SERI_PER_JAM = [
   { kunci: "grup_datang", label: "Grup datang", bentuk: "kolom", kelas: "seri-1" },
@@ -300,7 +315,19 @@ export default function HalamanDasborManager() {
       if (ke === urutan.current) setGalat(getErrorMessage(error));
     }
   }, [tanggal]);
-  useMuatOtomatis(muat, 60_000);
+  const muatSebentarLagi = useMuatOtomatis(muat, 60_000);
+  // Rentetan kabar (mis. dapur menandai beberapa pesanan) cukup memicu satu kali muat ulang. Tanggal lain tidak ikut berubah
+  const tersambung = useSoketStaf(
+    Object.fromEntries(
+      EVENT_DASBOR.map((nama) => [
+        nama,
+        () => {
+          if (tanggal === hariIniWib()) muatSebentarLagi();
+        },
+      ]),
+    ),
+    () => void muat(),
+  );
 
   // Prediksi besok tidak bergantung pada tanggal terpilih: cukup sekali
   useEffect(() => {
@@ -334,7 +361,11 @@ export default function HalamanDasborManager() {
       keterangan={
         <>
           <span className="angka">{formatTanggal(tanggal)}</span>
-          {tanggal === hariIniWib() && <span>Diperbarui tiap menit</span>}
+          {tanggal === hariIniWib() && (
+            <span className={"sambungan" + (tersambung ? " sambungan--aktif" : "")}>
+              {tersambung ? "Tersambung" : "Menyambungkan"}
+            </span>
+          )}
         </>
       }
       aksi={<PilihTanggal tanggal={tanggal} onUbah={setTanggal} />}
