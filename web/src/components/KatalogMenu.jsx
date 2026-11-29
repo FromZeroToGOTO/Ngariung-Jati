@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { formatRupiah } from "../lib/antrean";
 import { PREFERENSI, saringMenu } from "../lib/menu";
+import { fotoMenu } from "../data/fotoMenu";
 import Ikon from "./Ikon";
 import "./KatalogMenu.css";
 
@@ -132,6 +133,7 @@ export function DaftarMenu({ tampil, saring, renderItem }) {
           <div key={i} className="kartu daftar-menu__kartu">
             {[0, 1, 2, 3].map((j) => (
               <div key={j} className="item-menu">
+                <span className="kerangka-muat item-menu__foto" />
                 <span className="kerangka-muat" style={{ width: "55%", height: 16 }} />
                 <span className="kerangka-muat" style={{ width: 64, height: 16 }} />
               </div>
@@ -173,8 +175,24 @@ export function DaftarMenu({ tampil, saring, renderItem }) {
   );
 }
 
+/** Foto kotak di kiri baris menu. Belum ada foto: huruf pertama nama menu, supaya barisnya tetap rata */
+function FotoMenu({ menu }) {
+  const [gagal, setGagal] = useState(false);
+  const src = fotoMenu(menu);
+  if (!src || gagal) {
+    return (
+      <span className="item-menu__foto item-menu__foto--kosong" aria-hidden="true">
+        {menu.nama.charAt(0)}
+      </span>
+    );
+  }
+  return (
+    <img className="item-menu__foto" src={src} alt="" width={400} height={400} loading="lazy" decoding="async" onError={() => setGagal(true)} />
+  );
+}
+
 /**
- * Satu baris menu: nama, tanda andalan, deskripsi, harga (mulai), ukuran beserta harganya.
+ * Satu baris menu: foto, nama, tanda andalan, deskripsi, harga (mulai), ukuran beserta harganya.
  * `aksi` = isi kolom kanan di bawah harga (mis. tombol Tambah atau sakelar habis).
  * `varian` = pengganti daftar ukuran bawaan, tampil selebar kartu di bawah baris (mis. sakelar per ukuran).
  * `labelHabis` = false: harga tetap tampil walau habis (halaman staf sudah punya sakelar Ada/Habis).
@@ -184,6 +202,7 @@ export function ItemMenu({ menu, aksi, varian, labelHabis = true }) {
   const banyakUkuran = menu.varian.length > 1;
   return (
     <li className={"item-menu" + (habis ? " item-menu--habis" : "")}>
+      <FotoMenu menu={menu} />
       <div className="item-menu__isi">
         <p className="item-menu__nama">
           {menu.nama}
