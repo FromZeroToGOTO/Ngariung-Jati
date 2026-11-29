@@ -130,6 +130,7 @@ const tungguEvent = (socket, nama, syarat = () => true, batasMs = 3000) =>
     }
     socket.on(nama, cek);
   });
+const join = (socket, permintaan) => new Promise((selesai) => socket.emit('join', permintaan, selesai));
 
 // ------------------------------------------------------------------ POST /orders
 
@@ -148,6 +149,20 @@ test('waiters mencatat pesanan: masuk dapur dengan nama pencatat, tanpa batas 42
   assert.ok(tersimpan.dicatat_oleh);
 
   for (let i = 0; i < 6; i += 1) assert.equal((await catat(k.id)).status, 201, 'pesanan susulan tanpa batas');
+});
+
+test('waiters mencatat pesanan: HP tamu di meja itu dikabari pesanan:status (diterima)', async () => {
+  const k = await bukaMeja('WT1');
+  const hpTamu = await hp({});
+  assert.deepEqual(await join(hpTamu, { tipe: 'kunjungan', token: k.token }), { ok: true });
+  const kabar = tungguEvent(hpTamu, 'pesanan:status');
+
+  const res = await catat(k.id);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const isi = await kabar;
+  assert.equal(isi.id, res.body.data.id);
+  assert.equal(isi.status, 'diterima');
+  assert.deepEqual(isi.meja, ['WT1']);
 });
 
 test('waiters mencatat pesanan: hak akses dan aturan yang sama dengan QR', async () => {

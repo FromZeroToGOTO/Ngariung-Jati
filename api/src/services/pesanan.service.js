@@ -9,8 +9,8 @@
  *   - Semua menu harus bisa dipesan (menu dan ukuran aktif + tersedia). Satu saja habis -> SEMUA ditolak,
  *     dengan daftar menu yang habis per baris (errors).
  *   - Nama dan harga DISALIN ke order_items, jadi tagihan lama tidak berubah saat harga menu diubah.
- *   - Pesanan langsung `diterima` dan masuk dapur (BR-08), lalu dikabarkan ke dapur dan waiters (pesanan:baru)
- *     setelah transaksi selesai.
+ *   - Pesanan langsung `diterima` dan masuk dapur (BR-08), lalu dikabarkan setelah transaksi selesai: ke dapur dan
+ *     waiters (pesanan:baru), dan ke semua HP di meja itu (pesanan:status), bukan hanya HP yang memesan.
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
@@ -190,8 +190,12 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
   });
 
   const { pesanan, isi, meja } = hasil;
+  const nomorMeja = meja.map((m) => m.nomor);
   // Kabar ke dapur dan waiters setelah transaksi selesai (target tampil di KDS < 5 detik)
-  emitTo([ROOM_STAF.dapur, ROOM_STAF.waiters], 'pesanan:baru', bentukKartuDapur(pesanan, meja.map((m) => m.nomor), isi));
+  emitTo([ROOM_STAF.dapur, ROOM_STAF.waiters], 'pesanan:baru', bentukKartuDapur(pesanan, nomorMeja, isi));
+  // HP lain di meja yang sama ikut memuat ulang daftar pesanan, supaya tidak ada yang memesan dobel
+  // (sama dengan pre-order yang dikirim ke dapur, pre-order.service.js)
+  emitTo(roomKunjungan(pesanan.dining_session_id), 'pesanan:status', isiStatus(pesanan, nomorMeja));
 
   const items2 = isi.map((i) => ({
     id: i.id,

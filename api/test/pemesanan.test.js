@@ -166,6 +166,7 @@ const tungguEvent = (socket, nama, syarat = () => true, batasMs = 3000) =>
     }
     socket.on(nama, cek);
   });
+const join = (socket, permintaan) => new Promise((selesai) => socket.emit('join', permintaan, selesai));
 
 // ------------------------------------------------------------------ GET /public/tables/:qr_token
 
@@ -234,6 +235,26 @@ test('pesan dari QR: langsung masuk dapur, nama dan harga disalin, kabar ke dapu
   const tersimpan = await db('orders').where({ id: data.id }).first();
   assert.equal(tersimpan.sumber, 'qr_meja');
   assert.equal(tersimpan.dicatat_oleh, null);
+});
+
+test('pesan dari QR: semua HP di meja itu dikabari pesanan:status, bukan hanya yang memesan', async () => {
+  const kunjungan = await bukaMeja(['PS1', 'PS2'], 6);
+  const hpTamu = [await hp({}), await hp({})];
+  for (const s of hpTamu) assert.deepEqual(await join(s, { tipe: 'kunjungan', token: kunjungan.token }), { ok: true });
+  const kabar = hpTamu.map((s) => tungguEvent(s, 'pesanan:status'));
+
+  const res = await pesan('PS2', { items: [itemAyam()] });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  for (const isi of await Promise.all(kabar)) {
+    assert.deepEqual(isi, {
+      id: res.body.data.id,
+      meja: ['PS1', 'PS2'],
+      status: 'diterima',
+      waktu_dimasak: null,
+      waktu_siap: null,
+      waktu_disajikan: null,
+    });
+  }
 });
 
 test('pesan dari QR: satu menu habis -> semua ditolak dengan daftar yang habis', async () => {
