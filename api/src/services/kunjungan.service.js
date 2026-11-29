@@ -133,6 +133,7 @@ export const dudukkanPelanggan = async (data, idStaf) => {
     pesanan_belum_disajikan: preOrder ? 1 : 0,
     pre_order_menunggu: Boolean(preOrder),
     status_tagihan: 'belum_ada',
+    bisa_pesan: true,
   });
   if (booking) {
     emitTo(ROOM_STAF.penerima_tamu, 'booking:berubah', {
@@ -195,7 +196,9 @@ export const bacaNomorMejaKunjungan = async (idKunjungan, koneksi = db) => {
 
 /**
  * GET /sessions/active: kunjungan yang sedang berjalan, terlama duduk di atas.
- * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas.
+ * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas; tagihan yang
+ * dibuka ulang karena pesanan tambahan (tanpa bagian aktif) dihitung belum_ada (aturan-tagihan.js).
+ * bisa_pesan: false setelah tagihan lunas atau ada bagian yang dibayar.
  * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters); ikut menghitung pre-order dari
  * antrean tamu ini yang belum dikirim ke dapur (pre_order_menunggu).
  */
@@ -209,7 +212,15 @@ export const daftarKunjunganAktif = async () => {
       'k.table_id',
       'k.jumlah_orang',
       'k.waktu_duduk',
-      'b.status as status_tagihan',
+      // Tanpa tagihan: b.status NULL, jadi CASE jatuh ke 'belum_ada' dan bisa_pesan = true
+      db.raw(
+        `CASE WHEN b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status <> 'dibatalkan')
+              THEN b.status ELSE 'belum_ada' END AS status_tagihan`,
+      ),
+      db.raw(
+        `NOT coalesce(b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = 'berhasil'), false)
+           AS bisa_pesan`,
+      ),
       db.raw('greatest(0, floor(extract(epoch FROM (now() - k.waktu_duduk)) / 60))::int AS durasi_menit'),
       db.raw(
         "(SELECT count(*)::int FROM orders o WHERE o.dining_session_id = k.id AND o.status <> 'dibatalkan') AS jumlah_pesanan",
@@ -234,6 +245,7 @@ export const daftarKunjunganAktif = async () => {
       pesanan_belum_disajikan: k.pesanan_belum_disajikan,
       pre_order_menunggu: k.pre_order_menunggu,
       status_tagihan: k.status_tagihan ?? 'belum_ada',
+      bisa_pesan: k.bisa_pesan,
     })),
   };
 };

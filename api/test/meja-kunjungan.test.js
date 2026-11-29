@@ -55,6 +55,7 @@ const hapusDataUji = async () => {
   const idPesanan = db('orders').whereIn('dining_session_id', idKunjungan).select('id');
   await db('order_items').whereIn('order_id', idPesanan).del();
   await db('orders').whereIn('dining_session_id', idKunjungan).del();
+  await db('payments').whereIn('bill_id', db('bills').whereIn('dining_session_id', idKunjungan).select('id')).del();
   await db('bills').whereIn('dining_session_id', idKunjungan).del();
   await db('dining_sessions').whereIn('table_id', idMeja).del();
   await db('queue_entries').where('no_hp', 'like', `${PREFIX_HP}%`).del();
@@ -73,6 +74,7 @@ const kosongkan = async () => {
   const idPesanan = db('orders').whereIn('dining_session_id', idKunjungan).select('id');
   await db('order_items').whereIn('order_id', idPesanan).del();
   await db('orders').whereIn('dining_session_id', idKunjungan).del();
+  await db('payments').whereIn('bill_id', db('bills').whereIn('dining_session_id', idKunjungan).select('id')).del();
   await db('bills').whereIn('dining_session_id', idKunjungan).del();
   await db('dining_sessions').whereIn('table_id', idMeja).del();
   await db('queue_entries').where('no_hp', 'like', `${PREFIX_HP}%`).del();
@@ -159,15 +161,21 @@ const buatPesanan = async (idKunjungan, { batalPesanan = false, batalItem = fals
 let urutTagihan = 0;
 const buatTagihan = async (idKunjungan, status) => {
   urutTagihan += 1;
-  await db('bills').insert({
-    dining_session_id: idKunjungan,
-    nomor: `INV-20261128-${String(9000 + urutTagihan)}`,
-    total: 30000,
-    metode_split: 'tidak_dibagi',
-    jumlah_bagian: 1,
-    status,
-    ...(status === 'lunas' && { waktu_lunas: db.fn.now() }),
-  });
+  const [tagihan] = await db('bills')
+    .insert({
+      dining_session_id: idKunjungan,
+      nomor: `INV-20261128-${String(9000 + urutTagihan)}`,
+      total: 30000,
+      metode_split: 'tidak_dibagi',
+      jumlah_bagian: 1,
+      status,
+      ...(status === 'lunas' && { waktu_lunas: db.fn.now() }),
+    })
+    .returning('id');
+  // Tagihan belum lunas yang berlaku punya bagian aktif (tanpa bagian = dibuka ulang, dihitung belum ada tagihan)
+  if (status === 'belum_lunas') {
+    await db('payments').insert({ bill_id: tagihan.id, bagian_ke: 1, jumlah: 30000, kode_referensi: `SIM-QR-MKUJI${urutTagihan}` });
+  }
 };
 
 const statusMeja = async (nomor) => db('tables').where({ nomor }).first('status', 'gabung_dengan');
@@ -235,6 +243,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
 
   const [a, b] = await ambil();
   assert.deepEqual(Object.keys(a).sort(), [
+    'bisa_pesan',
     'durasi_menit',
     'id',
     'jumlah_orang',
@@ -267,10 +276,13 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     .update({ status: 'disajikan', waktu_dimasak: db.fn.now(), waktu_siap: db.fn.now(), waktu_disajikan: db.fn.now() });
   assert.equal((await ambil())[0].pesanan_belum_disajikan, 0, 'semua sudah disajikan: tagihan bisa dibuat');
 
+  assert.equal(a.bisa_pesan, true);
   await buatTagihan(gabung, 'belum_lunas');
   assert.equal((await ambil())[0].status_tagihan, 'belum_lunas');
+  assert.equal((await ambil())[0].bisa_pesan, true, 'belum ada yang dibayar: pesanan tambahan membuka ulang tagihan');
   await db('bills').where({ dining_session_id: gabung }).update({ status: 'lunas', waktu_lunas: db.fn.now() });
   assert.equal((await ambil())[0].status_tagihan, 'lunas');
+  assert.equal((await ambil())[0].bisa_pesan, false);
 });
 
 // ------------------------------------------------------------------ PATCH /sessions/:id/finish

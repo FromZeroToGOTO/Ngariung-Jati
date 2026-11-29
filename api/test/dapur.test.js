@@ -44,6 +44,7 @@ const hapusKunjunganUji = async () => {
   const idPesanan = db('orders').whereIn('dining_session_id', idKunjungan).select('id');
   await db('order_items').whereIn('order_id', idPesanan).del();
   await db('orders').whereIn('dining_session_id', idKunjungan).del();
+  await db('payments').whereIn('bill_id', db('bills').whereIn('dining_session_id', idKunjungan).select('id')).del();
   await db('bills').whereIn('dining_session_id', idKunjungan).del();
   await db('dining_sessions').whereIn('table_id', idMeja).del();
   await db('tables').where('nomor', 'like', 'DP%').update({ gabung_dengan: null, status: 'kosong' });
@@ -279,9 +280,13 @@ test('batal pesanan: waiters sebelum dimasak, dapur sampai dimasak, tidak setela
   assert.equal(halaman.total_sementara, 30000, 'hanya pesanan C yang dihitung');
 });
 
-test('batal pesanan: ditolak kalau tagihan sudah dibuat', async () => {
+test('batal pesanan: ditolak kalau tagihan sudah dibuat dan masih berlaku', async () => {
   const { kunjungan, pesanan } = await pesanDiMeja('DP1');
-  await db('bills').insert({ dining_session_id: kunjungan.id, nomor: 'INV-20261128-7001', total: 72000, metode_split: 'tidak_dibagi', jumlah_bagian: 1 });
+  const [tagihan] = await db('bills')
+    .insert({ dining_session_id: kunjungan.id, nomor: 'INV-20261128-7001', total: 72000, metode_split: 'tidak_dibagi', jumlah_bagian: 1 })
+    .returning('id');
+  // Berlaku = punya bagian aktif. Tagihan yang dibuka ulang karena pesanan tambahan tidak menghalangi (tagihan.test.js)
+  await db('payments').insert({ bill_id: tagihan.id, bagian_ke: 1, jumlah: 72000, kode_referensi: 'SIM-QR-DPUJI1' });
   const res = await dapur.patch(`/orders/${pesanan.id}/cancel`, { alasan_batal: 'Habis' });
   assert.equal(res.status, 409);
   assert.equal(res.body.message, 'Tagihan sudah dibuat, pesanan tidak bisa dibatalkan');

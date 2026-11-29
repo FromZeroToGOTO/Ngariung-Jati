@@ -2,7 +2,8 @@
  * Pesanan (tabel `orders` + `order_items`, kontrak API kelompok F dan G).
  *
  * Aturan yang dijaga di sini:
- *   - Pesanan hanya untuk kunjungan `aktif` yang belum punya tagihan. Kunjungan dikunci (FOR UPDATE) selama
+ *   - Pesanan hanya untuk kunjungan `aktif` yang tagihannya belum terkunci (belum ada yang dibayar). Tagihan yang
+ *     belum dibayar dibuka ulang di transaksi yang sama (aturan-tagihan.js). Kunjungan dikunci (FOR UPDATE) selama
  *     transaksi, jadi pesanan tidak bisa menyelinap bersamaan dengan "selesaikan kunjungan" atau buat tagihan.
  *   - QR meja tidak membuat kunjungan: meja harus dibuka penerima tamu dulu (POST /sessions). Scan di meja
  *     tambahan (gabung meja) diarahkan ke kunjungan meja utama.
@@ -16,12 +17,12 @@ import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { formatNomorAntrean } from './antrean.service.js';
+import { bacaTagihanKunjungan, bukaUlangTagihan, kabarkanTagihanDibukaUlang } from './aturan-tagihan.js';
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { adaPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
 export const PESAN_MEJA_BELUM_DIBUKA = 'Meja belum dibuka. Silakan hubungi pelayan.';
-export const PESAN_TAGIHAN_SUDAH_DIBUAT = 'Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan';
 
 /** Token publik (qr_token, token kunjungan) selalu acak base64url; bentuk lain pasti tidak ada */
 const POLA_TOKEN = /^[A-Za-z0-9_-]{16,100}$/;
@@ -167,8 +168,8 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
       if (kunjungan.status !== 'aktif') throw HttpError.conflict('Kunjungan sudah selesai');
     }
 
-    const tagihan = await trx('bills').where({ dining_session_id: kunjungan.id }).first('id');
-    if (tagihan) throw HttpError.conflict(PESAN_TAGIHAN_SUDAH_DIBUAT);
+    // Tagihan lunas / sebagian dibayar -> 409. Belum dibayar -> dibuka ulang (ikut batal kalau transaksi ini gagal)
+    const tagihanDibukaUlang = await bukaUlangTagihan(trx, kunjungan.id);
 
     const perId = await periksaMenuPesanan(trx, items);
 
@@ -186,11 +187,12 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
     const isi = await trx('order_items').insert(barisIsiPesanan(pesanan.id, items, perId)).returning('*');
 
     const meja = (await bacaMejaKunjungan([kunjungan.table_id], trx)).get(kunjungan.table_id);
-    return { pesanan, isi, meja };
+    return { pesanan, isi, meja, tagihanDibukaUlang };
   });
 
-  const { pesanan, isi, meja } = hasil;
+  const { pesanan, isi, meja, tagihanDibukaUlang } = hasil;
   const nomorMeja = meja.map((m) => m.nomor);
+  if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, pesanan.dining_session_id, nomorMeja);
   // Kabar ke dapur dan waiters setelah transaksi selesai (target tampil di KDS < 5 detik)
   emitTo([ROOM_STAF.dapur, ROOM_STAF.waiters], 'pesanan:baru', bentukKartuDapur(pesanan, nomorMeja, isi));
   // HP lain di meja yang sama ikut memuat ulang daftar pesanan, supaya tidak ada yang memesan dobel
@@ -224,7 +226,7 @@ export const lihatMejaPublik = async (qrToken) => {
   if (!meja) throw HttpError.notFound('QR meja tidak dikenali');
 
   const kunjungan = await db('dining_sessions').where({ table_id: meja.utama, status: 'aktif' }).first();
-  const tagihan = kunjungan ? await db('bills').where({ dining_session_id: kunjungan.id }).first('id') : null;
+  const tagihan = kunjungan ? await bacaTagihanKunjungan(db, kunjungan.id) : null;
 
   return {
     meja: { nomor: meja.nomor, area: meja.area },
@@ -236,7 +238,7 @@ export const lihatMejaPublik = async (qrToken) => {
           waktu_duduk: kunjungan.waktu_duduk,
         }
       : null,
-    bisa_pesan: Boolean(kunjungan) && !tagihan,
+    bisa_pesan: Boolean(kunjungan) && !tagihan?.terkunci,
     ...(!kunjungan && { pesan: PESAN_MEJA_BELUM_DIBUKA }),
   };
 };
@@ -256,7 +258,7 @@ export const lihatKunjunganPublik = async (token) => {
   const [mejaPeta, pesanan, tagihan, survei, preOrderMenunggu] = await Promise.all([
     bacaNomorMejaKunjungan([kunjungan.id]),
     db('orders').where({ dining_session_id: kunjungan.id }).whereNot('status', 'pre_order').orderBy('id'),
-    db('bills').where({ dining_session_id: kunjungan.id }).first('status', 'waktu_lunas'),
+    bacaTagihanKunjungan(db, kunjungan.id),
     db('surveys').where({ dining_session_id: kunjungan.id }).first('id'),
     adaPreOrderMenunggu(kunjungan.queue_entry_id),
   ]);
@@ -299,6 +301,8 @@ export const lihatKunjunganPublik = async (token) => {
   const aktif = kunjungan.status === 'aktif';
   const totalSementara = daftar.reduce((s, p) => s + p.total, 0);
   const semuaSelesai = daftar.every((p) => ['disajikan', 'dibatalkan'].includes(p.status));
+  // Tagihan yang dibuka ulang karena pesanan tambahan = belum ada tagihan bagi tamu (diminta lagi setelah disajikan)
+  const tagihanBerlaku = tagihan?.berlaku ? tagihan : null;
 
   return {
     meja: mejaPeta.get(kunjungan.id) ?? [],
@@ -308,10 +312,11 @@ export const lihatKunjunganPublik = async (token) => {
     waktu_selesai: kunjungan.waktu_selesai,
     pesanan: daftar,
     total_sementara: totalSementara,
-    status_tagihan: tagihan?.status ?? 'belum_ada',
-    bisa_pesan: aktif && !tagihan,
+    status_tagihan: tagihanBerlaku?.status ?? 'belum_ada',
+    // Tagihan yang belum dibayar tidak menghalangi pesanan tambahan (tagihannya dibuka ulang)
+    bisa_pesan: aktif && !tagihan?.terkunci,
     // Pre-order dari waiting list yang belum dikirim ke dapur juga harus selesai dulu sebelum tagihan dibuat
-    bisa_minta_tagihan: aktif && !tagihan && totalSementara > 0 && semuaSelesai && !preOrderMenunggu,
+    bisa_minta_tagihan: aktif && !tagihanBerlaku && totalSementara > 0 && semuaSelesai && !preOrderMenunggu,
     pre_order_menunggu: preOrderMenunggu,
     bisa_survei:
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
@@ -446,8 +451,9 @@ const periksaBolehBatal = async (trx, pesanan, user) => {
     throw HttpError.conflict('Pesanan sudah dimasak, minta dapur untuk membatalkan');
   }
   if (pesanan.dining_session_id) {
-    const tagihan = await trx('bills').where({ dining_session_id: pesanan.dining_session_id }).first('id');
-    if (tagihan) throw HttpError.conflict('Tagihan sudah dibuat, pesanan tidak bisa dibatalkan');
+    // Tagihan yang dibuka ulang karena pesanan tambahan tidak menghalangi: pesanan barunya boleh dibatalkan
+    const tagihan = await bacaTagihanKunjungan(trx, pesanan.dining_session_id);
+    if (tagihan?.berlaku) throw HttpError.conflict('Tagihan sudah dibuat, pesanan tidak bisa dibatalkan');
   }
 };
 

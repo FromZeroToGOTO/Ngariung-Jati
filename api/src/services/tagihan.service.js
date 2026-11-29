@@ -5,7 +5,8 @@
  *   - Tagihan dibuat di AKHIR: semua pesanan sudah `disajikan`/`dibatalkan`, dan ada yang harus dibayar.
  *     Total = menu yang tidak dibatalkan dari pesanan yang tidak dibatalkan. Tanpa pajak/service charge.
  *   - Kunjungan dikunci (FOR UPDATE) selama membuat tagihan, sama seperti saat memesan, jadi pesanan baru
- *     tidak bisa menyelinap. Setelah tagihan ada, pesanan baru ditolak (pesanan.service.js).
+ *     tidak bisa menyelinap. Pesanan tambahan setelah tagihan dibuat: selama belum ada yang dibayar, tagihan
+ *     dibuka ulang (bagian menunggu dibatalkan) lalu diminta lagi dengan nomor yang sama (aturan-tagihan.js).
  *   - Cara bagi: tidak_dibagi (1 bagian), bagi_rata (2-30, sisa rupiah ke bagian pertama, tidak boleh ada
  *     bagian Rp0), per_item (2-30 orang, semua porsi terbagi habis, satu porsi tidak dipecah).
  *     Jumlah semua bagian aktif selalu = total.
@@ -19,6 +20,7 @@ import crypto from 'node:crypto';
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
+import { bacaTagihanKunjungan } from './aturan-tagihan.js';
 import { bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { tokenSah } from './pesanan.service.js';
 import { adaPreOrderMenunggu } from './pre-order-antrean.js';
@@ -155,6 +157,7 @@ const nomorMeja = async (idKunjungan, koneksi = db) =>
 /** Isi event tagihan:berubah (kontrak "Daftar event") */
 const isiPerubahan = (t) => ({
   nomor: t.nomor,
+  meja: t.meja,
   status: t.status,
   terbayar: t.terbayar,
   sisa: t.sisa,
@@ -163,7 +166,8 @@ const isiPerubahan = (t) => ({
 
 /**
  * POST /public/sessions/:token/bill (token) dan POST /sessions/:id/bill (idKunjungan).
- * Mengembalikan { tagihan, baru } (baru = false berarti pembagian diatur ulang).
+ * Mengembalikan { tagihan, baru }: baru = tagihan DIMINTA (pertama kali, atau lagi setelah dibuka ulang karena
+ * pesanan tambahan); false = pembagian diatur ulang.
  */
 export const buatTagihan = async ({ token, idKunjungan }, data) => {
   if (token !== undefined && !tokenSah(token)) throw HttpError.notFound('Kunjungan tidak ditemukan');
@@ -175,12 +179,12 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
       .first();
     if (!kunjungan) throw HttpError.notFound('Kunjungan tidak ditemukan');
 
-    const lama = await trx('bills').where({ dining_session_id: kunjungan.id }).forUpdate().first();
+    const lama = await bacaTagihanKunjungan(trx, kunjungan.id, { kunci: true });
     if (lama?.status === 'lunas') throw HttpError.conflict('Tagihan sudah lunas');
-    if (lama) {
-      const dibayar = await trx('payments').where({ bill_id: lama.id, status: 'berhasil' }).first('id');
-      if (dibayar) throw HttpError.conflict('Sebagian tagihan sudah dibayar, pembagian tidak bisa diubah');
-    }
+    if (lama?.terkunci) throw HttpError.conflict('Sebagian tagihan sudah dibayar, pembagian tidak bisa diubah');
+    // Belum ada tagihan, atau tagihannya dibuka ulang karena pesanan tambahan (tanpa bagian aktif): ini permintaan
+    // tagihan, bukan atur ulang pembagian. Nomor tagihan yang dibuka ulang tetap dipakai
+    const diminta = !lama?.berlaku;
 
     const belumSaji = await trx('orders')
       .where({ dining_session_id: kunjungan.id })
@@ -235,14 +239,14 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
       )
       .returning('*');
 
-    return { kunjungan, tagihan, pembayaran, baru: !lama };
+    return { kunjungan, tagihan, pembayaran, diminta };
   });
 
   const meja = await nomorMeja(hasil.kunjungan.id);
   const tagihan = bentukTagihan(hasil.tagihan, hasil.pembayaran, meja);
-  // "Tagihan dibuat" hanya sekali. Atur ulang cara bagi cukup lewat tagihan:berubah di bawah,
-  // supaya kasir dan waiters tidak mendapat notifikasi "minta tagihan" berulang-ulang
-  if (hasil.baru) {
+  // "Minta tagihan" dikabarkan saat tagihan diminta (pertama kali, atau lagi setelah dibuka ulang). Atur ulang cara
+  // bagi cukup lewat tagihan:berubah di bawah, supaya kasir dan waiters tidak mendapat notifikasi berulang-ulang
+  if (hasil.diminta) {
     emitTo([ROOM_STAF.kasir, ROOM_STAF.waiters], 'tagihan:diminta', {
       nomor: tagihan.nomor,
       meja,
@@ -251,7 +255,7 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
     });
   }
   emitTo([ROOM_STAF.kasir, roomKunjungan(hasil.kunjungan.id)], 'tagihan:berubah', isiPerubahan(tagihan));
-  return { tagihan, baru: hasil.baru };
+  return { tagihan, baru: hasil.diminta };
 };
 
 /** GET /public/sessions/:token/bill: tagihan + rincian menu seperti struk (menu sama digabung) */
@@ -267,6 +271,8 @@ export const lihatTagihanPublik = async (token) => {
     bacaItemTertagih(db, kunjungan.id),
     nomorMeja(kunjungan.id),
   ]);
+  // Dibuka ulang karena pesanan tambahan: belum ada yang bisa dibayar sampai tagihan diminta lagi
+  if (tagihan.status !== 'lunas' && pembayaran.length === 0) throw HttpError.notFound('Tagihan belum dibuat');
 
   const struk = new Map();
   for (const i of items) {
@@ -351,6 +357,11 @@ export const daftarTagihan = async ({ status = 'belum_lunas', tanggal, page, lim
     .join('dining_sessions as k', 'k.id', 'b.dining_session_id')
     .modify((q) => {
       if (status !== 'semua') q.where('b.status', status);
+      // Tagihan yang dibuka ulang (tanpa bagian aktif) belum bisa dibayar: mejanya tampil sebagai kunjungan yang
+      // belum ditagih (GET /sessions/active), bukan di antrean kasir
+      if (status === 'belum_lunas') {
+        q.whereExists(db('payments as p').select(db.raw('1')).whereRaw('p.bill_id = b.id').whereNot('p.status', 'dibatalkan'));
+      }
       if (tanggal) q.whereRaw("(b.waktu_dibuat AT TIME ZONE 'Asia/Jakarta')::date = ?", [tanggal]);
     });
   const [{ total }] = await dasar.clone().count('* as total');

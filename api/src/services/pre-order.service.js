@@ -17,9 +17,9 @@ import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { kabarkanPerubahanAntrean, STATUS_BISA_PRE_ORDER } from './antrean.service.js';
+import { bukaUlangTagihan, kabarkanTagihanDibukaUlang } from './aturan-tagihan.js';
 import { bacaMejaKunjungan } from './kunjungan.service.js';
 import {
-  PESAN_TAGIHAN_SUDAH_DIBUAT,
   barisIsiPesanan,
   bentukKartuDapur,
   menuPesananYangHabis,
@@ -102,7 +102,7 @@ export const hapusPreOrder = async (token) => {
  * Bentuk jawaban sama dengan POST /orders: { id, meja, status, waktu_masuk_dapur, items, total }.
  */
 export const konfirmasiPreOrder = async (id) => {
-  const { pesanan, isi, meja, kunjungan } = await db.transaction(async (trx) => {
+  const { pesanan, isi, meja, kunjungan, tagihanDibukaUlang } = await db.transaction(async (trx) => {
     const lama = await trx('orders').where({ id }).forUpdate().first();
     if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
     if (lama.sumber !== 'pre_order') throw HttpError.conflict('Pesanan ini bukan pre-order');
@@ -113,8 +113,8 @@ export const konfirmasiPreOrder = async (id) => {
     const kunjunganTamu = await trx('dining_sessions').where({ queue_entry_id: lama.queue_entry_id }).forUpdate().first();
     if (!kunjunganTamu) throw HttpError.conflict('Pelanggan belum duduk');
     if (kunjunganTamu.status !== 'aktif') throw HttpError.conflict('Kunjungan sudah selesai');
-    const tagihan = await trx('bills').where({ dining_session_id: kunjunganTamu.id }).first('id');
-    if (tagihan) throw HttpError.conflict(PESAN_TAGIHAN_SUDAH_DIBUAT);
+    // Aturan sama dengan pesanan baru: tagihan terkunci -> 409, belum dibayar -> dibuka ulang
+    const tagihanDibukaUlang = await bukaUlangTagihan(trx, kunjunganTamu.id);
 
     const isiLama = await trx('order_items').where({ order_id: id }).orderBy('id');
     const habis = await menuPesananYangHabis(trx, isiLama);
@@ -125,8 +125,10 @@ export const konfirmasiPreOrder = async (id) => {
       .update({ dining_session_id: kunjunganTamu.id, status: 'diterima', waktu_masuk_dapur: trx.fn.now() })
       .returning('*');
     const mejaKunjungan = (await bacaMejaKunjungan([kunjunganTamu.table_id], trx)).get(kunjunganTamu.table_id) ?? [];
-    return { pesanan: dikirim, isi: isiLama, meja: mejaKunjungan.map((m) => m.nomor), kunjungan: kunjunganTamu };
+    return { pesanan: dikirim, isi: isiLama, meja: mejaKunjungan.map((m) => m.nomor), kunjungan: kunjunganTamu, tagihanDibukaUlang };
   });
+
+  if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, kunjungan.id, meja);
 
   // Masuk dapur seperti pesanan baru; HP tamu (room kunjungan) mengambil ulang daftar pesanannya
   emitTo([ROOM_STAF.dapur, ROOM_STAF.waiters], 'pesanan:baru', bentukKartuDapur(pesanan, meja, isi));

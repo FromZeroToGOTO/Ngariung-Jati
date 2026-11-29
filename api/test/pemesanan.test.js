@@ -298,17 +298,26 @@ test('pesan dari QR: validasi isi pesanan', async () => {
   assert.deepEqual(tidakAda.body.errors, [{ field: 'items[0].menu_variant_id', message: 'Menu tidak ditemukan' }]);
 });
 
-test('pesan dari QR: meja belum dibuka, tagihan sudah dibuat, kunjungan selesai -> 409', async () => {
+test('pesan dari QR: meja belum dibuka, tagihan lunas, kunjungan selesai -> 409', async () => {
   const belum = await pesan('PS3', { items: [itemAyam()] });
   assert.equal(belum.status, 409);
   assert.equal(belum.body.message, 'Meja belum dibuka. Silakan hubungi pelayan.');
 
+  // Tagihan yang belum dibayar justru dibuka ulang (tagihan.test.js); yang lunas menolak pesanan baru
   const { id } = await bukaMeja(['PS1']);
   assert.equal((await pesan('PS1', { items: [itemAyam()] })).status, 201);
-  await db('bills').insert({ dining_session_id: id, nomor: 'INV-20261128-8001', total: 30000, metode_split: 'tidak_dibagi', jumlah_bagian: 1 });
-  const adaTagihan = await pesan('PS1', { items: [itemAyam()] });
-  assert.equal(adaTagihan.status, 409);
-  assert.equal(adaTagihan.body.message, 'Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan');
+  await db('bills').insert({
+    dining_session_id: id,
+    nomor: 'INV-20261128-8001',
+    total: 30000,
+    metode_split: 'tidak_dibagi',
+    jumlah_bagian: 1,
+    status: 'lunas',
+    waktu_lunas: db.fn.now(),
+  });
+  const lunas = await pesan('PS1', { items: [itemAyam()] });
+  assert.equal(lunas.status, 409);
+  assert.equal(lunas.body.message, 'Tagihan sudah lunas, pesanan baru tidak bisa ditambahkan');
 
   const lain = await bukaMeja(['PS3'], 2);
   await request(app).patch(`/api/v1/sessions/${lain.id}/finish`).set('Authorization', `Bearer ${tiket.penerima_tamu}`);
