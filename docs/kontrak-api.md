@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 29 Nov 2026: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu)
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 29 Nov 2026: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu; pesanan tambahan setelah tagihan dibuat)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -383,13 +383,16 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
       {
         "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
         "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
-        "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "pre_order_menunggu": false, "status_tagihan": "belum_ada"
+        "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "pre_order_menunggu": false, "status_tagihan": "belum_ada",
+        "bisa_pesan": true
       }
     ]
   }
 }
 ```
-`status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`. `pesanan_belum_disajikan` = pesanan `diterima`,
+`status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`; tagihan yang **dibuka ulang** karena pesanan tambahan
+(bagian H) dihitung `belum_ada`. `bisa_pesan`: pesanan baru masih boleh masuk, `false` setelah tagihan lunas atau
+ada bagian yang dibayar. `pesanan_belum_disajikan` = pesanan `diterima`,
 `dimasak`, atau `siap_saji`, ditambah pre-order tamu ini yang belum dikirim ke dapur (`pre_order_menunggu`);
 tagihan baru bisa dibuat kalau nilainya 0. Kunjungan selesai sebelum pre-order dikirim → pre-order dibatalkan.
 
@@ -816,6 +819,7 @@ Scan QR **tidak membuat kunjungan**. Meja harus dibuka penerima tamu dulu (`POST
 }
 ```
 Meja belum dibuka → `kunjungan: null`, `bisa_pesan: false`, `pesan: "Meja belum dibuka. Silakan hubungi pelayan."`.
+`bisa_pesan` juga `false` setelah tagihan lunas atau ada bagian yang dibayar.
 Scan di meja tambahan (gabung meja) diarahkan ke kunjungan meja utama. **404** `QR meja tidak dikenali`.
 
 ### `POST /public/tables/:qr_token/orders`
@@ -841,7 +845,8 @@ Dalam satu transaksi: cari kunjungan aktif → cek semua varian `bisa_dipesan` �
 `sumber: "qr_meja"`, status `diterima`, `waktu_masuk_dapur` → salin nama dan harga. Setelah tersimpan: kabar
 `pesanan:baru` ke dapur dan waiters (< 5 detik), dan `pesanan:status` ke room kunjungan supaya **semua HP di meja
 itu** (bukan hanya yang memesan) memuat ulang daftar pesanan. **Langsung masuk dapur** tanpa dicek waiters.
-Pelanggan **tidak bisa membatalkan sendiri** (minta ke waiters).
+Pelanggan **tidak bisa membatalkan sendiri** (minta ke waiters). Kalau tagihan sudah dibuat tetapi belum ada bagian
+yang dibayar, pesanan tetap masuk dan tagihan **dibuka ulang** (bagian H).
 
 **201:**
 ```json
@@ -863,7 +868,8 @@ Pelanggan **tidak bisa membatalkan sendiri** (minta ke waiters).
 | 400 | Keranjang kosong / jumlah salah | `Input tidak valid` |
 | 404 | QR salah | `QR meja tidak dikenali` |
 | 409 | Meja belum dibuka / kunjungan selesai | `Meja belum dibuka. Silakan hubungi pelayan.` |
-| 409 | Tagihan sudah dibuat | `Tagihan sudah dibuat. Atur ulang pembagian untuk menambah pesanan` |
+| 409 | Tagihan sudah lunas | `Tagihan sudah lunas, pesanan baru tidak bisa ditambahkan` |
+| 409 | Sebagian tagihan sudah dibayar | `Sebagian tagihan sudah dibayar, pesanan baru tidak bisa ditambahkan. Silakan hubungi kasir` |
 | 409 | Ada menu/ukuran habis (**semua ditolak**) | `Beberapa menu sedang habis` + `errors` |
 | 429 | Lebih dari 5 pesanan / 5 menit per meja | `Terlalu banyak pesanan, tunggu sebentar` |
 
@@ -898,6 +904,8 @@ Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. `
 semua pesanan sudah `disajikan`/`dibatalkan` dan tidak ada pre-order yang menunggu dikirim ke dapur
 (`pre_order_menunggu`: pre-order dari waiting list belum masuk daftar `pesanan` sampai dikirim). `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
 `survei_terisi` true kalau survei kunjungan ini sudah dikirim (HP menampilkan terima kasih, bukan formulir).
+Tagihan yang dibuka ulang karena pesanan tambahan dihitung `status_tagihan: "belum_ada"`, dan `bisa_minta_tagihan`
+kembali true setelah semua pesanan disajikan. `bisa_pesan` false setelah lunas atau ada bagian yang dibayar.
 `meja` kunjungan yang sudah selesai = meja utamanya saja (tanda gabung meja dilepas saat selesai).
 **404** `Kunjungan tidak ditemukan`.
 
@@ -936,8 +944,9 @@ pre_order ──confirm──► diterima ──► dimasak ──► siap_saji 
 { "dining_session_id": 12, "items": [ { "menu_variant_id": 2, "jumlah": 1 } ], "catatan": "Sambalnya dipisah" }
 ```
 Aturan `items` dan kabar real-time sama dengan pesanan QR. `sumber: "waiters"`, `dicatat_oleh` = id waiters. Tanpa batas 429.
-**201** bentuknya sama dengan pesanan QR. **404** `Kunjungan tidak ditemukan`. **409** `Kunjungan sudah selesai`,
-`Beberapa menu sedang habis`, `Tagihan sudah dibuat…`.
+**201** bentuknya sama dengan pesanan QR (tagihan yang belum dibayar dibuka ulang). **404** `Kunjungan tidak
+ditemukan`. **409** `Kunjungan sudah selesai`, `Beberapa menu sedang habis`, `Tagihan sudah lunas…`, `Sebagian
+tagihan sudah dibayar…`.
 
 ### `GET /kitchen/orders`
 
@@ -988,7 +997,8 @@ duduk sampai makanan datang = `waktu_disajikan − waktu_duduk`.
 { "alasan_batal": "Pelanggan berubah pikiran" }
 ```
 `alasan_batal` wajib (3–200). Waiters: hanya `pre_order`/`diterima`. Dapur/manager: sampai `dimasak`.
-**409** `Pesanan sudah selesai dimasak, tidak bisa dibatalkan`.
+**409** `Pesanan sudah selesai dimasak, tidak bisa dibatalkan`. **409** `Tagihan sudah dibuat, pesanan tidak bisa
+dibatalkan` selama tagihan berlaku (tagihan yang dibuka ulang karena pesanan tambahan tidak menghalangi).
 
 ### `PATCH /orders/:id/items/:itemId/cancel` (batal per menu)
 
@@ -1078,7 +1088,7 @@ lalu kirim lagi.
 | 409 | Bukan pre-order | `Pesanan ini bukan pre-order` |
 | 409 | Sudah dikirim / dibatalkan | `Pre-order sudah dikirim ke dapur` / `Pre-order sudah dibatalkan` |
 | 409 | Tamu belum didudukkan | `Pelanggan belum duduk` |
-| 409 | Kunjungan selesai / tagihan sudah dibuat | `Kunjungan sudah selesai` / `Tagihan sudah dibuat. Atur ulang…` |
+| 409 | Kunjungan selesai / tagihan lunas atau sebagian dibayar | `Kunjungan sudah selesai` / `Tagihan sudah lunas…` / `Sebagian tagihan sudah dibayar…` |
 | 409 | Ada menu habis | `Beberapa menu sedang habis`, `errors`: `[{ "field": "items[1]", "message": "Goreng Belut sedang habis", "order_item_id": 141 }]` |
 
 ---
@@ -1088,8 +1098,18 @@ lalu kirim lagi.
 **Semua pembayaran SIMULASI**: tanpa uang sungguhan, tidak terhubung ke bank/penyedia QRIS, setiap layar dan
 laporan diberi tanda "SIMULASI". **Tanpa pajak dan service charge** sampai PIC memastikan.
 
-**Tagihan dibuat di akhir**, saat semua pesanan sudah `disajikan` atau `dibatalkan`. Setelah tagihan dibuat,
-pesanan baru ditolak, kecuali pembagian diatur ulang (hanya selama belum ada bagian yang dibayar).
+**Tagihan dibuat di akhir**, saat semua pesanan sudah `disajikan` atau `dibatalkan`.
+
+**Pesanan tambahan setelah tagihan dibuat** (diputuskan 29 Nov):
+- Selama **belum ada bagian yang dibayar**, pesanan baru (QR atau waiters) tetap diterima. Di transaksi yang sama,
+  bagian yang masih `menunggu` dibatalkan: tagihan **dibuka ulang**. Kasir dan HP meja dikabari `tagihan:berubah`
+  dengan `bagian: []`.
+- Tagihan yang dibuka ulang = `belum_lunas` tanpa bagian aktif. Bagi kunjungan statusnya `belum_ada`: tidak tampil di
+  `GET /bills?status=belum_lunas`, `GET /public/sessions/:token/bill` menjawab 404, dan pesanan yang belum siap saji
+  boleh dibatalkan.
+- Setelah semua pesanan disajikan, tagihan diminta lagi lewat endpoint yang sama: nomor tetap, total dihitung ulang,
+  jawaban **201**, dan `tagihan:diminta` dikirim lagi.
+- Setelah ada bagian yang **dibayar** atau tagihan **lunas**, pesanan baru ditolak (409).
 
 ```
 Semua disajikan ─► minta tagihan + cara bagi ─► bayar tiap bagian (QRIS di meja / tunai atau QRIS di kasir)
@@ -1119,7 +1139,8 @@ Tiga cara bagi:
 - `per_item`: `bagian` 2–30 orang, setiap orang minimal 1 menu. Semua menu harus terbagi habis
   (400 `Nasi: 1 porsi belum dibagi`). Satu porsi tidak bisa dipecah (gunakan bagi rata).
 - Bagi rata ditolak (400) kalau hasilnya ada bagian Rp0, yaitu total lebih kecil dari `jumlah_bagian`.
-- Kirim ulang = atur ulang pembagian (hanya selama belum ada yang dibayar).
+- Kirim ulang = atur ulang pembagian (hanya selama belum ada yang dibayar), jawaban 200. Setelah tagihan dibuka
+  ulang karena pesanan tambahan, kirim lagi = minta tagihan lagi (201).
 
 **201:**
 ```json
@@ -1149,7 +1170,8 @@ Tiga cara bagi:
 
 ### `GET /public/sessions/:token/bill`
 
-Sama dengan jawaban 201, ditambah rincian menu seperti struk. **404** `Tagihan belum dibuat`.
+Sama dengan jawaban 201, ditambah rincian menu seperti struk. **404** `Tagihan belum dibuat` (juga untuk tagihan
+yang dibuka ulang karena pesanan tambahan).
 
 ### `POST /public/sessions/:token/payments/:id/confirm`
 
@@ -1172,7 +1194,8 @@ Sama dengan jawaban 201, ditambah rincian menu seperti struk. **404** `Tagihan b
 
 Filter `?status=belum_lunas` (bawaan), `?tanggal=`. Dibagi per halaman. Item: `id, nomor, meja, total,
 terbayar, sisa, metode_split, jumlah_bagian, status, waktu_dibuat, waktu_lunas, dining_session_id`, dan
-`bagian` (bagian aktif, sama dengan jawaban 201) supaya kasir bisa langsung menerima pembayaran.
+`bagian` (bagian aktif, sama dengan jawaban 201) supaya kasir bisa langsung menerima pembayaran. `belum_lunas`
+tidak memuat tagihan yang dibuka ulang (belum bisa dibayar; mejanya tampil sebagai kunjungan yang belum ditagih).
 
 ### `PATCH /payments/:id/pay`
 
@@ -1631,8 +1654,8 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah. Ke room kunjungan **juga** saat pesanan baru masuk dapur (QR, waiters, pre-order dikirim), supaya semua HP di meja itu memuat ulang daftar pesanan | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
 | `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }`. `total_baru` = total **pesanan itu** (bukan total sementara kunjungan) |
-| `tagihan:diminta` | cashier, waiters | Tagihan dibuat (**sekali**; atur ulang pembagian hanya mengirim `tagihan:berubah`) | `{ nomor, meja, total, metode_split }` |
-| `tagihan:berubah` | cashier, kunjungan | Dibayar, lunas, diatur ulang | `{ nomor, status, terbayar, sisa, bagian: [{ id, status }] }` |
+| `tagihan:diminta` | cashier, waiters | Tagihan dibuat, atau diminta lagi setelah dibuka ulang (atur ulang pembagian hanya mengirim `tagihan:berubah`) | `{ nomor, meja, total, metode_split }` |
+| `tagihan:berubah` | cashier, kunjungan | Dibayar, lunas, diatur ulang, dibuka ulang karena pesanan tambahan (`bagian: []`) | `{ nomor, meja, status, terbayar, sisa, bagian: [{ id, status }] }` |
 | `survei:baru` | manager | Survei masuk | `{ rating, rating_rasa, rating_waktu_tunggu, rating_pelayanan, meja }` |
 
 (`manager` menerima semua event staf karena ikut di semua room staf.)
@@ -1828,6 +1851,7 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 | Hal | Menunggu | Dampak |
 |---|---|---|
 | ~~Isi CSV analitik, perlu disimpan atau tidak~~ | ✅ diputuskan 28 Nov (bagian K, migration `007`) | Metrik dari data impor menyusul sebagai endpoint baru bila dibutuhkan |
+| ~~Pesanan tambahan setelah tagihan dibuat~~ | ✅ diputuskan 29 Nov (bagian H) | Boleh selama belum ada bagian yang dibayar: tagihan dibuka ulang, lalu diminta lagi setelah semua disajikan |
 | Link QR meja permanen: orang yang pernah memindai bisa membuka kunjungan berikutnya di meja itu (lihat tagihan, konfirmasi QRIS) | Tim | Pilihan: konfirmasi QRIS dari HP tetap dicek kasir, atau akses QR hanya beberapa menit setelah duduk |
 | Pajak / service charge | PIC | 1 baris baru di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |

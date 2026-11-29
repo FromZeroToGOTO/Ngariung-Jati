@@ -448,8 +448,11 @@ Subtotal (`jumlah × harga_satuan`) dihitung, tidak disimpan. Menu yang `dibatal
 
 **Aturan** (disepakati 22 Nov, lihat juga kontrak API kelompok H):
 - **Tagihan dibuat di akhir**, saat semua pesanan sudah `disajikan` atau `dibatalkan`. Kunjungan tanpa pesanan tidak perlu tagihan.
-- Setelah tagihan dibuat, **pesanan baru ditolak**, kecuali pembagian diatur ulang. Atur ulang hanya boleh
-  **selama belum ada bagian yang `berhasil`**.
+- Atur ulang pembagian hanya boleh **selama belum ada bagian yang `berhasil`**.
+- Pesanan tambahan setelah tagihan dibuat (diputuskan 29 Nov): diterima selama belum ada bagian yang `berhasil`.
+  Bagian yang masih `menunggu` ikut `dibatalkan` (tagihan **dibuka ulang** = `belum_lunas` tanpa bagian aktif),
+  lalu tagihan diminta lagi dengan nomor yang sama. Setelah ada bagian `berhasil` atau `lunas`, pesanan baru ditolak.
+  Keadaan "dibuka ulang" dihitung dari `payments`, tanpa kolom baru.
 - Semua bagian **aktif** (bukan `dibatalkan`) `berhasil` → tagihan otomatis `lunas` (satu transaksi, dijaga kode).
   Setelah `lunas`, total terkunci.
 - **Tanpa pajak/service charge** sampai dikonfirmasi PIC.
@@ -472,7 +475,7 @@ Satu baris = satu bagian pembayaran. Tidak dibagi = 1 baris. Split untuk 3 orang
 | `lokasi` | TEXT | — | `meja` / `kasir`. Kosong selama `menunggu`, wajib saat `berhasil`. `tunai_kasir` hanya di `kasir` |
 | `simulasi` | BOOLEAN | ✅ | Bawaan dan **selalu** `true` (dijaga `CHECK`): tanpa uang sungguhan |
 | `kode_referensi` | VARCHAR(30) | ✅ | **Unik**, diawali `SIM-`, contoh `SIM-QR-8F2K` |
-| `status` | TEXT | ✅ | `menunggu` / `berhasil` / `dibatalkan`. Bawaan `menunggu`. `dibatalkan` = bagian lama saat atur ulang pembagian |
+| `status` | TEXT | ✅ | `menunggu` / `berhasil` / `dibatalkan`. Bawaan `menunggu`. `dibatalkan` = bagian lama saat atur ulang pembagian, atau saat tagihan dibuka ulang karena pesanan tambahan |
 | `diterima_oleh` | BIGINT → `users.id` | — | Kasir |
 | `waktu_bayar` | TIMESTAMPTZ | — | ⏱ Waktu pembayaran. Terisi tepat saat `berhasil` |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
