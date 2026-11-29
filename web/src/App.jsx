@@ -22,6 +22,7 @@ const HalamanLogin = lazy(() => import("./pages/HalamanLogin"));
 const HalamanMeja = lazy(() => import("./pages/HalamanMeja"));
 const HalamanMenu = lazy(() => import("./pages/HalamanMenu"));
 const HalamanMenuHabis = lazy(() => import("./pages/HalamanMenuHabis"));
+const HalamanPengaturan = lazy(() => import("./pages/HalamanPengaturan"));
 const HalamanPreOrder = lazy(() => import("./pages/HalamanPreOrder"));
 const HalamanQrMeja = lazy(() => import("./pages/HalamanQrMeja"));
 const HalamanScanMeja = lazy(() => import("./pages/HalamanScanMeja"));
@@ -87,6 +88,7 @@ export default function App() {
                 <Route path="/manager/menu" element={<HalamanKelolaMenu />} />
                 <Route path="/manager/analitik" element={<HalamanAnalitik />} />
                 <Route path="/manager/survei" element={<HalamanSurvei />} />
+                <Route path="/manager/pengaturan" element={<HalamanPengaturan />} />
               </Route>
 
               {/* Alamat tidak dikenal -> beranda (ada tautan "Masuk sebagai staf") */}

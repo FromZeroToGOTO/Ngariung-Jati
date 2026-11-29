@@ -53,6 +53,7 @@ export const NAVIGASI_PER_PERAN = {
     { ke: "/manager/survei", label: "Survei", ikon: "bintang" },
     { ke: "/manager/analitik", label: "Analitik", ikon: "grafik" },
     { ke: "/manager/qr-meja", label: "QR meja", ikon: "qr" },
+    { ke: "/manager/pengaturan", label: "Pengaturan", ikon: "gerigi" },
   ],
 };
 
