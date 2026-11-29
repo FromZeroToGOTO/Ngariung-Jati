@@ -374,13 +374,19 @@ export default function HalamanKunjungan() {
           </div>
         </div>
       )}
-      {aktif && sesi.status_tagihan === "belum_lunas" && tab === "menu" && (
+      {aktif && sesi.status_tagihan !== "belum_ada" && tab === "menu" && (
         <div className="kartu info-kunjungan">
           <Ikon nama="info" />
-          <p>Tagihan sudah dibuat, jadi pesanan baru tidak bisa ditambahkan lagi.</p>
+          <p>
+            {sesi.bisa_pesan
+              ? "Tagihan sudah dibuat. Kalau menambah pesanan, tagihan itu dibatalkan dan bisa diminta lagi setelah semua pesanan disajikan."
+              : sesi.status_tagihan === "lunas"
+                ? "Tagihan sudah lunas, jadi pesanan baru tidak bisa ditambahkan lagi."
+                : "Sebagian tagihan sudah dibayar, jadi pesanan baru tidak bisa ditambahkan lagi. Hubungi kasir bila perlu."}
+          </p>
         </div>
       )}
-      {aktif && sesi.status_tagihan === "belum_ada" && !qrToken && (
+      {aktif && sesi.bisa_pesan && !qrToken && (
         <div className="kartu info-kunjungan">
           <Ikon nama="qr" />
           <p>Untuk memesan dari HP ini, scan QR yang tertempel di meja.</p>

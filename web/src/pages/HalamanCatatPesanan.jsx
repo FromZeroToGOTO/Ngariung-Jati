@@ -102,7 +102,8 @@ export default function HalamanCatatPesanan() {
     simpanKeranjang(kunciKeranjang, keranjang);
   }, [kunciKeranjang, keranjang]);
 
-  const bisaPesan = Boolean(kunjungan) && kunjungan.status_tagihan === "belum_ada";
+  // Tagihan yang belum dibayar tidak menghalangi: pesanan tambahan membuka ulang tagihannya (kontrak API bagian H)
+  const bisaPesan = Boolean(kunjungan?.bisa_pesan);
   const tampilBilah = bisaPesan && keranjang.length > 0;
   useEffect(() => {
     document.body.classList.toggle("ada-keranjang", tampilBilah);
@@ -186,10 +187,14 @@ export default function HalamanCatatPesanan() {
           <span>{galat}</span>
         </div>
       )}
-      {kunjungan && !bisaPesan && (
+      {kunjungan && kunjungan.status_tagihan !== "belum_ada" && (
         <p className="catatan-tagihan">
           <Ikon nama="info" />
-          Tagihan meja ini sudah dibuat, pesanan baru tidak bisa ditambahkan.
+          {bisaPesan
+            ? "Tagihan meja ini sudah dibuat tetapi belum dibayar. Pesanan tambahan membatalkan tagihan itu; tamu meminta tagihan lagi setelah semua pesanan disajikan."
+            : kunjungan.status_tagihan === "lunas"
+              ? "Tagihan meja ini sudah lunas, pesanan baru tidak bisa ditambahkan."
+              : "Sebagian tagihan meja ini sudah dibayar, pesanan baru tidak bisa ditambahkan."}
         </p>
       )}
 

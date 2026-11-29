@@ -138,7 +138,13 @@ export default function HalamanKasir() {
         if (!buatanSendiri.current.has(meja)) tampilkan(`Meja ${meja} minta tagihan · ${formatRupiah(isi.total)}`, "info");
         muatSebentarLagi();
       },
-      "tagihan:berubah": muatSebentarLagi,
+      "tagihan:berubah": (isi) => {
+        // Bagian kosong = tagihan dibuka ulang karena meja menambah pesanan: pindah ke daftar "belum ditagih"
+        if (isi.status === "belum_lunas" && isi.bagian.length === 0) {
+          tampilkan(`Meja ${isi.meja?.join(" + ") ?? ""} menambah pesanan · tagihan diminta lagi setelah disajikan`, "info");
+        }
+        muatSebentarLagi();
+      },
       "kunjungan:baru": muatSebentarLagi,
       "kunjungan:selesai": muatSebentarLagi,
     },
