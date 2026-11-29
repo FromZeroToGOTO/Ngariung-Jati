@@ -10,11 +10,13 @@
  *     seperti pesanan baru. Ketersediaan menu dicek ulang saat itu.
  *   - Antrean dilewati/dibatalkan, atau kunjungan selesai sebelum dikirim -> pre-order ikut batal
  *     (antrean.service.js, kunjungan.service.js).
+ *   - Simpan/ganti/batal oleh pelanggan dikabarkan ke penerima tamu (antrean:berubah aksi pre_order /
+ *     pre_order_batal), supaya tanda pre-order di daftar antrean langsung muncul tanpa menunggu muat ulang berkala.
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
-import { STATUS_BISA_PRE_ORDER } from './antrean.service.js';
+import { kabarkanPerubahanAntrean, STATUS_BISA_PRE_ORDER } from './antrean.service.js';
 import { bacaMejaKunjungan } from './kunjungan.service.js';
 import {
   PESAN_TAGIHAN_SUDAH_DIBUAT,
@@ -43,10 +45,10 @@ const kunciPreOrder = (trx, idAntrean) =>
 /**
  * POST /public/queue/:token/pre-order: simpan pre-order, atau ganti isinya kalau sudah ada.
  * data = { items, catatan? } (sudah divalidasi route, sama dengan pesanan QR).
- * Mengembalikan { preOrder, baru }.
+ * Mengembalikan { preOrder, baru, kabar } — kabar = Promise pengiriman real-time.
  */
 export const simpanPreOrder = async (token, { items, catatan }) => {
-  const { pesanan, isi, baru } = await db.transaction(async (trx) => {
+  const { antrean, pesanan, isi, baru } = await db.transaction(async (trx) => {
     const antrean = await kunciAntrean(trx, token);
     if (!STATUS_BISA_PRE_ORDER.includes(antrean.status)) throw HttpError.conflict(PESAN_TIDAK_ANTRE);
 
@@ -68,14 +70,19 @@ export const simpanPreOrder = async (token, { items, catatan }) => {
         .returning('*');
     }
     const isiBaru = await trx('order_items').insert(barisIsiPesanan(simpan.id, items, perId)).returning('*');
-    return { pesanan: simpan, isi: isiBaru.sort((a, b) => a.id - b.id), baru: !lama };
+    return { antrean, pesanan: simpan, isi: isiBaru.sort((a, b) => a.id - b.id), baru: !lama };
   });
-  return { preOrder: bentukPreOrder(pesanan, isi), baru };
+  // Posisi siapa pun tidak berubah: cukup penerima tamu yang dikabari (setelah transaksi selesai)
+  const kabar = kabarkanPerubahanAntrean('pre_order', antrean, { hanyaStaf: true });
+  return { preOrder: bentukPreOrder(pesanan, isi), baru, kabar };
 };
 
-/** DELETE /public/queue/:token/pre-order: pelanggan tidak jadi pre-order (selama belum dikirim ke dapur) */
+/**
+ * DELETE /public/queue/:token/pre-order: pelanggan tidak jadi pre-order (selama belum dikirim ke dapur).
+ * Mengembalikan { hasil, kabar }.
+ */
 export const hapusPreOrder = async (token) => {
-  const pesanan = await db.transaction(async (trx) => {
+  const { antrean, pesanan } = await db.transaction(async (trx) => {
     const antrean = await kunciAntrean(trx, token);
     const lama = await kunciPreOrder(trx, antrean.id);
     if (!lama) throw HttpError.notFound('Belum ada pre-order');
@@ -84,9 +91,10 @@ export const hapusPreOrder = async (token) => {
       .where({ id: lama.id })
       .update({ status: 'dibatalkan', waktu_batal: trx.fn.now(), alasan_batal: 'Dibatalkan pelanggan' })
       .returning('*');
-    return batal;
+    return { antrean, pesanan: batal };
   });
-  return { id: pesanan.id, status: pesanan.status };
+  const kabar = kabarkanPerubahanAntrean('pre_order_batal', antrean, { hanyaStaf: true });
+  return { hasil: { id: pesanan.id, status: pesanan.status }, kabar };
 };
 
 /**

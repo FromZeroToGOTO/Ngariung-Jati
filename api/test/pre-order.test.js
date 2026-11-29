@@ -203,6 +203,16 @@ const tungguEvent = (socket, nama, syarat = () => true, batasMs = 3000) =>
     socket.on(nama, cek);
   });
 
+const sambungPelanggan = () =>
+  new Promise((selesai, gagal) => {
+    const socket = sambung(alamat, { transports: ['websocket'], reconnection: false, forceNew: true });
+    semuaSoket.push(socket);
+    socket.once('connect', () => selesai(socket));
+    socket.once('connect_error', gagal);
+  });
+const join = (socket, permintaan) => new Promise((selesai) => socket.emit('join', permintaan, selesai));
+const jeda = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
+
 // ===== Simpan, ganti, hapus =====
 
 test('pre-order: 201, menempel ke antrean tanpa kunjungan, belum masuk dapur, tampil di halaman antrean dan GET /queue', async () => {
@@ -298,6 +308,36 @@ test('DELETE pre-order: dibatalkan pelanggan; tanpa pre-order 404', async () => 
 
   // Setelah dihapus boleh pre-order lagi (pesanan baru)
   assert.equal((await preOrder(a.token, isiStandar())).status, 201);
+});
+
+test('pre-order: simpan, ganti, dan hapus dikabarkan ke penerima tamu; pelanggan tidak dikirimi antrean:status', async () => {
+  const a = await antre();
+  const penerimaTamu = await sambungStaf('penerima_tamu');
+  const hpTamu = await sambungPelanggan();
+  await jeda(500); // kabar pendaftaran (posisi dan estimasi semua yang menunggu) selesai terkirim dulu
+  assert.deepEqual(await join(hpTamu, { tipe: 'antrean', token: a.token }), { ok: true });
+  const statusPelanggan = [];
+  hpTamu.on('antrean:status', (isi) => statusPelanggan.push(isi));
+  const kabarUntuk = (aksi) => tungguEvent(penerimaTamu, 'antrean:berubah', (isi) => isi.aksi === aksi && isi.antrean.id === a.id);
+
+  const simpan = kabarUntuk('pre_order');
+  assert.equal((await preOrder(a.token, isiStandar())).status, 201);
+  const isi = await simpan;
+  assert.equal(isi.antrean.nomor, a.nomor);
+  assert.equal(isi.antrean.status, 'menunggu');
+  assert.equal('token' in isi.antrean, false, 'token pelanggan tidak dikirim ke staf');
+  assert.ok(isi.urutan.some((u) => u.id === a.id), 'posisi semua yang menunggu tetap ikut');
+
+  const ganti = kabarUntuk('pre_order');
+  assert.equal((await preOrder(a.token, { items: [{ menu_variant_id: menu.nasi.varian.Reguler, jumlah: 1 }] })).status, 200);
+  await ganti;
+
+  const hapus = kabarUntuk('pre_order_batal');
+  assert.equal((await hapusPreOrder(a.token)).status, 200);
+  await hapus;
+
+  await jeda(300);
+  assert.deepEqual(statusPelanggan, [], 'posisi tidak berubah, jadi estimasi pelanggan tidak dihitung ulang');
 });
 
 // ===== Ikut batal =====

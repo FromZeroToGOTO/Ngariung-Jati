@@ -176,8 +176,10 @@ const hitungPosisiDanEstimasi = async (entri) => {
 /**
  * Kirim kabar setelah antrean berubah. Dipanggil SETELAH transaksi selesai dan tidak pernah melempar
  * error (kabar gagal tidak boleh membatalkan perubahan yang sudah tersimpan; REST tetap sumber kebenaran).
+ * `hanyaStaf`: hanya penerima tamu yang dikabari, untuk perubahan yang tidak menggeser posisi siapa pun
+ * (pre-order disimpan/dibatalkan), jadi estimasi semua pelanggan tidak perlu dihitung ulang.
  */
-export const kabarkanPerubahanAntrean = async (aksi, entri) => {
+export const kabarkanPerubahanAntrean = async (aksi, entri, { hanyaStaf = false } = {}) => {
   try {
     const pengaturan = await bacaPengaturanAntrean();
     const urutan = await bacaUrutanMenunggu(db, entri.id);
@@ -190,6 +192,7 @@ export const kabarkanPerubahanAntrean = async (aksi, entri) => {
       antrean: bentukStaf(entri, { pengaturan, posisi: posisi ? posisi.grup_di_depan + 1 : null }),
       urutan: urutan.map((u) => ({ id: u.id, posisi: u.grup_di_depan + 1 })),
     });
+    if (hanyaStaf) return;
 
     // Antrean yang berubah tapi sudah tidak menunggu (dipanggil, batal, dilewati, duduk) tetap diberi tahu
     if (!urutan.some((u) => u.id === entri.id)) {

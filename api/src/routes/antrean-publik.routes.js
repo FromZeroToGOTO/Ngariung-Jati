@@ -82,7 +82,8 @@ router.post(
 );
 
 router.delete('/:token/pre-order', validate({ params: skemaToken }), async (req, res) => {
-  res.status(200).json({ status: 'success', data: await hapusPreOrder(req.params.token) });
+  const { hasil } = await hapusPreOrder(req.params.token);
+  res.status(200).json({ status: 'success', data: hasil });
 });
 
 export default router;
