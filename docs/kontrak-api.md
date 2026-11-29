@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 28 Nov 2026: analitik, hasil review dan uji keamanan)
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 29 Nov 2026: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -520,7 +520,8 @@ riwayat (dibagi per halaman).
 ```
 Staf melihat nomor HP lengkap. `link_wa_pelanggan` membuka WhatsApp dengan pesan siap kirim. Setiap item juga
 punya `pre_order`: `{ "id": 58, "jumlah_item": 3, "total": 185000 }` kalau ada pre-order yang belum dikirim ke
-dapur, selain itu `null` (tidak ikut di isi event `antrean:berubah`).
+dapur, selain itu `null` (tidak ikut di isi event `antrean:berubah`). Pre-order yang disimpan, diganti, atau dibatalkan
+pelanggan dikabarkan lewat `antrean:berubah` (aksi `pre_order` / `pre_order_batal`), lalu frontend mengambil ulang `GET /queue`.
 
 ### `POST /queue`
 
@@ -837,9 +838,10 @@ Scan di meja tambahan (gabung meja) diarahkan ke kunjungan meja utama. **404** `
 | `items[].catatan`, `catatan` | Opsional, maks 200 karakter |
 
 Dalam satu transaksi: cari kunjungan aktif → cek semua varian `bisa_dipesan` → buat pesanan
-`sumber: "qr_meja"`, status `diterima`, `waktu_masuk_dapur` → salin nama dan harga → kabar real-time ke
-dapur (< 5 detik). **Langsung masuk dapur** tanpa dicek waiters. Pelanggan **tidak bisa membatalkan sendiri**
-(minta ke waiters).
+`sumber: "qr_meja"`, status `diterima`, `waktu_masuk_dapur` → salin nama dan harga. Setelah tersimpan: kabar
+`pesanan:baru` ke dapur dan waiters (< 5 detik), dan `pesanan:status` ke room kunjungan supaya **semua HP di meja
+itu** (bukan hanya yang memesan) memuat ulang daftar pesanan. **Langsung masuk dapur** tanpa dicek waiters.
+Pelanggan **tidak bisa membatalkan sendiri** (minta ke waiters).
 
 **201:**
 ```json
@@ -933,7 +935,7 @@ pre_order ──confirm──► diterima ──► dimasak ──► siap_saji 
 ```json
 { "dining_session_id": 12, "items": [ { "menu_variant_id": 2, "jumlah": 1 } ], "catatan": "Sambalnya dipisah" }
 ```
-Aturan `items` sama dengan pesanan QR. `sumber: "waiters"`, `dicatat_oleh` = id waiters. Tanpa batas 429.
+Aturan `items` dan kabar real-time sama dengan pesanan QR. `sumber: "waiters"`, `dicatat_oleh` = id waiters. Tanpa batas 429.
 **201** bentuknya sama dengan pesanan QR. **404** `Kunjungan tidak ditemukan`. **409** `Kunjungan sudah selesai`,
 `Beberapa menu sedang habis`, `Tagihan sudah dibuat…`.
 
@@ -1031,7 +1033,8 @@ yang perlu dikirim waiters: `?status=pre_order`.
 Pesan dulu sambil menunggu. Bentuk `items` dan `catatan` sama dengan pesanan QR. Status `pre_order`: belum tampil
 di dapur, belum punya kunjungan. Satu antrean satu pre-order; **kirim lagi = isinya diganti** (pesanan yang sama,
 jawaban 200; pertama kali 201). Hanya saat antrean `menunggu`/`dipanggil`. Antrean dilewati/batal → pre-order
-ikut dibatalkan.
+ikut dibatalkan. Penerima tamu dikabari `antrean:berubah` (aksi `pre_order`); pelanggan lain tidak dikabari karena
+posisi tidak berubah.
 
 ```json
 {
@@ -1057,7 +1060,8 @@ ikut dibatalkan.
 
 ### `DELETE /public/queue/:token/pre-order` (minggu 3)
 
-Tidak jadi pre-order. **200** `{ "id": 58, "status": "dibatalkan" }` (alasan `Dibatalkan pelanggan`).
+Tidak jadi pre-order. **200** `{ "id": 58, "status": "dibatalkan" }` (alasan `Dibatalkan pelanggan`). Kabar
+`antrean:berubah` aksi `pre_order_batal` ke penerima tamu.
 **404** `Belum ada pre-order`. **409** kalau sudah dikirim ke dapur (minta pelayan membatalkan).
 
 ### `POST /orders/:id/confirm` (minggu 3)
@@ -1618,13 +1622,13 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `meja:berubah` | reception, waiters | Duduk, selesai, meja dibersihkan | Meja yang berubah (bentuk `GET /tables`) |
 | `kunjungan:baru` | waiters, cashier | `POST /sessions` | Item `GET /sessions/active` |
 | `kunjungan:selesai` | waiters, cashier, kunjungan | Kunjungan diselesaikan | `{ id, meja, waktu_selesai }` |
-| `antrean:berubah` | reception | Daftar, dipanggil, duduk, dilewati, batal | `{ aksi, antrean, urutan }`. `antrean.posisi` terisi kalau masih menunggu (lainnya `null`); `urutan` = `[{ id, posisi }]` posisi terbaru SEMUA yang menunggu, untuk memperbarui setiap baris tanpa muat ulang |
+| `antrean:berubah` | reception | Daftar, dipanggil, batal panggil, duduk, hadir sebagian, dilewati, batal; pelanggan menyimpan/membatalkan pre-order | `{ aksi, antrean, urutan }`. `aksi` = `daftar` · `dipanggil` · `batal_panggil` · `duduk` · `hadir_sebagian` · `dilewati` · `batal` · `pre_order` · `pre_order_batal`. `antrean.posisi` terisi kalau masih menunggu (lainnya `null`); `urutan` = `[{ id, posisi }]` posisi terbaru SEMUA yang menunggu, untuk memperbarui setiap baris tanpa muat ulang |
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
 | `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking: { id, kode, status } }` (halaman booking mengambil ulang `GET /bookings`) |
 | `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
 | `menu:diubah` | menu, semua staf | Manager mengubah menu/ukuran (`PATCH /menu/:id`, `PATCH /menu-variants/:id`) | `{ menu_item_id, diperbarui }` → muat ulang `GET /menu` / `GET /public/menu` |
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
-| `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
+| `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah. Ke room kunjungan **juga** saat pesanan baru masuk dapur (QR, waiters, pre-order dikirim), supaya semua HP di meja itu memuat ulang daftar pesanan | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
 | `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }`. `total_baru` = total **pesanan itu** (bukan total sementara kunjungan) |
 | `tagihan:diminta` | cashier, waiters | Tagihan dibuat (**sekali**; atur ulang pembagian hanya mengirim `tagihan:berubah`) | `{ nomor, meja, total, metode_split }` |
