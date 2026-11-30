@@ -1810,7 +1810,7 @@ const socket = io({ auth: { token: localStorage.getItem('sumping_token') } })
 | Peran | Room |
 |---|---|
 | penerima_tamu | `reception` |
-| waiters | `waiters` (semua waiters menerima semua pesanan, tidak dibagi area) |
+| waiters | `waiters` (semua waiters menerima semua pesanan, tidak dibagi area) + `reception` (30 Nov: waiters juga membuka Antrean, Meja, Booking) |
 | dapur | `kitchen` |
 | kasir | `cashier` |
 | manager | semua room staf + `manager` |
