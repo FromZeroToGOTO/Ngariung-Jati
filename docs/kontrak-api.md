@@ -1724,6 +1724,7 @@ Hanya **backend** yang memanggil layanan AI. Layanan AI **tidak menyentuh databa
 | Kunci | Header `X-API-Key: <AI_SERVICE_API_KEY>`. Salah → 401 |
 | Arah sebaliknya | AI memanggil `GET /internal/live-status` dengan `INTERNAL_API_KEY` (kunci berbeda) |
 | Format jawaban | **JSON polos** tanpa amplop `status/data`. Error memakai bawaan FastAPI `{"detail": "..."}` |
+| Konfigurasi belum lengkap | **503** `{"detail": "Layanan AI belum dikonfigurasi lengkap: GROQ_API_KEY belum diisi"}` (bukan 500). Backend memakai cadangan seperti error lain; penyebabnya juga tampil di `GET /health` |
 | Nama field | Bahasa Indonesia `snake_case`, sama dengan database |
 | `model_versi` | Wajib di setiap jawaban (`"dummy"`, `"indobert-v1"`, …) |
 | Belum ada model | Jawaban **dummy dengan bentuk yang sama**, `"model_versi": "dummy"` |
@@ -1845,12 +1846,16 @@ Terima:
 
 ### 8. `GET /health`
 
-Tanpa API key.
+Tanpa API key. Selalu **200** (dipakai healthcheck container); masalah dilaporkan di isi jawaban.
 ```json
 { "status": "ok", "model": { "wait_time": "dummy", "recommend": "dummy", "assistant": "siap", "survey": "dummy", "survey_summary": "siap", "intent": "dummy", "crowd_forecast": "dummy", "simulate": "dummy" } }
 ```
-Nilai `assistant`: `siap`, `terbatas` (tetap menjawab, tetapi sebagian komponen mati), atau `belum_terpasang`.
-Nilai `survey` dan `intent`: `siap` (memakai LLM, `LLM_PROVIDER` bukan mock) atau `dummy` (kata kunci).
+Nilai `status`: `ok`, atau `terbatas` bila konfigurasi LLM bermasalah (30 Nov, temuan K1). Saat `terbatas` ada field
+`masalah_konfigurasi`, misalnya `{ "embedding": "GEMINI_EMBED_MODEL belum diisi" }`. Kunci yang mungkin: `konfigurasi`
+(env tidak sah), `llm_utama`, `llm_cadangan`, `embedding`. Pemeriksaan ini hanya membangun klien, tidak memanggil LLM.
+Nilai `assistant`: `siap`, `terbatas` (tetap menjawab, tetapi sebagian komponen mati), `konfigurasi_salah`, atau
+`belum_terpasang`. Nilai `survey` dan `intent`: `siap` (memakai LLM, `LLM_PROVIDER` bukan mock), `konfigurasi_salah`
+(LLM utama tidak bisa dibangun, endpoint menjawab 503), atau `dummy` (kata kunci).
 Bila asisten gagal dimuat, ada field tambahan `catatan` berisi penyebabnya.
 
 ### 9. `POST /ai/intent`
