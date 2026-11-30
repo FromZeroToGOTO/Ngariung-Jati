@@ -21,6 +21,7 @@
   box-shadow: var(--bayang-melayang);
   transition:
     background-color var(--cepat) var(--kurva),
+    opacity var(--sedang) var(--kurva),
     transform var(--cepat) var(--kurva);
 }
 
@@ -46,6 +47,12 @@
     right: 32px;
     bottom: 32px;
   }
+}
+
+/* Selama halaman digulir: transparan supaya isi di belakangnya (tombol Tambah, Lihat ulasan) tetap terlihat;
+   kembali penuh setelah guliran berhenti. Tulisan tetap ada. */
+.asisten-pemicu--gulir {
+  opacity: 0.35;
 }
 
 /* ---------- Panel: tinggi tetap supaya tidak melompat saat pesan bertambah ---------- */
