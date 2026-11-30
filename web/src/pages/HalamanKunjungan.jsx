@@ -28,7 +28,8 @@ import { itemTertagih } from "../lib/tagihan";
 import "./HalamanKunjungan.css";
 
 // Halaman meja pelanggan (/kunjungan/:token), dibuka dari QR meja (FR-QR-01..07).
-// Data: GET /public/sessions/:token + GET /public/menu. Pesan: POST /public/tables/:qr_token/orders.
+// Data: GET /public/sessions/:token + GET /public/menu. Pesan: POST /public/tables/:qr_token/orders dengan
+// session_token = token halaman ini (didapat lewat PIN meja di HalamanScanMeja).
 // Tagihan SIMULASI: POST/GET /public/sessions/:token/bill, bayar QRIS: POST .../payments/:id/confirm.
 // Real-time: room kunjungan (status pesanan, menu batal, tagihan, kunjungan selesai) dan room menu (habis / ada lagi).
 // "Event = kabar, REST = sumber kebenaran": setiap kabar kunjungan, data diambil ulang; ditambah cadangan 30 detik.
@@ -253,7 +254,10 @@ export default function HalamanKunjungan() {
   async function kirimPesanan() {
     setKirim((k) => ({ ...k, sedang: true, galat: null }));
     try {
-      await api.post(`/public/tables/${encodeURIComponent(qrToken)}/orders`, isiPesanan(keranjang, catatan));
+      await api.post(`/public/tables/${encodeURIComponent(qrToken)}/orders`, {
+        ...isiPesanan(keranjang, catatan),
+        session_token: token,
+      });
       setKeranjang([]);
       setCatatan("");
       setBukaKeranjang(false);
@@ -389,7 +393,7 @@ export default function HalamanKunjungan() {
       {aktif && sesi.bisa_pesan && !qrToken && (
         <div className="kartu info-kunjungan">
           <Ikon nama="qr" />
-          <p>Untuk memesan dari HP ini, scan QR yang tertempel di meja.</p>
+          <p>Untuk memesan dari HP ini, scan QR di meja lalu masukkan PIN dari pelayan.</p>
         </div>
       )}
 

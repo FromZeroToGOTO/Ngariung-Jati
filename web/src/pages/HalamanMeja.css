@@ -201,7 +201,8 @@
 /* ---------- Dialog kunjungan ---------- */
 .rincian-kunjungan {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 4 rincian (lama duduk, pesanan, PIN meja, tagihan): 2 x 2 supaya tidak ada yang tersisa sendiri */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 

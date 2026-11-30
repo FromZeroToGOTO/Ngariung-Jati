@@ -344,7 +344,8 @@ export default function HalamanWaiters() {
                   <div>
                     <p className="meja-waiters__nomor">{k.meja.map((m) => m.nomor).join(" + ")}</p>
                     <p className="teks-redup angka">
-                      {k.jumlah_orang} orang · duduk {menitSejak(k.waktu_duduk, sekarang)} mnt · {k.jumlah_pesanan} pesanan
+                      {k.jumlah_orang} orang · duduk {menitSejak(k.waktu_duduk, sekarang)} mnt · {k.jumlah_pesanan} pesanan · PIN{" "}
+                      <strong>{k.pin}</strong>
                     </p>
                     {k.pre_order_menunggu && <span className="tag tag--aksen">Pre-order belum dikirim</span>}
                     {LABEL_TAGIHAN[k.status_tagihan] && <span className="tag">{LABEL_TAGIHAN[k.status_tagihan]}</span>}

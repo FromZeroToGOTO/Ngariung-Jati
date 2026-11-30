@@ -22,6 +22,7 @@ const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1)
  * setelah duduk. Gagal (mis. menu habis) tidak membatalkan duduknya; waiters bisa mengirim dari halamannya.
  * onSelesai(namaMeja, preOrder) dipanggil setelah berhasil, mis. "M05 + M06". preOrder = null (tidak ada),
  * { terkirim: true }, { galat: "pesan" }, atau { menunggu: true } (belum dikirim).
+ * Setelah duduk, dialog menampilkan PIN meja (K3) untuk disampaikan ke tamu; onSelesai dipanggil saat ditutup.
  */
 export default function DialogDudukkan({ antrean = null, booking = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
@@ -37,6 +38,7 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
   const [galat, setGalat] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
   const [kirimPreOrder, setKirimPreOrder] = useState(true);
+  const [hasil, setHasil] = useState(null); // { pin, namaMeja, infoPreOrder } setelah tamu duduk
   const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
 
   // Saran meja + daftar meja kosong, diambil ulang setiap jumlah orang berubah
@@ -90,6 +92,7 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
     setSedangKirim(true);
     setGalat("");
     let preOrder;
+    let pin;
     try {
       const { data } = await api.post("/sessions", {
         table_ids: dipilih,
@@ -98,6 +101,7 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
         ...(booking && { booking_id: booking.id }),
       });
       preOrder = data.data.pre_order;
+      pin = data.data.pin;
     } catch (error) {
       setGalat(getErrorMessage(error));
       setSedangKirim(false);
@@ -116,7 +120,36 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
     } else if (preOrder) {
       infoPreOrder = { menunggu: true };
     }
-    onSelesai(namaMeja, infoPreOrder);
+    // Tampilkan PIN dulu supaya sempat dibacakan ke tamu; onSelesai saat dialog ditutup
+    setHasil({ pin, namaMeja, infoPreOrder });
+  }
+
+  if (hasil) {
+    const selesai = () => onSelesai(hasil.namaMeja, hasil.infoPreOrder);
+    return (
+      <Dialog
+        judul="Tamu sudah duduk"
+        keterangan={`Meja ${hasil.namaMeja}`}
+        onTutup={selesai}
+        lebar="480px"
+        kaki={
+          <button type="button" className="tombol tombol--utama tombol--besar tombol--penuh" onClick={selesai} autoFocus>
+            Selesai
+          </button>
+        }
+      >
+        <div className="hasil-dudukkan">
+          <p className="hasil-dudukkan__label">PIN meja untuk tamu</p>
+          <p className="hasil-dudukkan__pin" aria-label={`PIN ${hasil.pin.split("").join(" ")}`}>
+            {hasil.pin}
+          </p>
+          <p className="teks-redup">
+            Sampaikan PIN ini ke tamu. Setelah scan QR di meja, tamu memasukkan PIN untuk memesan dari HP. PIN juga tampil
+            di kartu meja dan di halaman waiters.
+          </p>
+        </div>
+      </Dialog>
+    );
   }
 
   const idSaran = saran?.meja.map((m) => m.id) ?? [];

@@ -159,3 +159,29 @@
 .dudukkan__catatan--galat {
   color: var(--merah);
 }
+
+/* Setelah duduk: PIN meja dibacakan ke tamu, jadi dibuat besar dan berjarak */
+.hasil-dudukkan {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.hasil-dudukkan__label {
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.hasil-dudukkan__pin {
+  /* letter-spacing menambah ruang di kanan angka terakhir: padding kiri yang sama membuatnya tetap di tengah */
+  padding-left: 0.25em;
+  font-family: var(--huruf-judul);
+  font-size: 56px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: 0.25em;
+  color: var(--sp-terra);
+}

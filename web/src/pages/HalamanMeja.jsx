@@ -326,6 +326,11 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
           <dd className="angka">{kunjungan.jumlah_pesanan}</dd>
         </div>
         <div>
+          {/* Tamu memasukkan PIN ini setelah scan QR meja untuk memesan dari HP (K3) */}
+          <dt>PIN meja</dt>
+          <dd className="angka">{kunjungan.pin}</dd>
+        </div>
+        <div>
           <dt>Tagihan</dt>
           <dd>
             <span className={`tag tag--tagihan-${kunjungan.status_tagihan}`}>
