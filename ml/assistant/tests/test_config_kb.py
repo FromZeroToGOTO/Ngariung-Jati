@@ -7,7 +7,7 @@ from sumping_ai.config import ConfigError, load_settings
 from sumping_ai.kb.build_index import KnowledgeIndex, build_chunks, info_chunks
 from sumping_ai.kb.menu import MenuCatalog, category_label, format_rupiah, parse_variant_prices, variant_label
 from sumping_ai.kb.retriever import CATEGORY_KEYWORDS, TOPIC_KEYWORDS, Retriever
-from sumping_ai.llm.client import LLMClient, MockLLM
+from sumping_ai.llm.client import EmbedderTidakTersedia, LLMClient, MockLLM
 from tests.conftest import make_settings
 
 
@@ -222,3 +222,16 @@ def test_retriever_survives_embedding_failure(settings):
 
     broken = Retriever(settings, LLMClient(MockLLM(), embedder=Broken(max_retries=0)))
     assert broken.search("harga karedok")[0].ref == "menu.csv#M23"  # leksikal tetap jalan
+
+
+def test_retriever_survives_index_build_failure(tmp_path, home):
+    """K1: embedding salah konfigurasi saat index pertama kali dibangun. Dulu LLMError dari index.build() membuat
+    build_assistant() gagal, sehingga /ai/assistant/chat menjawab 500."""
+    cfg = make_settings(home).with_overrides(home=tmp_path)  # index baru yang masih kosong
+    (tmp_path / "data").mkdir()
+    for name in ("menu.csv", "menu_descriptions.csv", "restaurant_info.md"):
+        (tmp_path / "data" / name).write_bytes((home / "data" / name).read_bytes())
+    llm = LLMClient(MockLLM(), embedder=EmbedderTidakTersedia("GEMINI_EMBED_MODEL belum diisi"))
+    retriever = Retriever(cfg, llm)
+    assert retriever.index.count() == 0
+    assert retriever.search("harga karedok")[0].ref == "menu.csv#M23"  # leksikal tetap jalan

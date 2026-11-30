@@ -93,8 +93,14 @@ class Retriever:
         self.chunks = {c.id: c for c in build_chunks(settings, self.catalog)}
         self.index = index or KnowledgeIndex(settings, llm)
         if auto_build and self.index.count() == 0:
-            stats = self.index.build(list(self.chunks.values()))
-            logger.info("index KB dibangun otomatis: %s", stats)
+            try:
+                stats = self.index.build(list(self.chunks.values()))
+                logger.info("index KB dibangun otomatis: %s", stats)
+            except Exception as exc:  # noqa: BLE001 - embedding gagal (salah konfigurasi, kuota, jaringan)
+                # Asisten tetap menjawab dengan pencocokan leksikal (sama seperti search() saat embedding gagal);
+                # index kosong terlihat di /ai/assistant/health dan dicoba dibangun lagi saat layanan dinyalakan ulang
+                logger.warning("index KB gagal dibangun (%s: %s); pencarian memakai pencocokan leksikal saja",
+                               type(exc).__name__, str(exc)[:200])
 
     # ------------------------------------------------------------------ leksikal
     def lexical(self, query: str) -> dict[str, float]:

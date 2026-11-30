@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 
 from sumping_ai.config import ConfigError
-from sumping_ai.llm.client import (BaseProvider, DiskCache, GeminiProvider, GroqProvider, LLMClient, LLMError,
-                                   LLMResponse, MockLLM, RateLimiter, ToolCall, get_llm_client, hash_embedding,
-                                   parse_json_text, tool_result_message)
+from sumping_ai.llm.client import (BaseProvider, DiskCache, EmbedderTidakTersedia, GeminiProvider, GroqProvider,
+                                   LLMClient, LLMError, LLMResponse, MockLLM, RateLimiter, ToolCall, get_llm_client,
+                                   hash_embedding, parse_json_text, periksa_konfigurasi_llm, tool_result_message)
 from tests.conftest import make_settings
 
 
@@ -344,6 +344,34 @@ def test_factory_skips_unconfigured_fallback(home):
                         EMBED_PROVIDER="mock")
     client = get_llm_client(cfg)
     assert client.provider_name == "groq" and client.fallback.name == "mock"
+
+
+def test_factory_embedding_misconfig_does_not_break_generation(home):
+    """K1: GEMINI_API_KEY terisi tetapi GEMINI_EMBED_MODEL kosong (compose produksi sebelum 30 Nov). Dulu
+    get_llm_client() melempar ConfigError sehingga survei, intent, ringkasan, dan asisten semuanya 500."""
+    cfg = make_settings(home, LLM_PROVIDER="groq", GROQ_API_KEY="k", GROQ_MODEL="m", GEMINI_API_KEY="g")
+    assert cfg.embed_provider == "gemini"
+    client = get_llm_client(cfg)
+    assert client.provider_name == "groq"
+    assert isinstance(client.embedder, EmbedderTidakTersedia) and client.embed_model_name == "tidak-tersedia"
+    with pytest.raises(LLMError, match="GEMINI_EMBED_MODEL belum diisi"):
+        client.embed(["bakakak"])
+
+
+def test_periksa_konfigurasi_llm_per_komponen_tanpa_jaringan(home):
+    assert periksa_konfigurasi_llm(make_settings(home)) == {}, "mode mock: tidak ada yang perlu diperiksa"
+    rusak = make_settings(home, LLM_PROVIDER="groq", GROQ_MODEL="m", LLM_FALLBACK_PROVIDER="gemini", GEMINI_API_KEY="g")
+    assert periksa_konfigurasi_llm(rusak) == {
+        "llm_utama": "GROQ_API_KEY belum diisi",
+        "llm_cadangan": "GEMINI_MODEL belum diisi",
+        "embedding": "GEMINI_EMBED_MODEL belum diisi",
+    }
+    lengkap = make_settings(home, LLM_PROVIDER="groq", GROQ_API_KEY="k", GROQ_MODEL="m", LLM_FALLBACK_PROVIDER="gemini",
+                            GEMINI_API_KEY="g", GEMINI_MODEL="gm", GEMINI_EMBED_MODEL="ge")
+    assert periksa_konfigurasi_llm(lengkap) == {}
+    # Tanpa kunci Gemini, embedding jatuh ke tiruan: pencarian asisten jauh dari yang dievaluasi, jadi dilaporkan
+    tanpa_gemini = make_settings(home, LLM_PROVIDER="groq", GROQ_API_KEY="k", GROQ_MODEL="m")
+    assert list(periksa_konfigurasi_llm(tanpa_gemini)) == ["embedding"]
 
 
 # --------------------------------------------------------------------------- saran jeda 429 (retry-after)

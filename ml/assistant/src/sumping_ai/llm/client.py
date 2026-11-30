@@ -791,6 +791,32 @@ class LLMClient:
         return results  # type: ignore[return-value]
 
 
+class EmbedderTidakTersedia(BaseProvider):
+    """Pengganti embedder yang gagal dikonfigurasi (mis. GEMINI_EMBED_MODEL kosong; temuan K1, 30 Nov 2026).
+
+    Generasi teks (survei, intent, ringkasan, jawaban asisten) tetap jalan; hanya embed() yang gagal dengan LLMError,
+    sehingga pencarian asisten memakai pencocokan leksikal saja dan /health melaporkan penyebabnya. Dulu salah
+    konfigurasi embedding membuat get_llm_client() gagal total dan SEMUA fitur LLM menjawab 500.
+    """
+
+    name = "embedding-tidak-tersedia"
+
+    def __init__(self, alasan: str):
+        super().__init__("-", max_retries=0)
+        self.alasan = alasan
+
+    @property
+    def embed_model_name(self) -> str:
+        return "tidak-tersedia"
+
+    def _generate(self, prompt: str, system: Optional[str], json_schema: Optional[dict], temperature: float,
+                  max_output_tokens: Optional[int]) -> LLMResponse:
+        raise LLMError(f"embedder tidak dipakai untuk generasi teks: {self.alasan}", provider=self.name)
+
+    def _embed(self, texts: list[str], task: str) -> list[list[float]]:
+        raise LLMError(f"embedding tidak tersedia: {self.alasan}", provider=self.name)
+
+
 # --------------------------------------------------------------------------- factory
 def build_provider(name: str, settings: Settings, model: Optional[str] = None) -> BaseProvider:
     common = {"timeout": settings.llm_timeout_seconds, "max_retries": settings.llm_max_retries,
@@ -839,4 +865,36 @@ def get_llm_client(settings: Optional[Settings] = None, *, provider: Optional[st
 
     caching = settings.llm_cache_enabled if use_cache is None else use_cache
     cache = DiskCache(settings.cache_dir / "llm") if caching else None
-    return LLMClient(primary, fallback_provider, embedder=build_embedder(settings), cache=cache, rpm=settings.llm_rpm)
+    try:
+        embedder = build_embedder(settings)
+    except ConfigError as exc:  # embedding salah konfigurasi tidak boleh mematikan generasi teks (temuan K1)
+        logger.warning(json.dumps({"event": "llm_embedder_unavailable", "reason": str(exc)}, ensure_ascii=False))
+        embedder = EmbedderTidakTersedia(str(exc))
+    return LLMClient(primary, fallback_provider, embedder=embedder, cache=cache, rpm=settings.llm_rpm)
+
+
+def periksa_konfigurasi_llm(settings: Optional[Settings] = None) -> dict[str, str]:
+    """Masalah konfigurasi yang membuat fitur LLM diam-diam memakai cadangan (temuan K1), per komponen:
+    `llm_utama`, `llm_cadangan`, `embedding`. Dict kosong = lengkap (atau mode mock). Hanya membangun provider,
+    tidak memanggil jaringan, jadi aman dipakai health check."""
+    settings = settings or get_settings()
+    masalah: dict[str, str] = {}
+    try:
+        build_provider(settings.llm_provider, settings)
+    except ConfigError as exc:
+        masalah["llm_utama"] = str(exc)
+    cadangan = settings.llm_fallback_provider
+    if cadangan and cadangan != settings.llm_provider:
+        try:
+            build_provider(cadangan, settings)
+        except ConfigError as exc:
+            masalah["llm_cadangan"] = str(exc)
+    try:
+        build_embedder(settings)
+    except ConfigError as exc:
+        masalah["embedding"] = str(exc)
+    else:
+        if settings.embed_provider == "mock" and settings.llm_provider != "mock":
+            masalah["embedding"] = ("embedding tiruan (mock) dipakai bersama LLM sungguhan; isi GEMINI_API_KEY dan "
+                                    "GEMINI_EMBED_MODEL agar pencarian asisten memakai embedding yang dikalibrasi")
+    return masalah
