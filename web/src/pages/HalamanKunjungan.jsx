@@ -5,7 +5,7 @@ import Ikon from "../components/Ikon";
 import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/KatalogMenu";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { AksiMenu, DaftarPesanan, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
-import { FormSurvei, TerimaKasihSurvei } from "../components/Survei";
+import { FormSurvei, FormUlasanMenu, TerimaKasihSurvei, TerimaKasihUlasanMenu } from "../components/Survei";
 import { DialogBagiTagihan, DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { FOTO_SAUNG } from "../data/foto";
@@ -63,7 +63,7 @@ function LangkahPesan() {
 }
 
 /** Tab Tagihan: minta tagihan + cara bagi, bayar per bagian dengan QRIS simulasi, lalu survei setelah lunas */
-function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei }) {
+function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimUlasanMenu, ulasanMenuTerkirim }) {
   if (sesi === null) {
     return (
       <p className="memeriksa" role="status">
@@ -89,6 +89,8 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei }) {
         )}
         {lunas && sesi.bisa_survei && <FormSurvei onKirim={onKirimSurvei} />}
         {lunas && sesi.survei_terisi && <TerimaKasihSurvei />}
+        {lunas && sesi.menu_bisa_diulas?.length > 0 && <FormUlasanMenu menu={sesi.menu_bisa_diulas} onKirim={onKirimUlasanMenu} />}
+        {lunas && ulasanMenuTerkirim && !sesi.menu_bisa_diulas?.length && <TerimaKasihUlasanMenu />}
         <TampilanTagihan
           tagihan={tagihan}
           rincian={tagihan.rincian}
@@ -167,6 +169,7 @@ export default function HalamanKunjungan() {
   // Disimpan id-nya saja: kalau bagian itu keburu dibayar dari HP lain / kasir, dialognya tertutup sendiri
   const [idBayarQris, setIdBayarQris] = useState(null);
   const [memanggil, setMemanggil] = useState(false);
+  const [ulasanMenuTerkirim, setUlasanMenuTerkirim] = useState(false);
   const jedaMuat = useRef(null);
   const saring = useSaringMenu(menu);
 
@@ -337,6 +340,20 @@ export default function HalamanKunjungan() {
     }
   }
 
+  async function kirimUlasanMenu(ulasan) {
+    let jawaban;
+    try {
+      jawaban = await api.post(`/public/sessions/${token}/menu-reviews`, { ulasan });
+    } catch (error) {
+      // Mis. menu yang sama sudah diulas dari HP lain di meja ini, atau lewat 24 jam
+      if (error.response?.status === 409) void muatSesi();
+      throw error;
+    }
+    setUlasanMenuTerkirim(true);
+    tampilkan(jawaban.data.data.pesan);
+    await muatSesi();
+  }
+
   async function kirimSurvei(body) {
     let jawaban;
     try {
@@ -421,12 +438,14 @@ export default function HalamanKunjungan() {
         </div>
       )}
 
-      {sesi?.bisa_survei && tab !== "tagihan" && (
+      {(sesi?.bisa_survei || sesi?.menu_bisa_diulas?.length > 0) && tab !== "tagihan" && (
         <div className="kartu info-kunjungan ajak-survei">
           <Ikon nama="bintang" />
           <div>
-            <p className="info-kunjungan__judul">Bagaimana kunjunganmu?</p>
-            <p className="teks-redup">Beri penilaian singkat, tidak sampai satu menit.</p>
+            <p className="info-kunjungan__judul">{sesi.bisa_survei ? "Bagaimana kunjunganmu?" : "Gimana menunya?"}</p>
+            <p className="teks-redup">
+              {sesi.bisa_survei ? "Beri penilaian singkat, tidak sampai satu menit." : "Beri bintang untuk menu yang kamu pesan."}
+            </p>
           </div>
           <button type="button" className="tombol tombol--garis" onClick={() => setTab("tagihan")}>
             Beri penilaian
@@ -481,6 +500,8 @@ export default function HalamanKunjungan() {
             onMinta={() => setBukaBagi(true)}
             onBayar={(b) => setIdBayarQris(b.id)}
             onKirimSurvei={kirimSurvei}
+            onKirimUlasanMenu={kirimUlasanMenu}
+            ulasanMenuTerkirim={ulasanMenuTerkirim}
           />
         </div>
       ) : tab === "menu" ? (

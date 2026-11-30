@@ -148,3 +148,45 @@
 .ajak-survei > div {
   flex: 1 1 180px;
 }
+
+/* ---------- Ulasan per menu (FormUlasanMenu) ---------- */
+.ulasan-menu__daftar {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ulasan-menu__baris {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--garis);
+}
+
+.ulasan-menu__baris:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Nama menu di atas, bintang di bawahnya: sama untuk nama pendek maupun panjang */
+.ulasan-menu__kepala {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.ulasan-menu__nama {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ulasan-menu__tulis {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  font-size: 14px;
+}
+
