@@ -212,7 +212,7 @@ export default function HalamanKasir() {
   async function selesaikan(k) {
     try {
       await api.patch(`/sessions/${k.id}/finish`);
-      tampilkan(`Kunjungan meja ${namaMeja(k)} selesai, meja sudah kosong`);
+      tampilkan(`Meja ${namaMeja(k)} sudah kosong`);
       setAkanSelesai(null);
     } catch (error) {
       tampilkan(getErrorMessage(error), "galat");
@@ -363,7 +363,7 @@ export default function HalamanKasir() {
                 <h2 id="judul-siap-selesai">
                   Lunas, meja masih terisi <span className="bagian__hitung">{siapSelesai.length}</span>
                 </h2>
-                <p className="teks-redup">Selesaikan saat tamu pulang</p>
+                <p className="teks-redup">Kosongkan saat tamu pulang</p>
               </div>
               <ul className="daftar-kasir">
                 {siapSelesai.map((k) => {
@@ -377,11 +377,11 @@ export default function HalamanKasir() {
                           {k.jumlah_orang} orang · duduk {k.durasi_menit} mnt
                           {menitLunas !== null && ` · lunas ${menitLunas} mnt lalu`}
                         </p>
-                        {lama && <p className="meja-kasir__tunggu">Tamu sudah pulang? Tekan Selesaikan supaya meja bisa dipakai lagi</p>}
+                        {lama && <p className="meja-kasir__tunggu">Tamu sudah pulang? Tekan Kosongkan meja supaya meja bisa dipakai lagi</p>}
                       </div>
                       <button type="button" className="tombol tombol--garis" onClick={() => setAkanSelesai(k)}>
                         <Ikon nama="centang" />
-                        Selesaikan
+                        Kosongkan meja
                       </button>
                     </li>
                   );
@@ -455,9 +455,9 @@ export default function HalamanKasir() {
 
       {akanSelesai && (
         <DialogKonfirmasi
-          judul={`Selesaikan kunjungan meja ${namaMeja(akanSelesai)}?`}
+          judul={`Kosongkan meja ${namaMeja(akanSelesai)}?`}
           pesan="Tagihan sudah lunas. Meja langsung kosong dan bisa dipakai tamu berikutnya, dan HP tamu tidak bisa memesan lagi."
-          labelSetuju="Selesaikan"
+          labelSetuju="Kosongkan meja"
           onSetuju={() => selesaikan(akanSelesai)}
           onTutup={() => setAkanSelesai(null)}
         />
