@@ -769,7 +769,8 @@ Tidak ada endpoint tambah/hapus menu: 53 menu dimasukkan lewat seed, menu yang b
 
 ### `GET /public/menu`
 
-Filter: `?kategori=`, `?cari=`, `?tag=`. Dikelompokkan per kategori, menu andalan di atas lalu urut nama.
+Filter: `?kategori=`, `?cari=`, `?tag=`. Dikelompokkan per kategori: menu andalan di atas, lalu menu `terlaris`, lalu urut nama
+(30 Nov: menu terlaris naik ke atas, jadi urutannya ikut berubah saat menu lain menjadi best seller).
 Hanya menu dan varian `aktif`. Menu habis **tetap dikirim** dengan `bisa_dipesan: false`.
 
 ```json

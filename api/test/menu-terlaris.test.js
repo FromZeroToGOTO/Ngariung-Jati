@@ -3,6 +3,7 @@
  *   - kategori yang penjualannya belum cukup (< MIN_PESANAN_TERLARIS pesanan dalam 30 hari) -> menu awal (TERLARIS_AWAL)
  *   - kategori yang cukup -> JUMLAH_TERLARIS[kategori] menu dengan porsi terjual terbanyak; menu batal tidak dihitung
  *   - kategori lain tetap memakai menu awalnya walau satu kategori sudah cukup
+ *   - urutan di tiap kategori: andalan, lalu terlaris, lalu sisanya (urut nama)
  *
  * Data uji: meja TL*, menu "Uji TL", akun tl_*, dihapus di akhir. Menu awal yang dipakai tes (Cimplung, Kelapa Murni)
  * dibuat hanya kalau belum ada di database tes, dan dihapus lagi di akhir.
@@ -157,4 +158,18 @@ test('makanan cukup: porsi terbanyak per kategori, menu batal tidak dihitung, mi
   const staf = await request(app).get('/api/v1/menu').set('Authorization', `Bearer ${tiket.waiters}`);
   const a = staf.body.data.kategori.flatMap((k) => k.items).find((m) => m.nama === 'Uji TL A');
   assert.equal(a.terlaris, true, 'GET /menu staf juga membawa tanda terlaris');
+});
+
+test('urutan menu: andalan di atas, lalu terlaris, lalu sisanya', async () => {
+  const res = await request(app).get('/api/v1/public/menu');
+  assert.equal(res.status, 200);
+  const kelompok = (m) => (m.andalan ? 0 : m.terlaris ? 1 : 2);
+  for (const { kategori, items } of res.body.data.kategori) {
+    for (let i = 1; i < items.length; i += 1) {
+      const [x, y] = [items[i - 1], items[i]];
+      assert.ok(kelompok(x) <= kelompok(y), `${kategori}: ${x.nama} seharusnya tidak di atas ${y.nama}`);
+    }
+  }
+  const makanan = res.body.data.kategori.find((k) => k.kategori === 'makanan').items.map((m) => m.nama);
+  assert.ok(makanan.indexOf('Uji TL D') < makanan.indexOf('Uji TL E'), 'D (terlaris) di atas E (bukan terlaris)');
 });

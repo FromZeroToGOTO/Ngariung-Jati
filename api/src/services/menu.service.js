@@ -7,7 +7,7 @@
  *     Frontend cukup membaca field `bisa_dipesan`.
  *   - `tersedia = false` = habis sementara (dapur/waiters/manager). `aktif = false` = tidak dijual lagi (manager).
  *   - Pelanggan hanya melihat menu dan varian aktif. Menu habis TETAP dikirim (bisa_dipesan: false).
- *   - Dikelompokkan per kategori dengan urutan tetap, menu andalan di atas lalu urut nama.
+ *   - Dikelompokkan per kategori dengan urutan tetap: menu andalan di atas, lalu menu terlaris, lalu urut nama.
  *   - Perubahan ketersediaan dikabarkan lewat event menu:ketersediaan (room menu, waiters, kitchen).
  *   - `terlaris` (best seller, 30 Nov): lihat bacaMenuTerlaris. `rating` = rata-rata bintang ulasan menu
  *     ({ rata_rata, jumlah } atau null), dari ulasan yang tidak disembunyikan (ulasan-menu-dasar.js).
@@ -184,7 +184,9 @@ export const daftarMenu = async ({ kategori, cari, tag, aktif } = {}, { untukSta
   // Pelanggan tidak melihat menu tanpa varian aktif (tidak mungkin dipesan)
   const items = baris
     .filter(({ varian }) => semua || varian.length > 0)
-    .map(({ menu, varian }) => bentukMenu(menu, varian, untukStaf, terlaris, rating));
+    .map(({ menu, varian }) => bentukMenu(menu, varian, untukStaf, terlaris, rating))
+    // Andalan dulu, lalu terlaris. Sort JS stabil, jadi urutan nama dari database tetap terjaga di tiap kelompok.
+    .sort((a, b) => b.andalan - a.andalan || b.terlaris - a.terlaris);
 
   return {
     kategori: KATEGORI.map(({ kategori: kunci, label }) => ({
