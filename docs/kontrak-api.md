@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 29 Nov 2026: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu; pesanan tambahan setelah tagihan dibuat)
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -132,7 +132,8 @@ Pesan umum untuk semua endpoint staf:
 | `POST /auth/login` | 5 kali gagal dalam 15 menit |
 | `POST /public/queue` | 5 kali dalam 10 menit per **nomor HP** + 50 kali dalam 10 menit per perangkat (IP). Pelanggan yang memakai Wi-Fi restoran yang sama tidak saling menolak |
 | `POST /public/bookings` | 5 kali dalam 10 menit per perangkat |
-| `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per meja |
+| `POST /public/tables/:qr_token/access` | 5 percobaan PIN dalam 10 menit per perangkat (IP) per meja + 20 percobaan dalam 10 menit per meja (menahan tebak-tebakan PIN dari banyak perangkat) |
+| `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per kunjungan. Hanya permintaan dengan `session_token` yang sah yang dihitung, jadi orang luar tidak bisa mengunci meja |
 | `POST /public/sessions/:token/bill` | 10 kali per menit per kunjungan (minta + atur ulang pembagian) |
 | `POST /public/recommendations` | 20 kali per menit per perangkat |
 | `POST /public/queue/:token/pre-order` | 10 kali dalam 10 menit per antrean |
@@ -188,7 +189,8 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | E | `PATCH /menu/:id` | M | T | 3 |
 | E | `PATCH /menu-variants/:id` | M | T | 3 |
 | F | `GET /public/tables/:qr_token` | 🌐 | W | 2 |
-| F | `POST /public/tables/:qr_token/orders` | 🌐 | W | 2 |
+| F | `POST /public/tables/:qr_token/access` | 🌐 (PIN) | W | 2 |
+| F | `POST /public/tables/:qr_token/orders` | 🌐 (`session_token`) | W | 2 |
 | F | `GET /public/sessions/:token` | 🌐 | W | 2 |
 | F | `POST /public/recommendations` | 🌐 | W | 2 |
 | G | `POST /orders` | W M | W | 2 |
@@ -344,9 +346,13 @@ Mendudukkan pelanggan (memulai kunjungan).
 | `queue_entry_id` | Opsional, dari waiting list (status harus `dipanggil`) |
 | `booking_id` | Opsional, dari booking (status harus `aktif`). Tidak boleh bersamaan dengan `queue_entry_id` |
 
-Dalam **satu transaksi**: cek semua meja `kosong` dan aktif → buat kunjungan (`token` acak, `waktu_duduk`)
-→ meja jadi `terisi` (meja tambahan diberi `gabung_dengan`) → antrean jadi `duduk` (atau `hadir_sebagian`
-kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar real-time.
+Dalam **satu transaksi**: cek semua meja `kosong` dan aktif → buat kunjungan (`token` acak, `pin` 4 angka acak,
+`waktu_duduk`) → meja jadi `terisi` (meja tambahan diberi `gabung_dengan`) → antrean jadi `duduk` (atau
+`hadir_sebagian` kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar real-time.
+
+**PIN kunjungan** (30 Nov, K3): penerima tamu menyampaikan `pin` ke tamu. HP yang scan QR meja harus memasukkan
+PIN ini untuk membuka kunjungan dan memesan (bagian F). PIN hanya berlaku selama kunjungan ini aktif, dan hanya
+ditampilkan ke staf (jawaban ini, `GET /sessions/active`, `kunjungan:baru`).
 
 **201:**
 ```json
@@ -355,7 +361,7 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
   "data": {
     "id": 12, "status": "aktif", "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z",
     "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
-    "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2...",
+    "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2...", "pin": "4821",
     "pre_order": { "id": 58, "jumlah_item": 3, "total": 185000 }
   }
 }
@@ -384,7 +390,7 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
         "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
         "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
         "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "pre_order_menunggu": false, "status_tagihan": "belum_ada",
-        "bisa_pesan": true
+        "bisa_pesan": true, "pin": "4821"
       }
     ]
   }
@@ -392,7 +398,7 @@ kalau orangnya kurang dari yang didaftarkan) → booking jadi `hadir` → kabar 
 ```
 `status_tagihan`: `belum_ada` / `belum_lunas` / `lunas`; tagihan yang **dibuka ulang** karena pesanan tambahan
 (bagian H) dihitung `belum_ada`. `bisa_pesan`: pesanan baru masih boleh masuk, `false` setelah tagihan lunas atau
-ada bagian yang dibayar. `pesanan_belum_disajikan` = pesanan `diterima`,
+ada bagian yang dibayar. `pin`: PIN meja kunjungan ini, untuk staf yang ditanya tamu. `pesanan_belum_disajikan` = pesanan `diterima`,
 `dimasak`, atau `siap_saji`, ditambah pre-order tamu ini yang belum dikirim ke dapur (`pre_order_menunggu`);
 tagihan baru bisa dibuat kalau nilainya 0. Kunjungan selesai sebelum pre-order dikirim → pre-order dibatalkan.
 
@@ -799,28 +805,57 @@ ulang. Kalau `aktif` ikut berubah, `menu:ketersediaan` juga dikirim.
 
 ## F. Pemesanan pelanggan (QR meja)
 
-| | QR meja (`qr_token`) | Link kunjungan (`token`) |
-|---|---|---|
-| Ada di | Stiker meja | Didapat setelah scan |
-| Berlaku | Selamanya | Hanya untuk grup ini |
+| | QR meja (`qr_token`) | PIN kunjungan (`pin`) | Link kunjungan (`token`) |
+|---|---|---|---|
+| Ada di | Stiker meja | Disampaikan penerima tamu (tampil di layar staf) | Didapat setelah memasukkan PIN |
+| Berlaku | Selamanya (siapa pun yang pernah scan menyimpannya) | Hanya selama kunjungan ini aktif | Hanya untuk grup ini |
 
 Scan QR **tidak membuat kunjungan**. Meja harus dibuka penerima tamu dulu (`POST /sessions`).
+
+**PIN kunjungan** (30 Nov, K3): QR meja permanen, jadi QR saja tidak membuktikan orang itu sedang duduk di meja.
+Alurnya: scan QR → `GET /public/tables/:qr_token` (tanpa token) → masukkan PIN → `POST .../access` → link kunjungan.
+Memesan lewat QR wajib membawa `session_token` dari langkah itu. Link kunjungan yang diteruskan ke orang lain tetap
+hanya bisa melihat (tanpa `qr_token` dari scan, frontend tidak menampilkan tombol pesan).
 
 ### `GET /public/tables/:qr_token`
 
 ```json
 {
   "status": "success",
+  "data": { "meja": { "nomor": "M05", "area": "indoor" }, "kunjungan_aktif": true }
+}
+```
+Token kunjungan **tidak** dikirim di sini (dulu dikirim; sejak 30 Nov hanya lewat PIN). Meja belum dibuka →
+`kunjungan_aktif: false`, `pesan: "Meja belum dibuka. Silakan hubungi pelayan."`. Scan di meja tambahan (gabung
+meja) mengikuti kunjungan meja utama. **404** `QR meja tidak dikenali`.
+
+### `POST /public/tables/:qr_token/access`
+
+```json
+{ "pin": "4821" }
+```
+`pin` wajib, string 4 angka. PIN diperiksa terhadap kunjungan aktif meja ini (meja tambahan → meja utama).
+
+**200:**
+```json
+{
+  "status": "success",
   "data": {
     "meja": { "nomor": "M05", "area": "indoor" },
-    "kunjungan": { "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2...", "jumlah_orang": 4, "waktu_duduk": "2026-11-22T05:30:00.000Z" },
-    "bisa_pesan": true
+    "kunjungan": { "token": "k7Hq2...", "link_kunjungan": "/kunjungan/k7Hq2...", "jumlah_orang": 4, "waktu_duduk": "2026-11-22T05:30:00.000Z" }
   }
 }
 ```
-Meja belum dibuka → `kunjungan: null`, `bisa_pesan: false`, `pesan: "Meja belum dibuka. Silakan hubungi pelayan."`.
-`bisa_pesan` juga `false` setelah tagihan lunas atau ada bagian yang dibayar.
-Scan di meja tambahan (gabung meja) diarahkan ke kunjungan meja utama. **404** `QR meja tidak dikenali`.
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | PIN bukan 4 angka | `Input tidak valid` |
+| 403 | PIN salah | `PIN salah. Tanyakan PIN meja ke pelayan` |
+| 404 | QR salah | `QR meja tidak dikenali` |
+| 409 | Meja belum dibuka | `Meja belum dibuka. Silakan hubungi pelayan.` |
+| 429 | Terlalu sering mencoba (lihat batas di atas) | `Terlalu banyak percobaan PIN, tunggu beberapa menit` |
+
+PIN salah memakai **403**, bukan 401, karena 401 di frontend berarti sesi staf berakhir.
 
 ### `POST /public/tables/:qr_token/orders`
 
@@ -830,7 +865,8 @@ Scan di meja tambahan (gabung meja) diarahkan ke kunjungan meja utama. **404** `
     { "menu_variant_id": 2,  "jumlah": 1 },
     { "menu_variant_id": 41, "jumlah": 4, "catatan": "nasinya sedikit" }
   ],
-  "catatan": "Sambalnya dipisah"
+  "catatan": "Sambalnya dipisah",
+  "session_token": "k7Hq2..."
 }
 ```
 
@@ -840,8 +876,12 @@ Scan di meja tambahan (gabung meja) diarahkan ke kunjungan meja utama. **404** `
 | `items[].menu_variant_id` | Wajib |
 | `items[].jumlah` | Wajib, 1–50 |
 | `items[].catatan`, `catatan` | Opsional, maks 200 karakter |
+| `session_token` | Wajib untuk memesan: token kunjungan dari `POST .../access` (PIN). Harus sama dengan kunjungan aktif meja ini |
 
-Dalam satu transaksi: cari kunjungan aktif → cek semua varian `bisa_dipesan` → buat pesanan
+Urutan pemeriksaan: QR dikenali (404) → meja sudah dibuka (409) → `session_token` cocok (403) → baru dihitung batas
+429, jadi permintaan tanpa PIN tidak bisa menghabiskan jatah pesanan meja.
+
+Dalam satu transaksi: cari kunjungan aktif dan cocokkan tokennya → cek semua varian `bisa_dipesan` → buat pesanan
 `sumber: "qr_meja"`, status `diterima`, `waktu_masuk_dapur` → salin nama dan harga. Setelah tersimpan: kabar
 `pesanan:baru` ke dapur dan waiters (< 5 detik), dan `pesanan:status` ke room kunjungan supaya **semua HP di meja
 itu** (bukan hanya yang memesan) memuat ulang daftar pesanan. **Langsung masuk dapur** tanpa dicek waiters.
@@ -866,12 +906,13 @@ yang dibayar, pesanan tetap masuk dan tagihan **dibuka ulang** (bagian H).
 | Kode | Kapan | `message` |
 |---|---|---|
 | 400 | Keranjang kosong / jumlah salah | `Input tidak valid` |
+| 403 | `session_token` kosong atau bukan kunjungan aktif meja ini (belum memasukkan PIN, atau kunjungan lama) | `Scan QR di meja dan masukkan PIN dari pelayan untuk memesan` |
 | 404 | QR salah | `QR meja tidak dikenali` |
 | 409 | Meja belum dibuka / kunjungan selesai | `Meja belum dibuka. Silakan hubungi pelayan.` |
 | 409 | Tagihan sudah lunas | `Tagihan sudah lunas, pesanan baru tidak bisa ditambahkan` |
 | 409 | Sebagian tagihan sudah dibayar | `Sebagian tagihan sudah dibayar, pesanan baru tidak bisa ditambahkan. Silakan hubungi kasir` |
 | 409 | Ada menu/ukuran habis (**semua ditolak**) | `Beberapa menu sedang habis` + `errors` |
-| 429 | Lebih dari 5 pesanan / 5 menit per meja | `Terlalu banyak pesanan, tunggu sebentar` |
+| 429 | Lebih dari 5 pesanan / 5 menit per kunjungan | `Terlalu banyak pesanan, tunggu sebentar` |
 
 ```json
 { "status": "fail", "message": "Beberapa menu sedang habis", "errors": [ { "field": "items[0]", "message": "Bakakak Ayam Kampung (Besar) sedang habis" } ] }
@@ -1852,7 +1893,7 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 |---|---|---|
 | ~~Isi CSV analitik, perlu disimpan atau tidak~~ | ✅ diputuskan 28 Nov (bagian K, migration `007`) | Metrik dari data impor menyusul sebagai endpoint baru bila dibutuhkan |
 | ~~Pesanan tambahan setelah tagihan dibuat~~ | ✅ diputuskan 29 Nov (bagian H) | Boleh selama belum ada bagian yang dibayar: tagihan dibuka ulang, lalu diminta lagi setelah semua disajikan |
-| Link QR meja permanen: orang yang pernah memindai bisa membuka kunjungan berikutnya di meja itu (lihat tagihan, konfirmasi QRIS) | Tim | Pilihan: konfirmasi QRIS dari HP tetap dicek kasir, atau akses QR hanya beberapa menit setelah duduk |
+| ~~Link QR meja permanen: orang yang pernah memindai bisa membuka kunjungan berikutnya di meja itu (lihat tagihan, konfirmasi QRIS)~~ | ✅ diputuskan 30 Nov (bagian B dan F, migration `008`) | PIN 4 angka per kunjungan dari penerima tamu; gambar QR cetakan tetap sama |
 | Pajak / service charge | PIC | 1 baris baru di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
 | `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |

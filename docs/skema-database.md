@@ -315,6 +315,7 @@ Satu baris = satu grup yang duduk di satu meja, **dari duduk sampai pergi**.
 | `jumlah_orang` | INTEGER | ✅ | 1–30, jumlah yang benar-benar duduk |
 | `status` | TEXT | ✅ | `aktif` / `selesai`. Bawaan `aktif` |
 | `token` | TEXT | ✅ | **Unik**, acak. Link pribadi grup ini untuk **tagihan dan survei**: `/kunjungan/<token>` |
+| `pin` | VARCHAR(4) | ✅ | 4 angka (`CHECK`), dibuat acak saat duduk (migration `008`, 30 Nov). Disampaikan penerima tamu; HP yang scan QR menukarnya dengan `token`. Tidak unik (hanya berlaku untuk meja dan kunjungan ini). Bawaan database `random()` hanya pengaman untuk baris tanpa PIN |
 | `didudukkan_oleh` | BIGINT → `users.id` | — | |
 | `waktu_duduk` | TIMESTAMPTZ | ✅ | ⏱ Waktu duduk. Bawaan sekarang |
 | `waktu_selesai` | TIMESTAMPTZ | — | Meja ditinggalkan. Terisi tepat saat `selesai`, tidak sebelum `waktu_duduk` |
@@ -325,8 +326,9 @@ Satu baris = satu grup yang duduk di satu meja, **dari duduk sampai pergi**.
 - Berasal dari antrean **atau** booking, tidak boleh keduanya (dijaga `CHECK`).
 - Mulai kunjungan → meja `terisi`. Selesai → meja `perlu_dibersihkan`. Keduanya **dalam satu transaksi**.
 - Scan QR meja **tidak membuat kunjungan**, hanya mencari kunjungan `aktif` di meja itu. Banyak HP dalam satu grup boleh memesan.
-- `qr_token` meja tetap selamanya; `token` kunjungan baru untuk setiap grup, sehingga grup berikutnya
-  tidak bisa melihat tagihan grup sebelumnya.
+- `qr_token` meja tetap selamanya; `token` dan `pin` kunjungan baru untuk setiap grup. Karena siapa pun yang pernah
+  scan menyimpan `qr_token`, token kunjungan hanya diberikan setelah PIN benar (sejak 30 Nov), sehingga tamu
+  sebelumnya tidak bisa membuka kunjungan grup berikutnya.
 
 **Waktu layanan** (Project Plan: tercatat otomatis):
 
