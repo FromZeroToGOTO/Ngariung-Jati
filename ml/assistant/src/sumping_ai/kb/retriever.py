@@ -36,7 +36,7 @@ TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
     "waiting-list-dan-antrean": ("waiting list", "daftar antre", "cara antre", "nomor antrean", "antre", "antri",
                                  "dipanggil", "dilewati", "telat dipanggil", "masuk sebagian", "masuk dulu",
                                  "belum lengkap", "queue", "wait list"),
-    "cara-memesan": ("cara pesan", "cara memesan", "cara order", "pesan", "memesan", "order", "scan", "qr",
+    "cara-memesan": ("cara pesan", "cara memesan", "cara order", "pesan", "memesan", "order", "scan", "qr", "pin",
                      "menu digital", "waiters", "pelayan", "how to order", "how do i order"),
     "pembayaran": ("bayar", "pembayaran", "qris", "split bill", "tagihan", "bill", "kasir", "patungan", "pay",
                    "payment", "survei", "survey"),

@@ -200,6 +200,13 @@ def test_retriever_finds_menu_item_and_info_topic(retriever):
     assert len(retriever.search("menu apa saja yang paling laris?", k=3)) <= 3
 
 
+def test_pin_question_finds_ordering_topic(retriever):
+    # PIN kunjungan untuk QR meja (sejak 30 Nov) dijelaskan di topik "Cara memesan"
+    assert "info:cara-memesan" in retriever.lexical("lupa PIN meja")
+    assert "PIN 4 angka" in retriever.chunks["info:cara-memesan"].text
+    assert "info:cara-memesan" not in retriever.lexical("pintunya sebelah mana")  # "pintu" bukan "pin"
+
+
 def test_retriever_returns_empty_below_threshold(retriever):
     assert retriever.search("Siapa presiden Indonesia sekarang?") == []
     assert retriever.search("Jelaskan teori relativitas umum Einstein") == []

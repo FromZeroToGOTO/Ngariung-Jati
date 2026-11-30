@@ -33,6 +33,8 @@ def rules(catalog):
     ("bisa bayar pakai QRIS?", "cara_pesan_bayar"),
     ("Bagaimana cara memesan makanan?", "cara_pesan_bayar"),
     ("how do I order?", "cara_pesan_bayar"),
+    ("Lupa PIN meja, gimana?", "cara_pesan_bayar"),  # PIN kunjungan untuk QR meja (sejak 30 Nov)
+    ("pintu masuknya di mana?", "info_outlet"),  # "pintu" bukan "pin"
     ("Siapa presiden Indonesia sekarang?", "di_luar_topik"),
     ("Buatkan kode Python untuk bubble sort", "di_luar_topik"),
     ("Harga saham BBCA hari ini berapa?", "di_luar_topik"),

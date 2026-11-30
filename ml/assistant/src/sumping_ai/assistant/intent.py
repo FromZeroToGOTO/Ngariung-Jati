@@ -68,7 +68,7 @@ _RULES: dict[str, re.Pattern] = {
         r"cara (?:pesan|memesan|order|bayar|membayar)", r"pesan(?:nya)?", r"memesan", r"order", r"scan", r"qr", r"barcode",
         r"bayar(?:nya)?", r"membayar", r"pembayaran", r"qris", r"split bill", r"tagihan", r"bill", r"kasir",
         r"patungan", r"cash", r"tunai", r"debit", r"kartu", r"transfer", r"waiters?", r"pelayan", r"tambah pesanan",
-        r"pesanan", r"survei", r"survey",
+        r"pesanan", r"survei", r"survey", r"pin",
         r"how (?:do|can) i (?:order|pay)", r"pay(?:ment)?", r"check ?out",
     ),
     "info_outlet": _rx(
