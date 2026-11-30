@@ -1,4 +1,6 @@
-﻿const required = (name, fallback) => {
+﻿import { urlDatabaseUji } from './database-uji.js';
+
+const required = (name, fallback) => {
   const value = process.env[name] ?? fallback;
   if (value === undefined || value === '') {
     throw new Error(`Environment variable ${name} wajib diisi (lihat api/.env.example)`);
@@ -70,7 +72,8 @@ export const env = {
   isProduction,
   isTest,
   port: Number(process.env.PORT ?? 3000),
-  databaseUrl: required('DATABASE_URL', isTest ? 'postgres://sumping:sumping@localhost:5434/sumping' : undefined),
+  // Tes memakai database terpisah (sumping_test di laptop), BUKAN database dev: lihat database-uji.js
+  databaseUrl: isTest ? urlDatabaseUji() : required('DATABASE_URL'),
   jwtSecret: periksaJwtSecret(required('JWT_SECRET', isTest ? 'test-secret' : undefined)),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '12h',
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
