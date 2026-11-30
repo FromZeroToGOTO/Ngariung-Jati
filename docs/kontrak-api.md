@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: panggil pelayan dari HP meja, PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -138,6 +138,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /public/recommendations` | 20 kali per menit per perangkat |
 | `POST /public/queue/:token/pre-order` | 10 kali dalam 10 menit per antrean |
 | `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
+| `POST /public/sessions/:token/call-waiter` | 5 kali dalam 10 menit per kunjungan (semua HP di meja itu berbagi jatah) |
 
 ### Pola yang dipakai berulang
 
@@ -166,6 +167,8 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | B | `POST /sessions` | P M | W | 1 |
 | B | `GET /sessions/active` | P W K M | W | 1 |
 | B | `PATCH /sessions/:id/finish` | P K M | W | 2 |
+| B | `PATCH /sessions/:id/call-waiter/handled` | W M | T | 4 |
+| B | `GET /waiter-calls` | W M | T | 4 |
 | C | `POST /public/queue` | 🌐 | W | 1 |
 | C | `GET /public/queue/:token` | 🌐 | W | 1 |
 | C | `PATCH /public/queue/:token/cancel` | 🌐 | W | 1 |
@@ -192,6 +195,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | F | `POST /public/tables/:qr_token/access` | 🌐 (PIN) | W | 2 |
 | F | `POST /public/tables/:qr_token/orders` | 🌐 (`session_token`) | W | 2 |
 | F | `GET /public/sessions/:token` | 🌐 | W | 2 |
+| F | `POST /public/sessions/:token/call-waiter` | 🌐 | T | 4 |
 | F | `POST /public/recommendations` | 🌐 | W | 2 |
 | G | `POST /orders` | W M | W | 2 |
 | G | `GET /orders` | W D K M | W | 2 |
@@ -390,7 +394,7 @@ ditampilkan ke staf (jawaban ini, `GET /sessions/active`, `kunjungan:baru`).
         "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
         "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
         "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "pre_order_menunggu": false, "status_tagihan": "belum_ada",
-        "bisa_pesan": true, "pin": "4821"
+        "bisa_pesan": true, "pin": "4821", "panggil_pelayan": "2026-11-22T05:52:00.000Z"
       }
     ]
   }
@@ -401,6 +405,7 @@ ditampilkan ke staf (jawaban ini, `GET /sessions/active`, `kunjungan:baru`).
 ada bagian yang dibayar. `pin`: PIN meja kunjungan ini, untuk staf yang ditanya tamu. `pesanan_belum_disajikan` = pesanan `diterima`,
 `dimasak`, atau `siap_saji`, ditambah pre-order tamu ini yang belum dikirim ke dapur (`pre_order_menunggu`);
 tagihan baru bisa dibuat kalau nilainya 0. Kunjungan selesai sebelum pre-order dikirim → pre-order dibatalkan.
+`panggil_pelayan`: waktu tamu menekan "Panggil pelayan" yang belum ditangani, atau `null` (bagian F).
 
 ### `PATCH /sessions/:id/finish`
 
@@ -414,6 +419,43 @@ tetapi masih bisa untuk survei. Lunas **tidak** otomatis menyelesaikan kunjungan
 | 409 | Sudah selesai | `Kunjungan sudah selesai` |
 
 Kunjungan **tanpa pesanan sama sekali** boleh langsung diselesaikan.
+
+### `PATCH /sessions/:id/call-waiter/handled`
+
+Tanpa body. Waiters menandai panggilan tamu sudah didatangi: panggilan terbuka diberi `waktu_ditangani` dan
+`ditangani_oleh` (staf yang menekan). Barisnya **tidak dihapus**, jadi tetap ada di riwayat (`GET /waiter-calls`).
+`panggil_pelayan` kunjungan kembali `null`, lalu kabar `pelayan:ditangani` ke room `waiters` dan room kunjungan
+(HP di meja berhenti menampilkan "pelayan dipanggil"). Kunjungan yang tidak sedang memanggil tetap dijawab 200
+tanpa kabar (dua waiters menekan bersamaan tidak saling gagal; yang tercatat yang pertama).
+
+**200:** `{ "id": 12, "panggil_pelayan": null }`
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 404 | Kunjungan tidak ada | `Kunjungan tidak ditemukan` |
+| 409 | Kunjungan sudah selesai | `Kunjungan sudah selesai` |
+
+### `GET /waiter-calls?tanggal=2026-11-30`
+
+Riwayat panggil pelayan satu hari (WIB, bawaan hari ini), **terbaru di atas**, termasuk yang masih menunggu.
+Tidak dibagi per halaman: paling banyak 200 panggilan per hari.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "tanggal": "2026-11-30",
+    "items": [
+      {
+        "id": 7, "kunjungan_id": 12, "meja": ["M05"], "waktu_panggil": "2026-11-30T04:52:00.000Z",
+        "waktu_ditangani": "2026-11-30T04:55:00.000Z", "ditangani_oleh": "Waiters Satu", "lama_menunggu_menit": 3
+      }
+    ]
+  }
+}
+```
+`waktu_ditangani` dan `ditangani_oleh` `null` = masih menunggu. `ditangani_oleh` = nama staf. `lama_menunggu_menit` =
+sampai didatangi, atau sampai sekarang kalau masih menunggu. **400** tanggal salah.
 
 ### `PATCH /tables/:id/status`
 
@@ -937,7 +979,7 @@ yang dibayar, pesanan tetap masuk dan tagihan **dibuka ulang** (bagian H).
     ],
     "total_sementara": 120000, "status_tagihan": "belum_ada",
     "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false, "survei_terisi": false,
-    "pre_order_menunggu": false
+    "pre_order_menunggu": false, "panggil_pelayan": null
   }
 }
 ```
@@ -948,7 +990,25 @@ semua pesanan sudah `disajikan`/`dibatalkan` dan tidak ada pre-order yang menung
 Tagihan yang dibuka ulang karena pesanan tambahan dihitung `status_tagihan: "belum_ada"`, dan `bisa_minta_tagihan`
 kembali true setelah semua pesanan disajikan. `bisa_pesan` false setelah lunas atau ada bagian yang dibayar.
 `meja` kunjungan yang sudah selesai = meja utamanya saja (tanda gabung meja dilepas saat selesai).
+`panggil_pelayan`: waktu panggilan yang belum ditangani waiters, atau `null` (selalu `null` setelah kunjungan selesai).
 **404** `Kunjungan tidak ditemukan`.
+
+### `POST /public/sessions/:token/call-waiter`
+
+Tamu menekan "Panggil pelayan" di HP meja (30 Nov). Tanpa body. Panggilan disimpan sebagai satu baris
+`waiter_calls`, jadi layar waiters yang baru dibuka tetap melihatnya lewat `GET /sessions/active`, dan setelah
+didatangi tetap tercatat di `GET /waiter-calls`. Kabar `pelayan:dipanggil` dikirim ke room `waiters` (manager ikut) dan room kunjungan.
+
+Panggilan yang **belum ditangani** tidak diulang: menekan lagi dijawab **200** dengan waktu panggilan yang sama dan
+**tanpa** kabar baru, supaya waiters tidak dibanjiri. Panggilan baru dijawab **201**.
+
+**201 / 200:** `{ "panggil_pelayan": "2026-11-22T05:52:00.000Z" }`
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 404 | Token salah | `Kunjungan tidak ditemukan` |
+| 409 | Kunjungan sudah selesai | `Kunjungan sudah selesai` |
+| 429 | Lebih dari 5 kali dalam 10 menit per kunjungan | `Terlalu sering memanggil pelayan, tunggu sebentar` |
 
 ### `POST /public/recommendations`
 
@@ -1686,6 +1746,8 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `meja:berubah` | reception, waiters | Duduk, selesai, meja dibersihkan | Meja yang berubah (bentuk `GET /tables`) |
 | `kunjungan:baru` | waiters, cashier | `POST /sessions` | Item `GET /sessions/active` |
 | `kunjungan:selesai` | waiters, cashier, kunjungan | Kunjungan diselesaikan | `{ id, meja, waktu_selesai }` |
+| `pelayan:dipanggil` | waiters, kunjungan | Tamu menekan "Panggil pelayan" (panggilan baru saja) | `{ id, meja, waktu_panggil }` |
+| `pelayan:ditangani` | waiters, kunjungan | Waiters menandai panggilan sudah didatangi | `{ id, meja }` |
 | `antrean:berubah` | reception | Daftar, dipanggil, batal panggil, duduk, hadir sebagian, dilewati, batal; pelanggan menyimpan/membatalkan pre-order | `{ aksi, antrean, urutan }`. `aksi` = `daftar` · `dipanggil` · `batal_panggil` · `duduk` · `hadir_sebagian` · `dilewati` · `batal` · `pre_order` · `pre_order_batal`. `antrean.posisi` terisi kalau masih menunggu (lainnya `null`); `urutan` = `[{ id, posisi }]` posisi terbaru SEMUA yang menunggu, untuk memperbarui setiap baris tanpa muat ulang |
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
 | `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking: { id, kode, status } }` (halaman booking mengambil ulang `GET /bookings`) |

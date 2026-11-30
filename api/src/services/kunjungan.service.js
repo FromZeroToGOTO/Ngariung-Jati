@@ -21,6 +21,7 @@ import { alasanTolakKedatangan, pengaturanBooking } from './aturan-booking.js';
 import { bentukMeja, kabarkanMeja, kueriMeja } from './meja.service.js';
 import { batalkanPreOrderMenunggu, ringkasPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
+import { kueriPanggilanTerbuka } from './panggilan-terbuka.js';
 
 const TIDAK_BISA_DIDUDUKKAN = 'Antrean ini tidak bisa didudukkan';
 
@@ -210,6 +211,7 @@ export const bacaNomorMejaKunjungan = async (idKunjungan, koneksi = db) => {
  * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas; tagihan yang
  * dibuka ulang karena pesanan tambahan (tanpa bagian aktif) dihitung belum_ada (aturan-tagihan.js).
  * bisa_pesan: false setelah tagihan lunas atau ada bagian yang dibayar. pin: PIN meja kunjungan ini (staf menyampaikannya).
+ * panggil_pelayan: waktu panggilan pelayan yang belum ditangani, atau null (panggil-pelayan.service.js).
  * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters); ikut menghitung pre-order dari
  * antrean tamu ini yang belum dikirim ke dapur (pre_order_menunggu).
  */
@@ -224,6 +226,7 @@ export const daftarKunjunganAktif = async () => {
       'k.jumlah_orang',
       'k.waktu_duduk',
       'k.pin',
+      kueriPanggilanTerbuka('k.id'),
       // Tanpa tagihan: b.status NULL, jadi CASE jatuh ke 'belum_ada' dan bisa_pesan = true
       db.raw(
         `CASE WHEN b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status <> 'dibatalkan')
@@ -259,6 +262,7 @@ export const daftarKunjunganAktif = async () => {
       status_tagihan: k.status_tagihan ?? 'belum_ada',
       bisa_pesan: k.bisa_pesan,
       pin: k.pin,
+      panggil_pelayan: k.panggil_pelayan,
     })),
   };
 };

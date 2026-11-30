@@ -4,6 +4,7 @@
  *   POST /api/v1/public/tables/:qr_token/access   tukar PIN kunjungan dengan token kunjungan (batas percobaan)
  *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur, wajib session_token (5 / 5 menit per kunjungan)
  *   GET  /api/v1/public/sessions/:token           pesanan, total sementara, status tagihan
+ *   POST /api/v1/public/sessions/:token/call-waiter  panggil pelayan ke meja (5 kali / 10 menit per kunjungan)
  *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
  */
 import { Router } from 'express';
@@ -21,6 +22,7 @@ import {
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
+import { panggilPelayan } from '../services/panggil-pelayan.service.js';
 import { skemaSurvei } from './survei.routes.js';
 import { skemaBagiTagihan } from './tagihan.routes.js';
 
@@ -103,6 +105,19 @@ const batasTagihan = hanyaTokenSah(
   'token',
 );
 
+// Panggil pelayan: dihitung per kunjungan (semua HP di meja berbagi jatah). Panggilan yang masih menunggu tidak
+// mengirim kabar baru, jadi batas ini hanya menahan HP yang terus menekan
+const batasPanggilPelayan = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'panggil_pelayan',
+    maks: 5,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering memanggil pelayan, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+
 export const mejaPublikRoutes = Router();
 
 mejaPublikRoutes.get('/:qr_token', validate({ params: skemaQr }), async (req, res) => {
@@ -165,6 +180,11 @@ kunjunganPublikRoutes.post(
     res.status(200).json({ status: 'success', data: hasil });
   },
 );
+
+kunjunganPublikRoutes.post('/:token/call-waiter', validate({ params: skemaToken }), batasPanggilPelayan, async (req, res) => {
+  const { panggil_pelayan: waktu, baru } = await panggilPelayan(req.params.token);
+  res.status(baru ? 201 : 200).json({ status: 'success', data: { panggil_pelayan: waktu } });
+});
 
 // Kelompok I: survei setelah lunas (maks 24 jam, sekali). Analisis AI menyusul di belakang layar
 kunjunganPublikRoutes.post('/:token/survey', validate({ params: skemaToken, body: skemaSurvei }), async (req, res) => {

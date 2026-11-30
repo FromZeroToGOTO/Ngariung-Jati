@@ -17,7 +17,10 @@ import "./HalamanWaiters.css";
 // Tab Antar: pre-order tamu yang sudah duduk (kirim ke dapur: POST /orders/:id/confirm), pesanan siap diantar
 // (PATCH status disajikan), dan menu batal yang wajib disampaikan ke meja.
 // Tab Meja: kunjungan aktif -> catat pesanan untuk tamu yang perlu dibantu (/waiters/pesan/:id).
-// Real-time: pesanan:siap (bunyi + getar + toast), menu batal, perubahan pesanan dan kunjungan.
+// Tab Antar juga menampilkan meja yang memanggil pelayan (GET /sessions/active, panggil_pelayan), paling lama di atas;
+// "Sudah didatangi" -> PATCH /sessions/:id/call-waiter/handled; kartunya hilang tetapi tetap tercatat di riwayat hari ini
+// (GET /waiter-calls, di bawah tab Antar).
+// Real-time: pesanan:siap dan pelayan:dipanggil (bunyi + getar + toast), menu batal, perubahan pesanan dan kunjungan.
 
 const STATUS_DUDUK = ["duduk", "hadir_sebagian"];
 
@@ -30,6 +33,7 @@ export default function HalamanWaiters() {
   const [preOrder, setPreOrder] = useState(null); // pre-order tamu yang sudah duduk, belum dikirim ke dapur
   const [batal, setBatal] = useState(null);
   const [kunjungan, setKunjungan] = useState(null);
+  const [riwayat, setRiwayat] = useState(null); // riwayat panggil pelayan hari ini
   const [batalPreOrder, setBatalPreOrder] = useState(null);
   const [habisPreOrder, setHabisPreOrder] = useState(null); // { pesanan, habis: [{ message, order_item_id }] }
   const [galat, setGalat] = useState("");
@@ -43,17 +47,19 @@ export default function HalamanWaiters() {
     try {
       // Semua halaman: dulu hanya 100 terbaru, padahal pre-order yang sudah duduk justru yang paling lama dipesan
       // (saat ramai bisa terpotong dan tidak pernah dikirim ke dapur)
-      const [siapSaji, semuaPreOrder, rBatal, rKunjungan] = await Promise.all([
+      const [siapSaji, semuaPreOrder, rBatal, rKunjungan, rRiwayat] = await Promise.all([
         ambilSemuaHalaman("/orders", { status: "siap_saji" }),
         ambilSemuaHalaman("/orders", { status: "pre_order" }),
         api.get("/orders/cancelled-items"),
         api.get("/sessions/active"),
+        api.get("/waiter-calls"),
       ]);
       setSiap(siapSaji.items);
       // Yang masih antre belum bisa dikirim; paling lama dipesan di atas
       setPreOrder(semuaPreOrder.items.filter((p) => STATUS_DUDUK.includes(p.antrean?.status)).reverse());
       setBatal(rBatal.data.data.items);
       setKunjungan(rKunjungan.data.data.items);
+      setRiwayat(rRiwayat.data.data.items);
       setSekarang(Date.now());
       setGalat("");
     } catch (error) {
@@ -81,6 +87,11 @@ export default function HalamanWaiters() {
       "pesanan:baru": muatSebentarLagi,
       "kunjungan:baru": muatSebentarLagi,
       "kunjungan:selesai": muatSebentarLagi,
+      "pelayan:dipanggil": (isi) => {
+        beriTahu(`Meja ${isi.meja.join(" + ")} memanggil pelayan`);
+        muatSebentarLagi();
+      },
+      "pelayan:ditangani": muatSebentarLagi,
     },
     () => void muat(),
   );
@@ -151,7 +162,11 @@ export default function HalamanWaiters() {
     }
   }
 
-  const jumlahAntar = (preOrder?.length ?? 0) + (siap?.length ?? 0) + (batal?.length ?? 0);
+  // Meja yang memanggil pelayan, paling lama menunggu di atas
+  const dipanggil = (kunjungan ?? [])
+    .filter((k) => k.panggil_pelayan)
+    .sort((a, b) => new Date(a.panggil_pelayan) - new Date(b.panggil_pelayan));
+  const jumlahAntar = dipanggil.length + (preOrder?.length ?? 0) + (siap?.length ?? 0) + (batal?.length ?? 0);
 
   return (
     <KerangkaStaf
@@ -189,6 +204,46 @@ export default function HalamanWaiters() {
 
       {tab === "antar" ? (
         <div className="waiters" role="tabpanel" aria-label="Antar">
+          {dipanggil.length > 0 && (
+            <section aria-labelledby="judul-dipanggil">
+              <div className="bagian__kepala">
+                <h2 id="judul-dipanggil">
+                  Tamu memanggil <span className="bagian__hitung">{dipanggil.length}</span>
+                </h2>
+                <p className="teks-redup">Datangi mejanya, lalu tandai sudah didatangi</p>
+              </div>
+              <div className="waiters__tumpuk">
+                {dipanggil.map((k) => {
+                  const nomor = k.meja.map((m) => m.nomor).join(" + ");
+                  return (
+                    <article key={k.id} className="kartu kartu-antar kartu-panggil muncul">
+                      <header className="kartu-antar__kepala">
+                        <p className="kartu-antar__meja">{nomor}</p>
+                        <p className="kartu-antar__waktu angka">
+                          <Ikon nama="lonceng" ukuran={16} />
+                          {menitSejak(k.panggil_pelayan, sekarang) === 0
+                            ? "baru saja"
+                            : `${menitSejak(k.panggil_pelayan, sekarang)} mnt lalu`}
+                        </p>
+                      </header>
+                      <button
+                        type="button"
+                        className="tombol tombol--utama tombol--besar"
+                        disabled={sedang === `panggil-${k.id}`}
+                        onClick={() =>
+                          aksi(`panggil-${k.id}`, () => api.patch(`/sessions/${k.id}/call-waiter/handled`), `Panggilan meja ${nomor} selesai`)
+                        }
+                      >
+                        {sedang === `panggil-${k.id}` ? <span className="spinner" aria-hidden="true" /> : <Ikon nama="centang" />}
+                        Sudah didatangi
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {preOrder?.length > 0 && (
             <section aria-labelledby="judul-pre-order">
               <div className="bagian__kepala">
@@ -332,6 +387,26 @@ export default function HalamanWaiters() {
               </ul>
             )}
           </section>
+          {riwayat?.length > 0 && (
+            <details className="riwayat-panggil">
+              <summary>
+                Riwayat panggilan hari ini <span className="bagian__hitung">{riwayat.length}</span>
+              </summary>
+              <ul>
+                {riwayat.map((r) => (
+                  <li key={r.id}>
+                    <span className="riwayat-panggil__meja">{r.meja.join(" + ")}</span>
+                    <span className="teks-redup angka">
+                      {formatJamWib(r.waktu_panggil)}
+                      {r.waktu_ditangani
+                        ? ` · didatangi ${formatJamWib(r.waktu_ditangani)}${r.ditangani_oleh ? ` oleh ${r.ditangani_oleh}` : ""} (${r.lama_menunggu_menit} mnt)`
+                        : " · masih menunggu"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
       ) : (
         <div role="tabpanel" aria-label="Meja">
@@ -349,6 +424,7 @@ export default function HalamanWaiters() {
                       {k.jumlah_orang} orang · duduk {menitSejak(k.waktu_duduk, sekarang)} mnt · {k.jumlah_pesanan} pesanan · PIN{" "}
                       <strong>{k.pin}</strong>
                     </p>
+                    {k.panggil_pelayan && <span className="tag tag--aksen">Memanggil pelayan</span>}
                     {k.pre_order_menunggu && <span className="tag tag--aksen">Pre-order belum dikirim</span>}
                     {LABEL_TAGIHAN[k.status_tagihan] && <span className="tag">{LABEL_TAGIHAN[k.status_tagihan]}</span>}
                   </div>

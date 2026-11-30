@@ -9,7 +9,7 @@ import { FormSurvei, TerimaKasihSurvei } from "../components/Survei";
 import { DialogBagiTagihan, DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { FOTO_SAUNG } from "../data/foto";
-import { formatRupiah } from "../lib/antrean";
+import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import {
   ambilKeranjang,
@@ -31,7 +31,8 @@ import "./HalamanKunjungan.css";
 // Data: GET /public/sessions/:token + GET /public/menu. Pesan: POST /public/tables/:qr_token/orders dengan
 // session_token = token halaman ini (didapat lewat PIN meja di HalamanScanMeja).
 // Tagihan SIMULASI: POST/GET /public/sessions/:token/bill, bayar QRIS: POST .../payments/:id/confirm.
-// Real-time: room kunjungan (status pesanan, menu batal, tagihan, kunjungan selesai) dan room menu (habis / ada lagi).
+// Real-time: room kunjungan (status pesanan, menu batal, tagihan, kunjungan selesai, panggil pelayan) dan room menu.
+// Panggil pelayan: POST /public/sessions/:token/call-waiter, hanya dari HP yang membuka meja lewat PIN (sama dengan memesan).
 // "Event = kabar, REST = sumber kebenaran": setiap kabar kunjungan, data diambil ulang; ditambah cadangan 30 detik.
 
 const AMBIL_ULANG_MS = 30_000;
@@ -165,6 +166,7 @@ export default function HalamanKunjungan() {
   const [bukaBagi, setBukaBagi] = useState(false);
   // Disimpan id-nya saja: kalau bagian itu keburu dibayar dari HP lain / kasir, dialognya tertutup sendiri
   const [idBayarQris, setIdBayarQris] = useState(null);
+  const [memanggil, setMemanggil] = useState(false);
   const jedaMuat = useRef(null);
   const saring = useSaringMenu(menu);
 
@@ -212,7 +214,14 @@ export default function HalamanKunjungan() {
       void muatSesi();
       void muatMenu();
     });
-    for (const nama of ["pesanan:status", "pesanan:item_batal", "kunjungan:selesai", "tagihan:berubah"]) {
+    for (const nama of [
+      "pesanan:status",
+      "pesanan:item_batal",
+      "kunjungan:selesai",
+      "tagihan:berubah",
+      "pelayan:dipanggil",
+      "pelayan:ditangani",
+    ]) {
       socket.on(nama, muatSebentarLagi);
     }
     socket.on("menu:ketersediaan", (kabar) => setMenu((lama) => terapkanKetersediaan(lama, kabar)));
@@ -313,6 +322,21 @@ export default function HalamanKunjungan() {
     await muatSesi();
   }
 
+  async function panggilPelayan() {
+    setMemanggil(true);
+    try {
+      const jawaban = await api.post(`/public/sessions/${token}/call-waiter`);
+      // 200 = panggilan sebelumnya (mis. dari HP lain di meja ini) masih menunggu
+      tampilkan(jawaban.status === 201 ? "Pelayan dipanggil, mohon tunggu sebentar" : "Pelayan sudah dipanggil, mohon tunggu sebentar");
+      await muatSesi();
+    } catch (error) {
+      tampilkan(getErrorMessage(error), "galat");
+      if (error.response?.status === 409) void muatSesi();
+    } finally {
+      setMemanggil(false);
+    }
+  }
+
   async function kirimSurvei(body) {
     let jawaban;
     try {
@@ -407,6 +431,31 @@ export default function HalamanKunjungan() {
           <button type="button" className="tombol tombol--garis" onClick={() => setTab("tagihan")}>
             Beri penilaian
           </button>
+        </div>
+      )}
+
+      {aktif && (qrToken || sesi.panggil_pelayan) && (
+        <div className={"kartu panggil-pelayan" + (sesi.panggil_pelayan ? " panggil-pelayan--menunggu" : "")} aria-live="polite">
+          <Ikon nama="lonceng" />
+          <p className="panggil-pelayan__teks">
+            {sesi.panggil_pelayan ? (
+              <>
+                <strong>Pelayan sudah dipanggil</strong>
+                <span className="teks-redup">Sejak {formatJamWib(sesi.panggil_pelayan)}, mohon tunggu sebentar</span>
+              </>
+            ) : (
+              <>
+                <strong>Butuh bantuan?</strong>
+                <span className="teks-redup">Pelayan akan datang ke meja ini</span>
+              </>
+            )}
+          </p>
+          {!sesi.panggil_pelayan && (
+            <button type="button" className="tombol tombol--garis" disabled={memanggil} onClick={() => void panggilPelayan()}>
+              {memanggil && <span className="spinner" aria-hidden="true" />}
+              Panggil pelayan
+            </button>
+          )}
         </div>
       )}
 

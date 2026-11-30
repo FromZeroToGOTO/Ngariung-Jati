@@ -31,7 +31,8 @@ lalu tulis pertanyaan atau usulan perubahan di grup sebelum tanggal kunci.
    [surveys](#12-surveys--survei-kepuasan) ·
    [settings](#13-settings--pengaturan) ·
    [analytics_imports](#14-analytics_imports--upload-data-penjualan-migration-007) ·
-   [analytics_rows](#15-analytics_rows--isi-data-penjualan)
+   [analytics_rows](#15-analytics_rows--isi-data-penjualan) ·
+   [waiter_calls](#16-waiter_calls--panggil-pelayan-migration-009)
 4. [Data awal](#data-awal)
 5. [Untuk tiap anggota tim](#untuk-tiap-anggota-tim)
 6. [Pertanyaan untuk PIC](#pertanyaan-untuk-pic)
@@ -599,6 +600,26 @@ Satu baris = **total satu menu + ukuran pada satu tanggal**. Bentuknya mengikuti
 **Unik:** (`tanggal`, `lower(nama_menu)`, `lower(nama_varian)`): data tidak pernah dobel, tanpa beda huruf
 besar-kecil. **Upload ulang** sebuah tanggal menghapus semua baris tanggal itu lalu menulis yang baru (dalam satu
 transaksi, upload bersamaan bergiliran lewat advisory lock). Index tambahan: `import_id`, `menu_variant_id`.
+
+---
+
+## 16. `waiter_calls` — Panggil pelayan (migration 009)
+
+Satu baris = satu kali tamu menekan "Panggil pelayan" di HP meja (`POST /public/sessions/:token/call-waiter`, 30 Nov).
+Saat waiters menekan "Sudah didatangi" (`PATCH /sessions/:id/call-waiter/handled`) barisnya diberi waktu dan nama
+yang menangani, **tidak dihapus**, jadi tabel ini sekaligus riwayat (`GET /waiter-calls`).
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | Kunjungan yang memanggil. `ON DELETE CASCADE` |
+| `waktu_panggil` | TIMESTAMPTZ | ✅ | Bawaan `now()` |
+| `waktu_ditangani` | TIMESTAMPTZ | — | Kosong = **masih menunggu** (panggilan terbuka). `CHECK >= waktu_panggil` |
+| `ditangani_oleh` | BIGINT → `users.id` | — | Staf yang menekan "Sudah didatangi". `ON DELETE SET NULL` |
+
+**Unik parsial:** satu kunjungan paling banyak punya **satu** panggilan terbuka (`dining_session_id` WHERE
+`waktu_ditangani IS NULL`), jadi tamu yang menekan berkali-kali tidak membuat panggilan dobel. Index tambahan:
+`dining_session_id`, `waktu_panggil`.
 
 ---
 

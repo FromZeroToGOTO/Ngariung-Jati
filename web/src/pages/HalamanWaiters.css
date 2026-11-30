@@ -117,6 +117,16 @@
   color: var(--oranye-gelap);
 }
 
+/* Tamu memanggil pelayan: warna emas supaya beda dari pesanan siap (hijau) dan pre-order (oranye) */
+.kartu-antar.kartu-panggil {
+  background: #fdf5e4;
+  border-color: var(--sp-gold);
+}
+
+.kartu-panggil .kartu-antar__waktu {
+  color: var(--sp-label);
+}
+
 .kartu-pre-order__catatan {
   font-size: 13px;
   color: var(--cokelat-teks);
@@ -198,3 +208,45 @@
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   }
 }
+
+/* ---------- Riwayat panggil pelayan (di bawah tab Antar, tertutup bawaan) ---------- */
+.riwayat-panggil {
+  margin-top: 8px;
+  padding: 12px 16px;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis);
+  border-radius: 16px;
+}
+
+.riwayat-panggil summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.riwayat-panggil ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riwayat-panggil li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-top: 8px;
+  font-size: 14px;
+  border-top: 1px solid var(--garis);
+}
+
+.riwayat-panggil__meja {
+  min-width: 48px;
+  font-weight: 700;
+}
+

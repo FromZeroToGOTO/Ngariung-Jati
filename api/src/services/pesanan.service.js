@@ -23,6 +23,7 @@ import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { formatNomorAntrean } from './antrean.service.js';
 import { bacaTagihanKunjungan, bukaUlangTagihan, kabarkanTagihanDibukaUlang } from './aturan-tagihan.js';
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
+import { bacaPanggilanTerbuka } from './panggilan-terbuka.js';
 import { adaPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
@@ -365,6 +366,8 @@ export const lihatKunjunganPublik = async (token) => {
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
     // Supaya HP bisa menampilkan "terima kasih" (bukan formulir) saat halaman dibuka lagi
     survei_terisi: Boolean(survei),
+    // Panggilan pelayan yang belum ditangani (panggil-pelayan.service.js)
+    panggil_pelayan: aktif ? await bacaPanggilanTerbuka(kunjungan.id) : null,
   };
 };
 

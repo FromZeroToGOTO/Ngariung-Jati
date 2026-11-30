@@ -15,6 +15,7 @@ import { laporanRoutes, pembayaranRoutes, tagihanRoutes } from './tagihan.routes
 import { surveiRoutes } from './survei.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import infoPublikRoutes from './info-publik.routes.js';
+import panggilanRoutes from './panggilan.routes.js';
 import analitikRoutes from './analitik.routes.js';
 import { bookingPublikRoutes, bookingStafRoutes } from './booking.routes.js';
 
@@ -33,6 +34,7 @@ router.use('/public/bookings', bookingPublikRoutes);
 router.use('/bookings', bookingStafRoutes);
 router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
+router.use('/waiter-calls', panggilanRoutes);
 router.use('/public/menu', menuPublikRoutes);
 router.use('/menu', menuStafRoutes);
 router.use('/menu-variants', varianMenuRoutes);
