@@ -17,7 +17,7 @@ export const NAMA_PERAN = {
 
 export const DESKRIPSI_PERAN = {
   penerima_tamu: "Antrean & meja",
-  waiters: "Catat pesanan",
+  waiters: "Pesanan, antrean & meja",
   dapur: "Kitchen Display",
   kasir: "Tagihan & laporan",
   manager: "Dashboard, survei, prediksi kepadatan",
@@ -37,7 +37,9 @@ const KASIR = { ke: "/kasir", label: "Kasir", ikon: "struk" };
 
 export const NAVIGASI_PER_PERAN = {
   penerima_tamu: [ANTREAN, MEJA, BOOKING],
-  waiters: [WAITERS, MENU_HABIS],
+  // Waiters juga membuka halaman penerima tamu (30 Nov): di lapangan merekalah yang mendudukkan tamu dan
+  // mengosongkan meja
+  waiters: [WAITERS, ANTREAN, MEJA, BOOKING, MENU_HABIS],
   dapur: [DAPUR, MENU_HABIS],
   kasir: [KASIR],
   manager: [

@@ -69,7 +69,8 @@ export default function App() {
                 <Route path="/kunjungan/:token" element={<HalamanKunjungan />} />
 
                 {/* Staf: wajib login + peran sesuai. Manager boleh membuka semua halaman staf (kontrak API) */}
-                <Route element={<RuteStaf peranDiizinkan={["penerima_tamu", "manager"]} />}>
+                {/* Waiters juga mengurus tamu datang, booking, dan meja (30 Nov) */}
+                <Route element={<RuteStaf peranDiizinkan={["penerima_tamu", "waiters", "manager"]} />}>
                   <Route path="/penerima-tamu" element={<HalamanAntrean />} />
                   <Route path="/penerima-tamu/meja" element={<HalamanMeja />} />
                   <Route path="/penerima-tamu/booking" element={<HalamanBookingStaf />} />
