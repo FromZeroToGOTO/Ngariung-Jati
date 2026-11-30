@@ -62,6 +62,8 @@ Tim memakai **satu branch `main`** saja (tanpa branch fitur dan Pull Request).
 1. Selalu `git pull --rebase` sebelum mulai bekerja dan sebelum push.
 2. Commit kecil dengan pesan jelas, misal `feat(api): endpoint login per peran`.
 3. Pastikan `npm test` (api) dan `npm run lint` (web) lulus sebelum push, lalu cek CI tetap hijau setelah push.
+   `npm test` memakai database terpisah `sumping_test` (dibuat dan di-migrate otomatis di Postgres Docker yang
+   sama), jadi data dev di database `sumping` tidak berubah.
 4. Migration yang sudah di-push **tidak diedit lagi**; perubahan tabel dibuat sebagai migration baru.
 5. **Jangan pernah commit `.env`, API key, atau data pribadi.** Hanya data dummy/sintetis.
 
