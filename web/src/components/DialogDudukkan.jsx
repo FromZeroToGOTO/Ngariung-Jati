@@ -3,6 +3,7 @@ import { formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
+import InputAngka from "./InputAngka";
 import "./DialogDudukkan.css";
 
 const MAKS_MEJA = 4; // POST /sessions: 1-4 meja, meja pertama = meja utama
@@ -223,7 +224,10 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
           >
             <Ikon nama="kurang" />
           </button>
-          <output aria-live="polite">{jumlah} orang</output>
+          <span className="stepper__isi">
+            <InputAngka nilai={jumlah} min={1} maks={maksOrang} onUbah={setJumlah} label="Jumlah orang, ketik angkanya" />
+            <span aria-hidden="true">orang</span>
+          </span>
           <button
             type="button"
             className="tombol tombol--garis"

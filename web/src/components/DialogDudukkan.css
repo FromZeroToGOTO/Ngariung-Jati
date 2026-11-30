@@ -6,7 +6,12 @@
 }
 
 .dudukkan__jumlah .stepper {
-  grid-template-columns: 48px 96px 48px;
+  /* Kolom tengah muat kotak angka + "orang" (components/InputAngka.jsx) */
+  grid-template-columns: 48px 136px 48px;
+}
+
+.dudukkan__jumlah .input-angka {
+  width: 3.5rem;
 }
 
 /* Antrean dengan pre-order: kirim ke dapur sekalian saat duduk */

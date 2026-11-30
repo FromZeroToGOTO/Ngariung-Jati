@@ -355,6 +355,24 @@
   text-align: center;
 }
 
+/* Jumlah orang bagi rata: angka bisa diketik, kolom tengah lebih lebar */
+.porsi--ketik {
+  grid-template-columns: 40px 48px 40px;
+}
+
+.porsi--ketik .input-angka {
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  font-size: 15px;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+.porsi--ketik .input-angka:hover:not(:disabled) {
+  border-color: var(--garis-kuat);
+}
+
 /* ---------- QRIS simulasi ---------- */
 .qris {
   display: flex;

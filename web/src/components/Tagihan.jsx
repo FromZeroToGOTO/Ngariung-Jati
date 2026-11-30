@@ -4,6 +4,7 @@ import { getErrorMessage } from "../lib/api";
 import { LABEL_CARA_BAGI, LABEL_METODE, namaBagian, namaItem } from "../lib/tagihan";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
+import InputAngka from "./InputAngka";
 import "./Tagihan.css";
 
 // Tampilan tagihan SIMULASI, dipakai HP pelanggan dan kasir:
@@ -18,16 +19,23 @@ export function TandaSimulasi() {
   );
 }
 
-/** Pengatur angka kecil: porsi per orang, jumlah orang bagi rata */
-function PengaturPorsi({ nilai, min = 0, maks, label, onUbah }) {
+/**
+ * Pengatur angka kecil: porsi per orang, jumlah orang bagi rata.
+ * bisaKetik: angkanya bisa diketik langsung (jumlah orang bagi rata, sampai 30), bukan hanya - / +.
+ */
+function PengaturPorsi({ nilai, min = 0, maks, label, onUbah, bisaKetik = false }) {
   return (
-    <div className="porsi" role="group" aria-label={label}>
+    <div className={"porsi" + (bisaKetik ? " porsi--ketik" : "")} role="group" aria-label={label}>
       <button type="button" onClick={() => onUbah(nilai - 1)} disabled={nilai <= min} aria-label={`Kurangi ${label}`}>
         <Ikon nama="kurang" ukuran={14} />
       </button>
-      <output className="angka" aria-live="polite">
-        {nilai}
-      </output>
+      {bisaKetik ? (
+        <InputAngka nilai={nilai} min={min} maks={maks} onUbah={onUbah} label={`${label}, ketik angkanya`} />
+      ) : (
+        <output className="angka" aria-live="polite">
+          {nilai}
+        </output>
+      )}
       <button type="button" onClick={() => onUbah(nilai + 1)} disabled={nilai >= maks} aria-label={`Tambah ${label}`}>
         <Ikon nama="tambah" ukuran={14} />
       </button>
@@ -175,7 +183,7 @@ export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang 
         <div className="bagi__rata">
           <div className="bagi__baris">
             <span className="field__label">Dibagi untuk berapa orang</span>
-            <PengaturPorsi nilai={jumlahBagian} min={2} maks={30} label="jumlah orang" onUbah={(n) => setJumlahBagian(Math.max(2, Math.min(30, n)))} />
+            <PengaturPorsi bisaKetik nilai={jumlahBagian} min={2} maks={30} label="jumlah orang" onUbah={(n) => setJumlahBagian(Math.max(2, Math.min(30, n)))} />
           </div>
           {!rataTerlaluKecil && (
             <p className="bagi__pratinjau angka">

@@ -1,9 +1,11 @@
 import Ikon from "./Ikon";
+import InputAngka from "./InputAngka";
 
 const PILIHAN = [1, 2, 3, 4, 5];
 
 /**
- * Jumlah orang: ketuk sekali untuk 1–5 orang, "6+" membuka pengatur untuk rombongan besar.
+ * Jumlah orang: ketuk sekali untuk 1–5 orang, "6+" membuka pengatur untuk rombongan besar: angkanya bisa diketik
+ * langsung atau diubah dengan tombol - / +.
  * idLabel menghubungkan grup ini dengan label di atasnya (aria-labelledby).
  */
 export default function PilihJumlahOrang({ nilai, onUbah, maks, disabled = false, idLabel, idError }) {
@@ -39,7 +41,10 @@ export default function PilihJumlahOrang({ nilai, onUbah, maks, disabled = false
           >
             <Ikon nama="kurang" />
           </button>
-          <output aria-live="polite">{nilai} orang</output>
+          <span className="stepper__isi">
+            <InputAngka nilai={nilai} min={6} maks={maks} onUbah={onUbah} disabled={disabled} label="Jumlah orang, ketik angkanya" />
+            <span aria-hidden="true">orang</span>
+          </span>
           <button
             type="button"
             className="tombol tombol--garis"
