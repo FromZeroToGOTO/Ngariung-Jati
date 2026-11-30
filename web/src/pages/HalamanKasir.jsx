@@ -212,7 +212,7 @@ export default function HalamanKasir() {
   async function selesaikan(k) {
     try {
       await api.patch(`/sessions/${k.id}/finish`);
-      tampilkan(`Kunjungan meja ${namaMeja(k)} selesai, meja perlu dibersihkan`);
+      tampilkan(`Kunjungan meja ${namaMeja(k)} selesai, meja sudah kosong`);
       setAkanSelesai(null);
     } catch (error) {
       tampilkan(getErrorMessage(error), "galat");
@@ -456,7 +456,7 @@ export default function HalamanKasir() {
       {akanSelesai && (
         <DialogKonfirmasi
           judul={`Selesaikan kunjungan meja ${namaMeja(akanSelesai)}?`}
-          pesan="Tagihan sudah lunas. Meja ditandai perlu dibersihkan dan HP tamu tidak bisa memesan lagi."
+          pesan="Tagihan sudah lunas. Meja langsung kosong dan bisa dipakai tamu berikutnya, dan HP tamu tidak bisa memesan lagi."
           labelSetuju="Selesaikan"
           onSetuju={() => selesaikan(akanSelesai)}
           onTutup={() => setAkanSelesai(null)}
