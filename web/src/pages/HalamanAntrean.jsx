@@ -20,9 +20,17 @@ const KAPASITAS_MEJA_TERBESAR = 6;
 const SOROT_BARU_MS = 1600;
 const SISA_HAMPIR_DETIK = 60;
 
+// Selalu WIB walau zona waktu perangkat salah setel, sama dengan aturan "hari ini" dan jam buka di backend
 function formatTanggalJam(tanggal) {
-  const hari = tanggal.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
-  const jam = tanggal.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+  const hari = tanggal.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const jam = tanggal
+    .toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })
+    .replace(":", ".");
   return `${hari}, ${jam}`;
 }
 
