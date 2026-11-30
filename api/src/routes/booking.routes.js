@@ -8,7 +8,7 @@
  *   GET   /api/v1/public/bookings/:token               lihat booking
  *   PATCH /api/v1/public/bookings/:token/cancel        batalkan booking
  *
- * Staf (penerima tamu + manager):
+ * Staf (penerima tamu, waiters, manager; waiters ikut mengurus booking sejak 30 Nov):
  *   GET   /api/v1/bookings?tanggal=&status=&cari=      daftar satu tanggal (+ ringkasan), dibagi per halaman
  *   GET   /api/v1/bookings/dates, /bookings/slots      sama dengan publik, tanpa aturan N jam sebelumnya
  *   POST  /api/v1/bookings                             catat booking (mis. dari WhatsApp), tanpa batas 429
@@ -89,10 +89,10 @@ bookingPublikRoutes.patch('/:token/cancel', validate({ params: skemaToken }), as
   res.status(200).json({ status: 'success', data: await batalkanBookingPublik(req.params.token) });
 });
 
-// ----- Penerima tamu + manager -----
+// ----- Penerima tamu, waiters, manager -----
 
 export const bookingStafRoutes = Router();
-const akses = aksesStaf('penerima_tamu');
+const akses = aksesStaf('penerima_tamu', 'waiters');
 
 bookingStafRoutes.get('/', akses, validate({ query: skemaDaftar }), async (req, res) => {
   res.status(200).json({ status: 'success', data: await daftarBookingStaf(req.validatedQuery) });

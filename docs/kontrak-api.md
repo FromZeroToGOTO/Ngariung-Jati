@@ -181,11 +181,11 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | D | `POST /public/bookings` | 🌐 | T | 3 |
 | D | `GET /public/bookings/:token` | 🌐 | T | 3 |
 | D | `PATCH /public/bookings/:token/cancel` | 🌐 | T | 3 |
-| D | `GET /bookings` | P M | T | 3 |
-| D | `GET /bookings/dates` | P M | T | 3 |
-| D | `GET /bookings/slots` | P M | T | 3 |
-| D | `POST /bookings` | P M | T | 3 |
-| D | `PATCH /bookings/:id/status` | P M | T | 3 |
+| D | `GET /bookings` | P W M | T | 3 |
+| D | `GET /bookings/dates` | P W M | T | 3 |
+| D | `GET /bookings/slots` | P W M | T | 3 |
+| D | `POST /bookings` | P W M | T | 3 |
+| D | `PATCH /bookings/:id/status` | P W M | T | 3 |
 | E | `GET /public/menu` | 🌐 | W | 2 |
 | E | `GET /public/menu/:id/reviews` | 🌐 | T | 4 |
 | E | `GET /menu` | P W D K M | W | 2 |

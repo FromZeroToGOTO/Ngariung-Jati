@@ -99,7 +99,7 @@ before(async () => {
 
   const akun = await db('users')
     .insert(
-      ['penerima_tamu', 'waiters', 'manager'].map((peran) => ({
+      ['penerima_tamu', 'waiters', 'dapur', 'manager'].map((peran) => ({
         nama: `BK ${peran}`,
         username: `bk_${peran}`,
         password_hash: 'x',
@@ -510,10 +510,12 @@ test('GET /public/bookings/:token dan batal: bentuk data, 404, 409 kalau sudah t
 
 // ===== Staf =====
 
-test('akses staf: tanpa login 401, waiters 403, penerima tamu dan manager boleh', async () => {
+test('akses staf: tanpa login 401, dapur 403, penerima tamu, waiters, dan manager boleh', async () => {
   assert.equal((await request(app).get('/api/v1/bookings')).status, 401);
-  assert.equal((await sebagai('waiters').get('/bookings')).status, 403);
-  assert.equal((await sebagai('waiters').post('/bookings', dataBooking())).status, 403);
+  assert.equal((await sebagai('dapur').get('/bookings')).status, 403);
+  assert.equal((await sebagai('dapur').post('/bookings', dataBooking())).status, 403);
+  assert.equal((await sebagai('waiters').get('/bookings')).status, 200, 'waiters ikut mengurus booking (30 Nov)');
+  assert.equal((await sebagai('waiters').get('/bookings/dates')).status, 200);
   assert.equal((await penerima.get('/bookings')).status, 200);
   assert.equal((await sebagai('manager').get('/bookings/dates')).status, 200);
 });
