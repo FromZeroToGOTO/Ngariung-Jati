@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: tanda menu terlaris, panggil pelayan dari HP meja, PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: ulasan dan rating per menu, tanda menu terlaris, panggil pelayan dari HP meja, PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -139,6 +139,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /public/queue/:token/pre-order` | 10 kali dalam 10 menit per antrean |
 | `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
 | `POST /public/sessions/:token/call-waiter` | 5 kali dalam 10 menit per kunjungan (semua HP di meja itu berbagi jatah) |
+| `POST /public/sessions/:token/menu-reviews` | 10 kali dalam 10 menit per kunjungan |
 
 ### Pola yang dipakai berulang
 
@@ -186,6 +187,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | D | `POST /bookings` | P M | T | 3 |
 | D | `PATCH /bookings/:id/status` | P M | T | 3 |
 | E | `GET /public/menu` | 🌐 | W | 2 |
+| E | `GET /public/menu/:id/reviews` | 🌐 | T | 4 |
 | E | `GET /menu` | P W D K M | W | 2 |
 | E | `PATCH /menu/:id/availability` | W D M | W | 2 |
 | E | `PATCH /menu-variants/:id/availability` | W D M | W | 2 |
@@ -216,6 +218,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | H | `PATCH /payments/:id/pay` | K M | W | 2 |
 | H | `GET /reports/daily` | K M | W | 2 |
 | I | `POST /public/sessions/:token/survey` | 🌐 | W | 2 |
+| I | `POST /public/sessions/:token/menu-reviews` | 🌐 | T | 4 |
 | I | `GET /surveys` | M | W | 3 |
 | I | `GET /surveys/summary` | M | W | 3 |
 | J | `POST /public/assistant/chat` | 🌐 | W | 2 |
@@ -777,7 +780,8 @@ Hanya menu dan varian `aktif`. Menu habis **tetap dikirim** dengan `bisa_dipesan
         "items": [
           {
             "id": 1, "nama": "Bakakak Ayam Kampung", "deskripsi": "…", "satuan": null,
-            "tag": ["ayam", "bakar"], "andalan": true, "terlaris": true, "foto_url": "https://…",
+            "tag": ["ayam", "bakar"], "andalan": true, "terlaris": true, "rating": { "rata_rata": 4.6, "jumlah": 12 },
+            "foto_url": "https://…",
             "tersedia": true, "bisa_dipesan": true, "harga_mulai": 120000,
             "varian": [
               { "id": 2, "nama": "Sedang", "harga": 120000, "tersedia": true,  "bisa_dipesan": true },
@@ -798,6 +802,24 @@ sambel, cemilan, dan aneka gorengan masing-masing 1. Kategori yang pesanannya da
 menu awal: makanan Bakakak Ayam Kampung, Nila Bakar, Cimplung, Ayam Goreng Bawang (PIC, [`info-pic.md`](info-pic.md));
 sambel Sambel Terasi; cemilan Tahu Gejrot; aneka gorengan Bala-bala; minuman Kelapa Murni, Teh Manis Panas,
 Es Jeruk Murni. Field yang sama ada di `GET /menu` dan jawaban `PATCH /menu/:id`.
+`rating` (30 Nov): rata-rata bintang ulasan menu (1 angka di belakang koma) dan jumlah ulasannya, dari ulasan yang tidak
+disembunyikan manager; `null` kalau belum ada ulasan. Teks ulasan diambil terpisah lewat `GET /public/menu/:id/reviews`.
+
+### `GET /public/menu/:id/reviews?page=1&limit=10`
+
+Teks ulasan satu menu untuk tombol "Lihat ulasan" (30 Nov), **terbaru di atas**. Hanya ulasan yang berteks dan tidak
+disembunyikan. Anonim: tanpa meja, nama, atau data kunjungan. `limit` 1–50 (bawaan 10).
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [ { "id": 31, "rating": 5, "ulasan": "Ayamnya empuk, bumbunya meresap", "waktu": "2026-11-30T05:10:00.000Z" } ],
+    "meta": { "page": 1, "limit": 10, "total": 7 }
+  }
+}
+```
+**404** `Menu tidak ditemukan` (tidak ada atau tidak dijual). **400** `page`/`limit` salah.
 Kategori: `makanan`, `sambel`, `cemilan`, `aneka_gorengan`, `minuman`.
 
 ### `GET /menu`
@@ -985,7 +1007,8 @@ yang dibayar, pesanan tetap masuk dan tagihan **dibuka ulang** (bagian H).
     ],
     "total_sementara": 120000, "status_tagihan": "belum_ada",
     "bisa_pesan": true, "bisa_minta_tagihan": false, "bisa_survei": false, "survei_terisi": false,
-    "pre_order_menunggu": false, "panggil_pelayan": null
+    "pre_order_menunggu": false, "panggil_pelayan": null,
+    "menu_bisa_diulas": [ { "menu_item_id": 1, "nama": "Bakakak Ayam Kampung" } ]
   }
 }
 ```
@@ -997,6 +1020,8 @@ Tagihan yang dibuka ulang karena pesanan tambahan dihitung `status_tagihan: "bel
 kembali true setelah semua pesanan disajikan. `bisa_pesan` false setelah lunas atau ada bagian yang dibayar.
 `meja` kunjungan yang sudah selesai = meja utamanya saja (tanda gabung meja dilepas saat selesai).
 `panggil_pelayan`: waktu panggilan yang belum ditangani waiters, atau `null` (selalu `null` setelah kunjungan selesai).
+`menu_bisa_diulas`: menu yang dipesan (tidak dibatalkan) dan belum diulas, selama boleh mengulas (setelah lunas, maks
+24 jam; bagian I); selain itu `[]`. Satu baris per menu walau dipesan dalam beberapa ukuran.
 **404** `Kunjungan tidak ditemukan`.
 
 ### `POST /public/sessions/:token/call-waiter`
@@ -1353,6 +1378,43 @@ disimpan `status_analisis: "tanpa_komentar"`. Bintang hanya dipakai sebagai rati
 (bintang 3 bisa berisi keluhan, bintang 5 bisa berisi saran).
 Ada komentar → `/ai/survey/analyze` (sentimen dan kategori ditentukan dari teks komentar). Gagal → dicoba ulang tiap 10 menit, **maks 3 kali**
 (`percobaan_analisis`).
+
+### `POST /public/sessions/:token/menu-reviews`
+
+Ulasan dan rating per menu (30 Nov), dikirim bersama atau setelah survei. Beberapa menu sekaligus:
+
+```json
+{
+  "ulasan": [
+    { "menu_item_id": 1, "rating": 5, "ulasan": "Ayamnya empuk, bumbunya meresap" },
+    { "menu_item_id": 47, "rating": 4 }
+  ]
+}
+```
+
+| Field | Aturan |
+|---|---|
+| `ulasan` | 1–30 item, `menu_item_id` tidak boleh dobel |
+| `rating` | Wajib, 1–5 |
+| `ulasan[].ulasan` | Opsional, maks 500 karakter, dirapikan (spasi di ujung dibuang). Kosong = bintang saja |
+
+Aturan sama dengan survei: hanya setelah tagihan **lunas**, paling lambat **24 jam**. Hanya menu yang **dipesan dan
+tidak dibatalkan** (lihat `menu_bisa_diulas` di `GET /public/sessions/:token`), dan **satu menu sekali per kunjungan**
+(beberapa HP di meja berbagi). Semua tersimpan atau tidak sama sekali.
+
+**201:** `{ "status": "success", "data": { "jumlah": 2, "pesan": "Terima kasih atas ulasan menunya!" } }`
+
+| Kode | `message` |
+|---|---|
+| 400 | `Input tidak valid` (termasuk menu di luar pesanan: `errors` `Menu ini tidak ada di pesananmu`) |
+| 404 | `Kunjungan tidak ditemukan` |
+| 409 | `Ulasan menu bisa diisi setelah pembayaran selesai` |
+| 409 | `Batas waktu pengisian ulasan sudah lewat` |
+| 409 | `Sebagian menu sudah diulas` (`errors`: `<nama menu> sudah diulas`) |
+| 429 | `Terlalu sering mengirim ulasan, tunggu sebentar` |
+
+Analisis sentimen teks ulasan oleh layanan AI **menyusul**: sementara ulasan berteks disimpan
+`status_analisis: "menunggu"`, ulasan tanpa teks `"tanpa_ulasan"`.
 
 ### `GET /surveys`
 

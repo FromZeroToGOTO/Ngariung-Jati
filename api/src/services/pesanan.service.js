@@ -24,6 +24,7 @@ import { formatNomorAntrean } from './antrean.service.js';
 import { bacaTagihanKunjungan, bukaUlangTagihan, kabarkanTagihanDibukaUlang } from './aturan-tagihan.js';
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { bacaPanggilanTerbuka } from './panggilan-terbuka.js';
+import { bacaMenuBisaDiulas } from './ulasan-menu-dasar.js';
 import { adaPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
@@ -347,6 +348,8 @@ export const lihatKunjunganPublik = async (token) => {
   const semuaSelesai = daftar.every((p) => ['disajikan', 'dibatalkan'].includes(p.status));
   // Tagihan yang dibuka ulang karena pesanan tambahan = belum ada tagihan bagi tamu (diminta lagi setelah disajikan)
   const tagihanBerlaku = tagihan?.berlaku ? tagihan : null;
+  // Jendela ulasan sama dengan survei: setelah lunas, paling lama 24 jam
+  const bisaUlas = tagihan?.status === 'lunas' && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS;
 
   return {
     meja: mejaPeta.get(kunjungan.id) ?? [],
@@ -366,6 +369,8 @@ export const lihatKunjunganPublik = async (token) => {
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
     // Supaya HP bisa menampilkan "terima kasih" (bukan formulir) saat halaman dibuka lagi
     survei_terisi: Boolean(survei),
+    // Menu yang bisa diulas sekarang (setelah lunas, maks 24 jam, belum diulas), untuk formulir ulasan menu
+    menu_bisa_diulas: bisaUlas ? await bacaMenuBisaDiulas(kunjungan.id) : [],
     // Panggilan pelayan yang belum ditangani (panggil-pelayan.service.js)
     panggil_pelayan: aktif ? await bacaPanggilanTerbuka(kunjungan.id) : null,
   };

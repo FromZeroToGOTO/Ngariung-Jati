@@ -170,6 +170,7 @@ test('menu pelanggan: hanya yang aktif, habis tetap tampil, bisa_dipesan dan har
     'harga_mulai',
     'id',
     'nama',
+    'rating',
     'satuan',
     'tag',
     'terlaris',

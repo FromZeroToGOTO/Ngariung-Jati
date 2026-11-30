@@ -1,6 +1,7 @@
 /**
  * Kelompok E: menu (docs/kontrak-api.md).
  *   GET   /api/v1/public/menu?kategori=&cari=&tag=      publik, hanya menu aktif
+ *   GET   /api/v1/public/menu/:id/reviews?page=&limit=  publik, teks ulasan satu menu (terbaru di atas)
  *   GET   /api/v1/menu?kategori=&cari=&tag=&aktif=semua  semua staf (+ aktif, kelas_masak)
  *   PATCH /api/v1/menu/:id/availability                  waiters, dapur, manager (semua ukuran habis/ada)
  *   PATCH /api/v1/menu-variants/:id/availability         waiters, dapur, manager (satu ukuran habis/ada)
@@ -19,6 +20,7 @@ import {
   ubahMenu,
   ubahVarian,
 } from '../services/menu.service.js';
+import { daftarUlasanPublik } from '../services/ulasan-menu.service.js';
 
 const filterMenu = {
   kategori: Joi.string().valid(...KATEGORI.map((k) => k.kategori)),
@@ -63,6 +65,21 @@ export const menuPublikRoutes = Router();
 
 menuPublikRoutes.get('/', validate({ query: Joi.object(filterMenu) }), async (req, res) => {
   res.status(200).json({ status: 'success', data: await daftarMenu(req.validatedQuery) });
+
+// Teks ulasan satu menu (tombol "Lihat ulasan"), anonim. Rata-rata bintang ada di field `rating` GET /public/menu
+menuPublikRoutes.get(
+  '/:id/reviews',
+  validate({
+    params: skemaId,
+    query: Joi.object({
+      page: Joi.number().integer().min(1).max(1000).default(1),
+      limit: Joi.number().integer().min(1).max(50).default(10),
+    }),
+  }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await daftarUlasanPublik(req.params.id, req.validatedQuery) });
+  },
+);
 });
 
 export const menuStafRoutes = Router();

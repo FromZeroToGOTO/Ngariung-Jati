@@ -5,6 +5,7 @@
  *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur, wajib session_token (5 / 5 menit per kunjungan)
  *   GET  /api/v1/public/sessions/:token           pesanan, total sementara, status tagihan
  *   POST /api/v1/public/sessions/:token/call-waiter  panggil pelayan ke meja (5 kali / 10 menit per kunjungan)
+ *   POST /api/v1/public/sessions/:token/menu-reviews ulasan menu yang dipesan, setelah lunas (10 kali / 10 menit)
  *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
  */
 import { Router } from 'express';
@@ -23,6 +24,7 @@ import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
 import { panggilPelayan } from '../services/panggil-pelayan.service.js';
+import { kirimUlasanMenu } from '../services/ulasan-menu.service.js';
 import { skemaSurvei } from './survei.routes.js';
 import { skemaBagiTagihan } from './tagihan.routes.js';
 
@@ -118,6 +120,33 @@ const batasPanggilPelayan = hanyaTokenSah(
   'token',
 );
 
+/** Ulasan menu: 1-30 menu sekaligus, satu menu sekali per kiriman; teks boleh kosong (hanya bintang) */
+const skemaUlasanMenu = Joi.object({
+  ulasan: Joi.array()
+    .items(
+      Joi.object({
+        menu_item_id: Joi.number().integer().positive().max(Number.MAX_SAFE_INTEGER).required(),
+        rating: Joi.number().integer().min(1).max(5).required(),
+        ulasan: Joi.string().trim().max(500).allow('', null),
+      }),
+    )
+    .min(1)
+    .max(30)
+    .unique('menu_item_id')
+    .required(),
+});
+
+const batasUlasanMenu = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'ulasan_menu',
+    maks: 10,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering mengirim ulasan, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+
 export const mejaPublikRoutes = Router();
 
 mejaPublikRoutes.get('/:qr_token', validate({ params: skemaQr }), async (req, res) => {
@@ -185,6 +214,16 @@ kunjunganPublikRoutes.post('/:token/call-waiter', validate({ params: skemaToken 
   const { panggil_pelayan: waktu, baru } = await panggilPelayan(req.params.token);
   res.status(baru ? 201 : 200).json({ status: 'success', data: { panggil_pelayan: waktu } });
 });
+
+// Kelompok I: ulasan menu setelah lunas (maks 24 jam, setiap menu sekali). Sentimen dianalisis menyusul
+kunjunganPublikRoutes.post(
+  '/:token/menu-reviews',
+  validate({ params: skemaToken, body: skemaUlasanMenu }),
+  batasUlasanMenu,
+  async (req, res) => {
+    res.status(201).json({ status: 'success', data: await kirimUlasanMenu(req.params.token, req.body.ulasan) });
+  },
+);
 
 // Kelompok I: survei setelah lunas (maks 24 jam, sekali). Analisis AI menyusul di belakang layar
 kunjunganPublikRoutes.post('/:token/survey', validate({ params: skemaToken, body: skemaSurvei }), async (req, res) => {

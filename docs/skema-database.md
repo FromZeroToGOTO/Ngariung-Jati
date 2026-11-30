@@ -32,7 +32,8 @@ lalu tulis pertanyaan atau usulan perubahan di grup sebelum tanggal kunci.
    [settings](#13-settings--pengaturan) ·
    [analytics_imports](#14-analytics_imports--upload-data-penjualan-migration-007) ·
    [analytics_rows](#15-analytics_rows--isi-data-penjualan) ·
-   [waiter_calls](#16-waiter_calls--panggil-pelayan-migration-009)
+   [waiter_calls](#16-waiter_calls--panggil-pelayan-migration-009) ·
+   [menu_reviews](#17-menu_reviews--ulasan-menu-migration-010)
 4. [Data awal](#data-awal)
 5. [Untuk tiap anggota tim](#untuk-tiap-anggota-tim)
 6. [Pertanyaan untuk PIC](#pertanyaan-untuk-pic)
@@ -620,6 +621,30 @@ yang menangani, **tidak dihapus**, jadi tabel ini sekaligus riwayat (`GET /waite
 **Unik parsial:** satu kunjungan paling banyak punya **satu** panggilan terbuka (`dining_session_id` WHERE
 `waktu_ditangani IS NULL`), jadi tamu yang menekan berkali-kali tidak membuat panggilan dobel. Index tambahan:
 `dining_session_id`, `waktu_panggil`.
+
+---
+
+## 17. `menu_reviews` — Ulasan menu (migration 010)
+
+Satu baris = satu menu yang diulas satu kunjungan (`POST /public/sessions/:token/menu-reviews`, 30 Nov). Hanya setelah
+tagihan lunas (maks 24 jam) dan hanya untuk menu yang dipesan. Rata-rata bintangnya tampil di menu (`rating`).
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | `ON DELETE RESTRICT` |
+| `menu_item_id` | BIGINT → `menu_items.id` | ✅ | `ON DELETE RESTRICT` |
+| `rating` | INTEGER | ✅ | 1–5 |
+| `ulasan` | VARCHAR(500) | — | Teks ulasan, dirapikan; kosong = bintang saja. `CHECK` tidak boleh hanya spasi |
+| `sentimen` | TEXT | — | `positif` / `negatif` / `campuran`, diisi layanan AI (menyusul) |
+| `status_analisis` | TEXT | ✅ | `menunggu` / `selesai` / `gagal` / `tanpa_ulasan`. `tanpa_ulasan` **jika dan hanya jika** `ulasan` kosong |
+| `percobaan_analisis` | INTEGER | ✅ | Bawaan 0 (sama dengan survei, maks 3 percobaan) |
+| `model_analisis` | VARCHAR(50) | — | `model_versi` dari layanan AI |
+| `waktu_dianalisis` | TIMESTAMPTZ | — | |
+| `disembunyikan` | BOOLEAN | ✅ | Bawaan `false`. Manager menurunkan ulasan yang tidak pantas (menyusul): tidak dihitung di `rating` dan tidak tampil ke pelanggan |
+| `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
+
+**Unik:** (`dining_session_id`, `menu_item_id`): satu menu sekali per kunjungan. Index tambahan: (`menu_item_id`, `created_at`).
 
 ---
 
