@@ -255,7 +255,7 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
       {saran && (
         <div className="dudukkan__saran">
           {saran.tipe === "waiting_list" ? (
-            <p>Belum ada meja kosong yang muat. Pilih meja manual atau tunggu meja dibersihkan.</p>
+            <p>Belum ada meja kosong yang muat. Pilih meja manual atau tunggu ada meja yang dikosongkan.</p>
           ) : (
             <>
               <p>
