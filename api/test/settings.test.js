@@ -52,12 +52,12 @@ const pesanNilai = (res) => res.body.errors?.[0]?.message;
 
 // ===== GET /settings =====
 
-test('GET /settings: 11 pengaturan urut kunci, tipe nilai benar', async () => {
+test('GET /settings: 12 pengaturan urut kunci, tipe nilai benar', async () => {
   const res = await request(app).get('/api/v1/settings').set('Authorization', `Bearer ${tiketManager}`);
 
   assert.equal(res.status, 200);
   const { items } = res.body.data;
-  assert.equal(items.length, 11);
+  assert.equal(items.length, 12);
   assert.deepEqual(items.map((i) => i.kunci), [...items.map((i) => i.kunci)].sort());
   assert.deepEqual(Object.keys(items[0]).sort(), ['deskripsi', 'diubah_oleh', 'kunci', 'nilai', 'updated_at']);
 
@@ -65,6 +65,7 @@ test('GET /settings: 11 pengaturan urut kunci, tipe nilai benar', async () => {
   assert.equal(nilai['restoran.jam_buka'], '09:00');
   assert.equal(nilai['restoran.wa_outlet'], '628138935935'); // tetap teks, bukan angka
   assert.equal(nilai['booking.maks_per_hari'], 10);
+  assert.equal(nilai['tagihan.pajak_persen'], 10);
   assert.equal(items[0].diubah_oleh, null);
 });
 

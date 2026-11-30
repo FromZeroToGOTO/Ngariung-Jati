@@ -12,6 +12,8 @@
  *   - bayar QRIS di meja hanya untuk bagian milik kunjungan itu; bayar di kasir dengan kembalian
  *   - semua bagian berhasil -> lunas, survei terbuka, kunjungan bisa diselesaikan
  *   - laporan harian Excel 4 sheet bertanda SIMULASI
+ *   - pajak (pengaturan tagihan.pajak_persen): ditambahkan di atas subtotal, ikut dibagi, tarif dicatat di tagihan.
+ *     Tes lain memakai pajak 0 supaya angkanya tetap sederhana; tes pajak menyalakannya sendiri.
  *
  * Data uji: meja TG*, menu "Uji TG", akun tg_*, dihapus di akhir.
  */
@@ -45,6 +47,15 @@ let server;
 let realtime;
 let alamat;
 const semuaSoket = [];
+let pajakAsli;
+const KUNCI_PAJAK = 'tagihan.pajak_persen';
+
+/** Atur tarif pajak di pengaturan (baris dibuat bila belum ada) */
+const aturPajak = (persen) =>
+  db('settings')
+    .insert({ kunci: KUNCI_PAJAK, nilai: JSON.stringify(persen), deskripsi: 'uji' })
+    .onConflict('kunci')
+    .merge({ nilai: JSON.stringify(persen) });
 
 const hapusKunjunganUji = async () => {
   const idMeja = db('tables').where('nomor', 'like', 'TG%').select('id');
@@ -70,6 +81,7 @@ const hapusDataUji = async () => {
 
 before(async () => {
   await hapusDataUji();
+  pajakAsli = await db('settings').where({ kunci: KUNCI_PAJAK }).first();
   const akun = await db('users')
     .insert(PERAN.map((peran) => ({ nama: `TG ${peran}`, username: `tg_${peran}`, password_hash: 'x', peran })))
     .returning(['id', 'peran']);
@@ -99,12 +111,15 @@ before(async () => {
 beforeEach(async () => {
   await hapusKunjunganUji();
   resetBatasPermintaan();
+  await aturPajak(0);
 });
 
 after(async () => {
   for (const s of semuaSoket) s.disconnect();
   await new Promise((selesai) => realtime.close(() => selesai()));
   await hapusDataUji();
+  if (pajakAsli) await db('settings').where({ kunci: KUNCI_PAJAK }).update({ nilai: JSON.stringify(pajakAsli.nilai), deskripsi: pajakAsli.deskripsi });
+  else await db('settings').where({ kunci: KUNCI_PAJAK }).del();
   await db.destroy();
 });
 
@@ -629,8 +644,8 @@ test('laporan harian Excel: 4 sheet bertanda SIMULASI, isinya cocok dengan tagih
 
   const barisTagihan = buku.getWorksheet('Tagihan').getRows(5, 500).find((r) => r.getCell(1).value === t.nomor);
   assert.deepEqual(
-    [2, 4, 5, 6, 7, 8, 9].map((k) => barisTagihan.getCell(k).value),
-    ['TG1', 'Bagi rata', 2, 114000, 114000, 0, 'Lunas'],
+    [2, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => barisTagihan.getCell(k).value),
+    ['TG1', 'Bagi rata', 2, 114000, 0, 114000, 114000, 0, 'Lunas'],
   );
   const bayar = buku
     .getWorksheet('Pembayaran')
@@ -654,6 +669,98 @@ test('laporan harian Excel: 4 sheet bertanda SIMULASI, isinya cocok dengan tagih
   assert.equal((await kasir.get('/reports/daily').buffer(true).parse(ambilBiner)).status, 200, 'tanpa tanggal = hari ini');
   assert.equal((await kasir.get('/reports/daily?tanggal=2026-02-30')).status, 400);
   assert.equal((await sebagai('waiters').get('/reports/daily')).status, 403);
+});
+
+// ------------------------------------------------------------------ pajak
+
+test('pajak 10%: ditambahkan di atas subtotal, ikut dibagi rata; tarif dicatat di tagihan, dihitung ulang saat diatur ulang', async () => {
+  await aturPajak(10);
+  const { kunjungan } = await siapDitagih('TG1', [
+    ['paket', 1],
+    ['nasi', 1],
+  ]);
+  const res = await mintaTagihan(kunjungan.token, { metode_split: 'tidak_dibagi' });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const t = res.body.data;
+  assert.deepEqual([t.subtotal, t.pajak_persen, t.pajak, t.total, t.sisa], [57000, 10, 5700, 62700, 62700]);
+  assert.equal(t.bagian[0].jumlah, 62700);
+  assert.equal(t.bagian[0].pajak, undefined, 'pajak per bagian hanya untuk per menu');
+
+  // Tarif diubah: tagihan yang sudah ada tidak berubah
+  await aturPajak(5);
+  const struk = (await request(app).get(`/api/v1/public/sessions/${kunjungan.token}/bill`)).body.data;
+  assert.deepEqual([struk.subtotal, struk.pajak_persen, struk.pajak, struk.total], [57000, 10, 5700, 62700]);
+
+  // Diatur ulang sebelum ada yang dibayar: dihitung ulang dengan tarif terbaru, dibagi rata dari total + pajak
+  const ulang = (await mintaTagihan(kunjungan.token, { metode_split: 'bagi_rata', jumlah_bagian: 4 })).body.data;
+  assert.deepEqual([ulang.nomor, ulang.subtotal, ulang.pajak_persen, ulang.pajak, ulang.total], [t.nomor, 57000, 5, 2850, 59850]);
+  assert.deepEqual(ulang.bagian.map((b) => b.jumlah), [14964, 14962, 14962, 14962], 'sisa rupiah ke bagian pertama');
+
+  // Bayar semua: lunas dengan total termasuk pajak
+  for (const b of ulang.bagian) assert.equal((await konfirmasi(kunjungan.token, b.id)).status, 200);
+  const lunas = (await request(app).get(`/api/v1/public/sessions/${kunjungan.token}/bill`)).body.data;
+  assert.deepEqual([lunas.status, lunas.terbayar, lunas.sisa], ['lunas', 59850, 0]);
+});
+
+test('pajak per menu: setiap orang membayar menunya + pajak menunya, sisa pembulatan ke orang pertama', async () => {
+  await aturPajak(10);
+  const { kunjungan, pesanan } = await siapDitagih('TG1', [
+    ['paket', 1],
+    ['nasi', 1],
+    ['kerupuk', 3],
+  ]);
+  const [paket, nasi, kerupuk] = pesanan.items;
+  const res = await mintaTagihan(kunjungan.token, {
+    metode_split: 'per_item',
+    bagian: [
+      { nama_pembayar: 'Andi', items: [{ order_item_id: paket.id, jumlah: 1 }] },
+      { nama_pembayar: 'Budi', items: [{ order_item_id: nasi.id, jumlah: 1 }, { order_item_id: kerupuk.id, jumlah: 3 }] },
+    ],
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const t = res.body.data;
+  // Subtotal 57.006, pajak 5.700,6 -> 5.701. Andi 50.000 + 5.000, Budi 7.006 + 700, sisa Rp1 ke Andi
+  assert.deepEqual([t.subtotal, t.pajak, t.total], [57006, 5701, 62707]);
+  assert.deepEqual(
+    t.bagian.map((b) => [b.nama_pembayar, b.jumlah, b.pajak]),
+    [
+      ['Andi', 55001, 5001],
+      ['Budi', 7706, 700],
+    ],
+  );
+  assert.equal(t.bagian.reduce((s, b) => s + b.jumlah, 0), t.total);
+});
+
+test('pajak 0%: tanpa pajak, subtotal = total; laporan memisahkan subtotal dan pajak', async () => {
+  await aturPajak(10);
+  const a = await siapDitagih('TG1', [['paket', 2]]);
+  const ta = (await mintaTagihan(a.kunjungan.token, { metode_split: 'tidak_dibagi' })).body.data;
+  await aturPajak(0);
+  const b = await siapDitagih('TG2', [['nasi', 1]]);
+  const tb = (await mintaTagihan(b.kunjungan.token, { metode_split: 'tidak_dibagi' })).body.data;
+  assert.deepEqual([tb.subtotal, tb.pajak_persen, tb.pajak, tb.total], [7000, 0, 0, 7000]);
+
+  const res = await kasir.get(`/reports/daily?tanggal=${hariIniWib()}`).buffer(true).parse(ambilBiner);
+  const buku = new ExcelJS.Workbook();
+  await buku.xlsx.load(res.body);
+  const baris = (nomor) => buku.getWorksheet('Tagihan').getRows(5, 500).find((r) => r.getCell(1).value === nomor);
+  assert.deepEqual([6, 7, 8].map((k) => baris(ta.nomor).getCell(k).value), [100000, 10000, 110000]);
+  assert.deepEqual([6, 7, 8].map((k) => baris(tb.nomor).getCell(k).value), [7000, 0, 7000]);
+  const ringkasan = Object.fromEntries(
+    buku.getWorksheet('Ringkasan').getRows(5, 50).map((r) => [r.getCell(1).value, r.getCell(2).value]),
+  );
+  assert.equal(ringkasan['Total tagihan dibuat'] - ringkasan['Pajak (tagihan dibuat)'], ringkasan['Subtotal menu (tagihan dibuat)']);
+  assert.ok(ringkasan['Pajak (tagihan dibuat)'] >= 10000);
+});
+
+test('pengaturan pajak: manager bisa mengubah 0-25 persen, bilangan bulat', async () => {
+  const manager = sebagai('manager');
+  assert.equal((await manager.patch(`/settings/${KUNCI_PAJAK}`, { nilai: 11 })).status, 200);
+  assert.equal((await db('settings').where({ kunci: KUNCI_PAJAK }).first()).nilai, 11);
+  for (const nilai of [-1, 26, 10.5, '10']) {
+    assert.equal((await manager.patch(`/settings/${KUNCI_PAJAK}`, { nilai })).status, 400, JSON.stringify(nilai));
+  }
+  assert.equal((await kasir.patch(`/settings/${KUNCI_PAJAK}`, { nilai: 5 })).status, 403);
 });
 
 // ------------------------------------------------------------------ bersamaan

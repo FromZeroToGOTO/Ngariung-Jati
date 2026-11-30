@@ -442,7 +442,10 @@ Subtotal (`jumlah × harga_satuan`) dihitung, tidak disimpan. Menu yang `dibatal
 | `id` | BIGINT | ✅ | Primary key |
 | `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | **Unik**: satu kunjungan satu tagihan |
 | `nomor` | VARCHAR(30) | ✅ | **Unik**, format `INV-YYYYMMDD-NNNN`, contoh `INV-20261122-0042` |
-| `total` | INTEGER | ✅ | `> 0`. Jumlah `order_items` yang tidak dibatalkan, dari pesanan yang tidak dibatalkan |
+| `total` | INTEGER | ✅ | `> 0`. Yang harus dibayar = `subtotal` + `pajak` |
+| `subtotal` | INTEGER | ✅ | **Kolom terhitung** (`total - pajak`, migration 011): jumlah `order_items` yang tidak dibatalkan, dari pesanan yang tidak dibatalkan |
+| `pajak_persen` | SMALLINT | ✅ | Tarif saat tagihan dihitung (dari `tagihan.pajak_persen`), 0–100. Bawaan 0 (tagihan lama) |
+| `pajak` | INTEGER | ✅ | Rupiah pajak = subtotal × tarif, dibulatkan. `>= 0` dan `< total`; 0 bila tarif 0. Bawaan 0 |
 | `metode_split` | TEXT | ✅ | `tidak_dibagi` / `bagi_rata` / `per_item` |
 | `jumlah_bagian` | INTEGER | ✅ | 1–30. `tidak_dibagi` = 1, `bagi_rata` = 2–30 |
 | `status` | TEXT | ✅ | `belum_lunas` / `lunas`. Bawaan `belum_lunas` |
@@ -459,7 +462,8 @@ Subtotal (`jumlah × harga_satuan`) dihitung, tidak disimpan. Menu yang `dibatal
   Keadaan "dibuka ulang" dihitung dari `payments`, tanpa kolom baru.
 - Semua bagian **aktif** (bukan `dibatalkan`) `berhasil` → tagihan otomatis `lunas` (satu transaksi, dijaga kode).
   Setelah `lunas`, total terkunci.
-- **Tanpa pajak/service charge** sampai dikonfirmasi PIC.
+- **Pajak** (diputuskan PIC 30 Nov, migration 011): ditambahkan di atas harga menu, tarif dari `settings`
+  `tagihan.pajak_persen` dan dicatat di tagihan. Tanpa service charge. Tagihan lama: pajak 0.
 
 ---
 
@@ -561,6 +565,7 @@ Pasangan nama → nilai. Menambah aturan baru cukup menambah baris, tanpa mengub
 | `booking.maks_hari_ke_depan` | `14` | Usulan, belum dikonfirmasi |
 | `booking.toleransi_telat_menit` | `15` | Jawaban PIC Cabang 2 |
 | `dapur.batas_terlambat_menit` | `45` | ⚠️ Asumsi (PIC: 30–60 menit saat ramai) |
+| `tagihan.pajak_persen` | `10` | Jawaban PIC (30 Nov). Ditambahkan oleh migration 011, 0–25 |
 
 ---
 

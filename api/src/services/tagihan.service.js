@@ -3,12 +3,15 @@
  *
  * Aturan yang dijaga di sini:
  *   - Tagihan dibuat di AKHIR: semua pesanan sudah `disajikan`/`dibatalkan`, dan ada yang harus dibayar.
- *     Total = menu yang tidak dibatalkan dari pesanan yang tidak dibatalkan. Tanpa pajak/service charge.
+ *     Subtotal = menu yang tidak dibatalkan dari pesanan yang tidak dibatalkan. Pajak = subtotal x
+ *     `tagihan.pajak_persen` (pengaturan, bawaan 10), dibulatkan ke rupiah terdekat. Total = subtotal + pajak.
+ *     Tarif dicatat di tagihan; tagihan yang dihitung ulang (atur ulang / diminta lagi) memakai tarif terbaru.
  *   - Kunjungan dikunci (FOR UPDATE) selama membuat tagihan, sama seperti saat memesan, jadi pesanan baru
  *     tidak bisa menyelinap. Pesanan tambahan setelah tagihan dibuat: selama belum ada yang dibayar, tagihan
  *     dibuka ulang (bagian menunggu dibatalkan) lalu diminta lagi dengan nomor yang sama (aturan-tagihan.js).
  *   - Cara bagi: tidak_dibagi (1 bagian), bagi_rata (2-30, sisa rupiah ke bagian pertama, tidak boleh ada
- *     bagian Rp0), per_item (2-30 orang, semua porsi terbagi habis, satu porsi tidak dipecah).
+ *     bagian Rp0), per_item (2-30 orang, semua porsi terbagi habis, satu porsi tidak dipecah; setiap orang membayar
+ *     menunya + pajak menunya, sisa pembulatan pajak ke orang pertama).
  *     Jumlah semua bagian aktif selalu = total.
  *   - Kirim ulang = atur ulang pembagian, hanya selama belum ada bagian yang dibayar: bagian lama jadi
  *     `dibatalkan` (riwayat tetap ada), bagian baru mulai dari 1 lagi, nomor tagihan tetap.
@@ -24,6 +27,7 @@ import { bacaTagihanKunjungan } from './aturan-tagihan.js';
 import { bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { tokenSah } from './pesanan.service.js';
 import { adaPreOrderMenunggu } from './pre-order-antrean.js';
+import { bacaPengaturan } from './settings.service.js';
 
 const STATUS_BELUM_SAJI = ['diterima', 'dimasak', 'siap_saji'];
 const HURUF_KODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa huruf yang mirip angka (O/0, I/1)
@@ -45,12 +49,20 @@ const bacaItemTertagih = (koneksi, idKunjungan) =>
 
 const tidakValid = (errors) => HttpError.badRequest('Input tidak valid', errors);
 
+export const KUNCI_PAJAK = 'tagihan.pajak_persen';
+
+/** Pajak rupiah dari subtotal, dibulatkan ke rupiah terdekat */
+export const hitungPajak = (subtotal, persen) => Math.round((subtotal * persen) / 100);
+
 /**
- * Bagian pembayaran dari cara bagi yang dipilih. Mengembalikan [{ nama_pembayar, jumlah, rincian }].
+ * Bagian pembayaran dari cara bagi yang dipilih. Mengembalikan [{ nama_pembayar, jumlah, rincian }]; `jumlah` sudah
+ * termasuk pajak (`pajakPersen`). Jumlah semua bagian = subtotal + hitungPajak(subtotal).
  * Melempar 400 kalau pembagian tidak sah (bagian Rp0, porsi belum/berlebih dibagi, menu bukan milik tagihan).
  */
-export const hitungBagian = ({ metode_split: metode, jumlah_bagian: jumlahBagian, bagian }, items) => {
-  const total = items.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0);
+export const hitungBagian = ({ metode_split: metode, jumlah_bagian: jumlahBagian, bagian }, items, pajakPersen = 0) => {
+  const subtotal = items.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0);
+  const pajak = hitungPajak(subtotal, pajakPersen);
+  const total = subtotal + pajak;
 
   if (metode === 'tidak_dibagi') return [{ nama_pembayar: null, jumlah: total, rincian: null }];
 
@@ -90,7 +102,7 @@ export const hitungBagian = ({ metode_split: metode, jumlah_bagian: jumlahBagian
   }
   if (salah.length > 0) throw tidakValid(salah);
 
-  return bagian.map((b) => {
+  const hasil = bagian.map((b) => {
     const perItem = new Map();
     for (const it of b.items) perItem.set(it.order_item_id, (perItem.get(it.order_item_id) ?? 0) + it.jumlah);
     const rincian = [...perItem].map(([idItem, jumlah]) => {
@@ -104,12 +116,12 @@ export const hitungBagian = ({ metode_split: metode, jumlah_bagian: jumlahBagian
         subtotal: i.harga_satuan * jumlah,
       };
     });
-    return {
-      nama_pembayar: b.nama_pembayar?.trim() || null,
-      jumlah: rincian.reduce((s, r) => s + r.subtotal, 0),
-      rincian,
-    };
+    const sub = rincian.reduce((s, r) => s + r.subtotal, 0);
+    // Pajak menu orang ini dibulatkan ke bawah; sisa pembulatan ditambahkan ke orang pertama di bawah
+    return { nama_pembayar: b.nama_pembayar?.trim() || null, jumlah: sub + Math.floor((sub * pajakPersen) / 100), rincian };
   });
+  hasil[0].jumlah += total - hasil.reduce((s, b) => s + b.jumlah, 0);
+  return hasil;
 };
 
 const bentukBagian = (p, nomor) => ({
@@ -124,7 +136,8 @@ const bentukBagian = (p, nomor) => ({
   kode_referensi: p.kode_referensi,
   // Digambar frontend sebagai QR palsu bertuliskan "SIMULASI"
   qr_string: `SIMULASI|${nomor}|${p.kode_referensi}|${p.jumlah}`,
-  ...(p.rincian && { rincian: p.rincian }),
+  // per_item: pajak bagian ini = jumlah - harga menunya
+  ...(p.rincian && { rincian: p.rincian, pajak: p.jumlah - p.rincian.reduce((s, r) => s + r.subtotal, 0) }),
 });
 
 /** Bentuk satu tagihan (jawaban 201 kontrak). `pembayaran` = bagian aktif saja (bukan `dibatalkan`) */
@@ -134,6 +147,9 @@ const bentukTagihan = (tagihan, pembayaran, meja) => {
     id: tagihan.id,
     nomor: tagihan.nomor,
     meja,
+    subtotal: tagihan.subtotal,
+    pajak_persen: tagihan.pajak_persen,
+    pajak: tagihan.pajak,
     total: tagihan.total,
     metode_split: tagihan.metode_split,
     jumlah_bagian: tagihan.jumlah_bagian,
@@ -198,15 +214,19 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
 
     const items = await bacaItemTertagih(trx, kunjungan.id);
     if (items.length === 0) throw HttpError.conflict('Belum ada pesanan untuk ditagih');
-    const total = items.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0);
-    const bagian = hitungBagian(data, items);
+    // Tarif terbaru dari pengaturan; tidak ada barisnya = tanpa pajak
+    const pajakPersen = (await bacaPengaturan(trx))[KUNCI_PAJAK] ?? 0;
+    const subtotal = items.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0);
+    const pajak = hitungPajak(subtotal, pajakPersen);
+    const total = subtotal + pajak;
+    const bagian = hitungBagian(data, items, pajakPersen);
 
     let tagihan;
     if (lama) {
       await trx('payments').where({ bill_id: lama.id }).whereNot('status', 'dibatalkan').update({ status: 'dibatalkan' });
       [tagihan] = await trx('bills')
         .where({ id: lama.id })
-        .update({ total, metode_split: data.metode_split, jumlah_bagian: bagian.length })
+        .update({ total, pajak, pajak_persen: pajakPersen, metode_split: data.metode_split, jumlah_bagian: bagian.length })
         .returning('*');
     } else {
       await trx.raw("SELECT pg_advisory_xact_lock(hashtext('bills.nomor'))");
@@ -220,6 +240,8 @@ export const buatTagihan = async ({ token, idKunjungan }, data) => {
           dining_session_id: kunjungan.id,
           nomor: `${awalan}${String(urut).padStart(4, '0')}`,
           total,
+          pajak,
+          pajak_persen: pajakPersen,
           metode_split: data.metode_split,
           jumlah_bagian: bagian.length,
         })

@@ -4,7 +4,7 @@
  * Baris pertama setiap sheet: "LAPORAN SIMULASI — bukan transaksi keuangan nyata".
  *
  * Tanggal dibaca sebagai WIB:
- *   - Tagihan: tanggal tagihan dibuat.
+ *   - Tagihan: tanggal tagihan dibuat. Total = subtotal menu + pajak (kolom terpisah sejak migration 011).
  *   - Pembayaran: tanggal dibayar (hanya yang `berhasil`). Bisa milik tagihan tanggal lain.
  *   - Menu terjual: tanggal pesanan masuk dapur; menu atau pesanan yang dibatalkan tidak dihitung
  *     (sama dengan definisi menu_terlaris di docs/metrik-dashboard.md).
@@ -127,6 +127,8 @@ export const buatLaporanHarian = async (tanggal) => {
     ['Kunjungan (meja dibuka)', data.kunjungan, false],
     ['Tagihan dibuat', data.tagihan.length, false],
     ['Tagihan lunas', data.tagihan.filter((t) => t.status === 'lunas').length, false],
+    ['Subtotal menu (tagihan dibuat)', data.tagihan.reduce((s, t) => s + t.subtotal, 0), true],
+    ['Pajak (tagihan dibuat)', data.tagihan.reduce((s, t) => s + t.pajak, 0), true],
     ['Total tagihan dibuat', data.tagihan.reduce((s, t) => s + t.total, 0), true],
     ['Sisa belum dibayar (tagihan hari ini)', data.tagihan.reduce((s, t) => s + (t.total - t.terbayar), 0), true],
     ['Pembayaran berhasil', data.pembayaran.length, false],
@@ -147,6 +149,8 @@ export const buatLaporanHarian = async (tanggal) => {
     { judul: 'Dibuat', lebar: 10 },
     { judul: 'Cara bagi', lebar: 14 },
     { judul: 'Bagian', lebar: 8 },
+    { judul: 'Subtotal', lebar: 14, uang: true },
+    { judul: 'Pajak', lebar: 12, uang: true },
     { judul: 'Total', lebar: 14, uang: true },
     { judul: 'Terbayar', lebar: 14, uang: true },
     { judul: 'Sisa', lebar: 14, uang: true },
@@ -161,6 +165,8 @@ export const buatLaporanHarian = async (tanggal) => {
       jamWib(t.waktu_dibuat),
       LABEL[t.metode_split],
       t.jumlah_bagian,
+      t.subtotal,
+      t.pajak,
       t.total,
       t.terbayar,
       t.total - t.terbayar,

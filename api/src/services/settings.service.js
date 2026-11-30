@@ -28,6 +28,7 @@ const ATURAN = {
   'booking.maks_hari_ke_depan': { jenis: 'angka', min: 1, max: 60, satuan: 'hari', label: 'Batas paling jauh booking' },
   'booking.toleransi_telat_menit': { jenis: 'angka', min: 5, max: 60, satuan: 'menit', label: 'Toleransi telat booking' },
   'dapur.batas_terlambat_menit': { jenis: 'angka', min: 10, max: 120, satuan: 'menit', label: 'Batas terlambat dapur' },
+  'tagihan.pajak_persen': { jenis: 'angka', min: 0, max: 25, satuan: 'persen', label: 'Pajak tagihan' },
 };
 
 const nilaiDitolak = (pesan) => HttpError.badRequest('Input tidak valid', [{ field: 'nilai', message: pesan }]);

@@ -1230,7 +1230,14 @@ lalu kirim lagi.
 ## H. Tagihan dan pembayaran
 
 **Semua pembayaran SIMULASI**: tanpa uang sungguhan, tidak terhubung ke bank/penyedia QRIS, setiap layar dan
-laporan diberi tanda "SIMULASI". **Tanpa pajak dan service charge** sampai PIC memastikan.
+laporan diberi tanda "SIMULASI".
+
+**Pajak** (keputusan PIC, 30 Nov): ditambahkan **di atas** harga menu, tarif dari pengaturan `tagihan.pajak_persen`
+(bawaan 10). `subtotal` = menu yang ditagih, `pajak` = subtotal × tarif dibulatkan ke rupiah terdekat,
+`total` = subtotal + pajak = yang dibayar. Tarif dicatat di tagihan (`pajak_persen`): mengubah pengaturan tidak
+mengubah tagihan yang sudah ada, kecuali tagihan yang belum dibayar lalu dihitung ulang (atur ulang pembagian atau
+diminta lagi setelah dibuka ulang) memakai tarif terbaru. Tanpa service charge. Tagihan sebelum 30 Nov:
+`pajak_persen: 0`, `pajak: 0`.
 
 **Tagihan dibuat di akhir**, saat semua pesanan sudah `disajikan` atau `dibatalkan`.
 
@@ -1268,10 +1275,12 @@ Tiga cara bagi:
   ]
 }
 ```
-- `jumlah_bagian`: 2–30. Bagi rata yang tidak habis dibagi: **sisa rupiah masuk bagian pertama**
-  (Rp250.000 ÷ 3 = 83.334 + 83.333 + 83.333).
+- `jumlah_bagian`: 2–30. Yang dibagi rata adalah `total` (sudah termasuk pajak). Tidak habis dibagi: **sisa rupiah
+  masuk bagian pertama** (Rp250.000 ÷ 3 = 83.334 + 83.333 + 83.333).
 - `per_item`: `bagian` 2–30 orang, setiap orang minimal 1 menu. Semua menu harus terbagi habis
-  (400 `Nasi: 1 porsi belum dibagi`). Satu porsi tidak bisa dipecah (gunakan bagi rata).
+  (400 `Nasi: 1 porsi belum dibagi`). Satu porsi tidak bisa dipecah (gunakan bagi rata). Setiap orang membayar
+  harga menunya + pajak menunya (dibulatkan ke bawah); sisa pembulatan pajak masuk orang pertama, jadi jumlah semua
+  bagian = `total`. Bagian `per_item` membawa `rincian` dan `pajak` (rupiah pajak bagian itu).
 - Bagi rata ditolak (400) kalau hasilnya ada bagian Rp0, yaitu total lebih kecil dari `jumlah_bagian`.
 - Kirim ulang = atur ulang pembagian (hanya selama belum ada yang dibayar), jawaban 200. Setelah tagihan dibuka
   ulang karena pesanan tambahan, kirim lagi = minta tagihan lagi (201).
@@ -1281,7 +1290,8 @@ Tiga cara bagi:
 {
   "status": "success",
   "data": {
-    "nomor": "INV-20261122-0042", "total": 250000, "metode_split": "bagi_rata", "status": "belum_lunas",
+    "nomor": "INV-20261122-0042", "subtotal": 227273, "pajak_persen": 10, "pajak": 22727, "total": 250000,
+    "metode_split": "bagi_rata", "status": "belum_lunas",
     "terbayar": 0, "sisa": 250000, "simulasi": true,
     "bagian": [
       { "id": 88, "bagian_ke": 1, "nama_pembayar": null, "jumlah": 83334, "status": "menunggu", "kode_referensi": "SIM-QR-8F2K", "qr_string": "SIMULASI|INV-20261122-0042|SIM-QR-8F2K|83334" },
@@ -1326,7 +1336,8 @@ yang dibuka ulang karena pesanan tambahan).
 
 ### `GET /bills`
 
-Filter `?status=belum_lunas` (bawaan), `?tanggal=`. Dibagi per halaman. Item: `id, nomor, meja, total,
+Filter `?status=belum_lunas` (bawaan), `?tanggal=`. Dibagi per halaman. Item: `id, nomor, meja, subtotal,
+pajak_persen, pajak, total,
 terbayar, sisa, metode_split, jumlah_bagian, status, waktu_dibuat, waktu_lunas, dining_session_id`, dan
 `bagian` (bagian aktif, sama dengan jawaban 201) supaya kasir bisa langsung menerima pembayaran. `belum_lunas`
 tidak memuat tagihan yang dibuka ulang (belum bisa dibayar; mejanya tampil sebagai kunjungan yang belum ditagih).
@@ -1597,6 +1608,7 @@ jam_tutup`, sama dengan aturan daftar waiting list. Jawaban boleh disimpan 60 de
 | `booking.maks_hari_ke_depan` | 1–60 |
 | `booking.toleransi_telat_menit` | 5–60 |
 | `dapur.batas_terlambat_menit` | 10–120 |
+| `tagihan.pajak_persen` | 0–25 (0 = tanpa pajak) |
 
 **400** dengan pesan jelas (contoh `Batas terlambat dapur harus antara 10 dan 120 menit`). **404**
 `Pengaturan tidak ditemukan` (kunci baru hanya lewat seed/migration). Berlaku langsung; data lama tidak berubah.
@@ -2079,7 +2091,7 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 | ~~Isi CSV analitik, perlu disimpan atau tidak~~ | ✅ diputuskan 28 Nov (bagian K, migration `007`) | Metrik dari data impor menyusul sebagai endpoint baru bila dibutuhkan |
 | ~~Pesanan tambahan setelah tagihan dibuat~~ | ✅ diputuskan 29 Nov (bagian H) | Boleh selama belum ada bagian yang dibayar: tagihan dibuka ulang, lalu diminta lagi setelah semua disajikan |
 | ~~Link QR meja permanen: orang yang pernah memindai bisa membuka kunjungan berikutnya di meja itu (lihat tagihan, konfirmasi QRIS)~~ | ✅ diputuskan 30 Nov (bagian B dan F, migration `008`) | PIN 4 angka per kunjungan dari penerima tamu; gambar QR cetakan tetap sama |
-| Pajak / service charge | PIC | 1 baris baru di `settings` |
+| ~~Pajak / service charge~~ | ✅ diputuskan 30 Nov: pajak 10% di atas harga, tanpa service charge (migration `011`) | `tagihan.pajak_persen` di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
 | `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |
 | Booking di hari libur nasional (sekarang ditolak) dan tanggal libur 2027 yang masih perkiraan | PIC, SKB 2027 | Hanya `api/src/config/libur-nasional.js` |
