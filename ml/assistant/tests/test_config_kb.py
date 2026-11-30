@@ -176,6 +176,21 @@ def test_build_index_is_idempotent(fresh_index):
     assert second["unchanged"] == second["total"] == index.count()
 
 
+def test_retriever_syncs_existing_index_with_changed_kb_file(fresh_index):
+    """Perubahan restaurant_info.md (mis. PIN meja, 30 Nov) harus sampai ke index yang sudah ada. Dulu index hanya
+    dibangun saat kosong, padahal di produksi index tersimpan di volume dan scripts/build_kb.py tidak ada di image."""
+    cfg, llm, index = fresh_index
+    index.build()
+    info = cfg.restaurant_info_path
+    info.write_text(info.read_text(encoding="utf-8").replace("Setelah duduk,", "Uji sinkron. Setelah duduk,"),
+                    encoding="utf-8")
+    retriever = Retriever(cfg, llm)
+    tersimpan = retriever.index._collection.get(ids=["info:cara-memesan"], include=["documents", "metadatas"])
+    assert "Uji sinkron." in tersimpan["documents"][0]
+    assert tersimpan["metadatas"][0]["content_hash"] == retriever.chunks["info:cara-memesan"].content_hash
+    assert retriever.index.count() == len(retriever.chunks)
+
+
 def test_build_index_updates_changed_and_removes_stale_chunks(fresh_index):
     cfg, llm, index = fresh_index
     chunks = build_chunks(cfg)

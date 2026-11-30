@@ -92,14 +92,20 @@ class Retriever:
         self.catalog = catalog or MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
         self.chunks = {c.id: c for c in build_chunks(settings, self.catalog)}
         self.index = index or KnowledgeIndex(settings, llm)
-        if auto_build and self.index.count() == 0:
+        if auto_build:
+            # Selalu disamakan dengan file data saat dibuat. build() idempoten: hanya chunk baru/berubah yang di-embed
+            # (biasanya nol, tanpa panggilan API) dan chunk yang sudah dihapus ikut dibuang. Dulu hanya dibangun saat
+            # index kosong, jadi perubahan KB tidak pernah sampai ke index yang tersimpan di volume produksi
+            # (scripts/build_kb.py tidak ikut di image).
             try:
                 stats = self.index.build(list(self.chunks.values()))
-                logger.info("index KB dibangun otomatis: %s", stats)
+                if stats["added"] or stats["updated"] or stats["deleted"]:
+                    logger.info("index KB disinkronkan dengan file data: %s", stats)
             except Exception as exc:  # noqa: BLE001 - embedding gagal (salah konfigurasi, kuota, jaringan)
-                # Asisten tetap menjawab dengan pencocokan leksikal (sama seperti search() saat embedding gagal);
-                # index kosong terlihat di /ai/assistant/health dan dicoba dibangun lagi saat layanan dinyalakan ulang
-                logger.warning("index KB gagal dibangun (%s: %s); pencarian memakai pencocokan leksikal saja",
+                # Asisten tetap menjawab: teks chunk selalu dibaca dari file data, vektor lama tetap dipakai, dan bila
+                # index masih kosong pencarian memakai pencocokan leksikal saja (sama seperti search() saat embedding
+                # gagal). Index kosong terlihat di /ai/assistant/health; sinkronisasi dicoba lagi saat layanan start
+                logger.warning("index KB gagal disinkronkan (%s: %s); pencarian memakai vektor lama atau leksikal",
                                type(exc).__name__, str(exc)[:200])
 
     # ------------------------------------------------------------------ leksikal
