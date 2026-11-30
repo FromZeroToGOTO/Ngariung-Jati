@@ -7,7 +7,7 @@ import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
 import { useToast } from "../context/ToastContext";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
-import { api, getErrorMessage } from "../lib/api";
+import { ambilSemuaHalaman, api, getErrorMessage } from "../lib/api";
 import { bunyikan, siapkanAudio } from "../lib/bunyi";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanWaiters.css";
@@ -41,15 +41,17 @@ export default function HalamanWaiters() {
 
   const muat = useCallback(async () => {
     try {
-      const [rSiap, rPreOrder, rBatal, rKunjungan] = await Promise.all([
-        api.get("/orders", { params: { status: "siap_saji", limit: 100 } }),
-        api.get("/orders", { params: { status: "pre_order", limit: 100 } }),
+      // Semua halaman: dulu hanya 100 terbaru, padahal pre-order yang sudah duduk justru yang paling lama dipesan
+      // (saat ramai bisa terpotong dan tidak pernah dikirim ke dapur)
+      const [siapSaji, semuaPreOrder, rBatal, rKunjungan] = await Promise.all([
+        ambilSemuaHalaman("/orders", { status: "siap_saji" }),
+        ambilSemuaHalaman("/orders", { status: "pre_order" }),
         api.get("/orders/cancelled-items"),
         api.get("/sessions/active"),
       ]);
-      setSiap(rSiap.data.data.items);
+      setSiap(siapSaji.items);
       // Yang masih antre belum bisa dikirim; paling lama dipesan di atas
-      setPreOrder(rPreOrder.data.data.items.filter((p) => STATUS_DUDUK.includes(p.antrean?.status)).reverse());
+      setPreOrder(semuaPreOrder.items.filter((p) => STATUS_DUDUK.includes(p.antrean?.status)).reverse());
       setBatal(rBatal.data.data.items);
       setKunjungan(rKunjungan.data.data.items);
       setSekarang(Date.now());

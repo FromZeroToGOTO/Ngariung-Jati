@@ -7,7 +7,7 @@ import KerangkaStaf from "../components/KerangkaStaf";
 import { DialogBagiTagihan, DialogQris, DialogTunai, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
-import { api, getErrorMessage } from "../lib/api";
+import { ambilSemuaHalaman, api, getErrorMessage } from "../lib/api";
 import { LABEL_METODE, itemTertagih, namaBagian } from "../lib/tagihan";
 import { hariIniWib } from "../lib/tanggal";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
@@ -19,6 +19,8 @@ import "./HalamanKasir.css";
 //   dan meja yang sudah lunas: PATCH /sessions/:id/finish
 // - GET /bills?status=lunas&tanggal=hari ini (riwayat), GET /reports/daily (unduh Excel)
 // Real-time: tagihan:diminta (toast), tagihan:berubah, kunjungan:baru, kunjungan:selesai.
+
+const TAMPIL_LUNAS = 100; // riwayat lunas yang ditampilkan; sisanya "lihat laporan harian"
 
 const namaMeja = (k) => k.meja.map((m) => m.nomor).join(" + ");
 
@@ -101,7 +103,7 @@ function DialogLaporan({ onTutup, onSelesai }) {
 
 export default function HalamanKasir() {
   const { tampilkan } = useToast();
-  const [data, setData] = useState(null); // { belum, lunas, jumlahLunas, kunjungan }
+  const [data, setData] = useState(null); // { belum, lunas, jumlahLunas, diterimaHariIni, kunjungan }
   const [galat, setGalat] = useState("");
   const [bayar, setBayar] = useState(null); // { jenis: "tunai" | "qris", idTagihan, idBagian }
   const [bagi, setBagi] = useState(null); // { idKunjungan, meja, jumlahOrang, items, awal? }
@@ -113,15 +115,19 @@ export default function HalamanKasir() {
 
   const muat = useCallback(async () => {
     try {
-      const [rBelum, rLunas, rKunjungan] = await Promise.all([
+      // Belum lunas paling banyak satu per kunjungan aktif (jauh di bawah 100). Lunas hari ini bisa lebih dari 100
+      // saat ramai: rupiah diterima dijumlah dari SEMUA tagihan (dulu hanya 100 pertama, padahal jumlahnya dari
+      // meta.total), sedangkan daftarnya tetap 100 terbaru dan sisanya di laporan harian
+      const [rBelum, lunas, rKunjungan] = await Promise.all([
         api.get("/bills", { params: { status: "belum_lunas", limit: 100 } }),
-        api.get("/bills", { params: { status: "lunas", tanggal: hariIniWib(), limit: 100 } }),
+        ambilSemuaHalaman("/bills", { status: "lunas", tanggal: hariIniWib() }),
         api.get("/sessions/active"),
       ]);
       setData({
         belum: rBelum.data.data.items,
-        lunas: rLunas.data.data.items,
-        jumlahLunas: rLunas.data.data.meta.total,
+        lunas: lunas.items.slice(0, TAMPIL_LUNAS),
+        jumlahLunas: lunas.total,
+        diterimaHariIni: lunas.items.reduce((s, t) => s + t.total, 0),
         kunjungan: rKunjungan.data.data.items,
       });
       setGalat("");
@@ -218,7 +224,7 @@ export default function HalamanKasir() {
   const belumDitagih = data?.kunjungan.filter((k) => k.status_tagihan === "belum_ada" && k.jumlah_pesanan > 0) ?? [];
   const siapSelesai = data?.kunjungan.filter((k) => k.status_tagihan === "lunas") ?? [];
   const sisaTotal = belum.reduce((s, t) => s + t.sisa, 0);
-  const diterimaHariIni = data?.lunas.reduce((s, t) => s + t.total, 0) ?? 0;
+  const diterimaHariIni = data?.diterimaHariIni ?? 0;
 
   // Dialog bayar memegang id: kalau bagian itu keburu dibayar di meja (QRIS pelanggan), dialognya tertutup sendiri
   const tagihanBayar = bayar && belum.find((t) => t.id === bayar.idTagihan);
