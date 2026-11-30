@@ -192,7 +192,7 @@ function FotoMenu({ menu }) {
 }
 
 /**
- * Satu baris menu: foto, nama, tanda andalan, deskripsi, harga (mulai), ukuran beserta harganya.
+ * Satu baris menu: foto, nama, tanda andalan dan terlaris (jempol best seller), deskripsi, harga (mulai), ukuran.
  * `aksi` = isi kolom kanan di bawah harga (mis. tombol Tambah atau sakelar habis).
  * `varian` = pengganti daftar ukuran bawaan, tampil selebar kartu di bawah baris (mis. sakelar per ukuran).
  * `labelHabis` = false: harga tetap tampil walau habis (halaman staf sudah punya sakelar Ada/Habis).
@@ -207,6 +207,12 @@ export function ItemMenu({ menu, aksi, varian, labelHabis = true }) {
         <p className="item-menu__nama">
           {menu.nama}
           {menu.andalan && <span className="tag tag--aksen">Andalan</span>}
+          {menu.terlaris && (
+            <span className="tag tag--terlaris" title="Paling banyak dipesan">
+              <Ikon nama="jempol" ukuran={14} />
+              Terlaris
+            </span>
+          )}
           {menu.aktif === false && <span className="tag">Tidak dijual</span>}
         </p>
         {menu.deskripsi && <p className="item-menu__deskripsi">{menu.deskripsi}</p>}

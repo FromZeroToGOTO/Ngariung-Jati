@@ -172,9 +172,11 @@ test('menu pelanggan: hanya yang aktif, habis tetap tampil, bisa_dipesan dan har
     'nama',
     'satuan',
     'tag',
+    'terlaris',
     'tersedia',
     'varian',
   ]);
+  assert.equal(typeof bakakak.terlaris, 'boolean');
   assert.equal(bakakak.bisa_dipesan, true, 'satu ukuran habis, ukuran lain masih bisa');
   assert.equal(bakakak.harga_mulai, 30000);
   assert.deepEqual(bakakak.varian, [

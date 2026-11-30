@@ -1,6 +1,6 @@
 # Kontrak API Sumping.ai
 
-> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: panggil pelayan dari HP meja, PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
+> **Status: v1 dipakai tim** (dikunci 22–29 Nov 2026; terakhir diperbarui 30 Nov 2026: tanda menu terlaris, panggil pelayan dari HP meja, PIN kunjungan untuk QR meja; sebelumnya 29 Nov: kabar real-time pesanan baru ke HP meja dan pre-order ke penerima tamu, pesanan tambahan setelah tagihan dibuat)
 > Pemilik backend: Juanda · Dipakai oleh: Farrel (frontend), tim AI (Daffa, Roy, Rayhan, Devario)
 > Pasangan dokumen ini: [`skema-database.md`](skema-database.md) (nama field JSON = nama kolom database)
 
@@ -777,7 +777,7 @@ Hanya menu dan varian `aktif`. Menu habis **tetap dikirim** dengan `bisa_dipesan
         "items": [
           {
             "id": 1, "nama": "Bakakak Ayam Kampung", "deskripsi": "…", "satuan": null,
-            "tag": ["ayam", "bakar"], "andalan": true, "foto_url": "https://…",
+            "tag": ["ayam", "bakar"], "andalan": true, "terlaris": true, "foto_url": "https://…",
             "tersedia": true, "bisa_dipesan": true, "harga_mulai": 120000,
             "varian": [
               { "id": 2, "nama": "Sedang", "harga": 120000, "tersedia": true,  "bisa_dipesan": true },
@@ -792,6 +792,10 @@ Hanya menu dan varian `aktif`. Menu habis **tetap dikirim** dengan `bisa_dipesan
 }
 ```
 Menu `bisa_dipesan: false` kalau menunya habis atau **semua** variannya habis.
+`terlaris` (best seller, 30 Nov): 4 menu dengan porsi terjual terbanyak dalam 30 hari terakhir (pesanan yang sudah
+masuk dapur; pesanan dan menu yang dibatalkan tidak dihitung). Selama pesanan dalam 30 hari kurang dari 30, yang
+ditandai adalah 4 menu awal dari PIC: Bakakak Ayam Kampung, Nila Bakar, Cimplung, Ayam Goreng Bawang
+([`info-pic.md`](info-pic.md)). Field yang sama ada di `GET /menu` dan jawaban `PATCH /menu/:id`.
 Kategori: `makanan`, `sambel`, `cemilan`, `aneka_gorengan`, `minuman`.
 
 ### `GET /menu`

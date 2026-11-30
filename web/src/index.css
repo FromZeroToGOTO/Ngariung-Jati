@@ -595,6 +595,14 @@ button {
   background: var(--oranye-latar);
 }
 
+/* Best seller (jempol): emas supaya beda dari "Andalan" */
+.tag--terlaris {
+  gap: 4px;
+  color: var(--sp-label);
+  background: #fbefd2;
+  box-shadow: inset 0 0 0 1px var(--sp-gold);
+}
+
 /* Status: selesai/berhasil, sudah tidak berlaku, dan perlu perhatian */
 .tag--hijau {
   color: var(--hijau-teks);

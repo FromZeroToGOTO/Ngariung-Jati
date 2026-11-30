@@ -187,6 +187,12 @@ const JALUR = {
   ),
   // Bintang penilaian; diisi warna lewat CSS (fill: currentColor) saat dipilih
   bintang: <path d="M12 3.6l2.5 5.3 5.8.8-4.2 4 1 5.7L12 16.7l-5.1 2.7 1-5.7-4.2-4 5.8-.8z" />,
+  jempol: (
+    <>
+      <path d="M7 10.5V20H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1z" />
+      <path d="M7 10.5l3.6-6.6a1.9 1.9 0 0 1 3.5 1.3L13.2 9.5h5.3a2 2 0 0 1 2 2.4l-1.3 6.5a2 2 0 0 1-2 1.6H7" />
+    </>
+  ),
   gerigi: (
     <>
       <circle cx="12" cy="12" r="3" />

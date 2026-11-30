@@ -9,6 +9,7 @@
  *   - Pelanggan hanya melihat menu dan varian aktif. Menu habis TETAP dikirim (bisa_dipesan: false).
  *   - Dikelompokkan per kategori dengan urutan tetap, menu andalan di atas lalu urut nama.
  *   - Perubahan ketersediaan dikabarkan lewat event menu:ketersediaan (room menu, waiters, kitchen).
+ *   - `terlaris` (best seller, 30 Nov): lihat bacaMenuTerlaris.
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
@@ -30,11 +31,49 @@ const amankanLike = (teks) => teks.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 const varianBisaDipesan = (menu, varian) => menu.aktif && menu.tersedia && varian.aktif && varian.tersedia;
 
+/** Best seller awal dari PIC (docs/info-pic.md no. 8), dipakai selama data penjualan belum cukup */
+export const TERLARIS_AWAL = ['Bakakak Ayam Kampung', 'Nila Bakar', 'Cimplung', 'Ayam Goreng Bawang'];
+export const JUMLAH_TERLARIS = 4;
+export const HARI_TERLARIS = 30;
+/** Minimal pesanan dalam HARI_TERLARIS hari supaya peringkat dari penjualan dianggap cukup */
+export const MIN_PESANAN_TERLARIS = 30;
+
+/**
+ * Id menu yang mendapat tanda `terlaris` (jempol best seller, keputusan tim 30 Nov):
+ * JUMLAH_TERLARIS menu dengan porsi terjual terbanyak dalam HARI_TERLARIS hari terakhir, dihitung dari pesanan yang
+ * sudah masuk dapur (pre-order yang belum dikirim tidak dihitung) tanpa pesanan dan menu yang dibatalkan.
+ * Kalau pesanan dalam rentang itu kurang dari MIN_PESANAN_TERLARIS, dipakai TERLARIS_AWAL dari PIC.
+ */
+export const bacaMenuTerlaris = async () => {
+  const sejak = db.raw(`now() - make_interval(days => ${HARI_TERLARIS})`);
+  const { jumlah } = await db('orders')
+    .whereNot('status', 'dibatalkan')
+    .where('waktu_masuk_dapur', '>=', sejak)
+    .first(db.raw('count(*)::int AS jumlah'));
+
+  if (jumlah < MIN_PESANAN_TERLARIS) {
+    const awal = await db('menu_items').whereIn('nama', TERLARIS_AWAL).select('id');
+    return new Set(awal.map((m) => m.id));
+  }
+
+  const teratas = await db('order_items as oi')
+    .join('orders as o', 'o.id', 'oi.order_id')
+    .join('menu_variants as v', 'v.id', 'oi.menu_variant_id')
+    .whereNot('o.status', 'dibatalkan')
+    .where('o.waktu_masuk_dapur', '>=', sejak)
+    .where('oi.dibatalkan', false)
+    .groupBy('v.menu_item_id')
+    .orderBy([{ column: 'terjual', order: 'desc' }, { column: 'v.menu_item_id' }])
+    .limit(JUMLAH_TERLARIS)
+    .select('v.menu_item_id', db.raw('sum(oi.jumlah)::int AS terjual'));
+  return new Set(teratas.map((m) => m.menu_item_id));
+};
+
 /**
  * Bentuk satu menu. `varian` = varian yang ikut ditampilkan (sudah tersaring aktif untuk pelanggan).
  * bisa_dipesan dan harga_mulai hanya menghitung varian aktif.
  */
-const bentukMenu = (menu, varian, untukStaf) => {
+const bentukMenu = (menu, varian, untukStaf, terlaris = new Set()) => {
   const varianAktif = varian.filter((v) => v.aktif);
   const harga = varianAktif.map((v) => v.harga);
   return {
@@ -45,6 +84,7 @@ const bentukMenu = (menu, varian, untukStaf) => {
     satuan: menu.satuan,
     tag: menu.tag,
     andalan: menu.andalan,
+    terlaris: terlaris.has(menu.id),
     foto_url: menu.foto_url,
     tersedia: menu.tersedia,
     bisa_dipesan: menu.aktif && menu.tersedia && varianAktif.some((v) => varianBisaDipesan(menu, v)),
@@ -111,12 +151,16 @@ const bacaWaktuDiperbarui = async () => {
  */
 export const daftarMenu = async ({ kategori, cari, tag, aktif } = {}, { untukStaf = false } = {}) => {
   const semua = untukStaf && aktif === 'semua';
-  const [baris, diperbarui] = await Promise.all([bacaMenu({ kategori, cari, tag, semua }), bacaWaktuDiperbarui()]);
+  const [baris, diperbarui, terlaris] = await Promise.all([
+    bacaMenu({ kategori, cari, tag, semua }),
+    bacaWaktuDiperbarui(),
+    bacaMenuTerlaris(),
+  ]);
 
   // Pelanggan tidak melihat menu tanpa varian aktif (tidak mungkin dipesan)
   const items = baris
     .filter(({ varian }) => semua || varian.length > 0)
-    .map(({ menu, varian }) => bentukMenu(menu, varian, untukStaf));
+    .map(({ menu, varian }) => bentukMenu(menu, varian, untukStaf, terlaris));
 
   return {
     kategori: KATEGORI.map(({ kategori: kunci, label }) => ({
@@ -174,7 +218,7 @@ const ROOM_MENU_DIUBAH = [ROOM_MENU, ...Object.values(ROOM_STAF)];
 /** Data menu staf terbaru (bentuk sama dengan item GET /menu, termasuk ukuran yang tidak dijual) */
 const bacaMenuStaf = async (idMenu) => {
   const [baris] = await bacaMenu({ idMenu, semua: true });
-  return { ...bentukMenu(baris.menu, baris.varian, true), kategori: baris.menu.kategori };
+  return { ...bentukMenu(baris.menu, baris.varian, true, await bacaMenuTerlaris()), kategori: baris.menu.kategori };
 };
 
 /**
