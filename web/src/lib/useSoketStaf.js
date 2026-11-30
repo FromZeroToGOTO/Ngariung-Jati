@@ -6,7 +6,9 @@ import { PESAN_SESI_BERAKHIR, buatSoketStaf } from "./socket";
  * Sambungan real-time untuk halaman staf, sesuai aturan kontrak API ("Sambungan ditolak atau diputus"):
  * - tiket tidak sah -> sesi ditandai berakhir (RuteStaf membawa ke halaman login)
  * - server bermasalah -> coba sambung lagi setelah 3 detik (socket.io-client tidak mengulang sendiri)
- * - diputus server saat tersambung (tiket kedaluwarsa) -> periksa sesi lewat GET /auth/me
+ * - diputus server saat tersambung (tiket sambungan ini kedaluwarsa) -> periksa sesi lewat GET /auth/me DI LATAR:
+ *   halaman tidak diganti layar tunggu (isian tetap ada). Sesi masih sah (mis. sudah login lagi di tab lain) ->
+ *   sambung lagi dengan tiket terbaru; sesi berakhir -> 401 membawa ke halaman login (api.js + RuteStaf)
  *
  * `event` = { 'meja:berubah': fungsi, ... }. `saatTersambung` dipanggil setiap (kembali) tersambung,
  * karena kabar yang terlewat selama terputus tidak dikirim ulang (REST = sumber kebenaran).
@@ -27,6 +29,7 @@ export function useSoketStaf(event, saatTersambung) {
   useEffect(() => {
     const socket = buatSoketStaf();
     let jedaSambung;
+    let dilepas = false;
 
     socket.on("connect", () => {
       setTersambung(true);
@@ -34,7 +37,12 @@ export function useSoketStaf(event, saatTersambung) {
     });
     socket.on("disconnect", (alasan) => {
       setTersambung(false);
-      if (alasan === "io server disconnect") void cekSesi();
+      // Diputus server tidak disambung ulang otomatis oleh socket.io-client
+      if (alasan === "io server disconnect") {
+        void cekSesi({ diLatar: true }).then((sah) => {
+          if (sah && !dilepas) socket.connect();
+        });
+      }
     });
     socket.on("connect_error", (err) => {
       setTersambung(false);
@@ -47,6 +55,7 @@ export function useSoketStaf(event, saatTersambung) {
     socket.connect();
 
     return () => {
+      dilepas = true;
       socket.removeAllListeners();
       socket.disconnect();
       clearTimeout(jedaSambung);
