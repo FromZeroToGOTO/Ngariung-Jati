@@ -211,7 +211,7 @@ export default function HalamanMeja() {
           sekarang={sekarang}
           onTutup={() => setIdKunjunganDibuka(null)}
           onSelesai={(namaMeja) => {
-            tampilkan(`Kunjungan ${namaMeja} selesai, meja sudah kosong`);
+            tampilkan(`Meja ${namaMeja} sudah kosong`);
             setIdKunjunganDibuka(null);
             void muat();
           }}
@@ -320,7 +320,7 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
             disabled={sedangKirim}
           >
             {sedangKirim && <span className="spinner" aria-hidden="true" />}
-            {sedangKirim ? "Menyimpan" : "Selesaikan"}
+            {sedangKirim ? "Menyimpan" : "Kosongkan meja"}
           </button>
         </div>
       }
@@ -354,8 +354,8 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
         <Ikon nama={perluLunas ? "peringatan" : "info"} />
         <span>
           {perluLunas
-            ? "Ada pesanan yang belum lunas. Kunjungan baru bisa diselesaikan setelah tagihan dibayar di kasir."
-            : "Setelah diselesaikan, semua mejanya langsung kosong dan bisa dipakai tamu berikutnya. Link pesanan tamu tidak bisa dipakai memesan lagi."}
+            ? "Ada pesanan yang belum lunas. Meja baru bisa dikosongkan setelah tagihan dibayar."
+            : "Tekan setelah tamu pergi. Semua mejanya langsung kosong dan bisa dipakai tamu berikutnya, dan link pesanan tamu tidak bisa dipakai memesan lagi."}
         </span>
       </p>
 
