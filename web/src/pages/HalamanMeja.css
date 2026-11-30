@@ -146,6 +146,11 @@
   font-size: 11px;
   color: var(--kuning-teks);
 }
+/* Tagihan meja ini sudah lunas */
+.kartu-meja__lunas {
+  font-size: 11px;
+  color: var(--hijau-titik);
+}
 
 /* Kosong: hijau, siap dipakai */
 .kartu-meja--kosong {
@@ -172,6 +177,10 @@
 
 .kartu-meja--terisi:hover {
   background: var(--naik);
+}
+/* Lunas lebih dari 30 menit tetapi belum diselesaikan: garis kuning, bukan oranye */
+.kartu-meja--lunas-lama {
+  box-shadow: inset 3px 0 0 var(--kuning-titik);
 }
 
 /* Meja tambahan (gabung meja): lebih redup, menunjuk ke meja utama */
