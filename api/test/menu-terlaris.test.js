@@ -1,10 +1,11 @@
 /**
- * Tes tanda best seller `terlaris` di menu (GET /public/menu, GET /menu; keputusan tim 30 Nov 2026):
- *   - data penjualan belum cukup (< MIN_PESANAN_TERLARIS pesanan dalam 30 hari) -> menu awal dari PIC (TERLARIS_AWAL)
- *   - data cukup -> JUMLAH_TERLARIS menu dengan porsi terjual terbanyak; menu yang dibatalkan tidak dihitung
+ * Tes tanda best seller `terlaris` di menu, dihitung PER KATEGORI (GET /public/menu, GET /menu; keputusan tim 30 Nov):
+ *   - kategori yang penjualannya belum cukup (< MIN_PESANAN_TERLARIS pesanan dalam 30 hari) -> menu awal (TERLARIS_AWAL)
+ *   - kategori yang cukup -> JUMLAH_TERLARIS[kategori] menu dengan porsi terjual terbanyak; menu batal tidak dihitung
+ *   - kategori lain tetap memakai menu awalnya walau satu kategori sudah cukup
  *
- * Data uji: meja TL*, menu "Uji TL", akun tl_*, dihapus di akhir. Menu awal PIC (mis. "Cimplung") dibuat hanya kalau
- * belum ada di database tes, dan dihapus lagi di akhir.
+ * Data uji: meja TL*, menu "Uji TL", akun tl_*, dihapus di akhir. Menu awal yang dipakai tes (Cimplung, Kelapa Murni)
+ * dibuat hanya kalau belum ada di database tes, dan dihapus lagi di akhir.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,8 +23,9 @@ const { TERLARIS_AWAL, JUMLAH_TERLARIS, MIN_PESANAN_TERLARIS } = await import('.
 const app = createApp();
 const tiket = {};
 const varian = {}; // huruf -> id varian "Uji TL <huruf>"
-const NAMA_AWAL = TERLARIS_AWAL[2];
-let menuAwalDibuat = false;
+const AWAL_MAKANAN = TERLARIS_AWAL.makanan[2];
+const AWAL_MINUMAN = TERLARIS_AWAL.minuman[0];
+const menuAwalDibuat = [];
 let idMeja;
 
 const hapusDataUji = async () => {
@@ -39,6 +41,12 @@ const hapusDataUji = async () => {
   await db('users').where('username', 'like', 'tl\\_%').del();
 };
 
+const buatMenu = async (nama, kategori) => {
+  const [m] = await db('menu_items').insert({ nama, kategori, kelas_masak: 'normal' }).returning('id');
+  const [v] = await db('menu_variants').insert({ menu_item_id: m.id, nama: 'Reguler', harga: 10000 }).returning('id');
+  return v.id;
+};
+
 before(async () => {
   await hapusDataUji();
   const akun = await db('users')
@@ -50,24 +58,25 @@ before(async () => {
     .insert({ nomor: 'TL1', area: 'indoor', kapasitas: 4, qr_token: `tlqr${crypto.randomBytes(24).toString('base64url')}` })
     .returning('id');
 
-  for (const huruf of ['A', 'B', 'C', 'D', 'E']) {
-    const [m] = await db('menu_items').insert({ nama: `Uji TL ${huruf}`, kategori: 'makanan', kelas_masak: 'normal' }).returning('id');
-    const [v] = await db('menu_variants').insert({ menu_item_id: m.id, nama: 'Reguler', harga: 10000 }).returning('id');
-    varian[huruf] = v.id;
-  }
-  if (!(await db('menu_items').where({ nama: NAMA_AWAL }).first('id'))) {
-    const [m] = await db('menu_items').insert({ nama: NAMA_AWAL, kategori: 'makanan', kelas_masak: 'cepat' }).returning('id');
-    await db('menu_variants').insert({ menu_item_id: m.id, nama: 'Reguler', harga: 15000 });
-    menuAwalDibuat = true;
+  for (const huruf of ['A', 'B', 'C', 'D', 'E']) varian[huruf] = await buatMenu(`Uji TL ${huruf}`, 'makanan');
+  varian.Minum = await buatMenu('Uji TL Minum', 'minuman');
+  for (const [nama, kategori] of [
+    [AWAL_MAKANAN, 'makanan'],
+    [AWAL_MINUMAN, 'minuman'],
+  ]) {
+    if (!(await db('menu_items').where({ nama }).first('id'))) {
+      await buatMenu(nama, kategori);
+      menuAwalDibuat.push(nama);
+    }
   }
 });
 
 after(async () => {
   await hapusDataUji();
-  if (menuAwalDibuat) {
-    const idMenu = db('menu_items').where({ nama: NAMA_AWAL }).select('id');
+  for (const nama of menuAwalDibuat) {
+    const idMenu = db('menu_items').where({ nama }).select('id');
     await db('menu_variants').whereIn('menu_item_id', idMenu).del();
-    await db('menu_items').where({ nama: NAMA_AWAL }).del();
+    await db('menu_items').where({ nama }).del();
   }
   await db.destroy();
 });
@@ -79,22 +88,36 @@ const tandaTerlaris = async () => {
   return Object.fromEntries(res.body.data.kategori.flatMap((k) => k.items).map((m) => [m.nama, m.terlaris]));
 };
 
-const jumlahPesananBaru = async () =>
+/** Jumlah pesanan 30 hari terakhir yang memuat menu sebuah kategori (sama dengan aturan di menu.service.js) */
+const pesananKategori = async (kategori) =>
   (
-    await db('orders')
-      .whereNot('status', 'dibatalkan')
-      .whereRaw("waktu_masuk_dapur >= now() - interval '30 days'")
-      .first(db.raw('count(*)::int AS n'))
+    await db('order_items as oi')
+      .join('orders as o', 'o.id', 'oi.order_id')
+      .join('menu_variants as v', 'v.id', 'oi.menu_variant_id')
+      .join('menu_items as m', 'm.id', 'v.menu_item_id')
+      .where('m.kategori', kategori)
+      .whereNot('o.status', 'dibatalkan')
+      .where('oi.dibatalkan', false)
+      .whereRaw("o.waktu_masuk_dapur >= now() - interval '30 days'")
+      .first(db.raw('count(DISTINCT o.id)::int AS n'))
   ).n;
 
-test('data penjualan belum cukup: tanda terlaris dari menu awal PIC', async (t) => {
-  if ((await jumlahPesananBaru()) >= MIN_PESANAN_TERLARIS) return t.skip('database tes sudah berisi banyak pesanan');
+test('jumlah jempol per kategori dan menu awal sesuai keputusan tim', () => {
+  assert.deepEqual(JUMLAH_TERLARIS, { makanan: 4, sambel: 1, cemilan: 1, aneka_gorengan: 1, minuman: 3 });
+  for (const [kategori, jumlah] of Object.entries(JUMLAH_TERLARIS)) {
+    assert.equal(TERLARIS_AWAL[kategori].length, jumlah, `menu awal ${kategori}`);
+  }
+});
+
+test('penjualan belum cukup: tanda terlaris dari menu awal kategori itu', async (t) => {
+  if ((await pesananKategori('makanan')) >= MIN_PESANAN_TERLARIS) return t.skip('database tes sudah berisi banyak pesanan');
   const tanda = await tandaTerlaris();
-  assert.equal(tanda[NAMA_AWAL], true, `${NAMA_AWAL} termasuk menu awal PIC`);
+  assert.equal(tanda[AWAL_MAKANAN], true, `${AWAL_MAKANAN} termasuk menu awal makanan`);
+  assert.equal(tanda[AWAL_MINUMAN], true, `${AWAL_MINUMAN} termasuk menu awal minuman`);
   assert.equal(tanda['Uji TL A'], false);
 });
 
-test('data penjualan cukup: menu dengan porsi terbanyak, menu batal tidak dihitung', async () => {
+test('makanan cukup: porsi terbanyak per kategori, menu batal tidak dihitung, minuman tetap memakai menu awal', async () => {
   const sesi = await request(app)
     .post('/api/v1/sessions')
     .set('Authorization', `Bearer ${tiket.penerima_tamu}`)
@@ -107,7 +130,7 @@ test('data penjualan cukup: menu dengan porsi terbanyak, menu batal tidak dihitu
       .set('Authorization', `Bearer ${tiket.waiters}`)
       .send({ dining_session_id: sesi.body.data.id, items });
 
-  // Urutan porsi per pesanan: A 5 > B 4 > C 3 > D 2 > E 1
+  // Urutan porsi per pesanan: A 5 > B 4 > C 3 > D 2 > E 1 (semua makanan)
   for (let i = 0; i < MIN_PESANAN_TERLARIS; i += 1) {
     const res = await pesan(['A', 'B', 'C', 'D', 'E'].map((h, j) => ({ menu_variant_id: varian[h], jumlah: 5 - j })));
     assert.equal(res.status, 201, JSON.stringify(res.body));
@@ -121,12 +144,15 @@ test('data penjualan cukup: menu dengan porsi terbanyak, menu batal tidak dihitu
     .set('Authorization', `Bearer ${tiket.waiters}`)
     .send({ alasan_batal: 'Uji batal' });
   assert.equal(dibatalkan.status, 200, JSON.stringify(dibatalkan.body));
+  // Minuman hanya dipesan sekali: belum cukup, jadi tetap memakai menu awal minuman
+  assert.equal((await pesan([{ menu_variant_id: varian.Minum, jumlah: 10 }])).status, 201);
 
   const tanda = await tandaTerlaris();
-  const ujiTerlaris = ['A', 'B', 'C', 'D', 'E'].filter((h) => tanda[`Uji TL ${h}`]);
-  assert.equal(JUMLAH_TERLARIS, 4);
-  assert.deepEqual(ujiTerlaris, ['A', 'B', 'C', 'D'], 'empat menu terlaris; E yang dibatalkan tidak dihitung');
-  assert.equal(tanda[NAMA_AWAL], false, 'menu awal PIC tidak dipakai lagi setelah data cukup');
+  const makananTerlaris = ['A', 'B', 'C', 'D', 'E'].filter((h) => tanda[`Uji TL ${h}`]);
+  assert.deepEqual(makananTerlaris, ['A', 'B', 'C', 'D'], 'empat makanan terlaris; E yang dibatalkan tidak dihitung');
+  assert.equal(tanda[AWAL_MAKANAN], false, 'menu awal makanan tidak dipakai lagi setelah penjualannya cukup');
+  assert.equal(tanda[AWAL_MINUMAN], true, 'minuman belum cukup data: tetap menu awal');
+  assert.equal(tanda['Uji TL Minum'], false);
 
   const staf = await request(app).get('/api/v1/menu').set('Authorization', `Bearer ${tiket.waiters}`);
   const a = staf.body.data.kategori.flatMap((k) => k.items).find((m) => m.nama === 'Uji TL A');

@@ -31,42 +31,62 @@ const amankanLike = (teks) => teks.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 const varianBisaDipesan = (menu, varian) => menu.aktif && menu.tersedia && varian.aktif && varian.tersedia;
 
-/** Best seller awal dari PIC (docs/info-pic.md no. 8), dipakai selama data penjualan belum cukup */
-export const TERLARIS_AWAL = ['Bakakak Ayam Kampung', 'Nila Bakar', 'Cimplung', 'Ayam Goreng Bawang'];
-export const JUMLAH_TERLARIS = 4;
+/**
+ * Best seller per kategori (keputusan tim 30 Nov): berapa menu yang mendapat jempol di tiap kategori, dan menu awal
+ * yang dipakai selama penjualan kategori itu belum cukup. Makanan dari PIC (docs/info-pic.md no. 8), kategori lain
+ * dari tim.
+ */
+export const JUMLAH_TERLARIS = Object.freeze({ makanan: 4, sambel: 1, cemilan: 1, aneka_gorengan: 1, minuman: 3 });
+export const TERLARIS_AWAL = Object.freeze({
+  makanan: ['Bakakak Ayam Kampung', 'Nila Bakar', 'Cimplung', 'Ayam Goreng Bawang'],
+  sambel: ['Sambel Terasi'],
+  cemilan: ['Tahu Gejrot'],
+  aneka_gorengan: ['Bala-bala'],
+  minuman: ['Kelapa Murni', 'Teh Manis Panas', 'Es Jeruk Murni'],
+});
 export const HARI_TERLARIS = 30;
-/** Minimal pesanan dalam HARI_TERLARIS hari supaya peringkat dari penjualan dianggap cukup */
+/** Minimal pesanan yang memuat menu sebuah kategori (dalam HARI_TERLARIS hari) supaya peringkatnya dari penjualan */
 export const MIN_PESANAN_TERLARIS = 30;
 
 /**
- * Id menu yang mendapat tanda `terlaris` (jempol best seller, keputusan tim 30 Nov):
- * JUMLAH_TERLARIS menu dengan porsi terjual terbanyak dalam HARI_TERLARIS hari terakhir, dihitung dari pesanan yang
+ * Id menu yang mendapat tanda `terlaris` (jempol best seller), dihitung PER KATEGORI:
+ * JUMLAH_TERLARIS[kategori] menu dengan porsi terjual terbanyak dalam HARI_TERLARIS hari terakhir, dari pesanan yang
  * sudah masuk dapur (pre-order yang belum dikirim tidak dihitung) tanpa pesanan dan menu yang dibatalkan.
- * Kalau pesanan dalam rentang itu kurang dari MIN_PESANAN_TERLARIS, dipakai TERLARIS_AWAL dari PIC.
+ * Kategori yang pesanannya kurang dari MIN_PESANAN_TERLARIS memakai TERLARIS_AWAL[kategori].
  */
 export const bacaMenuTerlaris = async () => {
-  const sejak = db.raw(`now() - make_interval(days => ${HARI_TERLARIS})`);
-  const { jumlah } = await db('orders')
-    .whereNot('status', 'dibatalkan')
-    .where('waktu_masuk_dapur', '>=', sejak)
-    .first(db.raw('count(*)::int AS jumlah'));
+  const terjualSah = () =>
+    db('order_items as oi')
+      .join('orders as o', 'o.id', 'oi.order_id')
+      .join('menu_variants as v', 'v.id', 'oi.menu_variant_id')
+      .join('menu_items as m', 'm.id', 'v.menu_item_id')
+      .whereNot('o.status', 'dibatalkan')
+      .where('o.waktu_masuk_dapur', '>=', db.raw(`now() - make_interval(days => ${HARI_TERLARIS})`))
+      .where('oi.dibatalkan', false);
 
-  if (jumlah < MIN_PESANAN_TERLARIS) {
-    const awal = await db('menu_items').whereIn('nama', TERLARIS_AWAL).select('id');
-    return new Set(awal.map((m) => m.id));
+  const [pesananPerKategori, terjual, menuAwal] = await Promise.all([
+    terjualSah().groupBy('m.kategori').select('m.kategori', db.raw('count(DISTINCT o.id)::int AS pesanan')),
+    terjualSah()
+      .groupBy('m.kategori', 'v.menu_item_id')
+      .orderBy([{ column: 'terjual', order: 'desc' }, { column: 'v.menu_item_id' }])
+      .select('m.kategori', 'v.menu_item_id', db.raw('sum(oi.jumlah)::int AS terjual')),
+    db('menu_items').whereIn('nama', Object.values(TERLARIS_AWAL).flat()).select('id', 'nama'),
+  ]);
+
+  const cukup = new Set(pesananPerKategori.filter((k) => k.pesanan >= MIN_PESANAN_TERLARIS).map((k) => k.kategori));
+  const idAwal = new Map(menuAwal.map((m) => [m.nama, m.id]));
+  const hasil = new Set();
+  for (const [kategori, jumlah] of Object.entries(JUMLAH_TERLARIS)) {
+    if (cukup.has(kategori)) {
+      terjual
+        .filter((t) => t.kategori === kategori)
+        .slice(0, jumlah)
+        .forEach((t) => hasil.add(t.menu_item_id));
+    } else {
+      for (const nama of TERLARIS_AWAL[kategori]) if (idAwal.has(nama)) hasil.add(idAwal.get(nama));
+    }
   }
-
-  const teratas = await db('order_items as oi')
-    .join('orders as o', 'o.id', 'oi.order_id')
-    .join('menu_variants as v', 'v.id', 'oi.menu_variant_id')
-    .whereNot('o.status', 'dibatalkan')
-    .where('o.waktu_masuk_dapur', '>=', sejak)
-    .where('oi.dibatalkan', false)
-    .groupBy('v.menu_item_id')
-    .orderBy([{ column: 'terjual', order: 'desc' }, { column: 'v.menu_item_id' }])
-    .limit(JUMLAH_TERLARIS)
-    .select('v.menu_item_id', db.raw('sum(oi.jumlah)::int AS terjual'));
-  return new Set(teratas.map((m) => m.menu_item_id));
+  return hasil;
 };
 
 /**

@@ -792,10 +792,12 @@ Hanya menu dan varian `aktif`. Menu habis **tetap dikirim** dengan `bisa_dipesan
 }
 ```
 Menu `bisa_dipesan: false` kalau menunya habis atau **semua** variannya habis.
-`terlaris` (best seller, 30 Nov): 4 menu dengan porsi terjual terbanyak dalam 30 hari terakhir (pesanan yang sudah
-masuk dapur; pesanan dan menu yang dibatalkan tidak dihitung). Selama pesanan dalam 30 hari kurang dari 30, yang
-ditandai adalah 4 menu awal dari PIC: Bakakak Ayam Kampung, Nila Bakar, Cimplung, Ayam Goreng Bawang
-([`info-pic.md`](info-pic.md)). Field yang sama ada di `GET /menu` dan jawaban `PATCH /menu/:id`.
+`terlaris` (best seller, 30 Nov), dihitung **per kategori**: menu dengan porsi terjual terbanyak dalam 30 hari terakhir
+(pesanan yang sudah masuk dapur; pesanan dan menu yang dibatalkan tidak dihitung). Jumlahnya: makanan 4, minuman 3,
+sambel, cemilan, dan aneka gorengan masing-masing 1. Kategori yang pesanannya dalam 30 hari kurang dari 30 memakai
+menu awal: makanan Bakakak Ayam Kampung, Nila Bakar, Cimplung, Ayam Goreng Bawang (PIC, [`info-pic.md`](info-pic.md));
+sambel Sambel Terasi; cemilan Tahu Gejrot; aneka gorengan Bala-bala; minuman Kelapa Murni, Teh Manis Panas,
+Es Jeruk Murni. Field yang sama ada di `GET /menu` dan jawaban `PATCH /menu/:id`.
 Kategori: `makanan`, `sambel`, `cemilan`, `aneka_gorengan`, `minuman`.
 
 ### `GET /menu`
