@@ -108,9 +108,12 @@ export default function HalamanBooking() {
         />
       </section>
 
-      <p className="booking-lain teks-redup">
-        Mau datang sekarang? <Link className="tautan" to="/antrean">Daftar waiting list</Link>
-      </p>
+      {/* Waiting list hanya dibuka di jam buka, jadi tautannya disembunyikan saat restoran jelas sedang tutup */}
+      {info?.buka_sekarang !== false && (
+        <p className="booking-lain teks-redup">
+          Mau datang sekarang? <Link className="tautan" to="/antrean">Daftar waiting list</Link>
+        </p>
+      )}
     </KerangkaPelanggan>
   );
 }
