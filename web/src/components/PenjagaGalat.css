@@ -1,0 +1,72 @@
+/* Layar pengganti saat halaman gagal dimuat atau ditampilkan (PenjagaGalat). Berdiri sendiri tanpa kerangka
+   halaman, karena kerangka staf/pelanggan ikut berada di file halaman yang gagal */
+.layar-galat {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 32px 16px;
+}
+
+.layar-galat__isi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.layar-galat__kartu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+
+.layar-galat__ikon {
+  color: var(--oranye);
+}
+
+.layar-galat__judul {
+  font-family: var(--huruf-judul);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.layar-galat__teks {
+  color: var(--cokelat-teks);
+}
+
+.layar-galat__aksi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.layar-galat__detail {
+  width: 100%;
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.layar-galat__detail summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.layar-galat__detail code {
+  display: block;
+  padding: 8px 12px;
+  font-size: 12px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--naik);
+  border-radius: var(--r-tag);
+}
