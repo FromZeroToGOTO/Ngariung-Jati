@@ -287,3 +287,11 @@
     height: 76px;
   }
 }
+
+/* Catatan pajak di atas daftar menu (30 Nov) */
+.daftar-menu__pajak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}

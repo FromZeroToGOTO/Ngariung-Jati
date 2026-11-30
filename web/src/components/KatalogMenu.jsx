@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { formatRupiah } from "../lib/antrean";
 import { PREFERENSI, saringMenu } from "../lib/menu";
+import { usePajakPersen } from "../lib/pajak";
 import { fotoMenu } from "../data/fotoMenu";
 import Ikon from "./Ikon";
 import { RatingMenu } from "./UlasanMenu";
@@ -127,6 +128,7 @@ function Pil({ aktif, onClick, kecil = false, children }) {
 
 /** Daftar per kategori. `renderItem(menu)` membuat satu baris (bawaan: ItemMenu tanpa aksi) */
 export function DaftarMenu({ tampil, saring, renderItem }) {
+  const pajakPersen = usePajakPersen();
   if (tampil === null) {
     return (
       <div className="daftar-menu" aria-busy="true" aria-label="Memuat menu">
@@ -161,6 +163,11 @@ export function DaftarMenu({ tampil, saring, renderItem }) {
 
   return (
     <div className="daftar-menu">
+      {pajakPersen > 0 && (
+        <p className="daftar-menu__pajak teks-redup">
+          <Ikon nama="info" ukuran={14} /> Harga belum termasuk pajak {pajakPersen}%, ditambahkan di tagihan.
+        </p>
+      )}
       {tampil.map((k) => (
         <section key={k.kategori} className="daftar-menu__bagian" aria-labelledby={`kategori-${k.kategori}`}>
           <h2 id={`kategori-${k.kategori}`} className="daftar-menu__judul">

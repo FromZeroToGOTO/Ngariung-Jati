@@ -83,6 +83,21 @@ const KELOMPOK = [
       },
     ],
   },
+  {
+    judul: "Tagihan",
+    ikon: "struk",
+    isian: [
+      {
+        kunci: "tagihan.pajak_persen",
+        label: "Pajak",
+        jenis: "angka",
+        min: 0,
+        max: 25,
+        satuan: "persen",
+        bantuan: "Ditambahkan di atas harga menu pada tagihan baru. 0 = tanpa pajak. Tagihan yang sudah ada tidak berubah",
+      },
+    ],
+  },
 ];
 
 const SEMUA_ISIAN = KELOMPOK.flatMap((k) => k.isian);
