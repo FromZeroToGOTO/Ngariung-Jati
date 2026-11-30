@@ -512,7 +512,10 @@ test('bayar QRIS di meja: hanya bagian milik kunjungan ini, sekali saja, semua b
   const halaman = (await request(app).get(`/api/v1/public/sessions/${a.kunjungan.token}`)).body.data;
   assert.equal(halaman.status_tagihan, 'lunas');
   assert.equal(halaman.bisa_survei, true);
-  assert.ok((await db('bills').where({ nomor: tagihan.nomor }).first()).waktu_lunas);
+  const { waktu_lunas: waktuLunas } = await db('bills').where({ nomor: tagihan.nomor }).first('waktu_lunas');
+  assert.ok(waktuLunas);
+  const aktif = (await kasir.get('/sessions/active')).body.data.items.find((k) => k.id === a.kunjungan.id);
+  assert.equal(aktif.waktu_lunas, waktuLunas.toISOString(), 'kunjungan aktif membawa waktu lunas');
   assert.equal((await sebagai('kasir').patch(`/sessions/${a.kunjungan.id}/finish`)).status, 200, 'lunas -> bisa diselesaikan');
 });
 

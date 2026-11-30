@@ -212,6 +212,7 @@ export const bacaNomorMejaKunjungan = async (idKunjungan, koneksi = db) => {
  * dibuka ulang karena pesanan tambahan (tanpa bagian aktif) dihitung belum_ada (aturan-tagihan.js).
  * bisa_pesan: false setelah tagihan lunas atau ada bagian yang dibayar. pin: PIN meja kunjungan ini (staf menyampaikannya).
  * panggil_pelayan: waktu panggilan pelayan yang belum ditangani, atau null (panggil-pelayan.service.js).
+ * waktu_lunas: kapan tagihan lunas (null kalau belum lunas), supaya staf tahu meja lunas yang lama belum diselesaikan.
  * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters); ikut menghitung pre-order dari
  * antrean tamu ini yang belum dikirim ke dapur (pre_order_menunggu).
  */
@@ -232,6 +233,7 @@ export const daftarKunjunganAktif = async () => {
         `CASE WHEN b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status <> 'dibatalkan')
               THEN b.status ELSE 'belum_ada' END AS status_tagihan`,
       ),
+      db.raw("CASE WHEN b.status = 'lunas' THEN b.waktu_lunas END AS waktu_lunas"),
       db.raw(
         `NOT coalesce(b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = 'berhasil'), false)
            AS bisa_pesan`,
@@ -260,6 +262,7 @@ export const daftarKunjunganAktif = async () => {
       pesanan_belum_disajikan: k.pesanan_belum_disajikan,
       pre_order_menunggu: k.pre_order_menunggu,
       status_tagihan: k.status_tagihan ?? 'belum_ada',
+      waktu_lunas: k.waktu_lunas,
       bisa_pesan: k.bisa_pesan,
       pin: k.pin,
       panggil_pelayan: k.panggil_pelayan,

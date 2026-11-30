@@ -399,7 +399,7 @@ ditampilkan ke staf (jawaban ini, `GET /sessions/active`, `kunjungan:baru`).
         "id": 12, "jumlah_orang": 7, "waktu_duduk": "2026-11-22T05:30:00.000Z", "durasi_menit": 35,
         "meja": [ { "id": 1, "nomor": "M01" }, { "id": 2, "nomor": "M02" } ],
         "jumlah_pesanan": 2, "pesanan_belum_disajikan": 1, "pre_order_menunggu": false, "status_tagihan": "belum_ada",
-        "bisa_pesan": true, "pin": "4821", "panggil_pelayan": "2026-11-22T05:52:00.000Z"
+        "waktu_lunas": null, "bisa_pesan": true, "pin": "4821", "panggil_pelayan": "2026-11-22T05:52:00.000Z"
       }
     ]
   }
@@ -411,6 +411,8 @@ ada bagian yang dibayar. `pin`: PIN meja kunjungan ini, untuk staf yang ditanya 
 `dimasak`, atau `siap_saji`, ditambah pre-order tamu ini yang belum dikirim ke dapur (`pre_order_menunggu`);
 tagihan baru bisa dibuat kalau nilainya 0. Kunjungan selesai sebelum pre-order dikirim → pre-order dibatalkan.
 `panggil_pelayan`: waktu tamu menekan "Panggil pelayan" yang belum ditangani, atau `null` (bagian F).
+`waktu_lunas` (30 Nov): kapan tagihan lunas, atau `null` kalau `status_tagihan` bukan `lunas`. Dipakai Kasir dan Meja
+untuk menandai meja yang sudah lunas lama tetapi belum diselesaikan.
 
 ### `PATCH /sessions/:id/finish`
 

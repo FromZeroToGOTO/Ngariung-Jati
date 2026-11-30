@@ -255,6 +255,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     'pre_order_menunggu',
     'status_tagihan',
     'waktu_duduk',
+    'waktu_lunas',
   ]);
   assert.match(a.pin, /^\d{4}$/, 'PIN meja untuk disampaikan staf ke tamu');
   assert.equal(a.panggil_pelayan, null, 'tidak sedang memanggil pelayan');
@@ -269,6 +270,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
   assert.equal(a.pesanan_belum_disajikan, 1, 'pesanan diterima belum disajikan, pesanan batal tidak dihitung');
   assert.equal(a.durasi_menit, 0);
   assert.equal(a.status_tagihan, 'belum_ada');
+  assert.equal(a.waktu_lunas, null, 'belum lunas');
   assert.deepEqual(
     b.meja.map((m) => m.nomor),
     ['MK3'],
