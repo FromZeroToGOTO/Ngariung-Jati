@@ -21,7 +21,6 @@ const SARING = [
   { nilai: "semua", label: "Semua" },
   { nilai: "kosong", label: "Kosong" },
   { nilai: "terisi", label: "Terisi" },
-  { nilai: "perlu_dibersihkan", label: "Perlu dibersihkan" },
 ];
 
 const LABEL_AREA = { indoor: "Indoor", saung: "Saung" };
@@ -128,15 +127,10 @@ export default function HalamanMeja() {
         </div>
       )}
 
-      <section className="ringkasan" aria-label="Ringkasan meja">
+      {/* Tanpa kotak "Perlu dibersihkan": sejak 30 Nov meja langsung kosong setelah kunjungan selesai */}
+      <section className="ringkasan ringkasan--dua" aria-label="Ringkasan meja">
         <AngkaKartu label="Kosong" nilai={ringkasan?.kosong} sub={`dari ${ringkasan?.total ?? 0} meja`} />
         <AngkaKartu label="Terisi" nilai={ringkasan?.terisi} sub={`${orangDuduk} orang duduk`} />
-        <AngkaKartu
-          label="Perlu dibersihkan"
-          nilai={ringkasan?.perlu_dibersihkan}
-          sub="meja"
-          perhatian={(ringkasan?.perlu_dibersihkan ?? 0) > 0}
-        />
       </section>
 
       <div className="saring" role="group" aria-label="Tampilkan meja">
