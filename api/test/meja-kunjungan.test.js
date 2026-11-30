@@ -212,7 +212,6 @@ test('hak akses: tanpa login 401, peran yang tidak berhak 403', async () => {
   const kasus = [
     ['dapur', 'get', '/sessions/active'],
     ['dapur', 'patch', '/sessions/1/finish'],
-    ['waiters', 'patch', '/sessions/1/finish'],
     ['dapur', 'patch', `/tables/${meja.MK1.id}/status`, { status: 'kosong' }],
     ['kasir', 'patch', `/tables/${meja.MK1.id}/status`, { status: 'kosong' }],
     ['penerima_tamu', 'get', '/tables/qr'],
@@ -225,6 +224,8 @@ test('hak akses: tanpa login 401, peran yang tidak berhak 403', async () => {
   for (const peran of ['penerima_tamu', 'waiters', 'kasir', 'manager']) {
     assert.equal((await sebagai(peran).get('/sessions/active')).status, 200, peran);
   }
+  // Waiters boleh mengosongkan meja (30 Nov): lolos hak akses, lalu 404 karena kunjungannya tidak ada
+  assert.equal((await sebagai('waiters').patch('/sessions/999999999/finish')).status, 404);
 });
 
 // ------------------------------------------------------------------ GET /sessions/active

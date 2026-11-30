@@ -1,8 +1,9 @@
 /**
  * Kelompok B: kunjungan (docs/kontrak-api.md).
- *   POST  /api/v1/sessions              mendudukkan pelanggan (penerima tamu, manager)
+ *   POST  /api/v1/sessions              mendudukkan pelanggan (penerima tamu, waiters, manager)
  *   GET   /api/v1/sessions/active       kunjungan berjalan (penerima tamu, waiters, kasir, manager)
- *   PATCH /api/v1/sessions/:id/finish   selesaikan kunjungan (penerima tamu, kasir, manager)
+ *   PATCH /api/v1/sessions/:id/finish   selesaikan kunjungan / kosongkan meja (penerima tamu, waiters, kasir, manager)
+ *   Sejak 30 Nov waiters ikut mendudukkan tamu dan mengosongkan meja, karena di lapangan merekalah yang mengurusnya.
  *   PATCH /api/v1/sessions/:id/call-waiter/handled   panggilan tamu sudah didatangi (waiters, manager)
  */
 import { Router } from 'express';
@@ -28,7 +29,7 @@ const skemaDudukkan = Joi.object({
 
 const skemaId = Joi.object({ id: Joi.number().integer().positive().required() });
 
-router.post('/', aksesStaf('penerima_tamu'), validate({ body: skemaDudukkan }), async (req, res) => {
+router.post('/', aksesStaf('penerima_tamu', 'waiters'), validate({ body: skemaDudukkan }), async (req, res) => {
   const { hasil } = await dudukkanPelanggan(req.body, req.user.id);
   res.status(201).json({ status: 'success', data: hasil });
 });
@@ -37,7 +38,7 @@ router.get('/active', aksesStaf('penerima_tamu', 'waiters', 'kasir'), async (_re
   res.status(200).json({ status: 'success', data: await daftarKunjunganAktif() });
 });
 
-router.patch('/:id/finish', aksesStaf('penerima_tamu', 'kasir'), validate({ params: skemaId }), async (req, res) => {
+router.patch('/:id/finish', aksesStaf('penerima_tamu', 'waiters', 'kasir'), validate({ params: skemaId }), async (req, res) => {
   const { hasil } = await selesaikanKunjungan(req.params.id);
   res.status(200).json({ status: 'success', data: hasil });
 });

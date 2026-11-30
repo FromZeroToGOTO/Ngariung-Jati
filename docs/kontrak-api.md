@@ -162,12 +162,12 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | A | `POST /auth/login` | 🌐 | W | 1 |
 | A | `GET /auth/me` | semua staf | W | 1 |
 | B | `GET /tables` | P W M | W | 1 |
-| B | `GET /tables/suggest` | P M | W | 1 |
+| B | `GET /tables/suggest` | P W M | W | 1 |
 | B | `PATCH /tables/:id/status` | P W M | W | 1 |
 | B | `GET /tables/qr` | M | W | 2 |
-| B | `POST /sessions` | P M | W | 1 |
+| B | `POST /sessions` | P W M | W | 1 |
 | B | `GET /sessions/active` | P W K M | W | 1 |
-| B | `PATCH /sessions/:id/finish` | P K M | W | 2 |
+| B | `PATCH /sessions/:id/finish` | P W K M | W | 2 |
 | B | `PATCH /sessions/:id/call-waiter/handled` | W M | T | 4 |
 | B | `GET /waiter-calls` | W M | T | 4 |
 | C | `POST /public/queue` | 🌐 | W | 1 |

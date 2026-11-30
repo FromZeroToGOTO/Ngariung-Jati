@@ -1,7 +1,7 @@
 /**
  * Kelompok B: meja (docs/kontrak-api.md).
  *   GET   /api/v1/tables?area=&status=          penerima tamu, waiters, manager
- *   GET   /api/v1/tables/suggest?jumlah_orang=  penerima tamu, manager (hanya saran)
+ *   GET   /api/v1/tables/suggest?jumlah_orang=  penerima tamu, waiters, manager (hanya saran)
  *   GET   /api/v1/tables/qr                     manager (link QR meja untuk dicetak)
  *   PATCH /api/v1/tables/:id/status             penerima tamu, waiters, manager (kosong <-> perlu_dibersihkan)
  */
@@ -26,7 +26,7 @@ router.get(
 
 router.get(
   '/suggest',
-  aksesStaf('penerima_tamu'),
+  aksesStaf('penerima_tamu', 'waiters'),
   validate({ query: Joi.object({ jumlah_orang: Joi.number().integer().min(1).max(30).required(), area: AREA }) }),
   async (req, res) => {
     res.status(200).json({ status: 'success', data: await saranMeja(req.validatedQuery) });
