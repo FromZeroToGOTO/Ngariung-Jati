@@ -13,7 +13,8 @@ import "./HalamanMeja.css";
 
 // Denah meja penerima tamu (FR-TBL-01..06): GET /tables + GET /sessions/active.
 // Aksi: dudukkan tamu langsung (POST /sessions lewat DialogDudukkan), selesaikan kunjungan
-// (PATCH /sessions/:id/finish), tandai sudah bersih (PATCH /tables/:id/status).
+// (PATCH /sessions/:id/finish, meja langsung kosong), tandai sudah bersih (PATCH /tables/:id/status, hanya untuk meja
+// lama yang masih tercatat perlu dibersihkan).
 // Real-time: meja:berubah (dikirim saat duduk, selesai, dan dibersihkan) -> data diambil ulang.
 
 const SARING = [
@@ -216,7 +217,7 @@ export default function HalamanMeja() {
           sekarang={sekarang}
           onTutup={() => setIdKunjunganDibuka(null)}
           onSelesai={(namaMeja) => {
-            tampilkan(`Kunjungan ${namaMeja} selesai, meja perlu dibersihkan`);
+            tampilkan(`Kunjungan ${namaMeja} selesai, meja sudah kosong`);
             setIdKunjunganDibuka(null);
             void muat();
           }}
@@ -360,7 +361,7 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
         <span>
           {perluLunas
             ? "Ada pesanan yang belum lunas. Kunjungan baru bisa diselesaikan setelah tagihan dibayar di kasir."
-            : "Setelah diselesaikan, semua mejanya ditandai perlu dibersihkan dan link pesanan tamu tidak bisa dipakai memesan lagi."}
+            : "Setelah diselesaikan, semua mejanya langsung kosong dan bisa dipakai tamu berikutnya. Link pesanan tamu tidak bisa dipakai memesan lagi."}
         </span>
       </p>
 
