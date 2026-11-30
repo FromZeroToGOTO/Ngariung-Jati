@@ -3,6 +3,7 @@ import { formatRupiah } from "../lib/antrean";
 import { PREFERENSI, saringMenu } from "../lib/menu";
 import { fotoMenu } from "../data/fotoMenu";
 import Ikon from "./Ikon";
+import { RatingMenu } from "./UlasanMenu";
 import "./KatalogMenu.css";
 
 /**
@@ -192,7 +193,8 @@ function FotoMenu({ menu }) {
 }
 
 /**
- * Satu baris menu: foto, nama, tanda andalan dan terlaris (jempol best seller), deskripsi, harga (mulai), ukuran.
+ * Satu baris menu: foto, nama, tanda andalan dan terlaris (jempol best seller), deskripsi, rating ulasan ("Lihat ulasan"),
+ * harga (mulai), ukuran.
  * `aksi` = isi kolom kanan di bawah harga (mis. tombol Tambah atau sakelar habis).
  * `varian` = pengganti daftar ukuran bawaan, tampil selebar kartu di bawah baris (mis. sakelar per ukuran).
  * `labelHabis` = false: harga tetap tampil walau habis (halaman staf sudah punya sakelar Ada/Habis).
@@ -216,6 +218,7 @@ export function ItemMenu({ menu, aksi, varian, labelHabis = true }) {
           {menu.aktif === false && <span className="tag">Tidak dijual</span>}
         </p>
         {menu.deskripsi && <p className="item-menu__deskripsi">{menu.deskripsi}</p>}
+        <RatingMenu menu={menu} />
         {!varian && banyakUkuran && (
           <p className="item-menu__varian angka">
             {menu.varian.map((v) => (

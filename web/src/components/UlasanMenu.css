@@ -1,0 +1,98 @@
+/* ================= Rating dan ulasan menu (components/UlasanMenu.jsx) ================= */
+
+.bintang-kecil {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--garis-kuat);
+}
+
+.bintang-kecil--isi {
+  color: #c8871f;
+  fill: currentColor;
+}
+
+/* Baris "★ 4,6 (12) · Lihat ulasan" di bawah deskripsi menu */
+.rating-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.rating-menu__angka {
+  font-weight: 700;
+  color: var(--cokelat-tua);
+}
+
+.rating-menu__lihat {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--sp-terra);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rating-menu:hover .rating-menu__lihat {
+  color: var(--sp-terra-dark);
+}
+
+/* ---------- Dialog daftar ulasan ---------- */
+.ulasan-dialog {
+  display: grid;
+  gap: 16px;
+}
+
+.ulasan-dialog__ringkas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.ulasan-dialog__ringkas .angka {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ulasan-dialog__daftar {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ulasan-dialog__daftar li {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--garis);
+}
+
+.ulasan-dialog__daftar li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ulasan-dialog__kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ulasan-dialog__teks {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
