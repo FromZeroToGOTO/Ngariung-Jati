@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { getErrorMessage } from "../lib/api";
+import { hitungPajak, usePajakPersen } from "../lib/pajak";
 import { LABEL_CARA_BAGI, LABEL_METODE, namaBagian, namaItem } from "../lib/tagihan";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
@@ -66,7 +67,11 @@ function pembagianAwal(awal, items, bawaanOrang) {
  * items = itemTertagih(...). onKirim(body) mengirim ke backend; error-nya tampil di dialog.
  */
 export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang = 2, awal, onKirim, onTutup }) {
-  const total = items.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0);
+  // Pratinjau saja: angka akhir (termasuk pajak) dihitung backend dengan aturan yang sama
+  const subtotal = items.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0);
+  const pajakPersen = usePajakPersen() ?? awal?.pajak_persen ?? 0;
+  const pajak = hitungPajak(subtotal, pajakPersen);
+  const total = subtotal + pajak;
   const [mula] = useState(() => pembagianAwal(awal, items, Math.min(30, Math.max(2, jumlahOrang || 2))));
   const [cara, setCara] = useState(mula.cara);
   const [jumlahBagian, setJumlahBagian] = useState(mula.jumlahBagian);
@@ -78,6 +83,8 @@ export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang 
   const ambilPorsi = (idItem, o) => porsi[`${idItem}|${o}`] ?? 0;
   const sisaItem = (i) => i.jumlah - orang.reduce((s, _, o) => s + ambilPorsi(i.id, o), 0);
   const subtotalOrang = (o) => items.reduce((s, i) => s + ambilPorsi(i.id, o) * i.harga_satuan, 0);
+  // Menu orang ini + pajaknya (dibulatkan ke bawah; sisa pembulatan Rp1-an ditambahkan backend ke orang pertama)
+  const bayarOrang = (o) => subtotalOrang(o) + Math.floor((subtotalOrang(o) * pajakPersen) / 100);
   const sisaTotal = items.reduce((s, i) => s + sisaItem(i), 0);
   const orangTanpaMenu = orang.findIndex((_, o) => subtotalOrang(o) === 0);
   const namaOrang = (o) => orang[o].trim() || `Orang ${o + 1}`;
@@ -169,6 +176,14 @@ export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang 
         </div>
       )}
 
+      {pajak > 0 && (
+        <p className="bagi__ringkasan angka">
+          <span>Subtotal {formatRupiah(subtotal)}</span>
+          <span>Pajak {pajakPersen}% {formatRupiah(pajak)}</span>
+          <strong>Total {formatRupiah(total)}</strong>
+        </p>
+      )}
+
       <div className="bagi__pilihan" role="radiogroup" aria-label="Cara bayar">
         {Object.entries(LABEL_CARA_BAGI).map(([kunci, label]) => (
           <button key={kunci} type="button" role="radio" aria-checked={cara === kunci} className="bagi__opsi" onClick={() => setCara(kunci)}>
@@ -199,6 +214,7 @@ export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang 
         <div className="bagi__per-item">
           <div className="bagi__orang">
             <p className="field__label">Siapa saja yang membayar</p>
+            {pajak > 0 && <p className="teks-redup bagi__catatan-pajak">Jumlah tiap orang sudah termasuk pajak {pajakPersen}% dari menunya.</p>}
             {orang.map((nama, o) => (
               <div key={o} className="bagi__orang-baris">
                 <input
@@ -209,7 +225,7 @@ export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang 
                   aria-label={`Nama orang ${o + 1}`}
                   autoComplete="off"
                 />
-                <span className="angka bagi__subtotal">{formatRupiah(subtotalOrang(o))}</span>
+                <span className="angka bagi__subtotal">{formatRupiah(bayarOrang(o))}</span>
                 {orang.length > 2 ? (
                   <button type="button" className="tombol tombol--hantu tombol--ikon" onClick={() => hapusOrang(o)} aria-label={`Hapus ${namaOrang(o)}`}>
                     <Ikon nama="silang" ukuran={16} />
@@ -299,6 +315,18 @@ export function TampilanTagihan({ tagihan, rincian, aksiBagian, kaki }) {
       )}
 
       <div className="tagihan__total">
+        {tagihan.pajak > 0 && (
+          <>
+            <p className="tagihan__baris-rinci">
+              <span>Subtotal</span>
+              <span className="angka">{formatRupiah(tagihan.subtotal)}</span>
+            </p>
+            <p className="tagihan__baris-rinci">
+              <span>Pajak {tagihan.pajak_persen}%</span>
+              <span className="angka">{formatRupiah(tagihan.pajak)}</span>
+            </p>
+          </>
+        )}
         <p className="tagihan__baris-total">
           <span>Total</span>
           <strong className="angka">{formatRupiah(tagihan.total)}</strong>
@@ -321,7 +349,12 @@ export function TampilanTagihan({ tagihan, rincian, aksiBagian, kaki }) {
                 {namaBagian(tagihan, b)}
                 <span className="angka"> · {formatRupiah(b.jumlah)}</span>
               </p>
-              {b.rincian?.length > 0 && <p className="bagian-bayar__menu teks-redup">{b.rincian.map((r) => `${r.jumlah}× ${namaItem(r)}`).join(", ")}</p>}
+              {b.rincian?.length > 0 && (
+                <p className="bagian-bayar__menu teks-redup">
+                  {b.rincian.map((r) => `${r.jumlah}× ${namaItem(r)}`).join(", ")}
+                  {b.pajak > 0 && <span className="angka"> · termasuk pajak {formatRupiah(b.pajak)}</span>}
+                </p>
+              )}
               <p className="bagian-bayar__status">
                 {b.status === "berhasil" ? (
                   <>

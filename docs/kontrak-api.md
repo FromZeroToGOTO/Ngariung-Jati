@@ -1569,14 +1569,16 @@ Info yang aman untuk publik (halaman depan, widget asisten, form booking).
   "data": {
     "nama": "Warung Pengkolan Jati Cabang 2", "jam_buka": "09:00", "jam_tutup": "18:00", "buka_sekarang": true,
     "wa": "628138935935", "alamat": "Sawah Pojok, Naluk, Cimalaka, Sumedang",
-    "fasilitas": ["Parkir", "Mushola", "Toilet", "Baby chair"],
+    "fasilitas": ["Parkir", "Mushola", "Toilet", "Baby chair"], "pajak_persen": 10,
     "booking": { "hari": "Senin–Jumat", "min_jam_sebelum": 6, "toleransi_telat_menit": 15 }
   }
 }
 ```
 Jam buka/tutup, `wa`, dan aturan booking dibaca dari `settings` (perubahan manager langsung berlaku); nama,
 alamat, dan fasilitas tetap (`api/src/config/restoran.js`). `buka_sekarang` = `jam_buka ≤ jam WIB sekarang <
-jam_tutup`, sama dengan aturan daftar waiting list. Jawaban boleh disimpan 60 detik (`Cache-Control`).
+jam_tutup`, sama dengan aturan daftar waiting list. `pajak_persen` = `tagihan.pajak_persen` (30 Nov), untuk catatan
+"belum termasuk pajak" di menu dan pratinjau pembagian tagihan; angka tagihan tetap dihitung backend. Jawaban boleh
+disimpan 60 detik (`Cache-Control`).
 
 ### `GET /settings`
 

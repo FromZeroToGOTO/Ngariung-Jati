@@ -24,6 +24,7 @@ import {
 } from "../lib/keranjang";
 import { terapkanKetersediaan } from "../lib/menu";
 import { buatSoketPelanggan } from "../lib/socket";
+import { usePajakPersen } from "../lib/pajak";
 import { itemTertagih } from "../lib/tagihan";
 import "./HalamanKunjungan.css";
 
@@ -64,6 +65,7 @@ function LangkahPesan() {
 
 /** Tab Tagihan: minta tagihan + cara bagi, bayar per bagian dengan QRIS simulasi, lalu survei setelah lunas */
 function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimUlasanMenu, ulasanMenuTerkirim }) {
+  const pajakPersen = usePajakPersen();
   if (sesi === null) {
     return (
       <p className="memeriksa" role="status">
@@ -127,9 +129,10 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimU
           <TandaSimulasi />
         </div>
         <p className="minta-tagihan__total">
-          <span>Total</span>
+          <span>{pajakPersen > 0 ? "Total menu" : "Total"}</span>
           <strong className="angka">{formatRupiah(sesi.total_sementara)}</strong>
         </p>
+        {pajakPersen > 0 && <p className="teks-redup angka">Belum termasuk pajak {pajakPersen}%, ditambahkan di tagihan.</p>}
         <p className="teks-redup">
           Bayar sekaligus, bagi rata, atau per menu. Setiap orang bisa membayar bagiannya sendiri dengan QRIS dari HP masing-masing.
         </p>
@@ -152,6 +155,7 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimU
 
 export default function HalamanKunjungan() {
   const { token } = useParams();
+  const pajakPersen = usePajakPersen();
   const { tampilkan } = useToast();
   const qrToken = ambilQrMeja(token);
   const [sesi, setSesi] = useState(null);
@@ -538,10 +542,11 @@ export default function HalamanKunjungan() {
               {sesi.total_sementara > 0 && (
                 <div className="kartu total-kunjungan">
                   <p>
-                    <span>{sesi.status_tagihan === "belum_ada" ? "Total sementara" : "Total"}</span>
+                    <span>{sesi.status_tagihan === "belum_ada" ? "Total sementara" : pajakPersen > 0 ? "Total menu" : "Total"}</span>
                     <strong className="angka">{formatRupiah(sesi.total_sementara)}</strong>
                   </p>
                   <small className="teks-redup">
+                    {pajakPersen > 0 && sesi.status_tagihan === "belum_ada" && `Belum termasuk pajak ${pajakPersen}%. `}
                     {sesi.status_tagihan !== "belum_ada"
                       ? "Tagihan sudah dibuat."
                       : sesi.bisa_minta_tagihan

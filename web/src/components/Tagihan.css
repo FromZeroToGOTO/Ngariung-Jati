@@ -491,3 +491,29 @@
 .tunai__kembalian strong {
   font-size: 1.4rem;
 }
+
+/* ---------- Pajak (30 Nov): subtotal dan pajak di atas total ---------- */
+.tagihan__baris-rinci {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+.bagi__ringkasan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+.bagi__ringkasan strong {
+  margin-left: auto;
+}
+.bagi__catatan-pajak {
+  font-size: 13px;
+}
+
