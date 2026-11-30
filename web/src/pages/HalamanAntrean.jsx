@@ -155,12 +155,8 @@ export default function HalamanAntrean() {
       <section className="ringkasan" aria-label="Ringkasan saat ini">
         <AngkaKartu label="Grup menunggu" nilai={antrean?.ringkasan.menunggu} sub={`${antrean?.ringkasan.total_orang_menunggu ?? 0} orang`} />
         <AngkaKartu label="Meja kosong" nilai={meja?.kosong} sub={`dari ${meja?.total ?? 0} meja`} />
-        <AngkaKartu
-          label="Perlu dibersihkan"
-          nilai={meja?.perlu_dibersihkan}
-          sub="meja"
-          perhatian={(meja?.perlu_dibersihkan ?? 0) > 0}
-        />
+        {/* Pengganti "Perlu dibersihkan": sejak 30 Nov meja langsung kosong setelah kunjungan selesai */}
+        <AngkaKartu label="Meja terisi" nilai={meja?.terisi} sub="sedang dipakai tamu" />
       </section>
 
       <div className="dasbor">
