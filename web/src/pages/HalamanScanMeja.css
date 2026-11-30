@@ -11,6 +11,10 @@
   text-align: center;
 }
 
+/* Petunjuk 4 titik pudar (bukan "0000" tebal yang tampak seperti PIN sudah terisi) */
 .pin-meja .field input.pin-meja__isian::placeholder {
+  font-weight: 400;
   letter-spacing: 0.5em;
+  color: var(--garis-kuat);
+  opacity: 1;
 }

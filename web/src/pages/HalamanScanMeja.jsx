@@ -124,7 +124,7 @@ export default function HalamanScanMeja() {
               pattern="[0-9]*"
               autoComplete="one-time-code"
               maxLength={4}
-              placeholder="0000"
+              placeholder="••••"
               autoFocus
               disabled={sedangKirim}
               aria-invalid={Boolean(galatPin)}
