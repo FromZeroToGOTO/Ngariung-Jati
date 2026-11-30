@@ -1,7 +1,8 @@
 /**
  * Kelompok F: pemesanan pelanggan lewat QR meja (docs/kontrak-api.md). Publik, tanpa login.
- *   GET  /api/v1/public/tables/:qr_token          meja dari QR + kunjungan aktifnya
- *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur (5 pesanan / 5 menit per meja)
+ *   GET  /api/v1/public/tables/:qr_token          meja dari QR + apakah sudah dibuka (tanpa token kunjungan)
+ *   POST /api/v1/public/tables/:qr_token/access   tukar PIN kunjungan dengan token kunjungan (batas percobaan)
+ *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur, wajib session_token (5 / 5 menit per kunjungan)
  *   GET  /api/v1/public/sessions/:token           pesanan, total sementara, status tagihan
  *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
  */
@@ -9,7 +10,14 @@ import { Router } from 'express';
 import Joi from 'joi';
 import { validate } from '../middlewares/validate.js';
 import { batasPermintaan } from '../middlewares/batas-permintaan.js';
-import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik, tokenSah } from '../services/pesanan.service.js';
+import {
+  aksesMejaDenganPin,
+  buatPesanan,
+  lihatKunjunganPublik,
+  lihatMejaPublik,
+  periksaAksesPesananQr,
+  tokenSah,
+} from '../services/pesanan.service.js';
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
@@ -18,6 +26,9 @@ import { skemaBagiTagihan } from './tagihan.routes.js';
 
 const skemaQr = Joi.object({ qr_token: Joi.string().max(200).required() });
 const skemaToken = Joi.object({ token: Joi.string().max(200).required() });
+const skemaPin = Joi.object({
+  pin: Joi.string().pattern(/^\d{4}$/).required().messages({ 'string.pattern.base': 'PIN harus 4 angka' }),
+});
 const catatan = Joi.string().trim().max(200).allow('', null);
 
 /** Isi pesanan, dipakai juga POST /orders (waiters) */
@@ -43,15 +54,39 @@ export const skemaIsiPesanan = Joi.object({
 const hanyaTokenSah = (pembatas, param) => (req, res, next) =>
   tokenSah(req.params[param]) ? pembatas(req, res, next) : next();
 
-// Dihitung per MEJA (QR yang sama), bukan per HP: satu meja bisa dipakai beberapa HP sekaligus
-const batasPesanan = hanyaTokenSah(
+// Dihitung per KUNJUNGAN (semua HP di meja itu berbagi jatah), dan hanya setelah token kunjungan dari PIN terbukti
+// sah (periksaAksesQr). Dulu dihitung per QR termasuk permintaan yang gagal, jadi orang luar yang pernah scan QR bisa
+// mengunci meja 5 menit dengan pesanan palsu
+const batasPesanan = batasPermintaan({
+  nama: 'pesanan_qr',
+  maks: 5,
+  jendelaMs: 5 * 60 * 1000,
+  pesan: 'Terlalu banyak pesanan, tunggu sebentar',
+  kunci: (req) => req.body.session_token,
+});
+
+/** Pesanan lewat QR hanya dari HP yang sudah memasukkan PIN: 404 / 409 / 403 sebelum jatah pesanan dihitung */
+const periksaAksesQr = async (req, _res, next) => {
+  await periksaAksesPesananQr(req.params.qr_token, req.body.session_token);
+  next();
+};
+
+// PIN 4 angka = 10.000 kemungkinan, jadi percobaan dibatasi dua lapis (hanya QR berbentuk sah yang dihitung):
+// per perangkat per meja (salah ketik masih wajar), lalu per meja (menahan tebakan dari banyak perangkat sekaligus)
+const SEPULUH_MENIT = 10 * 60 * 1000;
+const PESAN_BATAS_PIN = 'Terlalu banyak percobaan PIN, tunggu beberapa menit';
+const batasPinPerPerangkat = hanyaTokenSah(
   batasPermintaan({
-    nama: 'pesanan_qr',
+    nama: 'pin_meja_perangkat',
     maks: 5,
-    jendelaMs: 5 * 60 * 1000,
-    pesan: 'Terlalu banyak pesanan, tunggu sebentar',
-    kunci: (req) => req.params.qr_token,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: PESAN_BATAS_PIN,
+    kunci: (req) => `${req.ip}|${req.params.qr_token}`,
   }),
+  'qr_token',
+);
+const batasPinPerMeja = hanyaTokenSah(
+  batasPermintaan({ nama: 'pin_meja', maks: 20, jendelaMs: SEPULUH_MENIT, pesan: PESAN_BATAS_PIN, kunci: (req) => req.params.qr_token }),
   'qr_token',
 );
 
@@ -75,12 +110,24 @@ mejaPublikRoutes.get('/:qr_token', validate({ params: skemaQr }), async (req, re
 });
 
 mejaPublikRoutes.post(
+  '/:qr_token/access',
+  validate({ params: skemaQr, body: skemaPin }),
+  batasPinPerPerangkat,
+  batasPinPerMeja,
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await aksesMejaDenganPin(req.params.qr_token, req.body.pin) });
+  },
+);
+
+mejaPublikRoutes.post(
   '/:qr_token/orders',
-  validate({ params: skemaQr, body: skemaIsiPesanan }),
+  validate({ params: skemaQr, body: skemaIsiPesanan.keys({ session_token: Joi.string().max(200) }) }),
+  periksaAksesQr,
   batasPesanan,
   async (req, res) => {
     const hasil = await buatPesanan({
       qrToken: req.params.qr_token,
+      tokenKunjungan: req.body.session_token,
       items: req.body.items,
       catatan: req.body.catatan,
       sumber: 'qr_meja',

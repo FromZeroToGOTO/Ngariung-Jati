@@ -140,7 +140,17 @@ const bukaMeja = async (nomor, jumlahOrang = 4) => {
 };
 
 const scan = (nomor) => request(app).get(`/api/v1/public/tables/${meja[nomor].qr_token}`);
-const pesan = (nomor, body) => request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`).send(body);
+const akses = (nomor, pin) => request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/access`).send({ pin });
+/** PIN yang pasti berbeda dari `pin` (PIN acak bisa kebetulan sama, 1 banding 10.000) */
+const pinLain = (pin) => String((Number(pin) + 1) % 10_000).padStart(4, '0');
+/** Token kunjungan aktif meja ini (yang didapat HP setelah memasukkan PIN), atau undefined kalau meja belum dibuka */
+const tokenAktif = async (nomor) => {
+  const m = await db('tables').where({ id: meja[nomor].id }).first('id', 'gabung_dengan');
+  return (await db('dining_sessions').where({ table_id: m.gabung_dengan ?? m.id, status: 'aktif' }).first('token'))?.token;
+};
+const pesanDengan = (nomor, body) => request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`).send(body);
+/** Pesan dari HP yang sudah memasukkan PIN meja: session_token = token kunjungan aktif meja itu */
+const pesan = async (nomor, body) => pesanDengan(nomor, { ...body, session_token: await tokenAktif(nomor) });
 const lihat = (t) => request(app).get(`/api/v1/public/sessions/${t}`);
 const saran = (body) => request(app).post('/api/v1/public/recommendations').send(body);
 const itemAyam = (jumlah = 1, ubah = {}) => ({ menu_variant_id: menu.ayam.varian.Sedang, jumlah, ...ubah });
@@ -170,31 +180,95 @@ const join = (socket, permintaan) => new Promise((selesai) => socket.emit('join'
 
 // ------------------------------------------------------------------ GET /public/tables/:qr_token
 
-test('scan QR: meja belum dibuka, lalu dibuka; meja tambahan diarahkan ke kunjungan meja utama', async () => {
+test('scan QR: tanpa token kunjungan; PIN dari penerima tamu membuka kunjungan, juga lewat meja tambahan', async () => {
   const belum = await scan('PS1');
   assert.equal(belum.status, 200);
   assert.deepEqual(belum.body.data, {
     meja: { nomor: 'PS1', area: 'indoor' },
-    kunjungan: null,
-    bisa_pesan: false,
+    kunjungan_aktif: false,
     pesan: 'Meja belum dibuka. Silakan hubungi pelayan.',
   });
 
   const kunjungan = await bukaMeja(['PS1', 'PS2'], 6);
+  assert.match(kunjungan.pin, /^\d{4}$/);
   const utama = (await scan('PS1')).body.data;
-  assert.equal(utama.bisa_pesan, true);
-  assert.equal(utama.kunjungan.token, kunjungan.token);
-  assert.equal(utama.kunjungan.link_kunjungan, `/kunjungan/${kunjungan.token}`);
-  assert.equal(utama.kunjungan.jumlah_orang, 6);
-  const tambahan = (await scan('PS2')).body.data;
-  assert.equal(tambahan.meja.nomor, 'PS2');
-  assert.equal(tambahan.kunjungan.token, kunjungan.token, 'meja gabung menunjuk ke kunjungan yang sama');
+  assert.deepEqual(utama, { meja: { nomor: 'PS1', area: 'indoor' }, kunjungan_aktif: true }, 'token tidak dikirim tanpa PIN');
+
+  const buka = await akses('PS1', kunjungan.pin);
+  assert.equal(buka.status, 200, JSON.stringify(buka.body));
+  assert.deepEqual(buka.body.data.meja, { nomor: 'PS1', area: 'indoor' });
+  assert.equal(buka.body.data.kunjungan.token, kunjungan.token);
+  assert.equal(buka.body.data.kunjungan.link_kunjungan, `/kunjungan/${kunjungan.token}`);
+  assert.equal(buka.body.data.kunjungan.jumlah_orang, 6);
+  const tambahan = await akses('PS2', kunjungan.pin);
+  assert.equal(tambahan.body.data.meja.nomor, 'PS2');
+  assert.equal(tambahan.body.data.kunjungan.token, kunjungan.token, 'meja gabung memakai PIN kunjungan meja utama');
 
   for (const qr of ['tidakada1234567890abc', 'bukan token!', 'a']) {
     const res = await request(app).get(`/api/v1/public/tables/${encodeURIComponent(qr)}`);
     assert.equal(res.status, 404, qr);
     assert.equal(res.body.message, 'QR meja tidak dikenali');
   }
+});
+
+test('akses PIN: salah 403 tanpa token, bukan 4 angka 400, meja belum dibuka 409, QR salah 404', async () => {
+  const belum = await akses('PS3', '1234');
+  assert.equal(belum.status, 409);
+  assert.equal(belum.body.message, 'Meja belum dibuka. Silakan hubungi pelayan.');
+
+  const { pin } = await bukaMeja(['PS1']);
+  const salah = await akses('PS1', pinLain(pin));
+  assert.equal(salah.status, 403);
+  assert.equal(salah.body.message, 'PIN salah. Tanyakan PIN meja ke pelayan');
+  assert.equal(salah.body.data, undefined, 'tanpa token kunjungan');
+
+  for (const bentuk of ['123', '12345', 'abcd', '', ' 1234', 1234]) {
+    const res = await akses('PS1', bentuk);
+    assert.equal(res.status, 400, JSON.stringify(bentuk));
+    assert.equal(res.body.message, 'Input tidak valid');
+  }
+  const qrSalah = await request(app).post('/api/v1/public/tables/tidakada1234567890abc/access').send({ pin: '1234' });
+  assert.equal(qrSalah.status, 404);
+  assert.equal((await akses('PS1', pin)).status, 200, 'PIN yang benar tetap bisa');
+});
+
+test('akses PIN: maksimal 5 percobaan per perangkat per meja dalam 10 menit, meja lain tidak terpengaruh', async () => {
+  const k1 = await bukaMeja(['PS1']);
+  const k3 = await bukaMeja(['PS3'], 2);
+  for (let i = 0; i < 5; i += 1) assert.equal((await akses('PS1', pinLain(k1.pin))).status, 403);
+  const keenam = await akses('PS1', k1.pin);
+  assert.equal(keenam.status, 429, 'PIN benar pun ditolak setelah batas');
+  assert.equal(keenam.body.message, 'Terlalu banyak percobaan PIN, tunggu beberapa menit');
+  assert.ok(Number(keenam.headers['retry-after']) > 0);
+  assert.equal((await akses('PS3', k3.pin)).status, 200, 'meja lain dari perangkat yang sama tetap bisa');
+});
+
+test('K3: tamu kunjungan sebelumnya tidak bisa membuka atau memesan untuk grup berikutnya di meja yang sama', async () => {
+  const penerimaTamu = (cara, url) => request(app)[cara](`/api/v1${url}`).set('Authorization', `Bearer ${tiket.penerima_tamu}`);
+  const lama = await bukaMeja(['PS1']);
+  const tokenLama = (await akses('PS1', lama.pin)).body.data.kunjungan.token;
+  assert.equal((await penerimaTamu('patch', `/sessions/${lama.id}/finish`)).status, 200);
+  assert.equal((await penerimaTamu('patch', `/tables/${meja.PS1.id}/status`).send({ status: 'kosong' })).status, 200);
+
+  const baru = await bukaMeja(['PS1'], 3);
+  assert.notEqual(baru.token, tokenLama);
+  const pinBaru = pinLain(lama.pin); // dipastikan beda dari PIN lama
+  await db('dining_sessions').where({ id: baru.id }).update({ pin: pinBaru });
+
+  // Tamu lama masih menyimpan link QR, token kunjungan, dan PIN lamanya
+  assert.deepEqual((await scan('PS1')).body.data, { meja: { nomor: 'PS1', area: 'indoor' }, kunjungan_aktif: true });
+  assert.equal((await akses('PS1', lama.pin)).status, 403, 'PIN lama tidak berlaku');
+  for (const sessionToken of [tokenLama, undefined, 'tokenpalsu1234567890abc']) {
+    const res = await pesanDengan('PS1', { items: [itemAyam()], session_token: sessionToken });
+    assert.equal(res.status, 403, String(sessionToken));
+    assert.equal(res.body.message, 'Scan QR di meja dan masukkan PIN dari pelayan untuk memesan');
+  }
+  assert.equal((await db('orders').where({ dining_session_id: baru.id })).length, 0, 'tidak ada pesanan yang masuk');
+
+  // Grup baru dengan PIN dari penerima tamu bisa membuka dan memesan
+  const tokenBaru = (await akses('PS1', pinBaru)).body.data.kunjungan.token;
+  assert.equal(tokenBaru, baru.token);
+  assert.equal((await pesanDengan('PS1', { items: [itemAyam()], session_token: tokenBaru })).status, 201);
 });
 
 // ------------------------------------------------------------------ POST /public/tables/:qr_token/orders
@@ -324,9 +398,13 @@ test('pesan dari QR: meja belum dibuka, tagihan lunas, kunjungan selesai -> 409'
   assert.equal((await pesan('PS3', { items: [itemAyam()] })).body.message, 'Meja belum dibuka. Silakan hubungi pelayan.');
 });
 
-test('pesan dari QR: maksimal 5 pesanan per 5 menit per meja, meja lain tidak terpengaruh', async () => {
+test('pesan dari QR: maksimal 5 pesanan per 5 menit per kunjungan; permintaan tanpa PIN tidak menghabiskan jatah', async () => {
   await bukaMeja(['PS1']);
   await bukaMeja(['PS3']);
+  for (let i = 0; i < 6; i += 1) {
+    const palsu = await pesanDengan('PS1', { items: [itemAyam()], session_token: 'tokenpalsu1234567890abc' });
+    assert.equal(palsu.status, 403, 'ditolak sebelum dihitung');
+  }
   for (let i = 0; i < 5; i += 1) assert.equal((await pesan('PS1', { items: [itemAyam()] })).status, 201);
   const keenam = await pesan('PS1', { items: [itemAyam()] });
   assert.equal(keenam.status, 429);

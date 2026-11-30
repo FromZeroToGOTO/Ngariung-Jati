@@ -112,7 +112,11 @@ const pesanDiMeja = async (nomor, items = [{ menu_variant_id: varian.ayam, jumla
   return { kunjungan: buka.body.data, pesanan: await pesanLagi(nomor, items) };
 };
 const pesanLagi = async (nomor, items = [{ menu_variant_id: varian.ayam, jumlah: 1 }]) => {
-  const res = await request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`).send({ items, catatan: 'Tanpa MSG' });
+  // HP tamu yang sudah memasukkan PIN meja membawa token kunjungan aktif meja itu
+  const { token } = await db('dining_sessions').where({ table_id: meja[nomor].id, status: 'aktif' }).first('token');
+  const res = await request(app)
+    .post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`)
+    .send({ items, catatan: 'Tanpa MSG', session_token: token });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.data;
 };

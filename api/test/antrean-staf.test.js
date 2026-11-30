@@ -359,6 +359,9 @@ test('hadir: POST /sessions -> antrean duduk, meja terisi, GET /tables menunjukk
   assert.deepEqual(res.body.data.meja, [{ id: meja.UJ01, nomor: 'UJ01' }]);
   assert.equal(res.body.data.status, 'aktif');
   assert.equal(res.body.data.link_kunjungan, `/kunjungan/${res.body.data.token}`);
+  // PIN kunjungan untuk disampaikan penerima tamu (dipakai HP yang scan QR meja)
+  assert.match(res.body.data.pin, /^\d{4}$/);
+  assert.equal(res.body.data.pin, (await db('dining_sessions').where({ id: res.body.data.id }).first('pin')).pin);
 
   const antrean = await db('queue_entries').where({ id: a.id }).first();
   assert.equal(antrean.status, 'duduk');

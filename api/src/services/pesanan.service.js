@@ -7,12 +7,16 @@
  *     transaksi, jadi pesanan tidak bisa menyelinap bersamaan dengan "selesaikan kunjungan" atau buat tagihan.
  *   - QR meja tidak membuat kunjungan: meja harus dibuka penerima tamu dulu (POST /sessions). Scan di meja
  *     tambahan (gabung meja) diarahkan ke kunjungan meja utama.
+ *   - PIN kunjungan (K3, 30 Nov): QR meja permanen, jadi token kunjungan hanya diberikan setelah PIN benar, dan
+ *     pesanan lewat QR wajib membawa token kunjungan aktif meja itu. Tamu sebelumnya yang menyimpan link QR tidak
+ *     bisa membuka atau memesan untuk grup berikutnya.
  *   - Semua menu harus bisa dipesan (menu dan ukuran aktif + tersedia). Satu saja habis -> SEMUA ditolak,
  *     dengan daftar menu yang habis per baris (errors).
  *   - Nama dan harga DISALIN ke order_items, jadi tagihan lama tidak berubah saat harga menu diubah.
  *   - Pesanan langsung `diterima` dan masuk dapur (BR-08), lalu dikabarkan setelah transaksi selesai: ke dapur dan
  *     waiters (pesanan:baru), dan ke semua HP di meja itu (pesanan:status), bukan hanya HP yang memesan.
  */
+import crypto from 'node:crypto';
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
@@ -23,10 +27,20 @@ import { adaPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
 export const PESAN_MEJA_BELUM_DIBUKA = 'Meja belum dibuka. Silakan hubungi pelayan.';
+export const PESAN_PIN_SALAH = 'PIN salah. Tanyakan PIN meja ke pelayan';
+export const PESAN_PERLU_PIN = 'Scan QR di meja dan masukkan PIN dari pelayan untuk memesan';
 
 /** Token publik (qr_token, token kunjungan) selalu acak base64url; bentuk lain pasti tidak ada */
 const POLA_TOKEN = /^[A-Za-z0-9_-]{16,100}$/;
 export const tokenSah = (token) => typeof token === 'string' && POLA_TOKEN.test(token);
+
+/** Bandingkan rahasia (PIN, token kunjungan) dengan waktu pemeriksaan yang sama, cocok atau tidak */
+const samaPersis = (diberikan, tersimpan) => {
+  if (typeof diberikan !== 'string' || typeof tersimpan !== 'string') return false;
+  const a = Buffer.from(diberikan);
+  const b = Buffer.from(tersimpan);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
 
 /** Meja aktif dari QR, beserta id meja utamanya (meja tambahan gabung meja menunjuk ke meja utama) */
 const cariMejaDariQr = async (qrToken, koneksi = db) => {
@@ -150,11 +164,11 @@ export const bentukKartuDapur = (pesanan, meja, items, { sekarang = Date.now(), 
 };
 
 /**
- * Buat satu pesanan. Dipakai QR meja (qrToken) dan waiters (idKunjungan, idStaf).
+ * Buat satu pesanan. Dipakai QR meja (qrToken + tokenKunjungan dari PIN) dan waiters (idKunjungan, idStaf).
  * items = [{ menu_variant_id, jumlah, catatan? }] (sudah divalidasi route).
  * Mengembalikan bentuk 201 kontrak: { id, meja, status, waktu_masuk_dapur, items, total }.
  */
-export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber, idStaf = null }) => {
+export const buatPesanan = async ({ qrToken, tokenKunjungan, idKunjungan, items, catatan, sumber, idStaf = null }) => {
   const hasil = await db.transaction(async (trx) => {
     let kunjungan;
     if (qrToken !== undefined) {
@@ -162,6 +176,8 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
       if (!meja) throw HttpError.notFound('QR meja tidak dikenali');
       kunjungan = await trx('dining_sessions').where({ table_id: meja.utama, status: 'aktif' }).forUpdate().first();
       if (!kunjungan) throw HttpError.conflict(PESAN_MEJA_BELUM_DIBUKA);
+      // Diperiksa lagi setelah kunjungan dikunci: token harus milik kunjungan yang SEDANG aktif di meja ini (K3)
+      if (!samaPersis(tokenKunjungan, kunjungan.token)) throw HttpError.forbidden(PESAN_PERLU_PIN);
     } else {
       kunjungan = await trx('dining_sessions').where({ id: idKunjungan }).forUpdate().first();
       if (!kunjungan) throw HttpError.notFound('Kunjungan tidak ditemukan');
@@ -220,27 +236,54 @@ export const buatPesanan = async ({ qrToken, idKunjungan, items, catatan, sumber
 
 // ------------------------------------------------------------------ halaman pelanggan
 
-/** GET /public/tables/:qr_token: meja dari QR dan kunjungan aktifnya (kalau sudah dibuka penerima tamu) */
-export const lihatMejaPublik = async (qrToken) => {
+/** Meja dari QR dan kunjungan aktifnya, tanpa kunci (meja tambahan gabung meja -> kunjungan meja utama). 404 kalau QR salah */
+const bacaMejaDanKunjungan = async (qrToken) => {
   const meja = await cariMejaDariQr(qrToken);
   if (!meja) throw HttpError.notFound('QR meja tidak dikenali');
+  const kunjungan = await db('dining_sessions')
+    .where({ table_id: meja.utama, status: 'aktif' })
+    .first('id', 'token', 'pin', 'jumlah_orang', 'waktu_duduk');
+  return { meja, kunjungan };
+};
 
-  const kunjungan = await db('dining_sessions').where({ table_id: meja.utama, status: 'aktif' }).first();
-  const tagihan = kunjungan ? await bacaTagihanKunjungan(db, kunjungan.id) : null;
-
+/**
+ * GET /public/tables/:qr_token: meja dari QR dan apakah sudah dibuka penerima tamu.
+ * Token kunjungan TIDAK dikirim (K3): QR meja permanen, jadi token hanya diberikan setelah PIN benar.
+ */
+export const lihatMejaPublik = async (qrToken) => {
+  const { meja, kunjungan } = await bacaMejaDanKunjungan(qrToken);
   return {
     meja: { nomor: meja.nomor, area: meja.area },
-    kunjungan: kunjungan
-      ? {
-          token: kunjungan.token,
-          link_kunjungan: `/kunjungan/${kunjungan.token}`,
-          jumlah_orang: kunjungan.jumlah_orang,
-          waktu_duduk: kunjungan.waktu_duduk,
-        }
-      : null,
-    bisa_pesan: Boolean(kunjungan) && !tagihan?.terkunci,
+    kunjungan_aktif: Boolean(kunjungan),
     ...(!kunjungan && { pesan: PESAN_MEJA_BELUM_DIBUKA }),
   };
+};
+
+/** POST /public/tables/:qr_token/access: tukar PIN kunjungan aktif meja ini dengan token kunjungannya */
+export const aksesMejaDenganPin = async (qrToken, pin) => {
+  const { meja, kunjungan } = await bacaMejaDanKunjungan(qrToken);
+  if (!kunjungan) throw HttpError.conflict(PESAN_MEJA_BELUM_DIBUKA);
+  if (!samaPersis(pin, kunjungan.pin)) throw HttpError.forbidden(PESAN_PIN_SALAH);
+  return {
+    meja: { nomor: meja.nomor, area: meja.area },
+    kunjungan: {
+      token: kunjungan.token,
+      link_kunjungan: `/kunjungan/${kunjungan.token}`,
+      jumlah_orang: kunjungan.jumlah_orang,
+      waktu_duduk: kunjungan.waktu_duduk,
+    },
+  };
+};
+
+/**
+ * Pemeriksaan awal POST /public/tables/:qr_token/orders, SEBELUM batas 429 dihitung: hanya HP yang membawa token
+ * kunjungan aktif meja ini (didapat lewat PIN) yang memakai jatah pesanan, jadi orang luar tidak bisa mengunci meja.
+ * buatPesanan memeriksa ulang setelah kunjungan dikunci.
+ */
+export const periksaAksesPesananQr = async (qrToken, tokenKunjungan) => {
+  const { kunjungan } = await bacaMejaDanKunjungan(qrToken);
+  if (!kunjungan) throw HttpError.conflict(PESAN_MEJA_BELUM_DIBUKA);
+  if (!samaPersis(tokenKunjungan, kunjungan.token)) throw HttpError.forbidden(PESAN_PERLU_PIN);
 };
 
 /** Survei bisa diisi paling lambat 24 jam setelah lunas (kontrak kelompok I) */

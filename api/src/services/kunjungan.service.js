@@ -1,14 +1,18 @@
 /**
  * Mendudukkan pelanggan (POST /sessions, kontrak API kelompok B).
  *
- * Dalam SATU transaksi: kunci & cek semua meja `kosong` dan aktif -> buat kunjungan (token acak,
+ * Dalam SATU transaksi: kunci & cek semua meja `kosong` dan aktif -> buat kunjungan (token acak, PIN 4 angka,
  * waktu_duduk) -> meja jadi `terisi` (meja tambahan diberi `gabung_dengan` ke meja utama) -> antrean jadi
  * `duduk` (atau `hadir_sebagian` kalau orangnya kurang dari yang didaftarkan) -> booking jadi `hadir`.
  * Kabar real-time dikirim setelah transaksi selesai.
  *
+ * PIN kunjungan (K3, 30 Nov): disampaikan penerima tamu ke tamu. HP yang scan QR meja harus memasukkan PIN ini
+ * untuk mendapat token kunjungan (pesanan.service.js). PIN hanya dikirim ke staf, tidak pernah ke jalur publik.
+ *
  * Unique index "satu meja satu kunjungan aktif" di database menjadi pengaman terakhir kalau dua penerima
  * tamu menekan bersamaan.
  */
+import crypto from 'node:crypto';
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
@@ -19,6 +23,9 @@ import { batalkanPreOrderMenunggu, ringkasPreOrderMenunggu } from './pre-order-a
 import { bacaPengaturan } from './settings.service.js';
 
 const TIDAK_BISA_DIDUDUKKAN = 'Antrean ini tidak bisa didudukkan';
+
+/** PIN kunjungan: 4 angka acak (0000-9999) dari generator acak kriptografis */
+export const buatPin = () => String(crypto.randomInt(0, 10_000)).padStart(4, '0');
 
 /**
  * data: { table_ids (1-4, meja pertama = meja utama), jumlah_orang, queue_entry_id?, booking_id? }
@@ -72,6 +79,7 @@ export const dudukkanPelanggan = async (data, idStaf) => {
           booking_id: booking?.id ?? null,
           jumlah_orang: data.jumlah_orang,
           token: buatToken(),
+          pin: buatPin(),
           didudukkan_oleh: idStaf,
         })
         .returning('*');
@@ -134,6 +142,7 @@ export const dudukkanPelanggan = async (data, idStaf) => {
     pre_order_menunggu: Boolean(preOrder),
     status_tagihan: 'belum_ada',
     bisa_pesan: true,
+    pin: kunjungan.pin,
   });
   if (booking) {
     emitTo(ROOM_STAF.penerima_tamu, 'booking:berubah', {
@@ -152,6 +161,8 @@ export const dudukkanPelanggan = async (data, idStaf) => {
       meja: daftarMeja,
       token: kunjungan.token,
       link_kunjungan: `/kunjungan/${kunjungan.token}`,
+      // Disampaikan penerima tamu ke tamu: dipakai HP yang scan QR meja untuk membuka kunjungan ini
+      pin: kunjungan.pin,
       // { id, jumlah_item, total } kalau tamu ini punya pre-order yang belum dikirim ke dapur
       pre_order: preOrder,
     },
@@ -198,7 +209,7 @@ export const bacaNomorMejaKunjungan = async (idKunjungan, koneksi = db) => {
  * GET /sessions/active: kunjungan yang sedang berjalan, terlama duduk di atas.
  * jumlah_pesanan tidak menghitung pesanan dibatalkan. status_tagihan: belum_ada / belum_lunas / lunas; tagihan yang
  * dibuka ulang karena pesanan tambahan (tanpa bagian aktif) dihitung belum_ada (aturan-tagihan.js).
- * bisa_pesan: false setelah tagihan lunas atau ada bagian yang dibayar.
+ * bisa_pesan: false setelah tagihan lunas atau ada bagian yang dibayar. pin: PIN meja kunjungan ini (staf menyampaikannya).
  * pesanan_belum_disajikan > 0 berarti tagihan belum bisa dibuat (kasir, waiters); ikut menghitung pre-order dari
  * antrean tamu ini yang belum dikirim ke dapur (pre_order_menunggu).
  */
@@ -212,6 +223,7 @@ export const daftarKunjunganAktif = async () => {
       'k.table_id',
       'k.jumlah_orang',
       'k.waktu_duduk',
+      'k.pin',
       // Tanpa tagihan: b.status NULL, jadi CASE jatuh ke 'belum_ada' dan bisa_pesan = true
       db.raw(
         `CASE WHEN b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status <> 'dibatalkan')
@@ -246,6 +258,7 @@ export const daftarKunjunganAktif = async () => {
       pre_order_menunggu: k.pre_order_menunggu,
       status_tagihan: k.status_tagihan ?? 'belum_ada',
       bisa_pesan: k.bisa_pesan,
+      pin: k.pin,
     })),
   };
 };

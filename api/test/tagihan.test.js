@@ -120,8 +120,14 @@ const bukaMeja = async (nomor, orang = 4) => {
   assert.equal(res.status, 201);
   return res.body.data;
 };
+/** Token kunjungan aktif meja ini: HP tamu mendapatkannya setelah memasukkan PIN meja */
+const tokenAktif = async (nomor) =>
+  (await db('dining_sessions').where({ table_id: meja[nomor].id, status: 'aktif' }).first('token'))?.token;
+/** Pesan lewat QR dari HP yang sudah memasukkan PIN (jawaban apa adanya) */
+const pesanQr = async (nomor, items) =>
+  request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`).send({ items, session_token: await tokenAktif(nomor) });
 const pesan = async (nomor, items) => {
-  const res = await request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`).send({ items });
+  const res = await pesanQr(nomor, items);
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.data;
 };
@@ -164,7 +170,6 @@ const tungguEvent = (socket, nama, syarat = () => true, batasMs = 3000) =>
     socket.on(nama, cek);
   });
 const join = (socket, permintaan) => new Promise((selesai) => socket.emit('join', permintaan, selesai));
-const pesanQr = (nomor, items) => request(app).post(`/api/v1/public/tables/${meja[nomor].qr_token}/orders`).send({ items });
 const lihatKunjungan = async (token) => (await request(app).get(`/api/v1/public/sessions/${token}`)).body.data;
 
 // ------------------------------------------------------------------ buat tagihan
@@ -294,8 +299,9 @@ test('pesanan tambahan ditolak setelah ada bagian yang dibayar atau tagihan luna
   assert.equal(lewatWaiters.body.message, lewatQr.body.message);
   assert.equal((await db('payments').where({ bill_id: t.id, status: 'menunggu' })).length, 1, 'bagian yang belum dibayar tetap ada');
 
+  // HP tamu membaca bisa_pesan dari halaman kunjungannya (GET /public/tables/:qr_token tidak lagi memberi data
+  // kunjungan sebelum PIN, K3)
   assert.equal((await lihatKunjungan(kunjungan.token)).bisa_pesan, false);
-  assert.equal((await request(app).get(`/api/v1/public/tables/${meja.TG1.qr_token}`)).body.data.bisa_pesan, false);
   const aktif = (await kasir.get('/sessions/active')).body.data.items.find((k) => k.id === kunjungan.id);
   assert.deepEqual([aktif.status_tagihan, aktif.bisa_pesan], ['belum_lunas', false]);
 

@@ -250,10 +250,13 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     'jumlah_pesanan',
     'meja',
     'pesanan_belum_disajikan',
+    'pin',
     'pre_order_menunggu',
     'status_tagihan',
     'waktu_duduk',
   ]);
+  assert.match(a.pin, /^\d{4}$/, 'PIN meja untuk disampaikan staf ke tamu');
+  assert.equal(a.pin, (await db('dining_sessions').where({ id: a.id }).first('pin')).pin);
   assert.equal(a.id, gabung, 'yang duduk lebih dulu di atas');
   assert.deepEqual(
     a.meja.map((m) => m.nomor),

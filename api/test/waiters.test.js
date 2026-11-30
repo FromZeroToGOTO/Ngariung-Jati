@@ -194,7 +194,11 @@ test('daftar pesanan: filter, urutan antar, harga, total, pencatat, dan halaman'
   const b = await bukaMeja('WT2');
   const p1 = (await catat(a.id, [{ menu_variant_id: varian.ayam, jumlah: 1 }, { menu_variant_id: varian.teh, jumlah: 2 }])).body.data;
   const p2 = (await catat(b.id)).body.data;
-  const p3 = (await request(app).post(`/api/v1/public/tables/${meja.WT1.qr_token}/orders`).send({ items: [{ menu_variant_id: varian.teh, jumlah: 1 }] })).body.data;
+  const p3 = (
+    await request(app)
+      .post(`/api/v1/public/tables/${meja.WT1.qr_token}/orders`)
+      .send({ items: [{ menu_variant_id: varian.teh, jumlah: 1 }], session_token: a.token })
+  ).body.data;
 
   // p2 siap lebih dulu daripada p1
   await dapur.patch(`/orders/${p2.id}/status`, { status: 'siap_saji' });
