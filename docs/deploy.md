@@ -53,6 +53,7 @@ Isi `.env.production`:
 | `AI_SERVICE_API_KEY` | Acak, minimal 32 karakter |
 | `INTERNAL_API_KEY` | Acak, minimal 32 karakter, **berbeda** dari `AI_SERVICE_API_KEY` |
 | `GROQ_API_KEY`, `GEMINI_API_KEY` | Kunci LLM tim (dari Roy/Daffa lewat chat pribadi) |
+| `GEMINI_MODEL`, `GEMINI_EMBED_MODEL` | Biarkan seperti contoh (`gemini-3.5-flash-lite`, `gemini-embedding-2`). **Wajib ada bila `GEMINI_API_KEY` diisi**: cadangan Gemini dan embedding asisten. Sebelum 30 Nov, keduanya tidak diteruskan compose sehingga semua fitur LLM diam-diam memakai cadangan (temuan K1) |
 | `SEED_DEMO_PASSWORD` | Password akun demo server, **kuat** (bukan password laptop) |
 
 Buat nilai acak dengan:
@@ -86,6 +87,7 @@ mengosongkan server demo. Seed ditolak saat `NODE_ENV=production`, karena itu di
 | Web | buka `https://DOMAIN` | Halaman depan tampil, gembok HTTPS |
 | Login | `https://DOMAIN/login` dengan `manager1` | Masuk ke dashboard |
 | Real-time | buka `/dapur` dan `/waiters` di dua perangkat, buat pesanan | Muncul tanpa muat ulang |
+| Konfigurasi AI | `docker compose -f docker-compose.prod.yml exec ml python -c "import urllib.request,json;print(json.load(urllib.request.urlopen('http://localhost:8001/health')))"` | `"status": "ok"`. Kalau `"terbatas"`, `masalah_konfigurasi` menyebut env yang kurang |
 | AI | chat asisten di halaman depan | `sumber: "ai"`; kalau `cadangan`, cek `docker compose logs ml` (kunci LLM) |
 | Internal tertutup | buka `https://DOMAIN/api/v1/internal/live-status` | **404** |
 | QR meja | `/manager/qr-meja` | Link berawalan `https://DOMAIN/m/...` |
