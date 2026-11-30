@@ -8,7 +8,7 @@ import { DialogBagiTagihan, DialogQris, DialogTunai, TampilanTagihan, TandaSimul
 import { useToast } from "../context/ToastContext";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { ambilSemuaHalaman, api, getErrorMessage } from "../lib/api";
-import { LABEL_METODE, itemTertagih, namaBagian } from "../lib/tagihan";
+import { BATAS_LUNAS_LAMA_MENIT, LABEL_METODE, itemTertagih, menitSejakLunas, namaBagian } from "../lib/tagihan";
 import { hariIniWib } from "../lib/tanggal";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanKasir.css";
@@ -129,6 +129,7 @@ export default function HalamanKasir() {
         jumlahLunas: lunas.total,
         diterimaHariIni: lunas.items.reduce((s, t) => s + t.total, 0),
         kunjungan: rKunjungan.data.data.items,
+        dimuat: Date.now(), // acuan "lunas X mnt lalu"; data dimuat ulang tiap 30 detik
       });
       setGalat("");
     } catch (error) {
@@ -365,20 +366,26 @@ export default function HalamanKasir() {
                 <p className="teks-redup">Selesaikan saat tamu pulang</p>
               </div>
               <ul className="daftar-kasir">
-                {siapSelesai.map((k) => (
-                  <li key={k.id} className="kartu meja-kasir meja-kasir--lunas">
-                    <div className="meja-kasir__isi">
-                      <p className="meja-kasir__nomor">{namaMeja(k)}</p>
-                      <p className="teks-redup angka">
-                        {k.jumlah_orang} orang · duduk {k.durasi_menit} mnt
-                      </p>
-                    </div>
-                    <button type="button" className="tombol tombol--garis" onClick={() => setAkanSelesai(k)}>
-                      <Ikon nama="centang" />
-                      Selesaikan
-                    </button>
-                  </li>
-                ))}
+                {siapSelesai.map((k) => {
+                  const menitLunas = menitSejakLunas(k.waktu_lunas, data.dimuat);
+                  const lama = menitLunas !== null && menitLunas >= BATAS_LUNAS_LAMA_MENIT;
+                  return (
+                    <li key={k.id} className={`kartu meja-kasir ${lama ? "meja-kasir--lunas-lama" : "meja-kasir--lunas"}`}>
+                      <div className="meja-kasir__isi">
+                        <p className="meja-kasir__nomor">{namaMeja(k)}</p>
+                        <p className="teks-redup angka">
+                          {k.jumlah_orang} orang · duduk {k.durasi_menit} mnt
+                          {menitLunas !== null && ` · lunas ${menitLunas} mnt lalu`}
+                        </p>
+                        {lama && <p className="meja-kasir__tunggu">Tamu sudah pulang? Tekan Selesaikan supaya meja bisa dipakai lagi</p>}
+                      </div>
+                      <button type="button" className="tombol tombol--garis" onClick={() => setAkanSelesai(k)}>
+                        <Ikon nama="centang" />
+                        Selesaikan
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}

@@ -15,3 +15,13 @@ export const itemTertagih = (pesanan) =>
     .filter((p) => p.status !== "dibatalkan")
     .flatMap((p) => p.items.filter((i) => !i.dibatalkan))
     .map((i) => ({ id: i.id, nama: namaItem(i), harga_satuan: i.harga_satuan, jumlah: i.jumlah }));
+
+/**
+ * Meja yang sudah lunas sekian menit tetapi kunjungannya belum diselesaikan diberi tanda di Kasir dan Meja,
+ * supaya staf ingat menekan Selesaikan (lunas tidak otomatis mengosongkan meja).
+ */
+export const BATAS_LUNAS_LAMA_MENIT = 30;
+
+/** Menit sejak tagihan lunas (waktu_lunas dari GET /sessions/active), atau null kalau belum lunas */
+export const menitSejakLunas = (waktuLunas, sekarang) =>
+  waktuLunas ? Math.max(0, Math.floor((sekarang - new Date(waktuLunas).getTime()) / 60_000)) : null;

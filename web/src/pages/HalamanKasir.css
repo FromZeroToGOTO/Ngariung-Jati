@@ -41,6 +41,12 @@
     inset 4px 0 0 var(--hijau-titik),
     var(--bayang-kecil);
 }
+/* Lunas sudah lama tetapi belum diselesaikan: garis kuning sebagai pengingat */
+.meja-kasir--lunas-lama {
+  box-shadow:
+    inset 4px 0 0 var(--kuning-titik),
+    var(--bayang-kecil);
+}
 
 .meja-kasir__isi {
   display: flex;
