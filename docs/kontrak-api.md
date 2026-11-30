@@ -173,9 +173,9 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | C | `POST /public/queue` | 🌐 | W | 1 |
 | C | `GET /public/queue/:token` | 🌐 | W | 1 |
 | C | `PATCH /public/queue/:token/cancel` | 🌐 | W | 1 |
-| C | `GET /queue` | P M | W | 1 |
-| C | `POST /queue` | P M | W | 1 |
-| C | `PATCH /queue/:id/status` | P M | W | 1 |
+| C | `GET /queue` | P W M | W | 1 |
+| C | `POST /queue` | P W M | W | 1 |
+| C | `PATCH /queue/:id/status` | P W M | W | 1 |
 | D | `GET /public/bookings/dates` | 🌐 | T | 3 |
 | D | `GET /public/bookings/slots` | 🌐 | T | 3 |
 | D | `POST /public/bookings` | 🌐 | T | 3 |

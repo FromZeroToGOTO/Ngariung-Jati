@@ -69,7 +69,7 @@ before(async () => {
 
   const akun = await db('users')
     .insert(
-      ['penerima_tamu', 'waiters', 'manager'].map((peran) => ({
+      ['penerima_tamu', 'waiters', 'dapur', 'manager'].map((peran) => ({
         nama: `ST ${peran}`,
         username: `st_${peran}`,
         password_hash: 'x',
@@ -140,9 +140,10 @@ const buatBooking = async (ubahan = {}) => {
 
 // ===== Akses =====
 
-test('akses: tanpa login 401, waiters 403 untuk /queue dan /sessions, manager boleh', async () => {
+test('akses: tanpa login 401, waiters boleh /queue tetapi 403 untuk /sessions, dapur 403, manager boleh', async () => {
   assert.equal((await request(app).get('/api/v1/queue')).status, 401);
-  assert.equal((await sebagai('waiters').get('/queue')).status, 403);
+  assert.equal((await sebagai('waiters').get('/queue')).status, 200, 'waiters ikut mengurus antrean (30 Nov)');
+  assert.equal((await sebagai('dapur').get('/queue')).status, 403);
   assert.equal((await sebagai('waiters').post('/sessions', { table_ids: [1], jumlah_orang: 2 })).status, 403);
   assert.equal((await sebagai('waiters').get('/tables/suggest?jumlah_orang=2')).status, 403);
   assert.equal((await sebagai('waiters').get('/tables')).status, 200);

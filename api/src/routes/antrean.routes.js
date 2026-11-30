@@ -1,5 +1,6 @@
 /**
- * Kelompok C: waiting list, sisi penerima tamu (docs/kontrak-api.md). Penerima tamu + manager.
+ * Kelompok C: waiting list, sisi staf (docs/kontrak-api.md). Penerima tamu, waiters (30 Nov: waiters juga
+ * mengurus tamu datang), dan manager.
  *   GET   /api/v1/queue                                  antrean aktif hari ini (+ ringkasan)
  *   GET   /api/v1/queue?status=semua&tanggal=YYYY-MM-DD  riwayat satu tanggal (dibagi per halaman)
  *   POST  /api/v1/queue                                  tambah antrean manual / tamu booking
@@ -19,7 +20,7 @@ import {
 } from '../services/antrean.service.js';
 
 const router = Router();
-const akses = aksesStaf('penerima_tamu');
+const akses = aksesStaf('penerima_tamu', 'waiters');
 
 // Tanpa booking_id: nama, no_hp, jumlah_orang wajib. Dengan booking_id: data diambil dari booking
 const skemaTambah = Joi.object({
