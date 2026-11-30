@@ -9,21 +9,45 @@
  *   - menu yang sama tidak bisa diulas dua kali (409), menu di luar pesanan 400, isi salah 400
  *   - rata-rata bintang di menu; teks ulasan publik tanpa data kunjungan; ulasan disembunyikan tidak dihitung
  *   - lewat 24 jam setelah lunas 409
+ *   - sentimen oleh AI di belakang layar: hanya ulasan berteks yang dikirim (nama menu, bintang, teks); AI mati atau
+ *     jawaban di luar kontrak -> `gagal`, dicoba ulang pengecek berkala, paling banyak 3 percobaan
  *
- * Data uji: meja UL*, menu "Uji UL", akun ul_*, dihapus di akhir.
+ * Layanan AI diganti server tiruan. Data uji: meja UL*, menu "Uji UL", akun ul_*, dihapus di akhir.
  */
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import http from 'node:http';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 
+// ----- Layanan AI tiruan (jalan sebelum modul aplikasi dimuat, karena env dibaca saat import) -----
+const JAWABAN_AI = { sentimen: 'positif', skor_sentimen: 0.9, model_versi: 'uji-v1' };
+const ai = { mode: 'ok', jawaban: JAWABAN_AI, permintaan: [] };
+const serverAi = http.createServer((req, res) => {
+  let isi = '';
+  req.on('data', (potongan) => {
+    isi += potongan;
+  });
+  req.on('end', () => {
+    ai.permintaan.push({ url: req.url, kunci: req.headers['x-api-key'], body: JSON.parse(isi || '{}') });
+    const kirim = (kode, body) =>
+      res.writeHead(kode, { 'Content-Type': 'application/json' }).end(body === undefined ? '' : JSON.stringify(body));
+    if (ai.mode === 'mati') kirim(502, { detail: 'Analisis ulasan menu gagal, coba lagi nanti' });
+    else kirim(200, ai.jawaban);
+  });
+});
+await new Promise((selesai) => serverAi.listen(0, selesai));
+
 process.env.NODE_ENV = 'test';
+process.env.AI_SERVICE_URL = `http://localhost:${serverAi.address().port}`;
+process.env.AI_SERVICE_API_KEY = 'kunci-uji';
 
 const { createApp } = await import('../src/app.js');
 const { db } = await import('../src/db/knex.js');
 const { env } = await import('../src/config/env.js');
 const { resetBatasPermintaan } = await import('../src/middlewares/batas-permintaan.js');
+const { analisisUlasanTertunda, tungguAnalisisUlasan } = await import('../src/services/ulasan-menu.service.js');
 
 const app = createApp();
 let tiket;
@@ -80,13 +104,17 @@ before(async () => {
 });
 
 beforeEach(async () => {
+  await tungguAnalisisUlasan();
   await hapusKunjunganUji();
   resetBatasPermintaan();
+  Object.assign(ai, { mode: 'ok', jawaban: JAWABAN_AI, permintaan: [] });
 });
 
 after(async () => {
+  await tungguAnalisisUlasan();
   await hapusDataUji();
   await db.destroy();
+  serverAi.close();
 });
 
 const staf = (metode, url) => request(app)[metode](`/api/v1${url}`).set('Authorization', `Bearer ${tiket}`);
@@ -152,12 +180,21 @@ test('setelah lunas: menu yang dipesan (sekali per menu, tanpa yang dibatalkan) 
   assert.equal(res.status, 201, JSON.stringify(res.body));
   assert.deepEqual(res.body.data, { jumlah: 2, pesan: 'Terima kasih atas ulasan menunya!' });
 
+  // Analisis AI berjalan di belakang layar; hanya ulasan berteks yang dikirim, tanpa data kunjungan
+  await tungguAnalisisUlasan();
+  assert.equal(ai.permintaan.length, 1);
+  const [kiriman] = ai.permintaan;
+  assert.equal(kiriman.url, '/ai/menu-review/analyze');
+  assert.equal(kiriman.kunci, 'kunci-uji');
+  assert.deepEqual(Object.keys(kiriman.body).sort(), ['nama_menu', 'rating', 'review_id', 'ulasan']);
+  assert.deepEqual([kiriman.body.nama_menu, kiriman.body.rating, kiriman.body.ulasan], ['Uji UL Ayam', 5, 'Ayamnya empuk banget']);
+
   const tersimpan = await db('menu_reviews').where({ dining_session_id: k.id }).orderBy('menu_item_id');
   assert.deepEqual(
-    tersimpan.map((r) => [r.menu_item_id, r.rating, r.ulasan, r.status_analisis, r.sentimen, r.disembunyikan]),
+    tersimpan.map((r) => [r.menu_item_id, r.rating, r.ulasan, r.status_analisis, r.sentimen, r.model_analisis, r.disembunyikan]),
     [
-      [menu.ayam.id, 5, 'Ayamnya empuk banget', 'menunggu', null, false],
-      [menu.teh.id, 3, null, 'tanpa_ulasan', null, false],
+      [menu.ayam.id, 5, 'Ayamnya empuk banget', 'selesai', 'positif', 'uji-v1', false],
+      [menu.teh.id, 3, null, 'tanpa_ulasan', null, null, false],
     ],
   );
   assert.deepEqual((await lihat(k.token)).menu_bisa_diulas, [], 'semua menu sudah diulas');
@@ -231,4 +268,27 @@ test('lewat 24 jam setelah lunas: tidak bisa diulas lagi', async () => {
   const res = await ulas(k.token, [{ menu_item_id: menu.teh.id, rating: 4 }]);
   assert.equal(res.status, 409);
   assert.equal(res.body.message, 'Batas waktu pengisian ulasan sudah lewat');
+});
+
+test('analisis AI: gagal atau jawaban di luar kontrak -> gagal, dicoba ulang pengecek berkala, maks 3 percobaan', async () => {
+  ai.mode = 'mati';
+  const k = await kunjunganBerpesanan('UL1');
+  assert.equal((await ulas(k.token, [{ menu_item_id: menu.ayam.id, rating: 2, ulasan: 'Ayamnya alot' }])).status, 201);
+  await tungguAnalisisUlasan();
+  const { id } = await db('menu_reviews').where({ dining_session_id: k.id }).first('id');
+  const baca = () => db('menu_reviews').where({ id }).first('status_analisis', 'percobaan_analisis', 'sentimen', 'model_analisis');
+  assert.deepEqual(await baca(), { status_analisis: 'gagal', percobaan_analisis: 1, sentimen: null, model_analisis: null });
+
+  // Label di luar kontrak (tidak ada sentimen "netral") tidak disimpan
+  Object.assign(ai, { mode: 'ok', jawaban: { sentimen: 'netral', skor_sentimen: 0.5, model_versi: 'uji-v1' } });
+  assert.deepEqual(await analisisUlasanTertunda({ hanyaId: [id] }), ['gagal']);
+
+  ai.jawaban = { sentimen: 'negatif', skor_sentimen: 0.9, model_versi: 'uji-v1' };
+  assert.deepEqual(await analisisUlasanTertunda({ hanyaId: [id] }), ['selesai']);
+  assert.deepEqual(await baca(), { status_analisis: 'selesai', percobaan_analisis: 3, sentimen: 'negatif', model_analisis: 'uji-v1' });
+  assert.deepEqual(await analisisUlasanTertunda({ hanyaId: [id] }), [], 'sudah selesai, tidak dikirim lagi');
+
+  await db('menu_reviews').where({ id }).update({ status_analisis: 'gagal', sentimen: null });
+  assert.deepEqual(await analisisUlasanTertunda({ hanyaId: [id] }), [], 'percobaan sudah 3, berhenti');
+  assert.equal(ai.permintaan.length, 3);
 });

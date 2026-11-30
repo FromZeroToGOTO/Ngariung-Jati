@@ -5,6 +5,7 @@
  *   Batal booking         | tiap 1 menit  | `aktif` lewat jam booking + booking.toleransi_telat_menit -> `batal_otomatis`
  *   Tutup antrean kemarin | tiap 5 menit  | antrean hari sebelumnya yang masih aktif -> batal / dilewati / duduk
  *   Analisis survei ulang | tiap 10 menit | `gagal`, atau `menunggu` > 2 menit, dan percobaan < 3 -> kirim ulang ke AI
+ *   Analisis ulasan menu ulang | tiap 10 menit | aturan sama dengan survei, untuk tabel menu_reviews
  *
  * Tidak dijalankan saat tes; tes memanggil fungsinya langsung.
  */
@@ -12,6 +13,7 @@ import { env } from '../config/env.js';
 import { lewatiAntreanKedaluwarsa, tutupAntreanHariSebelumnya } from './antrean.service.js';
 import { batalkanBookingTerlambat } from './booking.service.js';
 import { analisisSurveiTertunda } from './survei.service.js';
+import { analisisUlasanTertunda } from './ulasan-menu.service.js';
 
 const JEDA_LEWATI_ANTREAN_MS = 30_000;
 const JEDA_BATAL_BOOKING_MS = 60_000;
@@ -43,6 +45,7 @@ export const mulaiPengecekBerkala = () => {
     jadwalkan('batal booking', JEDA_BATAL_BOOKING_MS, () => batalkanBookingTerlambat()),
     jadwalkan('tutup antrean kemarin', JEDA_TUTUP_ANTREAN_MS, tutupAntreanHariSebelumnya),
     jadwalkan('analisis survei ulang', JEDA_ANALISIS_SURVEI_MS, analisisSurveiTertunda),
+    jadwalkan('analisis ulasan menu ulang', JEDA_ANALISIS_SURVEI_MS, analisisUlasanTertunda),
   ];
   return () => daftar.forEach(clearInterval);
 };

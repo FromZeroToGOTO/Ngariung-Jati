@@ -1413,8 +1413,9 @@ tidak dibatalkan** (lihat `menu_bisa_diulas` di `GET /public/sessions/:token`), 
 | 409 | `Sebagian menu sudah diulas` (`errors`: `<nama menu> sudah diulas`) |
 | 429 | `Terlalu sering mengirim ulasan, tunggu sebentar` |
 
-Analisis sentimen teks ulasan oleh layanan AI **menyusul**: sementara ulasan berteks disimpan
-`status_analisis: "menunggu"`, ulasan tanpa teks `"tanpa_ulasan"`.
+Ulasan berteks disimpan `status_analisis: "menunggu"`, lalu sentimennya dianalisis layanan AI di belakang layar
+(kontrak layanan AI no. 10); tamu tidak menunggu AI. Hasilnya `selesai` + `sentimen`, atau `gagal` lalu dicoba ulang
+pengecek berkala (maks 3 percobaan). Ulasan tanpa teks `"tanpa_ulasan"` dan tidak dikirim ke AI.
 
 ### `GET /surveys`
 
@@ -1872,6 +1873,7 @@ Hanya **backend** yang memanggil layanan AI. Layanan AI **tidak menyentuh databa
 | 7 | `POST /ai/simulate` | K. simulasi | 15 dtk | `tersedia: false` | Devario |
 | 8 | `GET /health` | Health check | 2 dtk | — | Daffa (serving) |
 | 9 | `POST /ai/intent` | Dipakai asisten (internal layanan AI) | 2 dtk | Router aturan milik asisten | Daffa |
+| 10 | `POST /ai/menu-review/analyze` | I. ulasan menu | 10 dtk | Coba ulang maks 3× | Daffa |
 
 ### 1. `POST /ai/wait-time`
 
@@ -2005,6 +2007,21 @@ Terima:
   `di_luar_topik`.
 - `ambigu: true` = maksud pesan tidak jelas; asisten balik bertanya.
 
+### 10. `POST /ai/menu-review/analyze`
+
+Sentimen teks ulasan satu menu (30 Nov 2026). Memakai aturan dan prompt yang **sama dengan analisis survei** (no. 4),
+tetapi tanpa kategori karena menunya sudah jelas.
+
+Kirim: `{ "review_id": 31, "nama_menu": "Bakakak Ayam Kampung", "rating": 5, "ulasan": "Ayamnya empuk, bumbunya meresap" }`
+
+Terima: `{ "sentimen": "positif", "skor_sentimen": 0.9, "model_versi": "dummy" }`
+
+- `ulasan` **wajib** (1–500 karakter); ulasan bintang saja tidak dikirim. `nama_menu` 1–100 karakter.
+- Sentimen ditentukan dari **teks ulasan saja**; bintang hanya konteks dan tidak mengubah hasil.
+- `sentimen` ∈ `positif` / `negatif` / `campuran`; `skor_sentimen` 0–1; `model_versi` wajib berisi teks. Di luar itu
+  dianggap **gagal** dan dicoba ulang.
+- LLM gagal atau jawabannya tidak sah → **502**; mode `mock` → dummy kata kunci (`model_versi: "dummy"`).
+
 ---
 
 ## Pengecek berkala
@@ -2017,6 +2034,7 @@ Tugas kecil yang berjalan di dalam server backend (bukan endpoint).
 | Tutup antrean kemarin | Tiap 5 menit | Antrean **hari sebelumnya** yang masih aktif: `menunggu` → `batal`, `dipanggil` → `dilewati`, `hadir_sebagian` → `duduk` (+ pre-order ikut batal). Supaya nomor HP-nya bisa daftar lagi hari ini |
 | Batal booking | Tiap 1 menit | `aktif` dan lewat jam booking + `booking.toleransi_telat_menit` → `batal_otomatis` |
 | Analisis survei ulang | Tiap 10 menit | (`gagal`, atau `menunggu` lebih dari 2 menit karena server sempat mati) dan `percobaan_analisis < 3` → kirim ulang ke AI |
+| Analisis ulasan menu ulang | Tiap 10 menit | Aturan sama dengan survei, untuk `menu_reviews` |
 
 Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 

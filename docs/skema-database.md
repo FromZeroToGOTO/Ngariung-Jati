@@ -636,7 +636,7 @@ tagihan lunas (maks 24 jam) dan hanya untuk menu yang dipesan. Rata-rata bintang
 | `menu_item_id` | BIGINT → `menu_items.id` | ✅ | `ON DELETE RESTRICT` |
 | `rating` | INTEGER | ✅ | 1–5 |
 | `ulasan` | VARCHAR(500) | — | Teks ulasan, dirapikan; kosong = bintang saja. `CHECK` tidak boleh hanya spasi |
-| `sentimen` | TEXT | — | `positif` / `negatif` / `campuran`, diisi layanan AI (menyusul) |
+| `sentimen` | TEXT | — | `positif` / `negatif` / `campuran`, diisi layanan AI (`POST /ai/menu-review/analyze`) di belakang layar |
 | `status_analisis` | TEXT | ✅ | `menunggu` / `selesai` / `gagal` / `tanpa_ulasan`. `tanpa_ulasan` **jika dan hanya jika** `ulasan` kosong |
 | `percobaan_analisis` | INTEGER | ✅ | Bawaan 0 (sama dengan survei, maks 3 percobaan) |
 | `model_analisis` | VARCHAR(50) | — | `model_versi` dari layanan AI |

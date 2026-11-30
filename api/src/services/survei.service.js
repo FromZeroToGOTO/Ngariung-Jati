@@ -43,7 +43,8 @@ const MAKS_POIN_RINGKASAN = 10;
 /** Analisis yang sedang berjalan di belakang layar (tes menunggunya lewat tungguAnalisis) */
 const berjalan = new Set();
 
-const panggilAi = async (jalur, body, batasMs) => {
+/** POST ke layanan AI dengan X-API-Key dan batas waktu; juga dipakai analisis ulasan menu */
+export const panggilAi = async (jalur, body, batasMs) => {
   const res = await fetch(`${env.aiServiceUrl}${jalur}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': env.aiServiceApiKey },

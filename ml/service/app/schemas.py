@@ -101,6 +101,23 @@ class SurveyAnalyzeResponse(BaseModel):
     model_versi: str = MODEL_VERSI
 
 
+# ---------- 10. Sentimen ulasan menu (30 Nov 2026) ----------
+# Sentimen dari TEKS ulasan saja, memakai aturan dan prompt yang sama dengan analisis survei (tanpa kategori).
+class MenuReviewAnalyzeRequest(BaseModel):
+    review_id: int = Field(ge=1, examples=[31])
+    nama_menu: str = Field(min_length=1, max_length=100, examples=["Bakakak Ayam Kampung"])
+    # Bintang dikirim sebagai konteks, TIDAK dipakai menentukan sentimen (sama dengan survei)
+    rating: int = Field(ge=1, le=5, examples=[5])
+    # Ulasan tanpa teks tidak dikirim ke AI, jadi teks wajib ada di sini
+    ulasan: str = Field(min_length=1, max_length=500, examples=["Ayamnya empuk, bumbunya meresap"])
+
+
+class MenuReviewAnalyzeResponse(BaseModel):
+    sentimen: Sentimen
+    skor_sentimen: float = Field(ge=0, le=1, description="Keyakinan model terhadap sentimen yang dipilih")
+    model_versi: str = MODEL_VERSI
+
+
 # ---------- 6. Prediksi kepadatan ----------
 class RiwayatJam(BaseModel):
     tanggal: date
