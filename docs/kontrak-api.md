@@ -416,8 +416,9 @@ untuk menandai meja yang sudah lunas lama tetapi belum diselesaikan.
 
 ### `PATCH /sessions/:id/finish`
 
-Tanpa body. Dalam satu transaksi: isi `waktu_selesai`, kunjungan `selesai`, semua mejanya
-`perlu_dibersihkan`, `gabung_dengan` dikosongkan. Setelah selesai, token kunjungan tidak bisa dipakai memesan
+Tanpa body. Dalam satu transaksi: isi `waktu_selesai`, kunjungan `selesai`, semua mejanya langsung
+`kosong`, `gabung_dengan` dikosongkan (30 Nov: tidak lagi lewat `perlu_dibersihkan`; meja dibersihkan begitu
+tamu pergi, tanpa dicatat di aplikasi). Setelah selesai, token kunjungan tidak bisa dipakai memesan
 tetapi masih bisa untuk survei. Lunas **tidak** otomatis menyelesaikan kunjungan.
 
 | Kode | Kapan | `message` |
@@ -470,7 +471,8 @@ sampai didatangi, atau sampai sekarang kalau masih menunggu. **400** tanggal sal
 { "status": "kosong" }
 ```
 Hanya `perlu_dibersihkan → kosong` dan `kosong → perlu_dibersihkan`. Status `terisi` tidak bisa diatur
-manual (400). Selain itu → 409.
+manual (400). Selain itu → 409. Sejak 30 Nov selesai kunjungan langsung membuat meja `kosong`, jadi endpoint ini
+hanya untuk meja yang masih tercatat `perlu_dibersihkan` dari data lama.
 
 ### `GET /tables/qr`
 

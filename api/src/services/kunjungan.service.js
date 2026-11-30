@@ -273,13 +273,15 @@ export const daftarKunjunganAktif = async () => {
 /**
  * PATCH /sessions/:id/finish (penerima tamu, kasir, manager).
  *
- * Dalam SATU transaksi: kunjungan `selesai` + waktu_selesai -> semua mejanya `perlu_dibersihkan` dan
+ * Dalam SATU transaksi: kunjungan `selesai` + waktu_selesai -> semua mejanya langsung `kosong` dan
  * `gabung_dengan` dikosongkan (satu UPDATE, karena CHECK tables_gabung_status_check) -> antrean asalnya yang
  * masih `hadir_sebagian` (sisa rombongan tidak pernah datang) ditutup jadi `duduk`, supaya nomor HP-nya tidak
  * tertahan sebagai antrean aktif. jumlah_hadir dibiarkan sebagai catatan berapa orang yang benar-benar datang.
  *
  * Ditolak bila masih ada yang harus dibayar (menu yang tidak dibatalkan) dan tagihannya belum lunas.
  * Kunjungan tanpa pesanan boleh langsung diselesaikan. Lunas TIDAK otomatis menyelesaikan kunjungan.
+ * Sejak 30 Nov meja tidak lagi melewati `perlu_dibersihkan`: waiters mengosongkan meja begitu tamu pergi lalu
+ * membersihkannya, karena saat ramai tamu baru sering sudah duduk sebelum meja dibersihkan.
  */
 export const selesaikanKunjungan = async (id) => {
   const { kunjungan, meja, antrean } = await db.transaction(async (trx) => {
@@ -304,7 +306,7 @@ export const selesaikanKunjungan = async (id) => {
         'id',
         mejaKunjungan.map((m) => m.id),
       )
-      .update({ status: 'perlu_dibersihkan', gabung_dengan: null });
+      .update({ status: 'kosong', gabung_dengan: null });
 
     const [selesai] = await trx('dining_sessions')
       .where({ id })

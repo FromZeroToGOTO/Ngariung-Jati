@@ -5,9 +5,9 @@
  * Yang diuji:
  *   - hak akses per peran (401 / 403)
  *   - daftar kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tagihan
- *   - selesaikan kunjungan: ditolak kalau tagihan belum lunas, meja jadi perlu_dibersihkan dan lepas gabungan,
+ *   - selesaikan kunjungan: ditolak kalau tagihan belum lunas, meja langsung kosong dan lepas gabungan,
  *     antrean hadir_sebagian ikut ditutup, kabar real-time ke kasir dan penerima tamu
- *   - status meja hanya kosong <-> perlu_dibersihkan
+ *   - status meja hanya kosong <-> perlu_dibersihkan (tetap ada untuk meja lama yang masih perlu dibersihkan)
  *   - link QR meja memakai WEB_PUBLIC_URL tanpa membocorkan qr_token sebagai field
  *
  * Data uji: akun mk_*, meja MK*, menu "Uji MK", nomor HP 62899955..., semuanya dihapus di akhir.
@@ -294,7 +294,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
 
 // ------------------------------------------------------------------ PATCH /sessions/:id/finish
 
-test('selesaikan kunjungan tanpa pesanan: meja perlu dibersihkan, tidak bisa diselesaikan dua kali', async () => {
+test('selesaikan kunjungan tanpa pesanan: meja langsung kosong, tidak bisa diselesaikan dua kali', async () => {
   const id = await dudukkan(['MK3'], 2);
   const res = await penerima.patch(`/sessions/${id}/finish`);
   assert.equal(res.status, 200, JSON.stringify(res.body));
@@ -302,7 +302,7 @@ test('selesaikan kunjungan tanpa pesanan: meja perlu dibersihkan, tidak bisa dis
   assert.equal(res.body.data.status, 'selesai');
   assert.ok(!Number.isNaN(Date.parse(res.body.data.waktu_selesai)));
   assert.deepEqual(res.body.data.meja, [{ id: meja.MK3.id, nomor: 'MK3' }]);
-  assert.deepEqual(await statusMeja('MK3'), { status: 'perlu_dibersihkan', gabung_dengan: null });
+  assert.deepEqual(await statusMeja('MK3'), { status: 'kosong', gabung_dengan: null });
 
   const lagi = await penerima.patch(`/sessions/${id}/finish`);
   assert.equal(lagi.status, 409);
@@ -331,7 +331,7 @@ test('selesaikan kunjungan: ditolak sampai tagihan lunas, lalu semua meja gabung
     ['MK1', 'MK2'],
   );
   for (const nomor of ['MK1', 'MK2']) {
-    assert.deepEqual(await statusMeja(nomor), { status: 'perlu_dibersihkan', gabung_dengan: null }, nomor);
+    assert.deepEqual(await statusMeja(nomor), { status: 'kosong', gabung_dengan: null }, nomor);
   }
 });
 
@@ -381,7 +381,7 @@ test('selesaikan kunjungan: kabar real-time ke kasir (kunjungan:selesai) dan pen
   );
   assert.ok(selesai.waktu_selesai);
   const mejaBaru = await kabarMeja;
-  assert.equal(mejaBaru.status, 'perlu_dibersihkan');
+  assert.equal(mejaBaru.status, 'kosong');
   assert.equal(mejaBaru.gabung_dengan, null);
   assert.equal('qr_token' in mejaBaru, false);
 });

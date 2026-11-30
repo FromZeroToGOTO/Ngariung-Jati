@@ -248,7 +248,7 @@ test('K3: tamu kunjungan sebelumnya tidak bisa membuka atau memesan untuk grup b
   const lama = await bukaMeja(['PS1']);
   const tokenLama = (await akses('PS1', lama.pin)).body.data.kunjungan.token;
   assert.equal((await penerimaTamu('patch', `/sessions/${lama.id}/finish`)).status, 200);
-  assert.equal((await penerimaTamu('patch', `/tables/${meja.PS1.id}/status`).send({ status: 'kosong' })).status, 200);
+  // Meja langsung kosong setelah kunjungan selesai (30 Nov), jadi grup berikutnya bisa langsung didudukkan
 
   const baru = await bukaMeja(['PS1'], 3);
   assert.notEqual(baru.token, tokenLama);

@@ -140,7 +140,8 @@ Akun staf yang boleh login. **Pelanggan tidak punya akun** (halaman pelanggan di
 | `aktif` | BOOLEAN | ✅ | Bawaan `true`. Meja rusak/renovasi dinonaktifkan |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
-**Siklus status:** `kosong → terisi → perlu_dibersihkan → kosong`
+**Siklus status:** `kosong → terisi → kosong` (30 Nov: selesai kunjungan langsung `kosong`; `perlu_dibersihkan`
+tetap ada di CHECK untuk data lama, tetapi tidak lagi dipakai alur utama)
 
 **Aturan:**
 - QR meja **hanya menerima pesanan** kalau meja punya kunjungan `aktif` (status `terisi`).
@@ -326,7 +327,7 @@ Satu baris = satu grup yang duduk di satu meja, **dari duduk sampai pergi**.
 **Aturan:**
 - **Satu meja hanya boleh punya satu kunjungan `aktif`** (unique index parsial) → tidak ada penempatan ganda.
 - Berasal dari antrean **atau** booking, tidak boleh keduanya (dijaga `CHECK`).
-- Mulai kunjungan → meja `terisi`. Selesai → meja `perlu_dibersihkan`. Keduanya **dalam satu transaksi**.
+- Mulai kunjungan → meja `terisi`. Selesai → meja `kosong`. Keduanya **dalam satu transaksi**.
 - Scan QR meja **tidak membuat kunjungan**, hanya mencari kunjungan `aktif` di meja itu. Banyak HP dalam satu grup boleh memesan.
 - `qr_token` meja tetap selamanya; `token` dan `pin` kunjungan baru untuk setiap grup. Karena siapa pun yang pernah
   scan menyimpan `qr_token`, token kunjungan hanya diberikan setelah PIN benar (sejak 30 Nov), sehingga tamu
