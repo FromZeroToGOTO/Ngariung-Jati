@@ -33,6 +33,7 @@ export default function HalamanScanMeja() {
           .then((r) => r.data.data)
           .catch(() => null);
         if (sesi?.status === "aktif") {
+          simpanQrMeja(tersimpan, qrToken); // pulihkan izin memesan bila pasangannya sudah terhapus
           navigate(`/kunjungan/${tersimpan}`, { replace: true });
           return;
         }

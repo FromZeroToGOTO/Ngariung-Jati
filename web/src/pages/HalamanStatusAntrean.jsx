@@ -6,7 +6,7 @@ import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { FOTO_SAUNG } from "../data/foto";
 import { MENU_FAVORIT } from "../data/menuFavorit";
 import { api, getErrorMessage } from "../lib/api";
-import { formatJamWib, formatRupiah, hapusTokenAntrean } from "../lib/antrean";
+import { STATUS_AKTIF, formatJamWib, formatRupiah, hapusTokenAntrean } from "../lib/antrean";
 import { buatSoketPelanggan } from "../lib/socket";
 import "./HalamanAntreanPelanggan.css";
 
@@ -15,7 +15,6 @@ import "./HalamanAntreanPelanggan.css";
 // Selama menunggu, pelanggan bisa pre-order (/antrean/:token/pesan); pesanan itu dikirim ke dapur setelah duduk.
 
 const AMBIL_ULANG_MS = 30_000; // cadangan kalau sambungan real-time putus
-const STATUS_SELESAI = new Set(["duduk", "hadir_sebagian", "dilewati", "batal"]);
 const TAHAP = [
   ["menunggu", "Menunggu"],
   ["dipanggil", "Dipanggil"],
@@ -38,7 +37,9 @@ export default function HalamanStatusAntrean() {
       const { data: res } = await api.get(`/public/queue/${token}`);
       setData(res.data);
       setGalat("");
-      if (STATUS_SELESAI.has(res.data.status)) hapusTokenAntrean();
+      // Token di HP baru dilepas setelah antrean benar-benar berakhir (duduk/dilewati/batal). hadir_sebagian masih
+      // aktif di backend (sisa rombongan belum datang), jadi pintasan di halaman daftar tetap ada
+      if (!STATUS_AKTIF.includes(res.data.status)) hapusTokenAntrean();
     } catch (error) {
       if (error.response?.status === 404) setTidakDitemukan(true);
       else setGalat(getErrorMessage(error));

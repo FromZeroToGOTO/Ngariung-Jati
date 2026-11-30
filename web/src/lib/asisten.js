@@ -20,11 +20,12 @@ export function buatRiwayat(daftar) {
 
 /**
  * Link `tindakan` dari kontrak -> tujuan di aplikasi web ini.
- * Kontrak mengizinkan /menu, /antrean/daftar, /booking, dan WhatsApp outlet. Halaman yang belum ada
- * tidak ditampilkan (route tak dikenal dialihkan ke /login). Tambahkan di sini saat halamannya dibuat.
+ * Kontrak mengizinkan /menu, /antrean/daftar, /booking, dan WhatsApp outlet. Link lain tidak ditampilkan
+ * (route tak dikenal dialihkan ke beranda), jadi tambahkan di sini bila kontrak menambah halaman.
  */
 const HALAMAN_TERSEDIA = {
   "/antrean/daftar": "/antrean",
+  "/booking": "/booking",
   "/menu": "/menu",
 };
 

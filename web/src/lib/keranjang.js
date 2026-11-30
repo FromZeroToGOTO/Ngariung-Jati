@@ -85,11 +85,21 @@ export const isiPesanan = (baris, catatan) => ({
 // membawa session_token yang didapat dari PIN), jadi hanya HP yang benar-benar scan QR di meja dan memasukkan PIN
 // yang bisa memesan; link kunjungan yang diteruskan ke orang lain hanya bisa melihat.
 // localStorage: tetap ada walau tab ditutup lalu dibuka lagi dari riwayat.
-const kunciQr = (token) => `sumping_qr_${token}`;
+// Hanya pasangan kunjungan terakhir yang disimpan (satu HP duduk di satu meja), supaya kunci tidak menumpuk
+// setiap kunjungan. Kunjungan lain yang masih berjalan pulih dengan scan ulang QR mejanya (HalamanScanMeja).
+const AWALAN_QR = "sumping_qr_";
+const kunciQr = (token) => `${AWALAN_QR}${token}`;
 
 export function simpanQrMeja(tokenKunjungan, qrToken) {
   try {
-    localStorage.setItem(kunciQr(tokenKunjungan), qrToken);
+    const kunci = kunciQr(tokenKunjungan);
+    const lama = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(AWALAN_QR) && k !== kunci) lama.push(k);
+    }
+    for (const k of lama) localStorage.removeItem(k);
+    localStorage.setItem(kunci, qrToken);
   } catch {
     /* abaikan */
   }
