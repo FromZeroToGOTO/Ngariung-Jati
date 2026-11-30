@@ -54,6 +54,7 @@ Akun demo: `penerima1`, `waiters1`, `dapur1`, `kasir1`, `manager1` (password = `
 | [`docs/uji-keamanan.md`](docs/uji-keamanan.md) | Hasil review kode dan uji keamanan backend |
 | [`docs/uji-beban.md`](docs/uji-beban.md) | Uji beban: pesanan sampai di Kitchen Display < 5 detik, kapasitas server |
 | [`docs/deploy.md`](docs/deploy.md) | Cara memasang Sumping.ai di server (Docker + HTTPS) |
+| [`docs/info-pic.md`](docs/info-pic.md) | Jawaban PIC: jam operasional, jam padat, ukuran rombongan, lama masak, best seller (acuan model dan data demo) |
 
 ## Alur kerja Git
 
