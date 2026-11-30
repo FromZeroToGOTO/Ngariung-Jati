@@ -29,7 +29,8 @@ const LABEL_TAGIHAN = { belum_ada: "Belum dibuat", belum_lunas: "Belum lunas", l
 
 /** Menit sejak duduk, dihitung di browser supaya tetap berjalan di antara pengambilan data */
 const menitSejak = (waktu, sekarang) => Math.max(0, Math.floor((sekarang - new Date(waktu).getTime()) / 60_000));
-const formatDurasi = (menit) => (menit < 60 ? `${menit} mnt` : `${Math.floor(menit / 60)} j ${menit % 60} mnt`);
+// Selalu dalam menit, sama dengan halaman Kasir
+const formatDurasi = (menit) => `${menit} mnt`;
 
 export default function HalamanMeja() {
   const { tampilkan } = useToast();
