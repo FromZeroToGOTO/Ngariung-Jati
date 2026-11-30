@@ -2,6 +2,8 @@
  * Ulasan dan rating per menu (docs/kontrak-api.md, 30 Nov 2026):
  *   POST /public/sessions/:token/menu-reviews   tamu mengulas menu yang dipesan (setelah lunas, maks 24 jam)
  *   GET  /public/menu/:id/reviews               teks ulasan satu menu untuk pelanggan, terbaru di atas
+ *   GET  /menu-reviews                          daftar + ringkasan per menu (manager)
+ *   PATCH /menu-reviews/:id/hidden              manager menyembunyikan / menampilkan lagi satu ulasan
  *
  * Aturan (sama dengan survei): hanya setelah tagihan lunas, paling lambat 24 jam setelahnya; hanya menu yang benar-benar
  * dipesan dan tidak dibatalkan; satu menu sekali per kunjungan (unique index). Teks kosong = hanya bintang
@@ -16,6 +18,7 @@ import { db } from '../db/knex.js';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/http-error.js';
 import { MAKS_PERCOBAAN, SENTIMEN, panggilAi } from './survei.service.js';
+import { bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { BATAS_SURVEI_MS, tokenSah } from './pesanan.service.js';
 import { bacaMenuBisaDiulas } from './ulasan-menu-dasar.js';
 
@@ -187,3 +190,100 @@ export const daftarUlasanPublik = async (idMenu, { page = 1, limit = 10 } = {}) 
     meta: { page, limit, total },
   };
 };
+
+// ---- Halaman manager ----
+/** Nilai filter `sentimen` di GET /menu-reviews: hasil AI + dua keadaan tanpa sentimen */
+export const FILTER_SENTIMEN_ULASAN = [...SENTIMEN, 'belum_dianalisis', 'tanpa_ulasan'];
+/** Filter `tampil`: semua, hanya yang terlihat pelanggan, atau hanya yang disembunyikan */
+export const FILTER_TAMPIL = ['semua', 'terlihat', 'disembunyikan'];
+
+/** count(*) FILTER (WHERE kondisi) AS nama. kondisi dan nama hanya dari kode ini, bukan dari input */
+const hitung = (kondisi, nama) => db.raw(`count(*) FILTER (WHERE ${kondisi})::int AS ${nama}`);
+
+/**
+ * GET /menu-reviews (manager): ulasan dalam periode (tanggal WIB), terbaru dulu, per halaman, + ringkasan.
+ * Ringkasan dihitung dari SELURUH periode (filter hanya menyaring daftar), sama dengan GET /surveys. Angka di
+ * ringkasan tidak memasukkan ulasan yang disembunyikan (sama dengan rating di menu pelanggan); jumlahnya
+ * dilaporkan terpisah di `disembunyikan`.
+ */
+export const daftarUlasanManager = async ({ dari, sampai, menu_item_id, rating, sentimen, tampil = 'semua', page, limit }) => {
+  const periode = () =>
+    db('menu_reviews as r').whereRaw(`(r.created_at AT TIME ZONE 'Asia/Jakarta')::date BETWEEN ? AND ?`, [dari, sampai]);
+  const terpilih = () =>
+    periode().modify((q) => {
+      if (menu_item_id) q.where('r.menu_item_id', menu_item_id);
+      if (rating) q.where('r.rating', rating);
+      if (sentimen === 'belum_dianalisis') q.whereIn('r.status_analisis', ['menunggu', 'gagal']);
+      else if (sentimen === 'tanpa_ulasan') q.where('r.status_analisis', 'tanpa_ulasan');
+      else if (sentimen) q.where('r.sentimen', sentimen);
+      if (tampil === 'terlihat') q.where('r.disembunyikan', false);
+      else if (tampil === 'disembunyikan') q.where('r.disembunyikan', true);
+    });
+  const terlihat = 'NOT r.disembunyikan';
+
+  const [{ total }, baris, perMenu, semua] = await Promise.all([
+    terpilih().first(db.raw('count(*)::int AS total')),
+    terpilih()
+      .join('menu_items as m', 'm.id', 'r.menu_item_id')
+      .orderBy([{ column: 'r.created_at', order: 'desc' }, { column: 'r.id', order: 'desc' }])
+      .limit(limit)
+      .offset((page - 1) * limit)
+      .select('r.*', 'm.nama as nama_menu'),
+    periode()
+      .join('menu_items as m', 'm.id', 'r.menu_item_id')
+      .groupBy('m.id', 'm.nama')
+      .select(
+        'm.id as menu_item_id',
+        'm.nama',
+        hitung(terlihat, 'jumlah'),
+        db.raw(`round(avg(r.rating) FILTER (WHERE ${terlihat}), 1)::float AS rata_rata`),
+        ...SENTIMEN.map((s) => hitung(`${terlihat} AND r.sentimen = '${s}'`, s)),
+        hitung(`${terlihat} AND r.status_analisis IN ('menunggu', 'gagal')`, 'belum_dianalisis'),
+        hitung(`${terlihat} AND r.status_analisis = 'tanpa_ulasan'`, 'tanpa_ulasan'),
+        hitung('r.disembunyikan', 'disembunyikan'),
+      )
+      .orderByRaw('jumlah DESC, m.nama'),
+    periode().first(
+      hitung(terlihat, 'jumlah'),
+      db.raw(`round(avg(r.rating) FILTER (WHERE ${terlihat}), 1)::float AS rata_rata`),
+      hitung('r.disembunyikan', 'disembunyikan'),
+    ),
+  ]);
+  const meja = await bacaNomorMejaKunjungan([...new Set(baris.map((u) => u.dining_session_id))]);
+  const jumlahKolom = (kolom) => perMenu.reduce((s, m) => s + m[kolom], 0);
+
+  return {
+    periode: { dari, sampai },
+    items: baris.map((u) => ({
+      id: u.id,
+      menu_item_id: u.menu_item_id,
+      nama_menu: u.nama_menu,
+      rating: u.rating,
+      ulasan: u.ulasan,
+      sentimen: u.sentimen,
+      status_analisis: u.status_analisis,
+      disembunyikan: u.disembunyikan,
+      meja: meja.get(u.dining_session_id) ?? [],
+      waktu: u.created_at,
+    })),
+    meta: { page, limit, total },
+    ringkasan: {
+      jumlah: semua.jumlah,
+      rata_rata: semua.rata_rata,
+      sentimen: Object.fromEntries(['positif', 'campuran', 'negatif', 'belum_dianalisis', 'tanpa_ulasan'].map((k) => [k, jumlahKolom(k)])),
+      disembunyikan: semua.disembunyikan,
+      per_menu: perMenu,
+    },
+  };
+};
+
+/** PATCH /menu-reviews/:id/hidden (manager): sembunyikan (true) atau tampilkan lagi (false). 404 kalau tidak ada */
+export const ubahTampilUlasan = async (id, disembunyikan) => {
+  const [baris] = await db('menu_reviews')
+    .where({ id })
+    .update({ disembunyikan, updated_at: db.fn.now() })
+    .returning(['id', 'disembunyikan']);
+  if (!baris) throw HttpError.notFound('Ulasan tidak ditemukan');
+  return baris;
+};
+

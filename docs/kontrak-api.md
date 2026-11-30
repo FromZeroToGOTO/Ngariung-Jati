@@ -221,6 +221,8 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | I | `POST /public/sessions/:token/menu-reviews` | 🌐 | T | 4 |
 | I | `GET /surveys` | M | W | 3 |
 | I | `GET /surveys/summary` | M | W | 3 |
+| I | `GET /menu-reviews` | M | T | 4 |
+| I | `PATCH /menu-reviews/:id/hidden` | M | T | 4 |
 | J | `POST /public/assistant/chat` | 🌐 | W | 2 |
 | J | `GET /internal/live-status` | 🤖 | W | 2 |
 | K | `GET /public/info` | 🌐 | W | 2 |
@@ -1459,6 +1461,36 @@ Cadangan: `sumber: "cadangan"`, `ringkasan: null`, poin kosong, + `komentar_tere
 - `dari`/`sampai` sama dengan `GET /surveys` (bawaan 7 hari terakhir). Ke AI dikirim maks 500 survei terbaru,
   isi survei saja (tanpa meja atau token). Periode tanpa survei: AI tidak dipanggil, langsung cadangan.
 - `komentar_terendah`: `[{ rating, komentar, waktu }]`, bintang terendah dulu, survei tanpa komentar tidak ikut.
+
+### `GET /menu-reviews`
+
+Ulasan menu untuk manager (30 Nov 2026). Filter: `?dari=`, `?sampai=`, `?menu_item_id=`, `?rating=`, `?sentimen=`,
+`?tampil=`. Dibagi per halaman (bawaan 20, maks 100), terbaru dulu.
+Item: `id, menu_item_id, nama_menu, rating, ulasan, sentimen, status_analisis, disembunyikan, meja, waktu`.
+
+- `dari`/`sampai` sama dengan `GET /surveys` (tanggal WIB, bawaan 7 hari terakhir, maks 366 hari).
+- `sentimen`: `positif` / `campuran` / `negatif`, atau `belum_dianalisis` (`menunggu`/`gagal`) dan `tanpa_ulasan`
+  (bintang saja).
+- `tampil`: `semua` (bawaan) / `terlihat` / `disembunyikan`.
+- Jawaban: `{ periode, items, meta, ringkasan }`. **`ringkasan` dihitung dari seluruh periode** (filter hanya
+  menyaring daftar) dan **tanpa ulasan yang disembunyikan**, sama dengan rating di menu pelanggan; jumlah yang
+  disembunyikan dilaporkan di `disembunyikan`. `per_menu` urut dari ulasan terbanyak.
+
+```json
+"ringkasan": {
+  "jumlah": 14, "rata_rata": 4.4, "disembunyikan": 1,
+  "sentimen": { "positif": 8, "campuran": 2, "negatif": 1, "belum_dianalisis": 0, "tanpa_ulasan": 3 },
+  "per_menu": [ { "menu_item_id": 3, "nama": "Bakakak Ayam Kampung", "jumlah": 6, "rata_rata": 4.7,
+    "positif": 4, "campuran": 1, "negatif": 0, "belum_dianalisis": 0, "tanpa_ulasan": 1, "disembunyikan": 0 } ]
+}
+```
+
+### `PATCH /menu-reviews/:id/hidden`
+
+Kirim: `{ "disembunyikan": true }` (sembunyikan) atau `false` (tampilkan lagi). Terima: `{ "id": 31, "disembunyikan": true }`.
+
+Ulasan yang disembunyikan tidak dihitung di `rating` menu dan tidak tampil di `GET /public/menu/:id/reviews`, tetapi
+tetap ada di `GET /menu-reviews` (bisa ditampilkan lagi). Tidak ada → 404; `disembunyikan` bukan boolean → 400.
 
 ---
 

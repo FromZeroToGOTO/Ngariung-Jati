@@ -641,7 +641,7 @@ tagihan lunas (maks 24 jam) dan hanya untuk menu yang dipesan. Rata-rata bintang
 | `percobaan_analisis` | INTEGER | ✅ | Bawaan 0 (sama dengan survei, maks 3 percobaan) |
 | `model_analisis` | VARCHAR(50) | — | `model_versi` dari layanan AI |
 | `waktu_dianalisis` | TIMESTAMPTZ | — | |
-| `disembunyikan` | BOOLEAN | ✅ | Bawaan `false`. Manager menurunkan ulasan yang tidak pantas (menyusul): tidak dihitung di `rating` dan tidak tampil ke pelanggan |
+| `disembunyikan` | BOOLEAN | ✅ | Bawaan `false`. Manager menurunkan ulasan yang tidak pantas (`PATCH /menu-reviews/:id/hidden`, bisa ditampilkan lagi): tidak dihitung di `rating` dan tidak tampil ke pelanggan |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Unik:** (`dining_session_id`, `menu_item_id`): satu menu sekali per kunjungan. Index tambahan: (`menu_item_id`, `created_at`).

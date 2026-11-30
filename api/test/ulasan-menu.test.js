@@ -11,6 +11,8 @@
  *   - lewat 24 jam setelah lunas 409
  *   - sentimen oleh AI di belakang layar: hanya ulasan berteks yang dikirim (nama menu, bintang, teks); AI mati atau
  *     jawaban di luar kontrak -> `gagal`, dicoba ulang pengecek berkala, paling banyak 3 percobaan
+ *   - manager: GET /menu-reviews (ringkasan per menu, filter) dan PATCH /menu-reviews/:id/hidden (sembunyikan /
+ *     tampilkan lagi); hanya manager
  *
  * Layanan AI diganti server tiruan. Data uji: meja UL*, menu "Uji UL", akun ul_*, dihapus di akhir.
  */
@@ -51,6 +53,7 @@ const { analisisUlasanTertunda, tungguAnalisisUlasan } = await import('../src/se
 
 const app = createApp();
 let tiket;
+let tiketKasir;
 const meja = {}; // nomor -> id
 const menu = {}; // kunci -> { id, varian }
 
@@ -80,6 +83,8 @@ before(async () => {
   await hapusDataUji();
   const [akun] = await db('users').insert({ nama: 'UL manager', username: 'ul_manager', password_hash: 'x', peran: 'manager' }).returning('id');
   tiket = jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: String(akun.id), expiresIn: '1h' });
+  const [kasir] = await db('users').insert({ nama: 'UL kasir', username: 'ul_kasir', password_hash: 'x', peran: 'kasir' }).returning('id');
+  tiketKasir = jwt.sign({ peran: 'kasir' }, env.jwtSecret, { subject: String(kasir.id), expiresIn: '1h' });
 
   const baris = await db('tables')
     .insert(['UL1', 'UL2'].map((nomor) => ({ nomor, area: 'indoor', kapasitas: 4, qr_token: `ulqr${crypto.randomBytes(24).toString('base64url')}` })))
@@ -292,3 +297,85 @@ test('analisis AI: gagal atau jawaban di luar kontrak -> gagal, dicoba ulang pen
   assert.deepEqual(await analisisUlasanTertunda({ hanyaId: [id] }), [], 'percobaan sudah 3, berhenti');
   assert.equal(ai.permintaan.length, 3);
 });
+
+test('manager: ringkasan per menu, filter, sembunyikan lalu tampilkan lagi; hanya manager', async () => {
+  const satu = await kunjunganBerpesanan('UL1');
+  const dua = await kunjunganBerpesanan('UL2');
+  assert.equal(
+    (await ulas(satu.token, [
+      { menu_item_id: menu.ayam.id, rating: 5, ulasan: 'Enak' },
+      { menu_item_id: menu.teh.id, rating: 3 },
+    ])).status,
+    201,
+  );
+  await tungguAnalisisUlasan();
+  ai.jawaban = { sentimen: 'negatif', skor_sentimen: 0.9, model_versi: 'uji-v1' };
+  assert.equal((await ulas(dua.token, [{ menu_item_id: menu.ayam.id, rating: 2, ulasan: 'Alot' }])).status, 201);
+  await tungguAnalisisUlasan();
+
+  const daftar = async (query = '') => {
+    const res = await staf('get', `/menu-reviews${query}`);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    return res.body.data;
+  };
+  const ringkasanMenu = async (kunci) => (await daftar()).ringkasan.per_menu.find((m) => m.menu_item_id === menu[kunci].id);
+
+  const semua = await daftar();
+  assert.deepEqual(Object.keys(semua).sort(), ['items', 'meta', 'periode', 'ringkasan']);
+  assert.deepEqual(await ringkasanMenu('ayam'), {
+    menu_item_id: menu.ayam.id, nama: 'Uji UL Ayam', jumlah: 2, rata_rata: 3.5,
+    positif: 1, negatif: 1, campuran: 0, belum_dianalisis: 0, tanpa_ulasan: 0, disembunyikan: 0,
+  });
+  assert.deepEqual(await ringkasanMenu('teh'), {
+    menu_item_id: menu.teh.id, nama: 'Uji UL Teh', jumlah: 1, rata_rata: 3,
+    positif: 0, negatif: 0, campuran: 0, belum_dianalisis: 0, tanpa_ulasan: 1, disembunyikan: 0,
+  });
+
+  const ayam = await daftar(`?menu_item_id=${menu.ayam.id}`);
+  assert.deepEqual(ayam.meta, { page: 1, limit: 20, total: 2 });
+  assert.deepEqual(
+    ayam.items.map((u) => [u.nama_menu, u.rating, u.ulasan, u.sentimen, u.status_analisis, u.disembunyikan, u.meja]),
+    [
+      ['Uji UL Ayam', 2, 'Alot', 'negatif', 'selesai', false, ['UL2']],
+      ['Uji UL Ayam', 5, 'Enak', 'positif', 'selesai', false, ['UL1']],
+    ],
+    'terbaru di atas',
+  );
+  assert.deepEqual(Object.keys(ayam.items[0]).sort(), [
+    'disembunyikan', 'id', 'meja', 'menu_item_id', 'nama_menu', 'rating', 'sentimen', 'status_analisis', 'ulasan', 'waktu',
+  ]);
+  assert.deepEqual((await daftar(`?menu_item_id=${menu.ayam.id}&sentimen=negatif`)).items.map((u) => u.ulasan), ['Alot']);
+  assert.deepEqual((await daftar(`?menu_item_id=${menu.teh.id}&sentimen=tanpa_ulasan`)).items.map((u) => u.rating), [3]);
+  assert.deepEqual((await daftar(`?menu_item_id=${menu.ayam.id}&rating=5`)).items.map((u) => u.ulasan), ['Enak']);
+
+  // Sembunyikan "Alot": tidak dihitung di ringkasan dan rating menu, tapi tetap terlihat manager
+  const idAlot = ayam.items[0].id;
+  const sembunyi = await staf('patch', `/menu-reviews/${idAlot}/hidden`).send({ disembunyikan: true });
+  assert.equal(sembunyi.status, 200, JSON.stringify(sembunyi.body));
+  assert.deepEqual(sembunyi.body.data, { id: idAlot, disembunyikan: true });
+  assert.deepEqual(await ringkasanMenu('ayam'), {
+    menu_item_id: menu.ayam.id, nama: 'Uji UL Ayam', jumlah: 1, rata_rata: 5,
+    positif: 1, negatif: 0, campuran: 0, belum_dianalisis: 0, tanpa_ulasan: 0, disembunyikan: 1,
+  });
+  assert.deepEqual(await ratingMenu(menu.ayam.id), { rata_rata: 5, jumlah: 1 });
+  assert.deepEqual((await daftar(`?menu_item_id=${menu.ayam.id}&tampil=disembunyikan`)).items.map((u) => u.ulasan), ['Alot']);
+  assert.deepEqual((await daftar(`?menu_item_id=${menu.ayam.id}&tampil=terlihat`)).items.map((u) => u.ulasan), ['Enak']);
+
+  // Tampilkan lagi
+  assert.equal((await staf('patch', `/menu-reviews/${idAlot}/hidden`).send({ disembunyikan: false })).status, 200);
+  assert.deepEqual(await ratingMenu(menu.ayam.id), { rata_rata: 3.5, jumlah: 2 });
+
+  // Salah input, tidak ada, dan akses
+  assert.equal((await staf('patch', '/menu-reviews/999999999/hidden').send({ disembunyikan: true })).status, 404);
+  assert.equal((await staf('patch', `/menu-reviews/${idAlot}/hidden`).send({ disembunyikan: 'ya' })).status, 400);
+  assert.equal((await staf('patch', `/menu-reviews/${idAlot}/hidden`).send({})).status, 400);
+  assert.equal((await staf('get', '/menu-reviews?sentimen=netral')).status, 400);
+  assert.equal((await staf('get', '/menu-reviews?tampil=rahasia')).status, 400);
+  assert.equal((await request(app).get('/api/v1/menu-reviews')).status, 401);
+  assert.equal((await request(app).get('/api/v1/menu-reviews').set('Authorization', `Bearer ${tiketKasir}`)).status, 403);
+  assert.equal(
+    (await request(app).patch(`/api/v1/menu-reviews/${idAlot}/hidden`).set('Authorization', `Bearer ${tiketKasir}`).send({ disembunyikan: true })).status,
+    403,
+  );
+});
+
