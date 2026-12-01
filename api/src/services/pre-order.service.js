@@ -27,6 +27,7 @@ import {
   tokenSah,
 } from './pesanan.service.js';
 import { bentukPreOrder } from './pre-order-antrean.js';
+import { kabarkanMenuStok, kunciUkuranMenu, kurangiStokPesanan } from './stok.service.js';
 
 const PESAN_TIDAK_ANTRE = 'Pre-order hanya bisa selama masih menunggu giliran';
 
@@ -101,8 +102,8 @@ export const hapusPreOrder = async (token) => {
  * POST /orders/:id/confirm (penerima tamu, waiters, manager): kirim pre-order ke dapur setelah tamunya duduk.
  * Bentuk jawaban sama dengan POST /orders: { id, meja, status, waktu_masuk_dapur, items, total }.
  */
-export const konfirmasiPreOrder = async (id) => {
-  const { pesanan, isi, meja, kunjungan, tagihanDibukaUlang } = await db.transaction(async (trx) => {
+export const konfirmasiPreOrder = async (id, user) => {
+  const { pesanan, isi, meja, kunjungan, tagihanDibukaUlang, stok } = await db.transaction(async (trx) => {
     const lama = await trx('orders').where({ id }).forUpdate().first();
     if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
     if (lama.sumber !== 'pre_order') throw HttpError.conflict('Pesanan ini bukan pre-order');
@@ -117,16 +118,28 @@ export const konfirmasiPreOrder = async (id) => {
     const tagihanDibukaUlang = await bukaUlangTagihan(trx, kunjunganTamu.id);
 
     const isiLama = await trx('order_items').where({ order_id: id }).orderBy('id');
+    await kunciUkuranMenu(
+      trx,
+      isiLama.map((i) => i.menu_variant_id),
+    );
     const habis = await menuPesananYangHabis(trx, isiLama);
     if (habis.length > 0) throw HttpError.conflict('Beberapa menu sedang habis', habis);
+    // Stok baru berkurang saat pre-order masuk dapur (menu yang sudah dibatalkan dilewati, jumlahnya dihitung 0)
+    const stok = await kurangiStokPesanan(
+      trx,
+      id,
+      isiLama.map((i) => (i.dibatalkan ? { ...i, jumlah: 0 } : i)),
+      { id: user?.id ?? null, peran: user?.peran ?? 'sistem' },
+    );
 
     const [dikirim] = await trx('orders')
       .where({ id })
       .update({ dining_session_id: kunjunganTamu.id, status: 'diterima', waktu_masuk_dapur: trx.fn.now() })
       .returning('*');
     const mejaKunjungan = (await bacaMejaKunjungan([kunjunganTamu.table_id], trx)).get(kunjunganTamu.table_id) ?? [];
-    return { pesanan: dikirim, isi: isiLama, meja: mejaKunjungan.map((m) => m.nomor), kunjungan: kunjunganTamu, tagihanDibukaUlang };
+    return { pesanan: dikirim, isi: isiLama, meja: mejaKunjungan.map((m) => m.nomor), kunjungan: kunjunganTamu, tagihanDibukaUlang, stok };
   });
+  await kabarkanMenuStok(stok.menuBerubah);
 
   if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, kunjungan.id, meja);
 

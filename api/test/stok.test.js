@@ -6,8 +6,10 @@
  *   - aktifkan (stok awal), tambah, kurangi (wajib alasan, tidak boleh melebihi sisa), habiskan, nonaktifkan
  *   - tingkat peringatan 15 / 10 / 5 / 0; stok 0 -> otomatis habis, diisi lagi -> tersedia
  *   - setiap perubahan tercatat di riwayat beserta siapa dan alasannya
+ *   - pesanan masuk dapur mengurangi stok; melebihi sisa ditolak (pelanggan tanpa angka, staf dengan angka);
+ *     stok 0 -> habis otomatis; menu batal mengembalikan stok, kecuali staf memilih tidak
  *
- * Data uji: menu "Uji SK ...", akun sk_*, dihapus di akhir.
+ * Data uji: menu "Uji SK ...", meja SK1, akun sk_*, dihapus di akhir.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +27,17 @@ const app = createApp();
 const PERAN = ['penerima_tamu', 'waiters', 'dapur', 'kasir', 'manager'];
 const tiket = {};
 const varian = {}; // nama -> id
+let meja; // { id, qr_token } meja SK1
 
 const hapusDataUji = async () => {
+  const idMeja = db('tables').where('nomor', 'like', 'SK%').select('id');
+  const idKunjungan = db('dining_sessions').whereIn('table_id', idMeja).select('id');
+  const idPesanan = db('orders').whereIn('dining_session_id', idKunjungan).select('id');
+  await db('stock_logs').whereIn('order_id', idPesanan).del();
+  await db('order_items').whereIn('order_id', idPesanan).del();
+  await db('orders').whereIn('dining_session_id', idKunjungan).del();
+  await db('dining_sessions').whereIn('table_id', idMeja).del();
+  await db('tables').where('nomor', 'like', 'SK%').del();
   const idMenu = db('menu_items').whereILike('nama', 'Uji SK%').select('id');
   const idVarian = db('menu_variants').whereIn('menu_item_id', idMenu).select('id');
   await db('stock_logs').whereIn('menu_variant_id', idVarian).del();
@@ -50,6 +61,9 @@ before(async () => {
     ])
     .returning(['id', 'nama']);
   for (const x of v) varian[x.nama] = x.id;
+  const [teh] = await db('menu_items').insert({ nama: 'Uji SK Teh', kategori: 'minuman', kelas_masak: 'cepat' }).returning('id');
+  [{ id: varian.Teh }] = await db('menu_variants').insert({ menu_item_id: teh.id, nama: 'Reguler', harga: 5000 }).returning('id');
+  [meja] = await db('tables').insert({ nomor: 'SK1', area: 'indoor', kapasitas: 4, qr_token: `skqr${Date.now()}abcdefgh` }).returning(['id', 'qr_token']);
 });
 
 after(async () => {
@@ -59,6 +73,7 @@ after(async () => {
 
 const sebagai = (peran) => ({
   get: (url) => request(app).get(`/api/v1${url}`).set('Authorization', `Bearer ${tiket[peran]}`),
+  post: (url, body) => request(app).post(`/api/v1${url}`).set('Authorization', `Bearer ${tiket[peran]}`).send(body),
   patch: (url, body) => request(app).patch(`/api/v1${url}`).set('Authorization', `Bearer ${tiket[peran]}`).send(body),
 });
 const dapur = sebagai('dapur');
@@ -138,4 +153,68 @@ test('nonaktifkan: stok kembali tidak dihitung (tanpa batas)', async () => {
   assert.equal(await barisStok(id), undefined, 'tidak tampil lagi di daftar stok');
   const [log] = (await dapur.get(`/stock/logs?menu_variant_id=${id}`)).body.data.items;
   assert.deepEqual([log.jenis, log.stok_setelah], ['nonaktifkan', null]);
+});
+
+// ------------------------------------------------------------------ pesanan dan stok
+
+/** Buka meja SK1 lalu masuk sebagai tamu lewat PIN. Hasil: { id, token } kunjungan */
+const bukaMejaTamu = async () => {
+  const k = (await sebagai('penerima_tamu').post('/sessions', { table_ids: [meja.id], jumlah_orang: 4 })).body.data;
+  const akses = await request(app).post(`/api/v1/public/tables/${meja.qr_token}/access`).send({ pin: k.pin });
+  return { id: k.id, token: akses.body.data.kunjungan.token };
+};
+const pesanTamu = (token, items) =>
+  request(app).post(`/api/v1/public/tables/${meja.qr_token}/orders`).send({ session_token: token, items });
+
+test('pesanan mengurangi stok, melebihi sisa ditolak, stok 0 habis otomatis, batal mengembalikan stok', async () => {
+  const id = varian.Besar;
+  await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 3 });
+  const kunjungan = await bukaMejaTamu();
+
+  // Menu yang tidak dihitung stoknya (Teh) tetap bisa dipesan berapa pun
+  const p1 = await pesanTamu(kunjungan.token, [
+    { menu_variant_id: id, jumlah: 2 },
+    { menu_variant_id: varian.Teh, jumlah: 9 },
+  ]);
+  assert.equal(p1.status, 201, JSON.stringify(p1.body));
+  assert.equal((await barisStok(id)).stok, 1);
+  const [log] = (await dapur.get(`/stock/logs?menu_variant_id=${id}`)).body.data.items;
+  assert.deepEqual([log.jenis, log.perubahan, log.stok_setelah, log.peran, log.order_id], ['pesanan', -2, 1, 'pelanggan', p1.body.data.id]);
+
+  // Melebihi sisa: pelanggan tidak diberi angka, waiters diberi angka; tidak ada yang berubah
+  const lebih = await pesanTamu(kunjungan.token, [{ menu_variant_id: id, jumlah: 2 }]);
+  assert.equal(lebih.status, 409);
+  assert.deepEqual(lebih.body.errors, [{ field: 'items[0]', message: 'Uji SK Nila (Besar) tinggal sedikit, kurangi jumlahnya' }]);
+  const lebihStaf = await sebagai('waiters').post('/orders', { dining_session_id: kunjungan.id, items: [{ menu_variant_id: id, jumlah: 2 }] });
+  assert.equal(lebihStaf.status, 409);
+  assert.equal(lebihStaf.body.errors[0].message, 'Uji SK Nila (Besar) tinggal 1');
+  assert.equal((await barisStok(id)).stok, 1, 'pesanan yang ditolak tidak mengurangi stok');
+
+  // Porsi terakhir oleh waiters: stok 0 -> otomatis habis, pesanan berikutnya ditolak sebagai habis
+  const p2 = await sebagai('waiters').post('/orders', { dining_session_id: kunjungan.id, items: [{ menu_variant_id: id, jumlah: 1 }] });
+  assert.equal(p2.status, 201, JSON.stringify(p2.body));
+  const habis = await barisStok(id);
+  assert.deepEqual([habis.stok, habis.tingkat, habis.tersedia], [0, 'habis', false]);
+  assert.equal((await pesanTamu(kunjungan.token, [{ menu_variant_id: id, jumlah: 1 }])).body.message, 'Beberapa menu sedang habis');
+
+  // Batal oleh tamu (belum dimasak): stok kembali, ukuran bisa dipesan lagi
+  const itemP1 = p1.body.data.items.find((i) => i.nama_varian === 'Besar');
+  const batalTamu = await request(app)
+    .patch(`/api/v1/public/sessions/${kunjungan.token}/orders/${p1.body.data.id}/items/${itemP1.id}/cancel`)
+    .send({ alasan_batal: 'Salah pencet' });
+  assert.equal(batalTamu.status, 200, JSON.stringify(batalTamu.body));
+  const kembali = await barisStok(id);
+  assert.deepEqual([kembali.stok, kembali.tersedia], [2, true]);
+
+  // Batal oleh dapur tanpa mengembalikan stok (mis. makanannya sudah tersentuh)
+  const tanpa = await dapur.patch(`/orders/${p2.body.data.id}/cancel`, { alasan_batal: 'Jatuh di dapur', kembalikan_stok: false });
+  assert.equal(tanpa.status, 200, JSON.stringify(tanpa.body));
+  assert.equal((await barisStok(id)).stok, 2, 'stok tidak kembali');
+
+  const riwayat = (await dapur.get(`/stock/logs?menu_variant_id=${id}`)).body.data.items.map((l) => [l.jenis, l.perubahan, l.peran]);
+  assert.deepEqual(riwayat.slice(0, 3), [
+    ['batal', 2, 'pelanggan'],
+    ['pesanan', -1, 'waiters'],
+    ['pesanan', -2, 'pelanggan'],
+  ]);
 });

@@ -22,6 +22,7 @@ import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { formatNomorAntrean } from './antrean.service.js';
 import { bacaTagihanKunjungan, bukaUlangTagihan, kabarkanTagihanDibukaUlang } from './aturan-tagihan.js';
+import { kabarkanMenuStok, kembalikanStokBatal, kunciUkuranMenu, kurangiStokPesanan } from './stok.service.js';
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { bacaPanggilanTerbuka } from './panggilan-terbuka.js';
 import { bacaMenuBisaDiulas } from './ulasan-menu-dasar.js';
@@ -167,10 +168,11 @@ export const bentukKartuDapur = (pesanan, meja, items, { sekarang = Date.now(), 
 
 /**
  * Buat satu pesanan. Dipakai QR meja (qrToken + tokenKunjungan dari PIN) dan waiters (idKunjungan, idStaf).
- * items = [{ menu_variant_id, jumlah, catatan? }] (sudah divalidasi route).
+ * items = [{ menu_variant_id, jumlah, catatan? }] (sudah divalidasi route). `peranStaf` = peran pencatat (stok).
+ * Stok porsi (migration 013) berkurang di transaksi yang sama; melebihi sisa -> 409.
  * Mengembalikan bentuk 201 kontrak: { id, meja, status, waktu_masuk_dapur, items, total }.
  */
-export const buatPesanan = async ({ qrToken, tokenKunjungan, idKunjungan, items, catatan, sumber, idStaf = null }) => {
+export const buatPesanan = async ({ qrToken, tokenKunjungan, idKunjungan, items, catatan, sumber, idStaf = null, peranStaf = null }) => {
   const hasil = await db.transaction(async (trx) => {
     let kunjungan;
     if (qrToken !== undefined) {
@@ -189,6 +191,10 @@ export const buatPesanan = async ({ qrToken, tokenKunjungan, idKunjungan, items,
     // Tagihan lunas / sebagian dibayar -> 409. Belum dibayar -> dibuka ulang (ikut batal kalau transaksi ini gagal)
     const tagihanDibukaUlang = await bukaUlangTagihan(trx, kunjungan.id);
 
+    await kunciUkuranMenu(
+      trx,
+      items.map((i) => i.menu_variant_id),
+    );
     const perId = await periksaMenuPesanan(trx, items);
 
     const [pesanan] = await trx('orders')
@@ -203,12 +209,20 @@ export const buatPesanan = async ({ qrToken, tokenKunjungan, idKunjungan, items,
       .returning('*');
 
     const isi = await trx('order_items').insert(barisIsiPesanan(pesanan.id, items, perId)).returning('*');
+    // Tanpa id baris: kalau stok kurang, transaksi batal dan baris itu tidak pernah ada (beda dengan pre-order)
+    const stok = await kurangiStokPesanan(
+      trx,
+      pesanan.id,
+      isi.map(({ menu_variant_id, jumlah, nama_menu, nama_varian }) => ({ menu_variant_id, jumlah, nama_menu, nama_varian })),
+      { id: idStaf, peran: peranStaf ?? 'pelanggan' },
+    );
 
     const meja = (await bacaMejaKunjungan([kunjungan.table_id], trx)).get(kunjungan.table_id);
-    return { pesanan, isi, meja, tagihanDibukaUlang };
+    return { pesanan, isi, meja, tagihanDibukaUlang, stok };
   });
 
-  const { pesanan, isi, meja, tagihanDibukaUlang } = hasil;
+  const { pesanan, isi, meja, tagihanDibukaUlang, stok } = hasil;
+  await kabarkanMenuStok(stok.menuBerubah);
   const nomorMeja = meja.map((m) => m.nomor);
   if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, pesanan.dining_session_id, nomorMeja);
   // Kabar ke dapur dan waiters setelah transaksi selesai (target tampil di KDS < 5 detik)
@@ -527,12 +541,20 @@ const periksaBolehBatal = async (trx, pesanan, user) => {
   return tagihan;
 };
 
-/** PATCH /orders/:id/cancel: batalkan seluruh pesanan (tidak ikut tagihan) */
-export const batalkanPesanan = async (id, alasan, user) => {
-  const { pesanan, tagihanDibukaUlang } = await db.transaction(async (trx) => {
+/**
+ * PATCH /orders/:id/cancel: batalkan seluruh pesanan (tidak ikut tagihan). Stok menu yang belum dibatalkan kembali
+ * (pesanan yang sudah masuk dapur), kecuali staf memilih `kembalikanStok: false` (mis. makanannya sudah tersentuh).
+ */
+export const batalkanPesanan = async (id, alasan, user, { kembalikanStok = true } = {}) => {
+  const { pesanan, tagihanDibukaUlang, stok } = await db.transaction(async (trx) => {
     const lama = await trx('orders').where({ id }).forUpdate().first();
     if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
     const tagihanDibukaUlang = await periksaBolehBatal(trx, lama, user);
+    // Pre-order yang belum dikirim belum mengurangi stok, jadi tidak ada yang dikembalikan
+    const stok =
+      kembalikanStok && lama.status !== 'pre_order'
+        ? await kembalikanStokBatal(trx, id, await trx('order_items').where({ order_id: id, dibatalkan: false }), user)
+        : { menuBerubah: new Set() };
     const [baru] = await trx('orders')
       .where({ id })
       .update({
@@ -543,8 +565,9 @@ export const batalkanPesanan = async (id, alasan, user) => {
         dibatalkan_peran: user.peran, // migration 012: peran saat membatalkan, untuk tanda di tagihan
       })
       .returning('*');
-    return { pesanan: baru, tagihanDibukaUlang };
+    return { pesanan: baru, tagihanDibukaUlang, stok };
   });
+  await kabarkanMenuStok(stok.menuBerubah);
 
   const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = { ...isiStatus(pesanan, meja), alasan_batal: pesanan.alasan_batal };
@@ -558,7 +581,7 @@ export const batalkanPesanan = async (id, alasan, user) => {
  * Semua menu dibatalkan -> pesanan otomatis `dibatalkan`. Waiters wajib memberi tahu pelanggan
  * (daftar "Perlu disampaikan"), jadi kabar dikirim ke waiters, dapur, dan HP pelanggan.
  */
-export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
+export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user, { kembalikanStok = true } = {}) => {
   const hasil = await db.transaction(async (trx) => {
     const pesanan = await trx('orders').where({ id: idPesanan }).forUpdate().first();
     if (!pesanan) throw HttpError.notFound('Pesanan tidak ditemukan');
@@ -580,6 +603,11 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
         ...(user.peran === 'pelanggan' ? { waktu_disampaikan: sekarang } : {}),
       })
       .returning('*');
+    // Stok kembali (keputusan tim 1 Des), kecuali staf memilih tidak; pre-order belum mengurangi stok
+    const stok =
+      kembalikanStok && pesanan.status !== 'pre_order'
+        ? await kembalikanStokBatal(trx, idPesanan, [itemBaru], user)
+        : { menuBerubah: new Set() };
 
     const sisa = await trx('order_items').where({ order_id: idPesanan, dibatalkan: false }).select('harga_satuan', 'jumlah');
     let pesananBaru = pesanan;
@@ -600,10 +628,12 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
       pesanan: pesananBaru,
       totalBaru: sisa.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0),
       tagihanDibukaUlang,
+      stok,
     };
   });
 
-  const { item, pesanan, totalBaru, tagihanDibukaUlang } = hasil;
+  const { item, pesanan, totalBaru, tagihanDibukaUlang, stok } = hasil;
+  await kabarkanMenuStok(stok.menuBerubah);
   const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = {
     item: { id: item.id, nama_menu: item.nama_menu, nama_varian: item.nama_varian, jumlah: item.jumlah },

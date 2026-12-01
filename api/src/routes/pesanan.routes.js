@@ -41,6 +41,8 @@ const skemaAlasan = Joi.object({
       if (panjang > 200) return helpers.error('string.max', { limit: 200 });
       return nilai;
     }),
+  // Stok porsi kembali (bawaan). false kalau makanannya tidak bisa diberikan ke tamu lain (mis. sudah tersentuh)
+  kembalikan_stok: Joi.boolean().default(true),
 });
 
 export const dapurRoutes = Router();
@@ -62,6 +64,7 @@ pesananRoutes.post(
       catatan: req.body.catatan,
       sumber: 'waiters',
       idStaf: req.user.id,
+      peranStaf: req.user.peran,
     });
     res.status(201).json({ status: 'success', data: hasil });
   },
@@ -120,7 +123,8 @@ pesananRoutes.patch(
   aksesStaf('waiters', 'dapur', 'kasir'),
   validate({ params: Joi.object({ id }), body: skemaAlasan }),
   async (req, res) => {
-    res.status(200).json({ status: 'success', data: await batalkanPesanan(req.params.id, req.body.alasan_batal, req.user) });
+    const { alasan_batal: alasan, kembalikan_stok: kembalikanStok } = req.body;
+    res.status(200).json({ status: 'success', data: await batalkanPesanan(req.params.id, alasan, req.user, { kembalikanStok }) });
   },
 );
 
@@ -129,7 +133,7 @@ pesananRoutes.post(
   aksesStaf('penerima_tamu', 'waiters'),
   validate({ params: Joi.object({ id }) }),
   async (req, res) => {
-    res.status(200).json({ status: 'success', data: await konfirmasiPreOrder(req.params.id) });
+    res.status(200).json({ status: 'success', data: await konfirmasiPreOrder(req.params.id, req.user) });
   },
 );
 
@@ -138,7 +142,8 @@ pesananRoutes.patch(
   aksesStaf('waiters', 'dapur', 'kasir'),
   validate({ params: Joi.object({ id, itemId: id }), body: skemaAlasan }),
   async (req, res) => {
-    const hasil = await batalkanItemPesanan(req.params.id, req.params.itemId, req.body.alasan_batal, req.user);
+    const { alasan_batal: alasan, kembalikan_stok: kembalikanStok } = req.body;
+    const hasil = await batalkanItemPesanan(req.params.id, req.params.itemId, alasan, req.user, { kembalikanStok });
     res.status(200).json({ status: 'success', data: hasil });
   },
 );

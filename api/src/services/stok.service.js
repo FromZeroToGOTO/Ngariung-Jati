@@ -173,3 +173,117 @@ export const riwayatStok = async ({ menu_variant_id: idVarian, tanggal, page, li
     meta: { page, limit, total: Number(total) },
   };
 };
+
+// ------------------------------------------------------------------ stok dan pesanan (dipanggil dalam transaksi)
+
+const namaUkuran = (b) => (b.nama_varian === 'Reguler' ? b.nama_menu : `${b.nama_menu} (${b.nama_varian})`);
+
+/**
+ * Kunci ukuran menu yang akan dipesan (FOR UPDATE, urut id). Dipanggil SEBELUM menu diperiksa dan stok dikurangi,
+ * supaya dua pesanan bersamaan untuk porsi terakhir bergiliran (yang kedua melihat stok yang sudah berkurang) dan
+ * tidak saling menunggu.
+ */
+export const kunciUkuranMenu = async (trx, idVarian) => {
+  const ids = [...new Set(idVarian)].sort((a, b) => a - b);
+  if (ids.length > 0) await trx('menu_variants').whereIn('id', ids).orderBy('id').forUpdate().select('id');
+};
+
+/**
+ * Pesanan masuk dapur: kurangi stok ukuran yang dihitung. `baris` = isi pesanan
+ * [{ id?, menu_variant_id, jumlah, nama_menu, nama_varian }] (urutan = items[i]). `id` hanya untuk pre-order (baris
+ * yang sudah tersimpan): ikut di error sebagai `order_item_id` supaya waiters bisa membatalkan baris itu.
+ * Melebihi sisa -> 409 dengan daftar per baris; pelanggan tidak diberi angka stok, staf diberi.
+ * `pelaku` = { id (akun staf atau null), peran }. Mengembalikan { menuBerubah: Set menu_item_id yang ketersediaannya
+ * berubah (stok jadi 0), perubahan: [{ menu_variant_id, sebelum, sesudah }] } untuk kabar dan peringatan.
+ */
+export const kurangiStokPesanan = async (trx, idPesanan, baris, pelaku) => {
+  const perVarian = new Map();
+  for (const b of baris) perVarian.set(b.menu_variant_id, (perVarian.get(b.menu_variant_id) ?? 0) + b.jumlah);
+  const varian = await trx('menu_variants')
+    .whereIn('id', [...perVarian.keys()])
+    .whereNotNull('stok')
+    .select('id', 'menu_item_id', 'stok', 'tersedia');
+  const hasil = { menuBerubah: new Set(), perubahan: [] };
+  if (varian.length === 0) return hasil;
+
+  const stokPer = new Map(varian.map((v) => [v.id, v]));
+  const kurang = baris
+    .map((b, i) => {
+      const v = stokPer.get(b.menu_variant_id);
+      if (!v || perVarian.get(v.id) <= v.stok) return null;
+      const message =
+        pelaku.peran === 'pelanggan' ? `${namaUkuran(b)} tinggal sedikit, kurangi jumlahnya` : `${namaUkuran(b)} tinggal ${v.stok}`;
+      return { field: `items[${i}]`, message, ...(b.id && { order_item_id: b.id }) };
+    })
+    .filter(Boolean);
+  if (kurang.length > 0) throw HttpError.conflict('Stok beberapa menu tidak cukup', kurang);
+
+  for (const v of varian) {
+    const jumlah = perVarian.get(v.id);
+    if (jumlah === 0) continue; // semua baris ukuran ini sudah dibatalkan (pre-order)
+    const sesudah = v.stok - jumlah;
+    const tersedia = sesudah === 0 ? false : v.tersedia;
+    await trx('menu_variants').where({ id: v.id }).update({ stok: sesudah, tersedia, updated_at: trx.fn.now() });
+    await trx('stock_logs').insert({
+      menu_variant_id: v.id,
+      jenis: 'pesanan',
+      perubahan: -jumlah,
+      stok_setelah: sesudah,
+      order_id: idPesanan,
+      dibuat_oleh: pelaku.id ?? null,
+      peran: pelaku.peran,
+    });
+    if (tersedia !== v.tersedia) hasil.menuBerubah.add(v.menu_item_id);
+    hasil.perubahan.push({ menu_variant_id: v.id, sebelum: v.stok, sesudah });
+  }
+  return hasil;
+};
+
+/**
+ * Menu atau pesanan dibatalkan: stok ukuran yang dihitung kembali (keputusan tim 1 Des: makanan yang batal atau tidak
+ * terkirim biasanya diberikan ke tamu lain). `items` = [{ id, menu_variant_id, jumlah }]. Stok yang tadinya 0 ->
+ * ukuran itu bisa dipesan lagi. Bentuk hasil sama dengan kurangiStokPesanan.
+ */
+export const kembalikanStokBatal = async (trx, idPesanan, items, pelaku) => {
+  const hasil = { menuBerubah: new Set(), perubahan: [] };
+  if (items.length === 0) return hasil;
+  await kunciUkuranMenu(
+    trx,
+    items.map((i) => i.menu_variant_id),
+  );
+  const varian = await trx('menu_variants')
+    .whereIn('id', [...new Set(items.map((i) => i.menu_variant_id))])
+    .whereNotNull('stok')
+    .select('id', 'menu_item_id', 'stok', 'tersedia');
+  const stokPer = new Map(varian.map((v) => [v.id, { ...v, awal: v.stok, tersediaAwal: v.tersedia }]));
+
+  for (const item of items) {
+    const v = stokPer.get(item.menu_variant_id);
+    if (!v) continue;
+    v.stok += item.jumlah;
+    // Habis karena stok 0 -> bisa dipesan lagi. Habis yang ditandai manual (stok masih ada) tidak diubah
+    if (v.awal === 0) v.tersedia = true;
+    await trx('stock_logs').insert({
+      menu_variant_id: v.id,
+      jenis: 'batal',
+      perubahan: item.jumlah,
+      stok_setelah: v.stok,
+      order_id: idPesanan,
+      order_item_id: item.id,
+      dibuat_oleh: pelaku.id ?? null,
+      peran: pelaku.peran,
+    });
+  }
+  for (const v of stokPer.values()) {
+    if (v.stok === v.awal) continue;
+    await trx('menu_variants').where({ id: v.id }).update({ stok: v.stok, tersedia: v.tersedia, updated_at: trx.fn.now() });
+    if (v.tersedia !== v.tersediaAwal) hasil.menuBerubah.add(v.menu_item_id);
+    hasil.perubahan.push({ menu_variant_id: v.id, sebelum: v.awal, sesudah: v.stok });
+  }
+  return hasil;
+};
+
+/** Kabar ketersediaan untuk menu yang berubah karena stok, setelah transaksi selesai */
+export const kabarkanMenuStok = async (menuBerubah) => {
+  for (const idMenu of menuBerubah) await kabarkanKetersediaan(idMenu);
+};

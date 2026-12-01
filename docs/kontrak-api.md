@@ -1158,8 +1158,11 @@ duduk sampai makanan datang = `waktu_disajikan − waktu_duduk`.
 ### `PATCH /orders/:id/cancel`
 
 ```json
-{ "alasan_batal": "Pelanggan berubah pikiran" }
+{ "alasan_batal": "Pelanggan berubah pikiran", "kembalikan_stok": true }
 ```
+`kembalikan_stok` opsional, bawaan `true` (1 Des, migration 013): stok porsi menu yang dibatalkan kembali; `false`
+kalau makanannya tidak bisa diberikan ke tamu lain (mis. sudah tersentuh). Pre-order yang belum dikirim tidak
+mengubah stok. Berlaku juga untuk batal per menu di bawah.
 `alasan_batal` wajib (3–200). Waiters, dapur, kasir, manager: sampai `disajikan` (1 Des: menu habis, tidak sampai
 ke meja, salah antar). Peran yang membatalkan dicatat di `dibatalkan_peran` (migration 012).
 Tagihan sudah dibuat tetapi **belum ada yang dibayar** → bagian `menunggu` dibatalkan dan tagihan **dibuka ulang**
@@ -1895,6 +1898,19 @@ Riwayat perubahan stok, terbaru di atas, dibagi per halaman (`limit` bawaan 30, 
 }
 ```
 `jenis`: `aktifkan` · `nonaktifkan` · `tambah` · `kurangi` · `habiskan` · `pesanan` (masuk dapur) · `batal` (stok kembali).
+
+### Stok dan pesanan
+
+- **Berkurang saat pesanan masuk dapur**: `POST /public/tables/:qr_token/orders`, `POST /orders`, dan
+  `POST /orders/:id/confirm` (pre-order baru mengurangi stok saat dikirim ke dapur). Satu baris riwayat `pesanan`
+  per ukuran.
+- **Melebihi sisa → 409** `Stok beberapa menu tidak cukup`, `errors` per baris seperti menu habis. Pelanggan:
+  `"<menu> tinggal sedikit, kurangi jumlahnya"` (tanpa angka). Staf: `"<menu> tinggal <n>"`. Tidak ada yang berubah.
+- **Stok 0** → ukuran itu otomatis habis (`tersedia = false`, kabar `menu:ketersediaan`), pesanan berikutnya
+  ditolak sebagai menu habis.
+- **Menu/pesanan dibatalkan** → stok kembali (riwayat `batal`), kecuali staf mengirim `kembalikan_stok: false`.
+  Pembatalan oleh pelanggan selalu mengembalikan stok. Ukuran yang habis karena stok 0 bisa dipesan lagi; habis yang
+  ditandai manual tidak diubah.
 
 ## Real-time (Socket.IO)
 
