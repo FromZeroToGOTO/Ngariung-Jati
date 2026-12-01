@@ -181,6 +181,22 @@
   background: var(--sp-gold);
 }
 
+/* Angka merah di menu samping (stok kritis atau habis) */
+.samping__lencana {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--merah);
+  border-radius: 999px;
+}
+
 .samping__label {
   min-width: 0;
   overflow: hidden;
@@ -371,6 +387,18 @@
     width: 44px;
     padding: 0;
     margin: 0 auto;
+  }
+
+  /* Menu dikecilkan: angka menempel di pojok ikon */
+  .staf--ciut .samping__lencana {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    margin: 0;
+    font-size: 11px;
   }
 
   .staf--ciut .samping__akun {

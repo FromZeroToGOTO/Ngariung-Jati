@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { NAMA_PERAN, NAVIGASI_PER_PERAN } from "../lib/peran";
+import { useStokPeringatan } from "../lib/useStokPeringatan";
 import Ikon from "./Ikon";
 import LogoSumping from "./LogoSumping";
 import "./KerangkaStaf.css";
@@ -54,6 +55,8 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
   const refTutupLaci = useRef(null);
   const refKembalikanFokus = useRef(false);
   const namaPeran = NAMA_PERAN[user?.peran];
+  // Angka merah di menu "Stok" (kritis + habis) dan notifikasi stok untuk dapur dan manager
+  const stokPeringatan = useStokPeringatan();
 
   // Judul tab mengikuti halaman dan peran, mis. "Pesanan · Waiters", supaya beberapa tab mudah dibedakan
   useEffect(() => {
@@ -163,6 +166,11 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
                   >
                     <Ikon nama={ikon} ukuran={20} />
                     <span className="samping__label">{label}</span>
+                    {ke === "/stok" && stokPeringatan > 0 && (
+                      <span className="samping__lencana angka" aria-label={`${stokPeringatan} menu stoknya kritis atau habis`}>
+                        {stokPeringatan}
+                      </span>
+                    )}
                   </NavLink>
                 </li>
               ))}
