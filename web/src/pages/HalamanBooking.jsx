@@ -76,7 +76,13 @@ export default function HalamanBooking() {
   }, []);
 
   return (
-    <KerangkaPelanggan label="Booking tempat" judul="Pesan tempat dulu." samping={<LangkahBooking />} foto={FOTO_SAUNG}>
+    <KerangkaPelanggan
+      label="Booking tempat"
+      judul="Pesan tempat dulu."
+      samping={<LangkahBooking />}
+      foto={FOTO_SAUNG}
+      kembali="/"
+    >
       {bookingAktif && (
         <Link className="kartu antrean-aktif muncul" to={`/booking/${bookingAktif.token}`}>
           <span className="kode-booking">{bookingAktif.kode}</span>

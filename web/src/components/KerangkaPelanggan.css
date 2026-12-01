@@ -212,3 +212,67 @@
     align-items: center;
   }
 }
+
+/* Baris atas panel: tombol "Kembali" (kalau ada) di kiri, logo di kanan; tanpa tombol logo tetap di kiri */
+.pelanggan__atas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pelanggan__kembali {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sp-cream);
+  cursor: pointer;
+  background: rgba(30, 18, 12, 0.38);
+  border: 1px solid rgba(245, 235, 221, 0.4);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.pelanggan__kembali:hover {
+  background: rgba(30, 18, 12, 0.6);
+  border-color: var(--sp-cream);
+}
+
+.pelanggan__kembali:hover svg {
+  transform: translateX(-2px);
+}
+
+.pelanggan__kembali svg {
+  transition: transform var(--cepat) var(--kurva);
+}
+
+.pelanggan__kembali:active {
+  transform: scale(0.95);
+}
+
+.pelanggan__kembali:focus-visible {
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Masuk halaman ----------
+ * Saat pelanggan pindah halaman (mis. dari beranda ke waiting list): panel foto memudar, isi naik pelan.
+ * Mode "backwards" saja, jadi setelah selesai tidak ada transform yang tertinggal (dialog & alat lengket aman).
+ * Pengguna "kurangi gerakan" otomatis tanpa animasi (aturan global di index.css). */
+.pelanggan__panel {
+  animation: pudar 0.5s var(--kurva) backwards;
+}
+
+.pelanggan__isi {
+  animation: halaman-naik 0.55s var(--kurva) 0.08s backwards;
+}

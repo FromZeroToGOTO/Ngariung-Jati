@@ -149,6 +149,7 @@ export default function HalamanDaftarAntrean() {
       samping={<LangkahAntrean />}
       tengah
       foto={FOTO_SAUNG}
+      kembali="/"
     >
       {antreanAktif && (
         <Link className="kartu antrean-aktif muncul" to={`/antrean/${antreanAktif.token}`}>
