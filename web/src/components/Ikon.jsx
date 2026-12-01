@@ -167,6 +167,13 @@ const JALUR = {
       <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
     </>
   ),
+  // Kotak barang: halaman Stok
+  kotak: (
+    <>
+      <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+      <path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" />
+    </>
+  ),
   struk: (
     <>
       <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z" />

@@ -34,14 +34,15 @@ const MENU_HABIS = { ke: "/menu-habis", label: "Menu habis", ikon: "garpu" };
 const DAPUR = { ke: "/dapur", label: "Kitchen Display", ikon: "lonceng" };
 const WAITERS = { ke: "/waiters", label: "Pesanan", ikon: "daftar" };
 const KASIR = { ke: "/kasir", label: "Kasir", ikon: "struk" };
+const STOK = { ke: "/stok", label: "Stok", ikon: "kotak" };
 
 export const NAVIGASI_PER_PERAN = {
-  penerima_tamu: [ANTREAN, MEJA, BOOKING],
+  penerima_tamu: [ANTREAN, MEJA, BOOKING, STOK],
   // Waiters juga membuka halaman penerima tamu (30 Nov): di lapangan merekalah yang mendudukkan tamu dan
   // mengosongkan meja
-  waiters: [WAITERS, ANTREAN, MEJA, BOOKING, MENU_HABIS],
-  dapur: [DAPUR, MENU_HABIS],
-  kasir: [KASIR],
+  waiters: [WAITERS, ANTREAN, MEJA, BOOKING, MENU_HABIS, STOK],
+  dapur: [DAPUR, MENU_HABIS, STOK],
+  kasir: [KASIR, STOK],
   manager: [
     { ke: "/manager", label: "Dashboard", ikon: "dasbor" },
     ANTREAN,
@@ -51,6 +52,7 @@ export const NAVIGASI_PER_PERAN = {
     { ...WAITERS, label: "Waiters" },
     KASIR,
     MENU_HABIS,
+    STOK,
     { ke: "/manager/menu", label: "Kelola menu", ikon: "pensil" },
     { ke: "/manager/survei", label: "Survei", ikon: "bintang" },
     { ke: "/manager/analitik", label: "Analitik", ikon: "grafik" },

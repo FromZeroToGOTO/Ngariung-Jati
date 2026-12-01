@@ -1,0 +1,162 @@
+/* ================= Stok porsi (semua staf) ================= */
+
+/* Saring: pil yang bisa digeser di HP */
+.saring-stok {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.saring-stok__pilihan {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cokelat-teks);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+}
+
+.saring-stok__pilihan .angka {
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.saring-stok__pilihan[aria-pressed="true"] {
+  color: var(--krem-teks);
+  background: var(--cokelat-tua);
+  border-color: var(--cokelat-tua);
+}
+
+.saring-stok__pilihan[aria-pressed="true"] .angka {
+  color: var(--krem-teks-2);
+}
+
+/* Kelompok per kategori */
+.kelompok-stok + .kelompok-stok {
+  margin-top: 24px;
+}
+
+.kelompok-stok__judul {
+  margin-bottom: 10px;
+  font-size: 1.05rem;
+}
+
+.daftar-stok {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+
+/* Satu ukuran menu: garis kiri mengikuti tingkat */
+.baris-stok {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow:
+    inset 4px 0 0 var(--hijau-titik),
+    var(--bayang-kecil);
+}
+
+.baris-stok__isi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.baris-stok__nama {
+  font-weight: 600;
+}
+
+.baris-stok__angka {
+  flex: none;
+  font-size: 13px;
+  color: var(--teks-redup);
+  text-align: right;
+}
+
+.baris-stok__angka strong {
+  display: block;
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--cokelat-teks);
+}
+
+/* Warna per tingkat: menipis kuning, rendah oranye, kritis merah, habis abu-abu */
+.baris-stok--menipis {
+  box-shadow:
+    inset 4px 0 0 var(--kuning-titik),
+    var(--bayang-kecil);
+}
+
+.baris-stok--rendah {
+  box-shadow:
+    inset 4px 0 0 var(--oranye),
+    var(--bayang-kecil);
+}
+
+.baris-stok--kritis {
+  background: var(--merah-latar);
+  box-shadow:
+    inset 4px 0 0 var(--merah),
+    var(--bayang-kecil);
+}
+
+.baris-stok--kritis .baris-stok__angka strong {
+  color: var(--merah);
+}
+
+.baris-stok--habis {
+  box-shadow:
+    inset 4px 0 0 var(--teks-redup),
+    var(--bayang-kecil);
+}
+
+.baris-stok--habis .baris-stok__nama,
+.baris-stok--habis .baris-stok__angka strong {
+  color: var(--teks-redup);
+}
+
+.tingkat-stok {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.tingkat-stok--aman {
+  color: var(--hijau-titik);
+  background: color-mix(in srgb, var(--hijau-titik) 12%, transparent);
+}
+
+.tingkat-stok--menipis {
+  color: var(--kuning-teks);
+  background: color-mix(in srgb, var(--kuning-titik) 20%, transparent);
+}
+
+.tingkat-stok--rendah {
+  color: var(--oranye-gelap);
+  background: color-mix(in srgb, var(--oranye) 16%, transparent);
+}
+
+.tingkat-stok--kritis {
+  color: #fff;
+  background: var(--merah);
+}
+
+.tingkat-stok--habis {
+  color: var(--teks-redup);
+  background: var(--garis);
+}

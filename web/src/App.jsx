@@ -25,6 +25,7 @@ const HalamanLogin = lazyHalaman(() => import("./pages/HalamanLogin"));
 const HalamanMeja = lazyHalaman(() => import("./pages/HalamanMeja"));
 const HalamanMenu = lazyHalaman(() => import("./pages/HalamanMenu"));
 const HalamanMenuHabis = lazyHalaman(() => import("./pages/HalamanMenuHabis"));
+const HalamanStok = lazyHalaman(() => import("./pages/HalamanStok"));
 const HalamanPengaturan = lazyHalaman(() => import("./pages/HalamanPengaturan"));
 const HalamanPreOrder = lazyHalaman(() => import("./pages/HalamanPreOrder"));
 const HalamanQrMeja = lazyHalaman(() => import("./pages/HalamanQrMeja"));
@@ -84,6 +85,10 @@ export default function App() {
                 </Route>
                 <Route element={<RuteStaf peranDiizinkan={["waiters", "dapur", "manager"]} />}>
                   <Route path="/menu-habis" element={<HalamanMenuHabis />} />
+                </Route>
+                {/* Stok porsi: semua staf boleh melihat (1 Des) */}
+                <Route element={<RuteStaf peranDiizinkan={["penerima_tamu", "waiters", "dapur", "kasir", "manager"]} />}>
+                  <Route path="/stok" element={<HalamanStok />} />
                 </Route>
                 <Route element={<RuteStaf peranDiizinkan={["kasir", "manager"]} />}>
                   <Route path="/kasir" element={<HalamanKasir />} />
