@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { AngkaKartu, Kosong } from "../components/DasborStaf";
+import DialogUbahStok from "../components/DialogUbahStok";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { api, getErrorMessage } from "../lib/api";
 import { LABEL_KATEGORI, LABEL_TINGKAT, namaUkuran } from "../lib/stok";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
@@ -10,6 +13,7 @@ import "./HalamanStok.css";
 // Stok porsi per ukuran menu (migration 013): semua staf melihat sisa stok supaya bisa memberi tahu tamu sebelum
 // memesan. GET /stock; real-time stok:berubah -> data diambil ulang. Warna per tingkat: <=15 menipis (kuning),
 // <=10 rendah (oranye), <=5 kritis (merah), 0 habis. Pelanggan tidak pernah melihat halaman ini.
+// Dapur dan manager: tambah, kurangi, habiskan per ukuran (PATCH /stock/:id).
 
 const SARING = [
   { nilai: "semua", label: "Semua" },
@@ -18,7 +22,14 @@ const SARING = [
 ];
 const MENIPIS = new Set(["menipis", "rendah", "kritis"]);
 
+const PERAN_UBAH = new Set(["dapur", "manager"]);
+const TOAST = { tambah: "ditambah", kurangi: "dikurangi", habiskan: "dihabiskan" };
+
 export default function HalamanStok() {
+  const { user } = useAuth();
+  const { tampilkan } = useToast();
+  const bisaUbah = PERAN_UBAH.has(user?.peran);
+  const [ubahStok, setUbahStok] = useState(null); // { item, aksi }
   const [data, setData] = useState(null); // { items, ringkasan }
   const [galat, setGalat] = useState("");
   const [saring, setSaring] = useState("semua");
@@ -32,6 +43,14 @@ export default function HalamanStok() {
       setGalat(getErrorMessage(error));
     }
   }, []);
+
+  async function kirimUbah(body) {
+    const { item } = ubahStok;
+    const { data: res } = await api.patch(`/stock/${item.menu_variant_id}`, body);
+    setUbahStok(null);
+    tampilkan(`Stok ${namaUkuran(item)} ${TOAST[body.aksi]}, sisa ${res.data.stok} porsi`);
+    await muat();
+  }
 
   const muatSebentarLagi = useMuatOtomatis(muat, 60_000);
   const tersambung = useSoketStaf({ "stok:berubah": muatSebentarLagi }, () => void muat());
@@ -110,11 +129,40 @@ export default function HalamanStok() {
                   <p className="baris-stok__angka angka">
                     <strong>{i.stok}</strong> porsi
                   </p>
+                  {bisaUbah && (
+                    <div className="baris-stok__aksi">
+                      <button type="button" className="tautan" onClick={() => setUbahStok({ item: i, aksi: "tambah" })}>
+                        <Ikon nama="tambah" ukuran={16} />
+                        Tambah
+                      </button>
+                      <button
+                        type="button"
+                        className="tautan tautan--netral"
+                        disabled={i.stok === 0}
+                        onClick={() => setUbahStok({ item: i, aksi: "kurangi" })}
+                      >
+                        <Ikon nama="kurang" ukuran={16} />
+                        Kurangi
+                      </button>
+                      <button
+                        type="button"
+                        className="tautan baris-stok__habiskan"
+                        disabled={i.stok === 0}
+                        onClick={() => setUbahStok({ item: i, aksi: "habiskan" })}
+                      >
+                        Habiskan
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
           </section>
         ))
+      )}
+
+      {ubahStok && (
+        <DialogUbahStok item={ubahStok.item} aksi={ubahStok.aksi} onKirim={kirimUbah} onTutup={() => setUbahStok(null)} />
       )}
     </KerangkaStaf>
   );

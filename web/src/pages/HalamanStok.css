@@ -60,6 +60,7 @@
 /* Satu ukuran menu: garis kiri mengikuti tingkat */
 .baris-stok {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -159,4 +160,27 @@
 .tingkat-stok--habis {
   color: var(--teks-redup);
   background: var(--garis);
+}
+
+/* Tombol ubah stok (dapur, manager) di bawah kartu */
+.baris-stok__aksi {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--garis-kuat);
+}
+
+.baris-stok__aksi .tautan {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.baris-stok__habiskan {
+  margin-left: auto;
+  color: var(--merah);
 }
