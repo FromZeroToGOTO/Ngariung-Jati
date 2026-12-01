@@ -20,6 +20,13 @@
   align-self: flex-start;
 }
 
+/* Ubah pembagian + Hapus menu berdampingan di kaki tagihan */
+.kasir__tautan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
 /* ---------- Meja belum ditagih / lunas ---------- */
 .daftar-kasir {
   display: flex;

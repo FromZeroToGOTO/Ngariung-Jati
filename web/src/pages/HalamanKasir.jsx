@@ -1,7 +1,9 @@
 import { useCallback, useId, useRef, useState } from "react";
 import { AngkaKartu, Kosong } from "../components/DasborStaf";
 import Dialog from "../components/Dialog";
+import DialogBatalPesanan, { namaMenuPesanan } from "../components/DialogBatalPesanan";
 import DialogKonfirmasi from "../components/DialogKonfirmasi";
+import DialogMenuMeja from "../components/DialogMenuMeja";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
 import { DialogBagiTagihan, DialogQris, DialogTunai, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
@@ -110,6 +112,9 @@ export default function HalamanKasir() {
   const [akanSelesai, setAkanSelesai] = useState(null); // kunjungan lunas yang akan diselesaikan
   const [sedang, setSedang] = useState(null); // "bagi-12": sedang mengambil pesanan meja itu
   const [bukaLaporan, setBukaLaporan] = useState(false);
+  // Hapus menu dari tagihan yang belum dibayar (1 Des): pilih menu di meja itu, lalu isi alasan
+  const [pilihMenu, setPilihMenu] = useState(null); // { idKunjungan, meja }
+  const [hapusMenu, setHapusMenu] = useState(null); // { pesanan, item }
   // Meja yang tagihannya sedang dibuat dari layar ini: kabar tagihan:diminta-nya tidak perlu jadi toast
   const buatanSendiri = useRef(new Set());
 
@@ -209,6 +214,14 @@ export default function HalamanKasir() {
     await muat();
   }
 
+  async function kirimHapusMenu(alasan) {
+    const { pesanan, item } = hapusMenu;
+    await api.patch(`/orders/${pesanan.id}/items/${item.id}/cancel`, { alasan_batal: alasan });
+    tampilkan(`${namaMenuPesanan(item)} dihapus dari meja ${pesanan.meja.join(" + ")}. Tagihan diminta lagi.`);
+    setHapusMenu(null);
+    await muat();
+  }
+
   async function selesaikan(k) {
     try {
       await api.patch(`/sessions/${k.id}/finish`);
@@ -294,22 +307,31 @@ export default function HalamanKasir() {
                   )}
                   kaki={
                     t.terbayar === 0 && (
-                      <button
-                        type="button"
-                        className="tautan kasir__ubah"
-                        disabled={sedang === `bagi-${t.dining_session_id}`}
-                        onClick={() =>
-                          void bukaBagi({
-                            idKunjungan: t.dining_session_id,
-                            meja: t.meja.join(" + "),
-                            jumlahOrang: data.kunjungan.find((k) => k.id === t.dining_session_id)?.jumlah_orang,
-                            awal: t,
-                          })
-                        }
-                      >
-                        {sedang === `bagi-${t.dining_session_id}` && <span className="spinner" aria-hidden="true" />}
-                        Ubah pembagian
-                      </button>
+                      <div className="kasir__tautan">
+                        <button
+                          type="button"
+                          className="tautan kasir__ubah"
+                          disabled={sedang === `bagi-${t.dining_session_id}`}
+                          onClick={() =>
+                            void bukaBagi({
+                              idKunjungan: t.dining_session_id,
+                              meja: t.meja.join(" + "),
+                              jumlahOrang: data.kunjungan.find((k) => k.id === t.dining_session_id)?.jumlah_orang,
+                              awal: t,
+                            })
+                          }
+                        >
+                          {sedang === `bagi-${t.dining_session_id}` && <span className="spinner" aria-hidden="true" />}
+                          Ubah pembagian
+                        </button>
+                        <button
+                          type="button"
+                          className="tautan kasir__ubah"
+                          onClick={() => setPilihMenu({ idKunjungan: t.dining_session_id, meja: t.meja.join(" + ") })}
+                        >
+                          Hapus menu
+                        </button>
+                      </div>
                     )
                   }
                 />
@@ -340,6 +362,13 @@ export default function HalamanKasir() {
                           {k.jumlah_orang} orang · {k.jumlah_pesanan} pesanan · duduk {k.durasi_menit} mnt
                         </p>
                         {menunggu && <p className="meja-kasir__tunggu angka">{k.pesanan_belum_disajikan} pesanan belum disajikan</p>}
+                        <button
+                          type="button"
+                          className="tautan kasir__ubah"
+                          onClick={() => setPilihMenu({ idKunjungan: k.id, meja: namaMeja(k) })}
+                        >
+                          Hapus menu
+                        </button>
                       </div>
                       <button
                         type="button"
@@ -460,6 +489,27 @@ export default function HalamanKasir() {
           labelSetuju="Kosongkan meja"
           onSetuju={() => selesaikan(akanSelesai)}
           onTutup={() => setAkanSelesai(null)}
+        />
+      )}
+
+      {pilihMenu && (
+        <DialogMenuMeja
+          idKunjungan={pilihMenu.idKunjungan}
+          meja={pilihMenu.meja}
+          onPilih={(pesanan, item) => {
+            setPilihMenu(null);
+            setHapusMenu({ pesanan, item });
+          }}
+          onTutup={() => setPilihMenu(null)}
+        />
+      )}
+
+      {hapusMenu && (
+        <DialogBatalPesanan
+          meja={hapusMenu.pesanan.meja}
+          item={hapusMenu.item}
+          onKirim={kirimHapusMenu}
+          onTutup={() => setHapusMenu(null)}
         />
       )}
 

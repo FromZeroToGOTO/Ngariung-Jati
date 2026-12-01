@@ -1,0 +1,27 @@
+/* Daftar menu meja di kasir untuk dipilih dan dihapus (1 Des) */
+.menu-meja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.menu-meja__baris {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.menu-meja__nama {
+  min-width: 0;
+}
+
+.menu-meja__hapus {
+  min-height: 36px;
+  padding: 0 12px;
+  color: var(--merah);
+}
