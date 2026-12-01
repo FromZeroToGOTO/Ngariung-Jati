@@ -23,10 +23,11 @@ diubah, **kabari Juanda dulu**, ubah dokumen ini, baru ubah kode.
 11. [I. Survei](#i-survei)
 12. [J. Asisten AI dan status langsung](#j-asisten-ai-dan-status-langsung)
 13. [K. Dashboard, info publik, dan pengaturan](#k-dashboard-info-publik-dan-pengaturan)
-14. [Real-time (Socket.IO)](#real-time-socketio)
-15. [Kontrak layanan AI (`/ai/...`)](#kontrak-layanan-ai-ai)
-16. [Pengecek berkala](#pengecek-berkala)
-17. [Hal yang belum diputuskan](#hal-yang-belum-diputuskan)
+14. [L. Stok porsi](#l-stok-porsi)
+15. [Real-time (Socket.IO)](#real-time-socketio)
+16. [Kontrak layanan AI (`/ai/...`)](#kontrak-layanan-ai-ai)
+17. [Pengecek berkala](#pengecek-berkala)
+18. [Hal yang belum diputuskan](#hal-yang-belum-diputuskan)
 
 ---
 
@@ -236,6 +237,9 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | K | `GET /dashboard/manager` | M | T | 3 |
 | K | `GET /dashboard/forecast` | M | T | 3 |
 | K | `POST /dashboard/simulate` | M | T | 3 |
+| L | `GET /stock` | P W D K M | T | 4 |
+| L | `GET /stock/logs` | P W D K M | T | 4 |
+| L | `PATCH /stock/:id` | D M | T | 4 |
 
 ---
 
@@ -1829,6 +1833,68 @@ dan `skenario`.
   orang per grup dari kunjungan selesai 28 hari terakhir (bawaan 60 menit dan 3,5 orang bila belum ada data).
 
 ---
+
+## L. Stok porsi
+
+Keputusan tim 1 Des (migration 013): stok **porsi per ukuran menu** yang diisi sendiri oleh resto, bukan stok bahan
+dan bukan prediksi stok. Hanya ukuran yang diaktifkan stoknya yang dihitung (`stok` kosong = tanpa batas). Semua
+staf boleh melihat; hanya dapur dan manager yang mengubah. **Pelanggan tidak pernah melihat angka stok.**
+
+Tingkat peringatan (`tingkat`): sisa ≤ 15 `menipis`, ≤ 10 `rendah`, ≤ 5 `kritis`, 0 `habis`, selebihnya `aman`
+(`null` kalau tidak dihitung). Stok 0 → ukuran itu otomatis `tersedia = false`; diisi lagi (`aktifkan`/`tambah`) →
+`tersedia = true` (dikabarkan lewat `menu:ketersediaan`).
+
+### `GET /stock?semua=true`
+
+Ukuran menu yang stoknya dihitung, urut kategori lalu nama menu. `?semua=true` ikut menampilkan ukuran yang belum
+dihitung (`stok: null`), untuk memilih ukuran yang mau dihitung.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      { "menu_variant_id": 12, "menu_item_id": 5, "nama_menu": "Nila Bakar", "nama_varian": "Sedang", "kategori": "makanan",
+        "stok": 8, "tingkat": "rendah", "tersedia": true }
+    ],
+    "ringkasan": { "dihitung": 6, "aman": 3, "menipis": 1, "rendah": 1, "kritis": 0, "habis": 1 }
+  }
+}
+```
+
+### `PATCH /stock/:id` (dapur, manager)
+
+`:id` = `menu_variant_id`.
+
+| `aksi` | Body | Hasil |
+|---|---|---|
+| `aktifkan` | `jumlah` 0–1000 (stok awal) | Mulai dihitung. **409** kalau sudah dihitung |
+| `nonaktifkan` | — | Berhenti dihitung, `stok` kosong lagi |
+| `tambah` | `jumlah` 1–1000, `alasan` opsional | Stok bertambah |
+| `kurangi` | `jumlah` 1–1000, `alasan` wajib (3–200) | **409** `Stok <menu> (<ukuran>) tinggal <n>` kalau melebihi sisa |
+| `habiskan` | `alasan` wajib (3–200) | Langsung 0, mis. "Dagingnya busuk" |
+
+Selain `aktifkan`: **409** `Stok ukuran menu ini belum dihitung` kalau stoknya tidak dihitung. Jawaban **200** = satu
+baris seperti `GET /stock`. Setiap perubahan tercatat di riwayat.
+
+### `GET /stock/logs?menu_variant_id=&tanggal=&page=&limit=`
+
+Riwayat perubahan stok, terbaru di atas, dibagi per halaman (`limit` bawaan 30, maks 100).
+
+```json
+{
+  "status": "success",
+  "data": {
+    "items": [
+      { "id": 41, "waktu": "2026-12-01T03:10:00.000Z", "menu_variant_id": 12, "nama_menu": "Nila Bakar", "nama_varian": "Sedang",
+        "jenis": "habiskan", "perubahan": -8, "stok_setelah": 0, "alasan": "Ikannya tidak segar", "peran": "dapur",
+        "oleh": "Demo Dapur", "order_id": null }
+    ],
+    "meta": { "page": 1, "limit": 30, "total": 1 }
+  }
+}
+```
+`jenis`: `aktifkan` · `nonaktifkan` · `tambah` · `kurangi` · `habiskan` · `pesanan` (masuk dapur) · `batal` (stok kembali).
 
 ## Real-time (Socket.IO)
 

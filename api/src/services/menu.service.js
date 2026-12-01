@@ -198,8 +198,8 @@ export const daftarMenu = async ({ kategori, cari, tag, aktif } = {}, { untukSta
   };
 };
 
-/** Kirim menu:ketersediaan untuk satu menu (bentuk sesuai kontrak "Daftar event") */
-const kabarkanKetersediaan = async (idMenu) => {
+/** Kirim menu:ketersediaan untuk satu menu (bentuk sesuai kontrak "Daftar event"). Dipakai juga stok.service.js */
+export const kabarkanKetersediaan = async (idMenu) => {
   const [baris] = await bacaMenu({ idMenu, semua: true });
   if (!baris) return;
   const menu = bentukMenu(baris.menu, baris.varian.filter((v) => v.aktif), false);

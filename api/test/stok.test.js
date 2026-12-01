@@ -1,0 +1,141 @@
+/**
+ * Tes stok porsi per ukuran menu (migration 013, kontrak API kelompok L): GET /stock, GET /stock/logs, PATCH /stock/:id.
+ *
+ * Yang diuji:
+ *   - hak akses: semua staf melihat, hanya dapur dan manager mengubah, tanpa login 401
+ *   - aktifkan (stok awal), tambah, kurangi (wajib alasan, tidak boleh melebihi sisa), habiskan, nonaktifkan
+ *   - tingkat peringatan 15 / 10 / 5 / 0; stok 0 -> otomatis habis, diisi lagi -> tersedia
+ *   - setiap perubahan tercatat di riwayat beserta siapa dan alasannya
+ *
+ * Data uji: menu "Uji SK ...", akun sk_*, dihapus di akhir.
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import jwt from 'jsonwebtoken';
+
+process.env.NODE_ENV = 'test';
+
+const { createApp } = await import('../src/app.js');
+const { db } = await import('../src/db/knex.js');
+const { env } = await import('../src/config/env.js');
+const { tingkatStok } = await import('../src/services/stok.service.js');
+
+const app = createApp();
+const PERAN = ['penerima_tamu', 'waiters', 'dapur', 'kasir', 'manager'];
+const tiket = {};
+const varian = {}; // nama -> id
+
+const hapusDataUji = async () => {
+  const idMenu = db('menu_items').whereILike('nama', 'Uji SK%').select('id');
+  const idVarian = db('menu_variants').whereIn('menu_item_id', idMenu).select('id');
+  await db('stock_logs').whereIn('menu_variant_id', idVarian).del();
+  await db('menu_variants').whereIn('menu_item_id', idMenu).del();
+  await db('menu_items').whereILike('nama', 'Uji SK%').del();
+  await db('users').where('username', 'like', 'sk\\_%').del();
+};
+
+before(async () => {
+  await hapusDataUji();
+  const akun = await db('users')
+    .insert(PERAN.map((peran) => ({ nama: `SK ${peran}`, username: `sk_${peran}`, password_hash: 'x', peran })))
+    .returning(['id', 'peran']);
+  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
+
+  const [m] = await db('menu_items').insert({ nama: 'Uji SK Nila', kategori: 'makanan', kelas_masak: 'normal' }).returning('id');
+  const v = await db('menu_variants')
+    .insert([
+      { menu_item_id: m.id, nama: 'Sedang', harga: 50000 },
+      { menu_item_id: m.id, nama: 'Besar', harga: 85000 },
+    ])
+    .returning(['id', 'nama']);
+  for (const x of v) varian[x.nama] = x.id;
+});
+
+after(async () => {
+  await hapusDataUji();
+  await db.destroy();
+});
+
+const sebagai = (peran) => ({
+  get: (url) => request(app).get(`/api/v1${url}`).set('Authorization', `Bearer ${tiket[peran]}`),
+  patch: (url, body) => request(app).patch(`/api/v1${url}`).set('Authorization', `Bearer ${tiket[peran]}`).send(body),
+});
+const dapur = sebagai('dapur');
+const barisStok = async (id) => (await dapur.get('/stock')).body.data.items.find((i) => i.menu_variant_id === id);
+
+test('tingkat peringatan: 15 menipis, 10 rendah, 5 kritis, 0 habis', () => {
+  assert.deepEqual(
+    [null, 0, 1, 5, 6, 10, 11, 15, 16].map(tingkatStok),
+    [null, 'habis', 'kritis', 'kritis', 'rendah', 'rendah', 'menipis', 'menipis', 'aman'],
+  );
+});
+
+test('hak akses: semua staf melihat, hanya dapur dan manager mengubah', async () => {
+  assert.equal((await request(app).get('/api/v1/stock')).status, 401);
+  for (const peran of PERAN) assert.equal((await sebagai(peran).get('/stock')).status, 200, peran);
+  for (const peran of ['penerima_tamu', 'waiters', 'kasir']) {
+    assert.equal((await sebagai(peran).patch(`/stock/${varian.Sedang}`, { aksi: 'aktifkan', jumlah: 5 })).status, 403, peran);
+  }
+  assert.equal((await dapur.patch('/stock/999999999', { aksi: 'aktifkan', jumlah: 5 })).status, 404);
+});
+
+test('aktifkan, tambah, kurangi, habiskan: stok, ketersediaan, dan riwayat', async () => {
+  const id = varian.Sedang;
+  // Belum dihitung: tidak tampil di daftar biasa, tampil dengan ?semua=true
+  assert.equal(await barisStok(id), undefined);
+  const semua = (await dapur.get('/stock?semua=true')).body.data.items.find((i) => i.menu_variant_id === id);
+  assert.equal(semua.stok, null);
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'tambah', jumlah: 3 })).body.message, 'Stok ukuran menu ini belum dihitung');
+
+  // Validasi
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan' })).status, 400, 'stok awal wajib');
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: -1 })).status, 400);
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'buang', jumlah: 1 })).status, 400);
+
+  const aktif = await sebagai('manager').patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 20 });
+  assert.equal(aktif.status, 200, JSON.stringify(aktif.body));
+  assert.deepEqual([aktif.body.data.stok, aktif.body.data.tingkat, aktif.body.data.tersedia], [20, 'aman', true]);
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 5 })).status, 409, 'sudah dihitung');
+
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'kurangi', jumlah: 2 })).status, 400, 'kurangi wajib alasan');
+  const kurang = await dapur.patch(`/stock/${id}`, { aksi: 'kurangi', jumlah: 12, alasan: 'Salah hitung pagi' });
+  assert.deepEqual([kurang.body.data.stok, kurang.body.data.tingkat], [8, 'rendah']);
+  const lebih = await dapur.patch(`/stock/${id}`, { aksi: 'kurangi', jumlah: 9, alasan: 'Coba' });
+  assert.equal(lebih.status, 409);
+  assert.equal(lebih.body.message, 'Stok Uji SK Nila (Sedang) tinggal 8');
+
+  assert.equal((await dapur.patch(`/stock/${id}`, { aksi: 'habiskan' })).status, 400, 'habiskan wajib alasan');
+  const habis = await dapur.patch(`/stock/${id}`, { aksi: 'habiskan', alasan: 'Ikannya tidak segar' });
+  assert.deepEqual([habis.body.data.stok, habis.body.data.tingkat, habis.body.data.tersedia], [0, 'habis', false]);
+  assert.equal((await db('menu_variants').where({ id }).first('tersedia')).tersedia, false, 'otomatis habis');
+
+  const isi = await dapur.patch(`/stock/${id}`, { aksi: 'tambah', jumlah: 4 });
+  assert.deepEqual([isi.body.data.stok, isi.body.data.tingkat, isi.body.data.tersedia], [4, 'kritis', true], 'diisi lagi -> tersedia');
+
+  const { ringkasan } = (await dapur.get('/stock')).body.data;
+  assert.ok(ringkasan.dihitung >= 1 && ringkasan.kritis >= 1);
+
+  const riwayat = (await sebagai('waiters').get(`/stock/logs?menu_variant_id=${id}`)).body.data;
+  assert.deepEqual(
+    riwayat.items.map((l) => [l.jenis, l.perubahan, l.stok_setelah, l.alasan, l.peran, l.oleh]),
+    [
+      ['tambah', 4, 4, null, 'dapur', 'SK dapur'],
+      ['habiskan', -8, 0, 'Ikannya tidak segar', 'dapur', 'SK dapur'],
+      ['kurangi', -12, 8, 'Salah hitung pagi', 'dapur', 'SK dapur'],
+      ['aktifkan', 20, 20, null, 'manager', 'SK manager'],
+    ],
+  );
+  assert.equal(riwayat.meta.total, 4);
+});
+
+test('nonaktifkan: stok kembali tidak dihitung (tanpa batas)', async () => {
+  const id = varian.Besar;
+  await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 7 });
+  const res = await dapur.patch(`/stock/${id}`, { aksi: 'nonaktifkan' });
+  assert.equal(res.status, 200);
+  assert.deepEqual([res.body.data.stok, res.body.data.tingkat], [null, null]);
+  assert.equal(await barisStok(id), undefined, 'tidak tampil lagi di daftar stok');
+  const [log] = (await dapur.get(`/stock/logs?menu_variant_id=${id}`)).body.data.items;
+  assert.deepEqual([log.jenis, log.stok_setelah], ['nonaktifkan', null]);
+});

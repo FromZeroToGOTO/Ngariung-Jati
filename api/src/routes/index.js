@@ -19,6 +19,7 @@ import panggilanRoutes from './panggilan.routes.js';
 import { ulasanMenuRoutes } from './ulasan-menu.routes.js';
 import analitikRoutes from './analitik.routes.js';
 import { bookingPublikRoutes, bookingStafRoutes } from './booking.routes.js';
+import stokRoutes from './stok.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -39,6 +40,7 @@ router.use('/waiter-calls', panggilanRoutes);
 router.use('/public/menu', menuPublikRoutes);
 router.use('/menu', menuStafRoutes);
 router.use('/menu-variants', varianMenuRoutes);
+router.use('/stock', stokRoutes);
 router.use('/public/tables', mejaPublikRoutes);
 router.use('/public/sessions', kunjunganPublikRoutes);
 router.use('/public/recommendations', rekomendasiRoutes);
