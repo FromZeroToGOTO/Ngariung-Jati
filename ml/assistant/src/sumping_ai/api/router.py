@@ -86,6 +86,11 @@ def _health(settings: Settings, service: AssistantService) -> HealthResponse:
     provider = service.llm.provider_name
     key_set = {"gemini": bool(settings.gemini_api_key), "groq": bool(settings.groq_api_key)}.get(provider, True)
     healthy = chunks > 0 and reachable and key_set
+    menu = None
+    if service.menu_source is not None:
+        snapshot = service.menu_source.current()
+        menu = {"mode": service.menu_source.mode, "sumber": snapshot.source,
+                "jumlah_menu": len(snapshot.catalog.items), "pajak_persen": snapshot.pajak_persen}
     return HealthResponse(
         status="ok" if healthy else "degraded",
         app_name=settings.app_name,
@@ -95,6 +100,7 @@ def _health(settings: Settings, service: AssistantService) -> HealthResponse:
         kb={"indexed": chunks > 0, "chunks": chunks, "embed_model": service.llm.embed_model_name},
         live_status={"mode": live.mode, "reachable": reachable},
         intent={"mode": service.intent_router.mode, "url_set": bool(settings.intent_url)},
+        menu=menu,
     )
 
 

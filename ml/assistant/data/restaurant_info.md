@@ -60,4 +60,4 @@ Menu andalan restoran adalah Bakakak Ayam Kampung. Menu terlaris menurut pengelo
 Menurut pengelola, satu ekor ikan nila cukup untuk 2 sampai 3 orang, dan satu ekor Bakakak Ayam Kampung cukup untuk 3 sampai 4 orang. Untuk menu lain, besar porsi bisa ditanyakan ke pelayan.
 
 ## Harga per ukuran
-Beberapa menu harganya berbeda per ukuran. Bakakak Ayam Kampung: ukuran Sedang Rp120.000 dan Besar Rp125.000 per ekor. Nila Bakar, Nila Cobek, dan Nila Goreng: ukuran Sedang (±300 gr) Rp50.000 dan Besar (±750 gr) Rp85.000 per ekor. Lemon Tea tersedia es atau panas dengan harga sama, Rp15.000 per gelas. Ukuran yang sedang habis bisa ditanyakan ke asisten atau staf.
+Beberapa menu harganya berbeda per ukuran atau varian, yaitu Bakakak Ayam Kampung (ukuran Sedang dan Besar, per ekor), Nila Bakar, Nila Cobek, dan Nila Goreng (ukuran Sedang kurang lebih 300 gr dan Besar kurang lebih 750 gr, per ekor), serta Lemon Tea (es atau panas). Ukuran yang sedang habis bisa ditanyakan ke asisten atau staf.

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
@@ -84,12 +84,40 @@ def info_chunks(path: Path) -> list[Chunk]:
     return chunks
 
 
-def build_chunks(settings: Settings, catalog: Optional[MenuCatalog] = None) -> list[Chunk]:
+SIZE_PRICE_TOPIC = "harga-per-ukuran"
+TAX_TOPIC = "pajak-dan-biaya-tambahan"
+
+
+def size_price_line(catalog: MenuCatalog) -> str:
+    """Harga per ukuran/varian dari katalog terkini, agar topik `Harga per ukuran` tidak menulis harga statis."""
+    rows = [f"{item.nama}: {item.price_text}" for item in catalog.items if len(item.variants) > 1]
+    return ("Harga terkini per ukuran atau varian: " + "; ".join(rows) + ".") if rows else ""
+
+
+def tax_text(chunk: Chunk, pajak_persen: Optional[int]) -> str:
+    """Tarif pajak dari backend (GET /public/info). Tanpa tarif, teks dokumen dipakai apa adanya (tanpa angka)."""
+    if pajak_persen is None:
+        return chunk.text
+    title = chunk.text.split("\n", 1)[0]
+    if pajak_persen == 0:
+        return (f"{title}\nSaat ini restoran tidak menambahkan pajak: yang dibayar sama dengan harga di menu. "
+                "Tidak ada biaya layanan (service charge).")
+    return f"{chunk.text} Tarif pajak saat ini {pajak_persen}% dari total harga menu."
+
+
+def build_chunks(settings: Settings, catalog: Optional[MenuCatalog] = None,
+                 pajak_persen: Optional[int] = None) -> list[Chunk]:
     catalog = catalog or MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
     chunks = [menu_item_chunk(item) for item in catalog.items]
     for kategori in catalog.categories:
         chunks.append(menu_list_chunk(kategori, [i for i in catalog.items if i.kategori == kategori]))
-    chunks.extend(info_chunks(settings.restaurant_info_path))
+    for chunk in info_chunks(settings.restaurant_info_path):
+        topic = chunk.metadata["topic"]
+        if topic == SIZE_PRICE_TOPIC and (line := size_price_line(catalog)):
+            chunk = replace(chunk, text=f"{chunk.text} {line}")
+        elif topic == TAX_TOPIC:
+            chunk = replace(chunk, text=tax_text(chunk, pajak_persen))
+        chunks.append(chunk)
     ids = [c.id for c in chunks]
     if len(ids) != len(set(ids)):
         raise ValueError("id chunk tidak unik; periksa judul ganda di restaurant_info.md atau id menu")

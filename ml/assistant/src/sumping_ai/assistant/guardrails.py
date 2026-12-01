@@ -201,10 +201,27 @@ _NEGATION = re.compile(
     r"ask|unavailable)\b", re.IGNORECASE)
 
 
-def check_promo(answer: str) -> list[str]:
-    """Tidak ada promo/diskon di data. Menyebutnya hanya boleh dalam kalimat penyangkalan/pengalihan ke staf."""
+_PERCENT_RE = re.compile(r"(\d+)\s*%")
+_TAX_WORD = re.compile(r"\b(pajak|ppn|tax)(?:nya)?\b", re.IGNORECASE)
+
+
+def _is_tax_sentence(sentence: str, allowed_percents: frozenset[int]) -> bool:
+    """Kalimat tentang pajak yang hanya menyebut tarif pajak dari backend (GET /public/info), bukan promo."""
+    if not allowed_percents or not _TAX_WORD.search(sentence) or _PROMO_WORD.search(sentence):
+        return False
+    if re.search(r"\bbeli\s+\d+\s+gratis\b|\bbuy\s+\d+\s+get\b|\bbuy one get one\b|\bbogo\b", sentence, re.IGNORECASE):
+        return False
+    return all(int(value) in allowed_percents for value in _PERCENT_RE.findall(sentence))
+
+
+def check_promo(answer: str, allowed_percents: Iterable[int] = ()) -> list[str]:
+    """Tidak ada promo/diskon di data. Menyebutnya hanya boleh dalam kalimat penyangkalan/pengalihan ke staf.
+    Angka persen hanya boleh berupa tarif pajak yang berlaku (`allowed_percents`) di kalimat tentang pajak."""
+    allowed = frozenset(allowed_percents)
     violations = []
     for sentence in re.split(r"(?<=[.!?])\s+|\n", _blank_rupiah(answer)):
+        if _PROMO_HARD.search(sentence) and _is_tax_sentence(sentence, allowed):
+            continue
         if _PROMO_HARD.search(sentence):
             violations.append("promo_karangan")
         elif _PROMO_WORD.search(sentence) and not _NEGATION.search(sentence):
@@ -264,9 +281,10 @@ def clean_placeholders(answer: str) -> str:
 class OutputContext:
     catalog: MenuCatalog
     allowed_times: set[str] = field(default_factory=set)
+    allowed_percents: set[int] = field(default_factory=set)  # tarif pajak yang berlaku, dari backend
 
 
 def validate_answer(answer: str, ctx: OutputContext) -> list[str]:
     """Daftar kode pelanggaran (kosong = lolos). Urutan = prioritas penanganan."""
     return (check_prompt_leak(answer) + check_prices(answer, ctx.catalog)
-            + check_clock_times(answer, ctx.allowed_times) + check_promo(answer))
+            + check_clock_times(answer, ctx.allowed_times) + check_promo(answer, ctx.allowed_percents))

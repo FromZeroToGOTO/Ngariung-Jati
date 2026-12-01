@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from dataclasses import dataclass
 from typing import Optional
 
@@ -107,23 +108,52 @@ class Retriever:
         self.settings = settings
         self.llm = llm
         self.catalog = catalog or MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
+        self.pajak_persen: Optional[int] = None
         self.chunks = {c.id: c for c in build_chunks(settings, self.catalog)}
         self.index = index or KnowledgeIndex(settings, llm)
+        self._sync_lock = threading.Lock()  # menjaga _sync_pending
+        self._build_lock = threading.Lock()  # satu build() pada satu waktu
+        self._sync_pending = False
         if auto_build:
             # Selalu disamakan dengan file data saat dibuat. build() idempoten: hanya chunk baru/berubah yang di-embed
             # (biasanya nol, tanpa panggilan API) dan chunk yang sudah dihapus ikut dibuang. Dulu hanya dibangun saat
             # index kosong, jadi perubahan KB tidak pernah sampai ke index yang tersimpan di volume produksi
             # (scripts/build_kb.py tidak ikut di image).
-            try:
+            self.sync_index()
+
+    def sync_index(self) -> None:
+        """Samakan index vektor dengan chunk saat ini. Gagal tidak menghentikan asisten: teks chunk selalu dibaca dari
+        `self.chunks`, vektor lama tetap dipakai, dan bila index masih kosong pencarian memakai pencocokan leksikal
+        saja (sama seperti search() saat embedding gagal). Index kosong terlihat di /ai/assistant/health."""
+        try:
+            with self._build_lock:
                 stats = self.index.build(list(self.chunks.values()))
-                if stats["added"] or stats["updated"] or stats["deleted"]:
-                    logger.info("index KB disinkronkan dengan file data: %s", stats)
-            except Exception as exc:  # noqa: BLE001 - embedding gagal (salah konfigurasi, kuota, jaringan)
-                # Asisten tetap menjawab: teks chunk selalu dibaca dari file data, vektor lama tetap dipakai, dan bila
-                # index masih kosong pencarian memakai pencocokan leksikal saja (sama seperti search() saat embedding
-                # gagal). Index kosong terlihat di /ai/assistant/health; sinkronisasi dicoba lagi saat layanan start
-                logger.warning("index KB gagal disinkronkan (%s: %s); pencarian memakai vektor lama atau leksikal",
-                               type(exc).__name__, str(exc)[:200])
+            if stats["added"] or stats["updated"] or stats["deleted"]:
+                logger.info("index KB disinkronkan dengan data: %s", stats)
+        except Exception as exc:  # noqa: BLE001 - embedding gagal (salah konfigurasi, kuota, jaringan)
+            logger.warning("index KB gagal disinkronkan (%s: %s); pencarian memakai vektor lama atau leksikal",
+                           type(exc).__name__, str(exc)[:200])
+
+    def set_catalog(self, catalog: MenuCatalog, pajak_persen: Optional[int] = None, *, background: bool = True) -> None:
+        """Pakai menu terkini (dari backend). Teks chunk langsung diganti, jadi jawaban berikutnya sudah memakai harga
+        dan nama baru; index vektor disinkronkan di belakang (hanya chunk yang berubah di-embed ulang) agar pertanyaan
+        tidak menunggu panggilan embedding. Selama sinkronisasi, vektor lama tetap menunjuk id chunk yang sama."""
+        self.catalog = catalog
+        self.pajak_persen = pajak_persen
+        self.chunks = {c.id: c for c in build_chunks(self.settings, catalog, pajak_persen)}
+        if not background:
+            self.sync_index()
+            return
+        with self._sync_lock:
+            if self._sync_pending:
+                return  # sinkronisasi yang sedang antre akan membaca self.chunks terbaru
+            self._sync_pending = True
+        threading.Thread(target=self._sync_in_background, name="kb-sync", daemon=True).start()
+
+    def _sync_in_background(self) -> None:
+        with self._sync_lock:
+            self._sync_pending = False
+        self.sync_index()
 
     # ------------------------------------------------------------------ leksikal
     def lexical(self, query: str) -> dict[str, float]:
