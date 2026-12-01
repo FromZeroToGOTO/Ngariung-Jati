@@ -208,7 +208,7 @@ export default function HalamanDapur() {
 
 function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap, onBatal, onBatalItem }) {
   const terlambat = status !== "siap_saji" && umur > batas;
-  const bisaBatal = status !== "siap_saji";
+  // 1 Des: menu boleh dihapus di semua kolom, termasuk siap saji (mis. ternyata habis atau salah masak)
   return (
     <article
       className={"kartu-dapur" + (terlambat ? " kartu-dapur--terlambat" : "") + (baru ? " kartu-dapur--baru" : "")}
@@ -236,7 +236,7 @@ function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap
               {i.catatan && <small>{i.catatan}</small>}
               {i.dibatalkan && <small className="kartu-dapur__batal">Dibatalkan</small>}
             </span>
-            {bisaBatal && !i.dibatalkan && (
+            {!i.dibatalkan && (
               <button
                 type="button"
                 className="tombol tombol--hantu tombol--ikon kartu-dapur__x"
@@ -277,11 +277,9 @@ function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap
           </button>
         )}
         {status === "siap_saji" && <p className="kartu-dapur__tunggu">Menunggu diantar waiters</p>}
-        {bisaBatal && (
-          <button type="button" className="tautan tautan--netral kartu-dapur__batal-pesanan" onClick={onBatal} disabled={sibuk}>
-            Batalkan pesanan
-          </button>
-        )}
+        <button type="button" className="tautan tautan--netral kartu-dapur__batal-pesanan" onClick={onBatal} disabled={sibuk}>
+          Batalkan pesanan
+        </button>
       </div>
     </article>
   );
