@@ -1393,9 +1393,11 @@ konfirmasi di atas + `kembalian` (tidak disimpan), `lokasi: "kasir"`. **400** `U
 
 ### `GET /reports/daily?tanggal=2026-11-22`
 
-Jawaban berupa **file `.xlsx`** `laporan-harian-2026-11-22-SIMULASI.xlsx`, 4 sheet: Ringkasan, Tagihan,
-Pembayaran, Menu terjual (menu dibatalkan tidak dihitung). Baris pertama tiap sheet:
-**"LAPORAN SIMULASI — bukan transaksi keuangan nyata"**.
+Jawaban berupa **file `.xlsx`** `laporan-harian-2026-11-22-SIMULASI.xlsx`, 5 sheet: Ringkasan, Tagihan,
+Pembayaran, Menu terjual (menu dibatalkan tidak dihitung), dan Menu dihapus (1 Des: menu yang dihapus pada tanggal
+itu dari pesanan yang sudah masuk dapur, dengan kolom Waktu, Meja, Menu, Ukuran, Porsi, Nilai, Dihapus oleh, Alasan;
+"Dihapus oleh" = peran dan nama akun staf, atau "Tamu (HP)"). Ringkasan ikut memuat porsi dan nilai menu yang dihapus.
+Baris pertama tiap sheet: **"LAPORAN SIMULASI — bukan transaksi keuangan nyata"**.
 
 ---
 

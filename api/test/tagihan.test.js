@@ -11,7 +11,7 @@
  *   - atur ulang pembagian hanya sebelum ada yang dibayar
  *   - bayar QRIS di meja hanya untuk bagian milik kunjungan itu; bayar di kasir dengan kembalian
  *   - semua bagian berhasil -> lunas, survei terbuka, kunjungan bisa diselesaikan
- *   - laporan harian Excel 4 sheet bertanda SIMULASI
+ *   - laporan harian Excel 5 sheet bertanda SIMULASI (termasuk menu yang dihapus dan siapa yang menghapus)
  *   - pajak (pengaturan tagihan.pajak_persen): ditambahkan di atas subtotal, ikut dibagi, tarif dicatat di tagihan.
  *     Tes lain memakai pajak 0 supaya angkanya tetap sederhana; tes pajak menyalakannya sendiri.
  *
@@ -658,7 +658,7 @@ const ambilBiner = (res, selesai) => {
   res.on('end', () => selesai(null, Buffer.concat(potongan)));
 };
 
-test('laporan harian Excel: 4 sheet bertanda SIMULASI, isinya cocok dengan tagihan dan pembayaran', async () => {
+test('laporan harian Excel: 5 sheet bertanda SIMULASI, isinya cocok dengan tagihan, pembayaran, dan menu dihapus', async () => {
   const a = await siapDitagih('TG1', [
     ['paket', 2],
     ['nasi', 2],
@@ -666,6 +666,12 @@ test('laporan harian Excel: 4 sheet bertanda SIMULASI, isinya cocok dengan tagih
   const t = (await mintaTagihan(a.kunjungan.token, { metode_split: 'bagi_rata', jumlah_bagian: 2 })).body.data;
   await konfirmasi(a.kunjungan.token, t.bagian[0].id);
   await kasir.patch(`/payments/${t.bagian[1].id}/pay`, { metode: 'tunai_kasir', uang_diterima: 60000 });
+  // Meja lain: nasi disajikan tetapi tidak sampai ke meja, dihapus waiters
+  const b = await siapDitagih('TG2', [['nasi', 1]]);
+  const hapus = await sebagai('waiters').patch(`/orders/${b.pesanan.id}/items/${b.pesanan.items[0].id}/cancel`, {
+    alasan_batal: 'Tidak sampai ke meja',
+  });
+  assert.equal(hapus.status, 200, JSON.stringify(hapus.body));
 
   const tanggal = hariIniWib();
   const res = await kasir.get(`/reports/daily?tanggal=${tanggal}`).buffer(true).parse(ambilBiner);
@@ -677,7 +683,7 @@ test('laporan harian Excel: 4 sheet bertanda SIMULASI, isinya cocok dengan tagih
   await buku.xlsx.load(res.body);
   assert.deepEqual(
     buku.worksheets.map((w) => w.name),
-    ['Ringkasan', 'Tagihan', 'Pembayaran', 'Menu terjual'],
+    ['Ringkasan', 'Tagihan', 'Pembayaran', 'Menu terjual', 'Menu dihapus'],
   );
   for (const ws of buku.worksheets) assert.equal(ws.getCell('A1').value, PERINGATAN_SIMULASI, ws.name);
 
@@ -704,6 +710,12 @@ test('laporan harian Excel: 4 sheet bertanda SIMULASI, isinya cocok dengan tagih
     ['Uji TG Nasi', 2, 14000],
     ['Uji TG Paket', 2, 100000],
   ]);
+  const dihapus = buku
+    .getWorksheet('Menu dihapus')
+    .getRows(5, 500)
+    .filter((r) => r.getCell(2).value === 'TG2')
+    .map((r) => [3, 5, 6, 7, 8].map((k) => r.getCell(k).value));
+  assert.deepEqual(dihapus, [['Uji TG Nasi', 1, 7000, 'Waiters (TG waiters)', 'Tidak sampai ke meja']]);
 
   assert.equal((await kasir.get('/reports/daily').buffer(true).parse(ambilBiner)).status, 200, 'tanpa tanggal = hari ini');
   assert.equal((await kasir.get('/reports/daily?tanggal=2026-02-30')).status, 400);
