@@ -5,7 +5,7 @@ M03,Bakakak Ayam Kampung,makanan,Sedang|Besar,,Sedang=120000;Besar=125000,sesuai
 M04,Nila Bakar,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,sesuai ukuran,ekor,utama;ikan;bakar;pedas,lama,false,true,false,true,"Ikan nila dibakar dengan sambal. Ukuran Sedang kurang lebih 300 gr, Besar kurang lebih 750 gr.","Harga dari PIC 25 Nov 2026: ukuran Sedang (300 gr) 50.000, Besar (750 gr) 85.000"
 M05,Nila Cobek,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,sesuai ukuran,ekor,utama;ikan;cobek;pedas,lama,false,true,false,true,"Ikan nila dengan sambal cobek. Ukuran Sedang kurang lebih 300 gr, Besar kurang lebih 750 gr.","Harga dari PIC 25 Nov 2026: ukuran Sedang (300 gr) 50.000, Besar (750 gr) 85.000"
 M06,Nila Goreng,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,sesuai ukuran,ekor,utama;ikan;goreng,lama,false,false,false,true,"Ikan nila goreng. Ukuran Sedang kurang lebih 300 gr, Besar kurang lebih 750 gr.","Harga dari PIC 25 Nov 2026: ukuran Sedang (300 gr) 50.000, Besar (750 gr) 85.000"
-M07,Ayam Goreng Bawang,makanan,,25000,,,porsi,utama;ayam;goreng;gurih,normal,false,false,false,true,Ayam goreng berbumbu bawang,
+M07,Ayam Goreng Bawang,makanan,,25000,,,porsi,utama;ayam;goreng;gurih,normal,false,true,false,true,Ayam goreng berbumbu bawang,
 M08,Garang Asem,makanan,,32500,,,porsi,utama;ayam;kuah;asam,lama,false,false,false,true,"Ayam dimasak kuah asam, dibungkus daun",
 M09,Sate Sapi,makanan,,55000,,,10 tusuk,utama;sapi;bakar,normal,false,false,false,true,Sate sapi sepuluh tusuk,
 M10,Goreng Belut,makanan,,20000,,,porsi,utama;belut;goreng,normal,false,false,true,true,Belut goreng,
@@ -20,7 +20,7 @@ M18,Goreng Jengkol,makanan,,12500,,,porsi,sayur;goreng,cepat,false,false,false,t
 M19,Mendoan,makanan,,12000,,,4 pcs,camilan;tempe;goreng;vegetarian,cepat,false,false,false,true,"Tempe mendoan, satu porsi isi 4",Menu asli menulis 'Mendoan/Porsi (isi 4)'
 M20,Tempe Goreng,makanan,,10000,,,4 pcs,pendamping;tempe;goreng;vegetarian,cepat,false,false,false,true,"Tempe goreng, satu porsi isi 4",Menu asli menulis 'Tempe Goreng/Porsi (isi 4)'
 M21,Tahu Goreng,makanan,,10000,,,4 pcs,pendamping;tahu;goreng;vegetarian,cepat,false,false,false,true,"Tahu goreng, satu porsi isi 4",Menu asli menulis 'Tahu Goreng/Porsi (isi 4)'
-M22,Cimplung,makanan,,15000,,,4 pcs,camilan;perlu_dicek,cepat,false,false,false,true,"Cimplung singkong, satu porsi isi 4",Menu asli menulis 'Cimplung/Porsi (isi 4)'
+M22,Cimplung,makanan,,15000,,,4 pcs,camilan;perlu_dicek,cepat,false,true,false,true,"Cimplung singkong, satu porsi isi 4",Menu asli menulis 'Cimplung/Porsi (isi 4)'
 M23,Karedok,makanan,,20000,,,porsi,sayur;segar;vegetarian;pedas,cepat,false,true,false,true,Sayuran mentah dengan bumbu kacang,
 M24,Pencok Kacang,makanan,,17500,,,porsi,sayur;segar;vegetarian,cepat,false,false,false,true,Kacang panjang muda dengan bumbu,
 M25,Pencok Leunca,makanan,,17500,,,porsi,sayur;segar;vegetarian;pedas,cepat,false,false,false,true,Leunca dengan bumbu,
