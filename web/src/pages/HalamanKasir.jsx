@@ -214,9 +214,9 @@ export default function HalamanKasir() {
     await muat();
   }
 
-  async function kirimHapusMenu(alasan) {
+  async function kirimHapusMenu(alasan, kembalikanStok) {
     const { pesanan, item } = hapusMenu;
-    await api.patch(`/orders/${pesanan.id}/items/${item.id}/cancel`, { alasan_batal: alasan });
+    await api.patch(`/orders/${pesanan.id}/items/${item.id}/cancel`, { alasan_batal: alasan, kembalikan_stok: kembalikanStok });
     tampilkan(`${namaMenuPesanan(item)} dihapus dari meja ${pesanan.meja.join(" + ")}. Tagihan diminta lagi.`);
     setHapusMenu(null);
     await muat();

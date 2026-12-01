@@ -107,10 +107,10 @@ export default function HalamanDapur() {
     }
   }
 
-  async function kirimBatal(alasan) {
+  async function kirimBatal(alasan, kembalikanStok) {
     const { pesanan, item } = batal;
     const url = item ? `/orders/${pesanan.id}/items/${item.id}/cancel` : `/orders/${pesanan.id}/cancel`;
-    await api.patch(url, { alasan_batal: alasan });
+    await api.patch(url, { alasan_batal: alasan, kembalikan_stok: kembalikanStok });
     tampilkan(item ? `${namaMenu(item)} dibatalkan, waiters akan memberi tahu meja` : `Pesanan meja ${pesanan.meja.join(" + ")} dibatalkan`);
     setBatal(null);
     await muat();

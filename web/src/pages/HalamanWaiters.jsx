@@ -442,6 +442,7 @@ export default function HalamanWaiters() {
       {batalPreOrder && (
         <DialogBatalPesanan
           meja={batalPreOrder.meja}
+          pakaiStok={false}
           onTutup={() => setBatalPreOrder(null)}
           onKirim={async (alasan) => {
             await api.patch(`/orders/${batalPreOrder.id}/cancel`, { alasan_batal: alasan });

@@ -148,9 +148,12 @@ export default function HalamanCatatPesanan() {
     }
   }
 
-  async function kirimBatal(alasan) {
+  async function kirimBatal(alasan, kembalikanStok) {
     const { pesanan: p, item } = batal;
-    await api.patch(item ? `/orders/${p.id}/items/${item.id}/cancel` : `/orders/${p.id}/cancel`, { alasan_batal: alasan });
+    await api.patch(item ? `/orders/${p.id}/items/${item.id}/cancel` : `/orders/${p.id}/cancel`, {
+      alasan_batal: alasan,
+      kembalikan_stok: kembalikanStok,
+    });
     tampilkan(item ? `${namaMenuPesanan(item)} dibatalkan` : "Pesanan dibatalkan");
     setBatal(null);
     await muatPesanan();
