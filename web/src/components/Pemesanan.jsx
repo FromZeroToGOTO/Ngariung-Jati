@@ -221,7 +221,19 @@ export function DialogKeranjang({
 
 function BarisKeranjang({ baris, habis, onUbahJumlah, onUbahCatatan }) {
   const [bukaCatatan, setBukaCatatan] = useState(Boolean(baris.catatan));
+  const [baruDibuka, setBaruDibuka] = useState(false); // dibuka lewat "+ Catatan": kursor langsung di kolom
   const [teks, setTeks] = useState(baris.catatan);
+
+  // Keluar dari kolom: simpan catatan; kalau kosong, kolom kembali menjadi tombol "+ Catatan"
+  function simpanCatatan() {
+    const bersih = teks.trim();
+    onUbahCatatan(bersih);
+    setTeks(bersih);
+    if (!bersih) {
+      setBukaCatatan(false);
+      setBaruDibuka(false);
+    }
+  }
   const nama = baris.banyak_ukuran ? `${baris.nama_menu} (${baris.nama_varian})` : baris.nama_menu;
 
   return (
@@ -238,13 +250,21 @@ function BarisKeranjang({ baris, habis, onUbahJumlah, onUbahCatatan }) {
             value={teks}
             maxLength={200}
             onChange={(e) => setTeks(e.target.value)}
-            onBlur={() => onUbahCatatan(teks)}
+            onBlur={simpanCatatan}
+            autoFocus={baruDibuka}
             placeholder="Catatan, mis. tidak pedas"
             aria-label={`Catatan untuk ${nama}`}
             autoComplete="off"
           />
         ) : (
-          <button type="button" className="tautan keranjang__tambah-catatan" onClick={() => setBukaCatatan(true)}>
+          <button
+            type="button"
+            className="tautan keranjang__tambah-catatan"
+            onClick={() => {
+              setBukaCatatan(true);
+              setBaruDibuka(true);
+            }}
+          >
             + Catatan
           </button>
         )}
