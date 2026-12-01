@@ -26,7 +26,7 @@ import "./HalamanCatatPesanan.css";
 
 // Waiters mencatat pesanan untuk tamu yang perlu dibantu (FR-ORD-01..02): POST /orders.
 // Menu dan keranjang sama dengan QR meja (termasuk saran "sering dipesan bersama"), ditambah daftar
-// pesanan meja ini: batalkan yang belum dimasak, tandai disajikan yang sudah siap.
+// pesanan meja ini: hapus menu (sampai disajikan, selama tagihan belum dibayar; 1 Des), tandai disajikan yang sudah siap.
 
 const LABEL_STATUS = {
   diterima: "Diterima",
@@ -156,6 +156,9 @@ export default function HalamanCatatPesanan() {
   }
 
   const namaMeja = kunjungan?.meja.map((m) => m.nomor).join(" + ") ?? "";
+  // Sama dengan backend: menu boleh dihapus sampai disajikan, selama tagihan belum lunas atau sebagian dibayar
+  // (bisa_pesan bernilai false tepat pada keadaan itu)
+  const bisaHapus = (p) => bisaPesan && p.status !== "dibatalkan";
   const jumlahPesanan = pesanan?.filter((p) => p.status !== "dibatalkan").length ?? 0;
   const totalMeja = pesanan?.reduce((s, p) => s + p.total, 0) ?? 0;
 
@@ -254,7 +257,7 @@ export default function HalamanCatatPesanan() {
                         {i.dibatalkan && <small className="pesanan-staf__alasan">Dibatalkan: {i.alasan_batal}</small>}
                       </span>
                       <span className="angka">{formatRupiah(i.subtotal)}</span>
-                      {p.status === "diterima" && !i.dibatalkan ? (
+                      {bisaHapus(p) && !i.dibatalkan ? (
                         <button
                           type="button"
                           className="tombol tombol--hantu tombol--ikon"
@@ -272,7 +275,7 @@ export default function HalamanCatatPesanan() {
                 {p.alasan_batal && <p className="teks-redup">Alasan: {p.alasan_batal}</p>}
                 <footer className="pesanan-staf__kaki">
                   <span className="angka">{formatRupiah(p.total)}</span>
-                  {p.status === "diterima" && (
+                  {bisaHapus(p) && (
                     <button type="button" className="tautan tautan--netral" onClick={() => setBatal({ pesanan: p })}>
                       Batalkan pesanan
                     </button>
