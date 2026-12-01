@@ -27,7 +27,7 @@ import {
   tokenSah,
 } from './pesanan.service.js';
 import { bentukPreOrder } from './pre-order-antrean.js';
-import { kabarkanMenuStok, kunciUkuranMenu, kurangiStokPesanan } from './stok.service.js';
+import { kabarkanStok, kunciUkuranMenu, kurangiStokPesanan } from './stok.service.js';
 
 const PESAN_TIDAK_ANTRE = 'Pre-order hanya bisa selama masih menunggu giliran';
 
@@ -139,7 +139,7 @@ export const konfirmasiPreOrder = async (id, user) => {
     const mejaKunjungan = (await bacaMejaKunjungan([kunjunganTamu.table_id], trx)).get(kunjunganTamu.table_id) ?? [];
     return { pesanan: dikirim, isi: isiLama, meja: mejaKunjungan.map((m) => m.nomor), kunjungan: kunjunganTamu, tagihanDibukaUlang, stok };
   });
-  await kabarkanMenuStok(stok.menuBerubah);
+  await kabarkanStok(stok);
 
   if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, kunjungan.id, meja);
 

@@ -1991,6 +1991,8 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
 | `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking: { id, kode, status } }` (halaman booking mengambil ulang `GET /bookings`) |
 | `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
+| `stok:berubah` | reception, waiters, kitchen, cashier, manager | Stok porsi berubah (pesanan, batal, tambah/kurangi/habiskan, aktifkan) | `{ items: [ baris GET /stock ] }` |
+| `stok:peringatan` | kitchen, manager | Stok turun menyentuh ≤ 5 (`kritis`) atau 0 (`habis`), sekali per lewat batas | baris `GET /stock` + `peringatan: "kritis" \| "habis"` |
 | `menu:diubah` | menu, semua staf | Manager mengubah menu/ukuran (`PATCH /menu/:id`, `PATCH /menu-variants/:id`) | `{ menu_item_id, diperbarui }` → muat ulang `GET /menu` / `GET /public/menu` |
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah. Ke room kunjungan **juga** saat pesanan baru masuk dapur (QR, waiters, pre-order dikirim), supaya semua HP di meja itu memuat ulang daftar pesanan | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |

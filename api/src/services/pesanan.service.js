@@ -22,7 +22,7 @@ import { HttpError } from '../utils/http-error.js';
 import { emitTo, roomKunjungan, ROOM_STAF } from '../realtime/socket.js';
 import { formatNomorAntrean } from './antrean.service.js';
 import { bacaTagihanKunjungan, bukaUlangTagihan, kabarkanTagihanDibukaUlang } from './aturan-tagihan.js';
-import { kabarkanMenuStok, kembalikanStokBatal, kunciUkuranMenu, kurangiStokPesanan } from './stok.service.js';
+import { kabarkanStok, kembalikanStokBatal, kunciUkuranMenu, kurangiStokPesanan } from './stok.service.js';
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { bacaPanggilanTerbuka } from './panggilan-terbuka.js';
 import { bacaMenuBisaDiulas } from './ulasan-menu-dasar.js';
@@ -222,7 +222,7 @@ export const buatPesanan = async ({ qrToken, tokenKunjungan, idKunjungan, items,
   });
 
   const { pesanan, isi, meja, tagihanDibukaUlang, stok } = hasil;
-  await kabarkanMenuStok(stok.menuBerubah);
+  await kabarkanStok(stok);
   const nomorMeja = meja.map((m) => m.nomor);
   if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, pesanan.dining_session_id, nomorMeja);
   // Kabar ke dapur dan waiters setelah transaksi selesai (target tampil di KDS < 5 detik)
@@ -567,7 +567,7 @@ export const batalkanPesanan = async (id, alasan, user, { kembalikanStok = true 
       .returning('*');
     return { pesanan: baru, tagihanDibukaUlang, stok };
   });
-  await kabarkanMenuStok(stok.menuBerubah);
+  await kabarkanStok(stok);
 
   const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = { ...isiStatus(pesanan, meja), alasan_batal: pesanan.alasan_batal };
@@ -633,7 +633,7 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user, { kem
   });
 
   const { item, pesanan, totalBaru, tagihanDibukaUlang, stok } = hasil;
-  await kabarkanMenuStok(stok.menuBerubah);
+  await kabarkanStok(stok);
   const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = {
     item: { id: item.id, nama_menu: item.nama_menu, nama_varian: item.nama_varian, jumlah: item.jumlah },

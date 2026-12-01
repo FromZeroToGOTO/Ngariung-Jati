@@ -8,26 +8,34 @@
  *   - setiap perubahan tercatat di riwayat beserta siapa dan alasannya
  *   - pesanan masuk dapur mengurangi stok; melebihi sisa ditolak (pelanggan tanpa angka, staf dengan angka);
  *     stok 0 -> habis otomatis; menu batal mengembalikan stok, kecuali staf memilih tidak
+ *   - real-time: stok:berubah ke staf, stok:peringatan ke dapur saat turun menyentuh 5 dan saat habis
  *
  * Data uji: menu "Uji SK ...", meja SK1, akun sk_*, dihapus di akhir.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
+import { io as sambung } from 'socket.io-client';
 
 process.env.NODE_ENV = 'test';
 
 const { createApp } = await import('../src/app.js');
 const { db } = await import('../src/db/knex.js');
 const { env } = await import('../src/config/env.js');
-const { tingkatStok } = await import('../src/services/stok.service.js');
+const { tingkatStok, peringatanStok } = await import('../src/services/stok.service.js');
+const { initRealtime } = await import('../src/realtime/socket.js');
 
 const app = createApp();
 const PERAN = ['penerima_tamu', 'waiters', 'dapur', 'kasir', 'manager'];
 const tiket = {};
 const varian = {}; // nama -> id
 let meja; // { id, qr_token } meja SK1
+const semuaSoket = [];
+let server;
+let realtime;
+let alamat;
 
 const hapusDataUji = async () => {
   const idMeja = db('tables').where('nomor', 'like', 'SK%').select('id');
@@ -63,10 +71,18 @@ before(async () => {
   for (const x of v) varian[x.nama] = x.id;
   const [teh] = await db('menu_items').insert({ nama: 'Uji SK Teh', kategori: 'minuman', kelas_masak: 'cepat' }).returning('id');
   [{ id: varian.Teh }] = await db('menu_variants').insert({ menu_item_id: teh.id, nama: 'Reguler', harga: 5000 }).returning('id');
+  const [kecil] = await db('menu_variants').insert({ menu_item_id: m.id, nama: 'Kecil', harga: 30000 }).returning('id');
+  varian.Kecil = kecil.id;
+  server = http.createServer(app);
+  realtime = initRealtime(server);
+  await new Promise((selesai) => server.listen(0, selesai));
+  alamat = `http://localhost:${server.address().port}`;
   [meja] = await db('tables').insert({ nomor: 'SK1', area: 'indoor', kapasitas: 4, qr_token: `skqr${Date.now()}abcdefgh` }).returning(['id', 'qr_token']);
 });
 
 after(async () => {
+  for (const s of semuaSoket) s.disconnect();
+  await new Promise((selesai) => realtime.close(() => selesai()));
   await hapusDataUji();
   await db.destroy();
 });
@@ -217,4 +233,67 @@ test('pesanan mengurangi stok, melebihi sisa ditolak, stok 0 habis otomatis, bat
     ['pesanan', -1, 'waiters'],
     ['pesanan', -2, 'pelanggan'],
   ]);
+});
+
+// ------------------------------------------------------------------ real-time
+
+const hp = (auth) =>
+  new Promise((selesai, gagal) => {
+    const socket = sambung(alamat, { auth, transports: ['websocket'], reconnection: false, forceNew: true });
+    semuaSoket.push(socket);
+    socket.once('connect', () => selesai(socket));
+    socket.once('connect_error', gagal);
+  });
+const tungguEvent = (socket, nama, syarat = () => true, batasMs = 3000) =>
+  new Promise((selesai, gagal) => {
+    const pewaktu = setTimeout(() => {
+      socket.off(nama, cek);
+      gagal(new Error(`event ${nama} tidak datang`));
+    }, batasMs);
+    function cek(isi) {
+      if (!syarat(isi)) return;
+      clearTimeout(pewaktu);
+      socket.off(nama, cek);
+      selesai(isi);
+    }
+    socket.on(nama, cek);
+  });
+
+test('peringatan hanya saat turun menyentuh 5 atau 0, sekali per lewat batas', () => {
+  assert.deepEqual(
+    [
+      [6, 5],
+      [5, 4],
+      [9, 3],
+      [3, 0],
+      [0, 0],
+      [null, 4],
+      [null, 0],
+      [2, 8],
+      [20, 16],
+      [7, null],
+    ].map(([a, b]) => peringatanStok(a, b)),
+    ['kritis', null, 'kritis', 'habis', null, 'kritis', 'habis', null, null, null],
+  );
+});
+
+test('real-time: stok:berubah ke semua staf, stok:peringatan ke dapur di 5 dan saat habis', async () => {
+  const id = varian.Kecil;
+  const hpWaiters = await hp({ token: tiket.waiters });
+  const hpDapur = await hp({ token: tiket.dapur });
+  const cocok = (isi) => isi.menu_variant_id === id;
+
+  const berubah = tungguEvent(hpWaiters, 'stok:berubah', (isi) => isi.items.some((i) => i.menu_variant_id === id && i.stok === 6));
+  await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 6 });
+  const { items } = await berubah;
+  assert.equal(items.find((i) => i.menu_variant_id === id).tingkat, 'rendah');
+
+  const kritis = tungguEvent(hpDapur, 'stok:peringatan', cocok);
+  await dapur.patch(`/stock/${id}`, { aksi: 'kurangi', jumlah: 1, alasan: 'Uji peringatan' });
+  const isiKritis = await kritis;
+  assert.deepEqual([isiKritis.peringatan, isiKritis.stok, isiKritis.nama_menu], ['kritis', 5, 'Uji SK Nila']);
+
+  const habis = tungguEvent(hpDapur, 'stok:peringatan', (isi) => cocok(isi) && isi.peringatan === 'habis');
+  await dapur.patch(`/stock/${id}`, { aksi: 'habiskan', alasan: 'Uji peringatan' });
+  assert.equal((await habis).stok, 0);
 });

@@ -8,9 +8,12 @@
  *   - Semua staf boleh melihat; yang boleh mengubah hanya dapur dan manager. Kurangi dan habiskan wajib beralasan.
  *   - Setiap perubahan dicatat di `stock_logs` (siapa, kapan, berapa, alasan).
  *   - Pelanggan tidak pernah melihat angka stok.
+ *   - Real-time: `stok:berubah` ke semua staf; `stok:peringatan` ke dapur dan manager saat stok turun menyentuh
+ *     <= 5 (kritis) atau 0 (habis), sekali per lewat batas (tingkat 15 dan 10 cukup ditandai warna di web).
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
+import { emitTo, ROOM_MANAGER, ROOM_STAF } from '../realtime/socket.js';
 import { KATEGORI, kabarkanKetersediaan } from './menu.service.js';
 
 /** Batas peringatan, dari besar ke kecil */
@@ -134,7 +137,10 @@ export const ubahStok = async (id, { aksi, jumlah, alasan }, user) => {
     return { lama, baru };
   });
 
-  if (baru.tersedia !== lama.tersedia) await kabarkanKetersediaan(baru.menu_item_id);
+  await kabarkanStok({
+    menuBerubah: new Set(baru.tersedia !== lama.tersedia ? [baru.menu_item_id] : []),
+    perubahan: [{ menu_variant_id: baru.id, sebelum: lama.stok, sesudah: baru.stok }],
+  });
   return bentukStok(baru);
 };
 
@@ -283,7 +289,40 @@ export const kembalikanStokBatal = async (trx, idPesanan, items, pelaku) => {
   return hasil;
 };
 
-/** Kabar ketersediaan untuk menu yang berubah karena stok, setelah transaksi selesai */
-export const kabarkanMenuStok = async (menuBerubah) => {
+const SEMUA_STAF = Object.values(ROOM_STAF);
+
+/**
+ * Peringatan untuk satu perubahan: 'habis' saat turun ke 0, 'kritis' saat turun menyentuh <= 5, selain itu null.
+ * Stok yang baru mulai dihitung (sebelumnya null) dianggap turun dari tak terbatas.
+ */
+export const peringatanStok = (sebelum, sesudah) => {
+  if (sesudah === null || sesudah === undefined) return null;
+  const awal = sebelum ?? Infinity;
+  if (sesudah === 0 && awal > 0) return 'habis';
+  if (sesudah > 0 && sesudah <= BATAS_STOK.kritis && awal > BATAS_STOK.kritis) return 'kritis';
+  return null;
+};
+
+/**
+ * Kabar setelah transaksi selesai. `hasil` = { menuBerubah, perubahan } dari fungsi stok di atas:
+ *   - menu:ketersediaan untuk menu yang jadi habis / tersedia lagi (pelanggan, waiters, dapur)
+ *   - stok:berubah { items } ke semua staf (bentuk sama dengan GET /stock)
+ *   - stok:peringatan { ...item, peringatan } ke dapur dan manager saat lewat batas kritis atau habis
+ */
+export const kabarkanStok = async ({ menuBerubah = new Set(), perubahan = [] } = {}) => {
   for (const idMenu of menuBerubah) await kabarkanKetersediaan(idMenu);
+  if (perubahan.length === 0) return;
+
+  const baris = await kueriVarian().whereIn(
+    'v.id',
+    perubahan.map((p) => p.menu_variant_id),
+  );
+  const perId = new Map(baris.map((b) => [b.id, bentukStok(b)]));
+  emitTo([...SEMUA_STAF, ROOM_MANAGER], 'stok:berubah', { items: [...perId.values()] });
+
+  for (const p of perubahan) {
+    const peringatan = peringatanStok(p.sebelum, p.sesudah);
+    const item = perId.get(p.menu_variant_id);
+    if (peringatan && item) emitTo([ROOM_STAF.dapur, ROOM_MANAGER], 'stok:peringatan', { ...item, peringatan });
+  }
 };
