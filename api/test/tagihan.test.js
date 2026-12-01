@@ -605,6 +605,13 @@ test('daftar tagihan kasir dan struk pelanggan', async () => {
   const struk = (await request(app).get(`/api/v1/public/sessions/${a.kunjungan.token}/bill`)).body.data;
   assert.equal(struk.total, 150000);
   assert.deepEqual(struk.rincian, [{ nama_menu: 'Uji TG Paket', nama_varian: 'Reguler', harga_satuan: 50000, jumlah: 3, subtotal: 150000 }]);
+  // Menu yang dihapus tetap terlihat di tagihan beserta siapa yang menghapus (1 Des), tetapi tidak dijumlahkan
+  assert.deepEqual(
+    struk.menu_dihapus.map(({ waktu_batal: _w, ...m }) => m),
+    [{ nama_menu: 'Uji TG Nasi', nama_varian: 'Reguler', jumlah: 1, subtotal: 7000, alasan_batal: 'Habis', dibatalkan_peran: 'dapur' }],
+  );
+  const kartuKasir = (await kasir.get('/bills?status=belum_lunas&limit=100')).body.data.items.find((t) => t.nomor === struk.nomor);
+  assert.equal(kartuKasir.menu_dihapus.length, 1, 'kartu tagihan kasir juga membawa menu yang dihapus');
   assert.equal(struk.bagian.length, 2);
 
   const daftar = (await kasir.get('/bills?limit=100')).body.data;

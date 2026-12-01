@@ -47,6 +47,45 @@ const bacaItemTertagih = (koneksi, idKunjungan) =>
     .orderBy('i.id')
     .select('i.id', 'i.nama_menu', 'i.nama_varian', 'i.harga_satuan', 'i.jumlah');
 
+/**
+ * Menu yang dihapus (tidak ditagih) per kunjungan, untuk tanda di tagihan (1 Des): menu yang dibatalkan satu per satu
+ * dan menu dari pesanan yang dibatalkan seluruhnya. Map idKunjungan -> [{ nama_menu, nama_varian, jumlah, subtotal,
+ * alasan_batal, dibatalkan_peran, waktu_batal }], urut waktu batal.
+ */
+const bacaMenuDihapus = async (koneksi, idKunjungan) => {
+  const hasil = new Map(idKunjungan.map((id) => [id, []]));
+  if (idKunjungan.length === 0) return hasil;
+  const baris = await koneksi('order_items as i')
+    .join('orders as o', 'o.id', 'i.order_id')
+    .whereIn('o.dining_session_id', idKunjungan)
+    .where((q) => q.where('i.dibatalkan', true).orWhere('o.status', 'dibatalkan'))
+    .select(
+      'o.dining_session_id',
+      'i.id',
+      'i.nama_menu',
+      'i.nama_varian',
+      'i.jumlah',
+      'i.harga_satuan',
+      koneksi.raw('CASE WHEN i.dibatalkan THEN i.alasan_batal ELSE o.alasan_batal END AS alasan_batal'),
+      koneksi.raw('CASE WHEN i.dibatalkan THEN i.dibatalkan_peran ELSE o.dibatalkan_peran END AS dibatalkan_peran'),
+      koneksi.raw('CASE WHEN i.dibatalkan THEN i.waktu_batal ELSE o.waktu_batal END AS waktu_batal'),
+    )
+    // waktu_batal = alias kolom di atas (Postgres membolehkan alias di ORDER BY)
+    .orderByRaw('waktu_batal ASC, i.id ASC');
+  for (const b of baris) {
+    hasil.get(b.dining_session_id).push({
+      nama_menu: b.nama_menu,
+      nama_varian: b.nama_varian,
+      jumlah: b.jumlah,
+      subtotal: b.harga_satuan * b.jumlah,
+      alasan_batal: b.alasan_batal,
+      dibatalkan_peran: b.dibatalkan_peran,
+      waktu_batal: b.waktu_batal,
+    });
+  }
+  return hasil;
+};
+
 const tidakValid = (errors) => HttpError.badRequest('Input tidak valid', errors);
 
 export const KUNCI_PAJAK = 'tagihan.pajak_persen';
@@ -288,10 +327,11 @@ export const lihatTagihanPublik = async (token) => {
   const tagihan = await db('bills').where({ dining_session_id: kunjungan.id }).first();
   if (!tagihan) throw HttpError.notFound('Tagihan belum dibuat');
 
-  const [pembayaran, items, meja] = await Promise.all([
+  const [pembayaran, items, meja, dihapus] = await Promise.all([
     bacaPembayaranAktif(db, tagihan.id),
     bacaItemTertagih(db, kunjungan.id),
     nomorMeja(kunjungan.id),
+    bacaMenuDihapus(db, [kunjungan.id]),
   ]);
   // Dibuka ulang karena pesanan tambahan: belum ada yang bisa dibayar sampai tagihan diminta lagi
   if (tagihan.status !== 'lunas' && pembayaran.length === 0) throw HttpError.notFound('Tagihan belum dibuat');
@@ -306,6 +346,7 @@ export const lihatTagihanPublik = async (token) => {
   return {
     ...bentukTagihan(tagihan, pembayaran, meja),
     rincian: [...struk.values()].map((r) => ({ ...r, subtotal: r.harga_satuan * r.jumlah })),
+    menu_dihapus: dihapus.get(kunjungan.id),
   };
 };
 
@@ -395,9 +436,11 @@ export const daftarTagihan = async ({ status = 'belum_lunas', tanggal, page, lim
     .select('b.*', 'k.table_id');
 
   const idTagihan = baris.map((b) => b.id);
-  const [pembayaran, meja] = await Promise.all([
+  const idKunjungan = [...new Set(baris.map((b) => b.dining_session_id))];
+  const [pembayaran, meja, dihapus] = await Promise.all([
     idTagihan.length ? db('payments').whereIn('bill_id', idTagihan).whereNot('status', 'dibatalkan') : [],
-    bacaNomorMejaKunjungan([...new Set(baris.map((b) => b.dining_session_id))]),
+    bacaNomorMejaKunjungan(idKunjungan),
+    bacaMenuDihapus(db, idKunjungan),
   ]);
   return {
     // dining_session_id (khusus staf): kasir bisa mengatur ulang pembagian dan menyelesaikan kunjungan dari kartu tagihan
@@ -408,6 +451,8 @@ export const daftarTagihan = async ({ status = 'belum_lunas', tanggal, page, lim
         meja.get(b.dining_session_id) ?? [],
       ),
       dining_session_id: b.dining_session_id,
+      // Menu yang dihapus (tidak ditagih) beserta siapa yang menghapus, untuk tanda di kartu tagihan kasir
+      menu_dihapus: dihapus.get(b.dining_session_id) ?? [],
     })),
     meta: { page, limit, total },
   };

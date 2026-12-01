@@ -328,7 +328,7 @@ export const lihatKunjunganPublik = async (token) => {
         subtotal: i.harga_satuan * i.jumlah,
         catatan: i.catatan,
         dibatalkan: i.dibatalkan,
-        ...(i.dibatalkan && { alasan_batal: i.alasan_batal }),
+        ...(i.dibatalkan && { alasan_batal: i.alasan_batal, dibatalkan_peran: i.dibatalkan_peran }),
       }));
     const batal = p.status === 'dibatalkan';
     return {
@@ -336,7 +336,7 @@ export const lihatKunjunganPublik = async (token) => {
       sumber: p.sumber,
       status: p.status,
       waktu_masuk_dapur: p.waktu_masuk_dapur,
-      ...(batal && { alasan_batal: p.alasan_batal }),
+      ...(batal && { alasan_batal: p.alasan_batal, dibatalkan_peran: p.dibatalkan_peran }),
       catatan: p.catatan,
       items,
       total: batal ? 0 : items.filter((i) => !i.dibatalkan).reduce((s, i) => s + i.subtotal, 0),
@@ -701,7 +701,7 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
           subtotal: i.harga_satuan * i.jumlah,
           catatan: i.catatan,
           dibatalkan: i.dibatalkan,
-          ...(i.dibatalkan && { alasan_batal: i.alasan_batal }),
+          ...(i.dibatalkan && { alasan_batal: i.alasan_batal, dibatalkan_peran: i.dibatalkan_peran }),
         }));
       const a = antreanPerId.get(p.queue_entry_id);
       return {
@@ -718,7 +718,7 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
         waktu_masuk_dapur: p.waktu_masuk_dapur,
         waktu_siap: p.waktu_siap,
         waktu_disajikan: p.waktu_disajikan,
-        ...(p.status === 'dibatalkan' && { alasan_batal: p.alasan_batal }),
+        ...(p.status === 'dibatalkan' && { alasan_batal: p.alasan_batal, dibatalkan_peran: p.dibatalkan_peran }),
         items,
         total: p.status === 'dibatalkan' ? 0 : items.filter((i) => !i.dibatalkan).reduce((s, i) => s + i.subtotal, 0),
       };

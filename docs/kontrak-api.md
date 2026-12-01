@@ -1009,7 +1009,7 @@ yang dibayar, pesanan tetap masuk dan tagihan **dibuka ulang** (bagian H).
         "id": 57, "sumber": "qr_meja", "status": "dimasak", "waktu_masuk_dapur": "2026-11-22T05:41:00.000Z",
         "items": [
           { "id": 101, "nama_menu": "Bakakak Ayam Kampung", "nama_varian": "Sedang", "jumlah": 1, "subtotal": 120000, "dibatalkan": false },
-          { "id": 103, "nama_menu": "Goreng Belut", "nama_varian": "Reguler", "jumlah": 1, "subtotal": 20000, "dibatalkan": true, "alasan_batal": "Habis" }
+          { "id": 103, "nama_menu": "Goreng Belut", "nama_varian": "Reguler", "jumlah": 1, "subtotal": 20000, "dibatalkan": true, "alasan_batal": "Habis", "dibatalkan_peran": "dapur" }
         ],
         "total": 120000
       }
@@ -1021,7 +1021,9 @@ yang dibayar, pesanan tetap masuk dan tagihan **dibuka ulang** (bagian H).
   }
 }
 ```
-Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. `bisa_minta_tagihan` true kalau
+Menu/pesanan yang dibatalkan tetap tampil (dicoret) tetapi **tidak dihitung**. Yang dibatalkan membawa `alasan_batal`
+dan `dibatalkan_peran` (1 Des, migration 012: `pelanggan` / `waiters` / `dapur` / `kasir` / `manager` / `sistem`, atau
+`null` untuk data lama), supaya HP tamu bisa menulis "dihapus oleh dapur". `bisa_minta_tagihan` true kalau
 semua pesanan sudah `disajikan`/`dibatalkan` dan tidak ada pre-order yang menunggu dikirim ke dapur
 (`pre_order_menunggu`: pre-order dari waiting list belum masuk daftar `pesanan` sampai dikirim). `bisa_survei` true setelah lunas, maks 24 jam, belum diisi.
 `survei_terisi` true kalau survei kunjungan ini sudah dikirim (HP menampilkan terima kasih, bukan formulir).
@@ -1197,7 +1199,8 @@ Filter: `?status=`, `?dining_session_id=`, `?tanggal=`, `?sumber=`. Dibagi per h
 dapur ditambah harga, total, dan nama staf pencatat. Pre-order membawa
 `"antrean": { "id": 31, "nomor": "A034", "nama": "Sari", "status": "duduk", "jumlah_orang": 2 }`; selama belum
 dikirim ke dapur, `meja` diambil dari kunjungan antreannya (kosong kalau tamunya belum duduk). Daftar pre-order
-yang perlu dikirim waiters: `?status=pre_order`.
+yang perlu dikirim waiters: `?status=pre_order`. Menu dan pesanan yang dibatalkan membawa `alasan_batal` dan
+`dibatalkan_peran`, sama dengan `GET /public/sessions/:token`.
 
 ### `POST /public/queue/:token/pre-order` (minggu 3)
 
@@ -1344,6 +1347,15 @@ Tiga cara bagi:
 Sama dengan jawaban 201, ditambah rincian menu seperti struk. **404** `Tagihan belum dibuat` (juga untuk tagihan
 yang dibuka ulang karena pesanan tambahan).
 
+`menu_dihapus` (1 Des): menu kunjungan ini yang dihapus dan **tidak ditagih**, untuk ditampilkan dicoret dengan tanda
+siapa yang menghapus. Termasuk menu dari pesanan yang dibatalkan seluruhnya. Urut waktu dihapus.
+```json
+"menu_dihapus": [
+  { "nama_menu": "Nila Bakar", "nama_varian": "Sedang", "jumlah": 1, "subtotal": 50000,
+    "alasan_batal": "Tidak sampai ke meja", "dibatalkan_peran": "kasir", "waktu_batal": "2026-12-01T06:40:00.000Z" }
+]
+```
+
 ### `POST /public/sessions/:token/payments/:id/confirm`
 
 "Saya sudah bayar (simulasi)" di meja. Tanpa body. Alamat memakai token kunjungan supaya id pembayaran
@@ -1366,7 +1378,8 @@ yang dibuka ulang karena pesanan tambahan).
 Filter `?status=belum_lunas` (bawaan), `?tanggal=`. Dibagi per halaman. Item: `id, nomor, meja, subtotal,
 pajak_persen, pajak, total,
 terbayar, sisa, metode_split, jumlah_bagian, status, waktu_dibuat, waktu_lunas, dining_session_id`, dan
-`bagian` (bagian aktif, sama dengan jawaban 201) supaya kasir bisa langsung menerima pembayaran. `belum_lunas`
+`bagian` (bagian aktif, sama dengan jawaban 201) supaya kasir bisa langsung menerima pembayaran, dan `menu_dihapus`
+(sama dengan `GET /public/sessions/:token/bill`). `belum_lunas`
 tidak memuat tagihan yang dibuka ulang (belum bisa dibayar; mejanya tampil sebagai kunjungan yang belum ditagih).
 
 ### `PATCH /payments/:id/pay`
