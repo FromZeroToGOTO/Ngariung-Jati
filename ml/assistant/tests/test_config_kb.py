@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from sumping_ai.assistant.guardrails import check_clock_times
+from sumping_ai.assistant.guardrails import check_clock_times, check_promo
 from sumping_ai.config import ConfigError, load_settings
 from sumping_ai.kb.build_index import KnowledgeIndex, build_chunks, info_chunks
 from sumping_ai.kb.menu import MenuCatalog, category_label, format_rupiah, parse_variant_prices, variant_label
@@ -220,6 +220,49 @@ def test_pin_question_finds_ordering_topic(retriever):
     assert "info:cara-memesan" in retriever.lexical("lupa PIN meja")
     assert "PIN 4 angka" in retriever.chunks["info:cara-memesan"].text
     assert "info:cara-memesan" not in retriever.lexical("pintunya sebelah mana")  # "pintu" bukan "pin"
+
+
+@pytest.mark.parametrize("question, topic", [
+    # Fitur pelanggan yang ditambahkan tim 30 Nov–1 Des (pajak, hapus menu, panggil pelayan, ulasan menu) dan
+    # pre-order yang sudah ada sejak minggu 1 tetapi belum dijelaskan di KB.
+    ("Harganya sudah termasuk pajak belum?", "pajak-dan-biaya-tambahan"),
+    ("ada service charge?", "pajak-dan-biaya-tambahan"),
+    ("saya salah pencet, bisa hapus menu?", "menghapus-atau-membatalkan-pesanan"),
+    ("gimana cara batalin pesanan?", "menghapus-atau-membatalkan-pesanan"),
+    ("cara panggil pelayan gimana?", "memanggil-pelayan"),
+    ("di mana kasih ulasan menu?", "survei-dan-ulasan-menu"),
+    ("bisa pre-order sambil antre?", "pesan-sambil-antre-pre-order"),
+    ("bakakak cukup untuk berapa orang?", "porsi-untuk-rombongan"),
+])
+def test_new_customer_features_find_their_topic(retriever, question, topic):
+    assert f"info:{topic}" in retriever.chunks  # slug judul di restaurant_info.md sama dengan kunci TOPIC_KEYWORDS
+    assert f"info:{topic}" in retriever.lexical(question)
+
+
+def test_cancel_order_keywords_do_not_catch_booking_or_queue(retriever):
+    for question in ("bisa batal booking?", "cara membatalkan antrean", "nggak jadi datang, gimana?"):
+        assert "info:menghapus-atau-membatalkan-pesanan" not in retriever.lexical(question)
+
+
+def test_every_topic_keyword_slug_exists(retriever):
+    assert {f"info:{slug}" for slug in TOPIC_KEYWORDS} <= set(retriever.chunks)
+
+
+def test_info_chunks_pass_output_guardrails(settings):
+    # Teks KB dikutip LLM apa adanya: jam di luar data real-time dan angka persen (dianggap promo) akan ditolak.
+    for chunk in info_chunks(settings.restaurant_info_path):
+        assert check_clock_times(chunk.text) == [], chunk.id
+        assert check_promo(chunk.text) == [], chunk.id
+
+
+def test_booking_and_best_seller_follow_pic_answers(settings):
+    chunks = {c.id: c for c in info_chunks(settings.restaurant_info_path)}
+    booking = chunks["info:booking"].text
+    assert "BELUM_DIKONFIRMASI" not in booking and "libur nasional" in booking and "tidak menerima booking" in booking
+    best = chunks["info:menu-andalan-dan-terlaris"].text
+    assert "Cimplung" in best and "Ayam Goreng Bawang" in best  # jawaban PIC no. 8 (docs/info-pic.md)
+    catalog = MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
+    assert {i.nama for i in catalog.items if i.terlaris} >= {"Cimplung", "Ayam Goreng Bawang", "Bakakak Ayam Kampung"}
 
 
 def test_retriever_returns_empty_below_threshold(retriever):
