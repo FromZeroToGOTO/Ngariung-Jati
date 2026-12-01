@@ -169,6 +169,19 @@ test('nonaktifkan: stok kembali tidak dihitung (tanpa batas)', async () => {
   assert.equal(await barisStok(id), undefined, 'tidak tampil lagi di daftar stok');
   const [log] = (await dapur.get(`/stock/logs?menu_variant_id=${id}`)).body.data.items;
   assert.deepEqual([log.jenis, log.stok_setelah], ['nonaktifkan', null]);
+
+  // Berhenti dihitung saat stok 0 = tanpa batas: ukuran itu bisa dipesan lagi
+  await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 0 });
+  assert.equal((await db('menu_variants').where({ id }).first('tersedia')).tersedia, false, 'stok awal 0 -> habis');
+  const lepas = await dapur.patch(`/stock/${id}`, { aksi: 'nonaktifkan' });
+  assert.deepEqual([lepas.body.data.stok, lepas.body.data.tersedia], [null, true]);
+
+  // Habis yang ditandai manual saat stok masih ada tidak ikut berubah
+  await dapur.patch(`/stock/${id}`, { aksi: 'aktifkan', jumlah: 5 });
+  await db('menu_variants').where({ id }).update({ tersedia: false });
+  const manual = await dapur.patch(`/stock/${id}`, { aksi: 'nonaktifkan' });
+  assert.equal(manual.body.data.tersedia, false);
+  await db('menu_variants').where({ id }).update({ tersedia: true });
 });
 
 // ------------------------------------------------------------------ pesanan dan stok

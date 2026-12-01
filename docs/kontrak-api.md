@@ -1872,7 +1872,7 @@ dihitung (`stok: null`), untuk memilih ukuran yang mau dihitung.
 | `aksi` | Body | Hasil |
 |---|---|---|
 | `aktifkan` | `jumlah` 0–1000 (stok awal) | Mulai dihitung. **409** kalau sudah dihitung |
-| `nonaktifkan` | — | Berhenti dihitung, `stok` kosong lagi |
+| `nonaktifkan` | — | Berhenti dihitung, `stok` kosong lagi (tanpa batas). Kalau stoknya sedang 0, ukuran itu bisa dipesan lagi; habis yang ditandai manual tidak diubah |
 | `tambah` | `jumlah` 1–1000, `alasan` opsional | Stok bertambah |
 | `kurangi` | `jumlah` 1–1000, `alasan` wajib (3–200) | **409** `Stok <menu> (<ukuran>) tinggal <n>` kalau melebihi sisa |
 | `habiskan` | `alasan` wajib (3–200) | Langsung 0, mis. "Dagingnya busuk" |

@@ -5,6 +5,8 @@
  *   - `menu_variants.stok` NULL = stok tidak dihitung (tanpa batas). Hanya ukuran yang diaktifkan yang dihitung.
  *   - Tingkat peringatan: sisa <= 15 `menipis`, <= 10 `rendah`, <= 5 `kritis`, 0 `habis` (warna berbeda di web).
  *   - Stok 0 -> ukuran itu otomatis `tersedia = false` (habis). Stok diisi lagi (aktifkan/tambah) -> `tersedia = true`.
+ *   - Berhenti dihitung (nonaktifkan) = tanpa batas: kalau stoknya sedang 0, ukuran itu bisa dipesan lagi (1 Des).
+ *     Habis yang ditandai manual saat stok masih ada tidak diubah.
  *   - Semua staf boleh melihat; yang boleh mengubah hanya dapur dan manager. Kurangi dan habiskan wajib beralasan.
  *   - Setiap perubahan dicatat di `stock_logs` (siapa, kapan, berapa, alasan).
  *   - Pelanggan tidak pernah melihat angka stok.
@@ -118,10 +120,12 @@ export const ubahStok = async (id, { aksi, jumlah, alasan }, user) => {
       [stokBaru, perubahan] = [lama.stok - jumlah, -jumlah];
     } else [stokBaru, perubahan] = [0, -lama.stok]; // habiskan
 
-    // Stok 0 -> habis otomatis; diisi (aktifkan/tambah) -> bisa dipesan lagi. Kurangi yang masih > 0 tidak mengubah
+    // Stok 0 -> habis otomatis; diisi (aktifkan/tambah) -> bisa dipesan lagi. Kurangi yang masih > 0 tidak mengubah.
+    // Berhenti dihitung saat stok 0 -> tanpa batas, jadi bisa dipesan lagi
     let tersedia = lama.tersedia;
     if (stokBaru === 0) tersedia = false;
     else if (stokBaru > 0 && ['aktifkan', 'tambah'].includes(aksi)) tersedia = true;
+    else if (aksi === 'nonaktifkan' && lama.stok === 0) tersedia = true;
 
     await trx('menu_variants').where({ id }).update({ stok: stokBaru, tersedia, updated_at: trx.fn.now() });
     await trx('stock_logs').insert({
