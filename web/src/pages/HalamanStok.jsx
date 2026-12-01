@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { AngkaKartu, Kosong } from "../components/DasborStaf";
+import DialogAturStok from "../components/DialogAturStok";
 import DialogUbahStok from "../components/DialogUbahStok";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
@@ -30,6 +31,7 @@ export default function HalamanStok() {
   const { tampilkan } = useToast();
   const bisaUbah = PERAN_UBAH.has(user?.peran);
   const [ubahStok, setUbahStok] = useState(null); // { item, aksi }
+  const [bukaAtur, setBukaAtur] = useState(false);
   const [data, setData] = useState(null); // { items, ringkasan }
   const [galat, setGalat] = useState("");
   const [saring, setSaring] = useState("semua");
@@ -70,6 +72,14 @@ export default function HalamanStok() {
 
   return (
     <KerangkaStaf
+      aksi={
+        bisaUbah && (
+          <button type="button" className="tombol tombol--garis" onClick={() => setBukaAtur(true)}>
+            <Ikon nama="gerigi" />
+            Atur menu yang dihitung
+          </button>
+        )
+      }
       judul="Stok"
       keterangan={
         <>
@@ -110,7 +120,9 @@ export default function HalamanStok() {
       {data === null ? (
         <span className="kerangka-muat" style={{ display: "block", height: 220, borderRadius: 16 }} />
       ) : data.items.length === 0 ? (
-        <Kosong judul="Belum ada menu yang dihitung stoknya">Dapur atau manager bisa mulai menghitung stok per ukuran menu</Kosong>
+        <Kosong judul="Belum ada menu yang dihitung stoknya">
+          {bisaUbah ? "Tekan Atur menu yang dihitung untuk mulai menghitung stok" : "Dapur atau manager bisa mulai menghitung stok per ukuran menu"}
+        </Kosong>
       ) : perKategori.length === 0 ? (
         <Kosong judul={saring === "habis" ? "Tidak ada yang habis" : "Tidak ada stok yang menipis"} />
       ) : (
@@ -159,6 +171,16 @@ export default function HalamanStok() {
             </ul>
           </section>
         ))
+      )}
+
+      {bukaAtur && (
+        <DialogAturStok
+          onBerubah={(pesan) => {
+            tampilkan(pesan);
+            void muat();
+          }}
+          onTutup={() => setBukaAtur(false)}
+        />
       )}
 
       {ubahStok && (
