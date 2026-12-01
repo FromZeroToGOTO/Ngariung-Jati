@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import AsistenChat from "./AsistenChat";
 import Ikon from "./Ikon";
 import LogoSumping from "./LogoSumping";
@@ -21,6 +22,16 @@ export default function KerangkaPelanggan({
   konteksAsisten,
   children,
 }) {
+  // Judul tab mengikuti halaman, mis. "Menu · Sumping.ai" (label lebih singkat dari judul besar)
+  const judulTab = label ?? judul;
+  useEffect(() => {
+    const sebelumnya = document.title;
+    if (typeof judulTab === "string" && judulTab) document.title = `${judulTab} · Sumping.ai`;
+    return () => {
+      document.title = sebelumnya;
+    };
+  }, [judulTab]);
+
   return (
     <div className={"pelanggan" + (tengah ? " pelanggan--tengah" : "") + (asisten ? " pelanggan--asisten" : "")}>
       <header className="pelanggan__panel">

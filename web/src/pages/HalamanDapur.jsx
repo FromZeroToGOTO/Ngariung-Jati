@@ -76,7 +76,8 @@ export default function HalamanDapur() {
   const jumlahDiterima = data?.diterima.length ?? 0;
   useEffect(() => {
     const asli = document.title;
-    if (jumlahDiterima > 0) document.title = `(${jumlahDiterima}) Kitchen Display`;
+    // Judul dari KerangkaStaf ("Kitchen Display · Dapur") diberi angka di depan
+    if (jumlahDiterima > 0) document.title = `(${jumlahDiterima}) ${asli}`;
     return () => {
       document.title = asli;
     };

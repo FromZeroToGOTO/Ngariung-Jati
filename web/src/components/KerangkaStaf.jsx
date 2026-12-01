@@ -53,6 +53,16 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
   const refTombolMenu = useRef(null);
   const refTutupLaci = useRef(null);
   const refKembalikanFokus = useRef(false);
+  const namaPeran = NAMA_PERAN[user?.peran];
+
+  // Judul tab mengikuti halaman dan peran, mis. "Pesanan · Waiters", supaya beberapa tab mudah dibedakan
+  useEffect(() => {
+    const sebelumnya = document.title;
+    document.title = [judul, namaPeran].filter(Boolean).join(" · ");
+    return () => {
+      document.title = sebelumnya;
+    };
+  }, [judul, namaPeran]);
 
   // Halaman staf baru dibuka (dari menu yang menempel, atau sesudah login): mulai dari atas, tidak mewarisi
   // posisi scroll halaman sebelumnya
