@@ -139,6 +139,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /public/queue/:token/pre-order` | 10 kali dalam 10 menit per antrean |
 | `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
 | `POST /public/sessions/:token/call-waiter` | 5 kali dalam 10 menit per kunjungan (semua HP di meja itu berbagi jatah) |
+| `PATCH /public/sessions/:token/orders/:id/items/:itemId/cancel` | 10 kali dalam 10 menit per kunjungan |
 | `POST /public/sessions/:token/menu-reviews` | 10 kali dalam 10 menit per kunjungan |
 
 ### Pola yang dipakai berulang
@@ -198,6 +199,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | F | `POST /public/tables/:qr_token/orders` | 🌐 (`session_token`) | W | 2 |
 | F | `GET /public/sessions/:token` | 🌐 | W | 2 |
 | F | `POST /public/sessions/:token/call-waiter` | 🌐 | T | 4 |
+| F | `PATCH /public/sessions/:token/orders/:id/items/:itemId/cancel` | 🌐 | T | 4 |
 | F | `POST /public/recommendations` | 🌐 | W | 2 |
 | G | `POST /orders` | W M | W | 2 |
 | G | `GET /orders` | W D K M | W | 2 |
@@ -1030,6 +1032,23 @@ kembali true setelah semua pesanan disajikan. `bisa_pesan` false setelah lunas a
 `menu_bisa_diulas`: menu yang dipesan (tidak dibatalkan) dan belum diulas, selama boleh mengulas (setelah lunas, maks
 24 jam; bagian I); selain itu `[]`. Satu baris per menu walau dipesan dalam beberapa ukuran.
 **404** `Kunjungan tidak ditemukan`.
+
+### `PATCH /public/sessions/:token/orders/:id/items/:itemId/cancel`
+
+```json
+{ "alasan_batal": "Salah pencet" }
+```
+Pelanggan menghapus satu menu dari HP meja (1 Des). `alasan_batal` hanya `Salah pencet` atau `Tidak jadi`.
+Hanya selama pesanan masih `diterima` (belum dimasak) dan pesanan itu milik kunjungan ini. Jawaban dan kabar
+real-time sama dengan `PATCH /orders/:id/items/:itemId/cancel`; `dibatalkan_peran = pelanggan`, dan menu ini
+tidak masuk daftar "Perlu disampaikan" waiters (pelanggan sendiri yang membatalkan).
+
+| Kode | Kapan | `message` |
+|---|---|---|
+| 400 | Alasan bukan pilihan | — |
+| 404 | Token salah, atau pesanan bukan milik kunjungan ini | `Kunjungan tidak ditemukan` / `Pesanan tidak ditemukan` |
+| 409 | Sudah dimasak (frontend menampilkan tombol Panggil pelayan) | `Menu sudah mulai dimasak. Panggil pelayan kalau ingin membatalkannya` |
+| 409 | Kunjungan selesai | `Kunjungan sudah selesai` |
 
 ### `POST /public/sessions/:token/call-waiter`
 

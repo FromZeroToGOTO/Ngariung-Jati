@@ -391,6 +391,9 @@ const TRANSISI = {
   siap_saji: { disajikan: 'waiters' },
 };
 
+/** Pesan untuk pelanggan yang mencoba membatalkan menu yang sudah mulai dimasak */
+export const PESAN_SUDAH_DIMASAK = 'Menu sudah mulai dimasak. Panggil pelayan kalau ingin membatalkannya';
+
 /**
  * Status yang masih boleh dibatalkan, per peran (kontrak G "PATCH /orders/:id/cancel").
  * Keputusan tim 1 Des: waiters, dapur, kasir, dan manager boleh menghapus menu sampai `disajikan` (habis, tidak
@@ -398,6 +401,8 @@ const TRANSISI = {
  */
 const SEMUA_STATUS_AKTIF = ['pre_order', 'diterima', 'dimasak', 'siap_saji', 'disajikan'];
 const BOLEH_BATAL = {
+  // Pelanggan dari HP meja: hanya selama dapur belum mulai memasak (salah pencet, tidak jadi)
+  pelanggan: ['diterima'],
   waiters: SEMUA_STATUS_AKTIF,
   dapur: SEMUA_STATUS_AKTIF,
   kasir: SEMUA_STATUS_AKTIF,
@@ -506,7 +511,10 @@ export const ubahStatusPesanan = async (id, statusBaru, user) => {
  */
 const periksaBolehBatal = async (trx, pesanan, user) => {
   if (pesanan.status === 'dibatalkan') throw HttpError.conflict('Pesanan sudah dibatalkan');
-  if (!(BOLEH_BATAL[user.peran] ?? []).includes(pesanan.status)) throw HttpError.forbidden();
+  if (!(BOLEH_BATAL[user.peran] ?? []).includes(pesanan.status)) {
+    if (user.peran === 'pelanggan') throw HttpError.conflict(PESAN_SUDAH_DIMASAK);
+    throw HttpError.forbidden();
+  }
   if (!pesanan.dining_session_id) return null;
 
   const tagihan = await bacaTagihanKunjungan(trx, pesanan.dining_session_id, { kunci: true });
@@ -568,6 +576,8 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
         alasan_batal: alasan,
         dibatalkan_oleh: user.id,
         dibatalkan_peran: user.peran,
+        // Pelanggan membatalkan sendiri: tidak perlu masuk daftar "Perlu disampaikan" waiters
+        ...(user.peran === 'pelanggan' ? { waktu_disampaikan: sekarang } : {}),
       })
       .returning('*');
 
@@ -612,6 +622,21 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
   }
   if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, pesanan.dining_session_id, meja);
   return isi;
+};
+
+/**
+ * PATCH /public/sessions/:token/orders/:id/items/:itemId/cancel: pelanggan menghapus satu menu dari HP meja, hanya
+ * selama pesanan masih `diterima` (belum dimasak). Kunjungan harus aktif dan pesanan harus milik kunjungan ini.
+ * Peran dicatat `pelanggan` (dibatalkan_oleh kosong). Sudah dimasak -> 409 PESAN_SUDAH_DIMASAK.
+ */
+export const batalkanItemOlehPelanggan = async (token, idPesanan, idItem, alasan) => {
+  if (!tokenSah(token)) throw HttpError.notFound('Kunjungan tidak ditemukan');
+  const kunjungan = await db('dining_sessions').where({ token }).first('id', 'status');
+  if (!kunjungan) throw HttpError.notFound('Kunjungan tidak ditemukan');
+  if (kunjungan.status !== 'aktif') throw HttpError.conflict('Kunjungan sudah selesai');
+  const milikSendiri = await db('orders').where({ id: idPesanan, dining_session_id: kunjungan.id }).first('id');
+  if (!milikSendiri) throw HttpError.notFound('Pesanan tidak ditemukan');
+  return batalkanItemPesanan(idPesanan, idItem, alasan, { id: null, peran: 'pelanggan' });
 };
 
 // ------------------------------------------------------------------ daftar pesanan staf (waiters, kasir, manager)

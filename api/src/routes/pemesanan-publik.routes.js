@@ -5,6 +5,8 @@
  *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur, wajib session_token (5 / 5 menit per kunjungan)
  *   GET  /api/v1/public/sessions/:token           pesanan, total sementara, status tagihan
  *   POST /api/v1/public/sessions/:token/call-waiter  panggil pelayan ke meja (5 kali / 10 menit per kunjungan)
+ *   PATCH /api/v1/public/sessions/:token/orders/:id/items/:itemId/cancel  pelanggan menghapus menu yang belum dimasak
+ *        (10 kali / 10 menit per kunjungan)
  *   POST /api/v1/public/sessions/:token/menu-reviews ulasan menu yang dipesan, setelah lunas (10 kali / 10 menit)
  *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
  */
@@ -14,6 +16,7 @@ import { validate } from '../middlewares/validate.js';
 import { batasPermintaan } from '../middlewares/batas-permintaan.js';
 import {
   aksesMejaDenganPin,
+  batalkanItemOlehPelanggan,
   buatPesanan,
   lihatKunjunganPublik,
   lihatMejaPublik,
@@ -120,6 +123,26 @@ const batasPanggilPelayan = hanyaTokenSah(
   'token',
 );
 
+/** Alasan yang bisa dipilih pelanggan saat menghapus menu dari HP meja (1 Des) */
+export const ALASAN_BATAL_PELANGGAN = ['Salah pencet', 'Tidak jadi'];
+const skemaBatalPelanggan = Joi.object({
+  alasan_batal: Joi.string()
+    .valid(...ALASAN_BATAL_PELANGGAN)
+    .required(),
+});
+
+// Hapus menu dari HP: dihitung per kunjungan supaya HP yang terus menekan tidak membanjiri dapur dengan kabar
+const batasBatalPelanggan = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'batal_pelanggan',
+    maks: 10,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering menghapus menu, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+
 /** Ulasan menu: 1-30 menu sekaligus, satu menu sekali per kiriman; teks boleh kosong (hanya bintang) */
 const skemaUlasanMenu = Joi.object({
   ulasan: Joi.array()
@@ -214,6 +237,23 @@ kunjunganPublikRoutes.post('/:token/call-waiter', validate({ params: skemaToken 
   const { panggil_pelayan: waktu, baru } = await panggilPelayan(req.params.token);
   res.status(baru ? 201 : 200).json({ status: 'success', data: { panggil_pelayan: waktu } });
 });
+
+// Pelanggan menghapus satu menu sendiri, hanya selama belum dimasak (1 Des). Sudah dimasak -> 409, panggil pelayan
+kunjunganPublikRoutes.patch(
+  '/:token/orders/:id/items/:itemId/cancel',
+  validate({
+    params: skemaToken.keys({
+      id: Joi.number().integer().positive().required(),
+      itemId: Joi.number().integer().positive().required(),
+    }),
+    body: skemaBatalPelanggan,
+  }),
+  batasBatalPelanggan,
+  async (req, res) => {
+    const { token, id, itemId } = req.params;
+    res.status(200).json({ status: 'success', data: await batalkanItemOlehPelanggan(token, id, itemId, req.body.alasan_batal) });
+  },
+);
 
 // Kelompok I: ulasan menu setelah lunas (maks 24 jam, setiap menu sekali). Sentimen dianalisis menyusul
 kunjunganPublikRoutes.post(

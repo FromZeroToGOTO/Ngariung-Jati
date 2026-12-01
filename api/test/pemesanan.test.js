@@ -477,6 +477,43 @@ test('halaman kunjungan: pesanan dan menu batal tampil tetapi tidak dihitung', a
   }
 });
 
+// ------------------------------------------------------------------ pelanggan menghapus menu sendiri (1 Des)
+
+test('pelanggan menghapus menu sendiri: hanya sebelum dimasak, alasan dari pilihan, hanya pesanan mejanya', async () => {
+  const { token: t } = await bukaMeja(['PS1'], 4);
+  const p = (await pesan('PS1', { items: [itemAyam(1), { menu_variant_id: menu.nasi.varian.Reguler, jumlah: 2 }] })).body.data;
+  const [ayam, nasi] = p.items;
+  const hapus = (token, idPesanan, idItem, alasan_batal) =>
+    request(app).patch(`/api/v1/public/sessions/${token}/orders/${idPesanan}/items/${idItem}/cancel`).send({ alasan_batal });
+
+  assert.equal((await hapus(t, p.id, nasi.id, 'Bosan')).status, 400, 'alasan harus dari pilihan');
+  assert.equal((await hapus('tidakada1234567890abc', p.id, nasi.id, 'Salah pencet')).status, 404);
+
+  const res = await hapus(t, p.id, nasi.id, 'Salah pencet');
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.total_baru, 30000);
+  const baris = await db('order_items').where({ id: nasi.id }).first('dibatalkan', 'dibatalkan_peran', 'dibatalkan_oleh', 'waktu_disampaikan');
+  assert.equal(baris.dibatalkan, true);
+  assert.equal(baris.dibatalkan_peran, 'pelanggan');
+  assert.equal(baris.dibatalkan_oleh, null);
+  assert.ok(baris.waktu_disampaikan, 'tidak masuk daftar "Perlu disampaikan" waiters');
+
+  // Pesanan meja lain tidak bisa dihapus dengan token meja ini
+  await bukaMeja(['PS3'], 2);
+  const lain = (await pesan('PS3', { items: [itemAyam(1)] })).body.data;
+  assert.equal((await hapus(t, lain.id, lain.items[0].id, 'Tidak jadi')).status, 404);
+
+  // Sudah dimasak: diarahkan memanggil pelayan
+  const dimasak = await request(app)
+    .patch(`/api/v1/orders/${p.id}/status`)
+    .set('Authorization', `Bearer ${tiket.dapur}`)
+    .send({ status: 'dimasak' });
+  assert.equal(dimasak.status, 200);
+  const telat = await hapus(t, p.id, ayam.id, 'Tidak jadi');
+  assert.equal(telat.status, 409);
+  assert.equal(telat.body.message, 'Menu sudah mulai dimasak. Panggil pelayan kalau ingin membatalkannya');
+});
+
 // ------------------------------------------------------------------ POST /public/recommendations
 
 test('rekomendasi AI: hanya menu yang bisa dipesan dan belum di keranjang, maksimal 5', async () => {
