@@ -50,6 +50,7 @@ Nilai penting di `.env`:
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_EMBED_MODEL` | Model utama dan embedding. Nama model tidak di-hardcode |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Model pembanding/cadangan |
 | `BACKEND_BASE_URL`, `LIVE_STATUS_MODE` | `http` memanggil `GET {BACKEND_BASE_URL}/api/v1/internal/live-status`; `mock` membaca `data/fixtures/` (bentuk sama dengan jawaban backend) |
+| `MENU_SOURCE_MODE`, `MENU_CACHE_SECONDS` | Sumber menu asisten. `http` membaca `GET {BACKEND_BASE_URL}/api/v1/public/menu` (harga, nama, menu aktif dari database) dan `/api/v1/public/info` (tarif pajak), disimpan 30 detik, cadangan `data/menu.csv`; `csv` hanya `data/menu.csv`. Bawaan mengikuti `LIVE_STATUS_MODE`. Sumber yang dipakai terlihat di `GET /ai/assistant/health` (`menu.sumber`) |
 | `INTERNAL_API_KEY` | Kunci saat layanan AI memanggil backend (header `X-API-Key`). Sama dengan `INTERNAL_API_KEY` di `api/.env` |
 | `INTENT_URL` | Opsional: endpoint intent Daffa. Kosong = router aturan |
 | `AI_SERVICE_API_KEY` | Wajib. Kunci yang dikirim backend lewat header `X-API-Key`; sama dengan `AI_SERVICE_API_KEY` di `api/.env` |

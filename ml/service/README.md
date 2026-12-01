@@ -59,7 +59,7 @@ rekomendasi hanya dari menu tersedia).
 | `LLM_PROVIDER` | Asisten Roy: `mock` (tanpa internet), `groq`, atau `gemini` |
 | `GROQ_API_KEY`, `GEMINI_API_KEY` | Diisi bila `LLM_PROVIDER` bukan `mock` |
 | `LIVE_STATUS_MODE` | `mock` (data contoh) atau `http` (panggil backend `GET /api/v1/internal/live-status`) |
-| `BACKEND_BASE_URL`, `INTERNAL_API_KEY` | Dipakai asisten saat `LIVE_STATUS_MODE=http` |
+| `BACKEND_BASE_URL`, `INTERNAL_API_KEY` | Dipakai asisten saat `LIVE_STATUS_MODE=http`; mode itu juga membuat asisten membaca menu dan harga terkini dari `GET /api/v1/public/menu` (`MENU_SOURCE_MODE`) |
 
 Daftar lengkap pengaturan asisten ada di `ml/assistant/.env.example`.
 

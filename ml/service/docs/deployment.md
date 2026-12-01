@@ -33,6 +33,7 @@ Salin `ml/service/.env.example` menjadi `ml/service/.env`. File `.env` tidak bol
 | `GEMINI_EMBED_MODEL`, `EMBED_PROVIDER` | **Wajib bila `GEMINI_API_KEY` diisi** | Embedding asisten (`gemini-embedding-2`; ambang retrieval 0,66 dikalibrasi untuk model ini). `EMBED_PROVIDER` kosong = otomatis `gemini` bila `GEMINI_API_KEY` ada. Embedding yang salah konfigurasi tidak lagi mematikan survei/intent (30 Nov, temuan K1): asisten memakai pencocokan leksikal dan `/health` menjadi `terbatas` dengan `masalah_konfigurasi` |
 | `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_RETRY_AFTER_MAX_SECONDS` | Disarankan di produksi | `6`, `1`, `2`: agar klien tidak menunggu lebih lama dari batas tunggu backend (10 detik untuk survei) |
 | `LIVE_STATUS_MODE`, `BACKEND_BASE_URL`, `INTERNAL_API_KEY` | Untuk asisten | `mock` = data contoh; `http` = asisten memanggil backend `GET /api/v1/internal/live-status`. `INTERNAL_API_KEY` harus **berbeda** dari `AI_SERVICE_API_KEY` |
+| `MENU_SOURCE_MODE`, `MENU_CACHE_SECONDS` | Tidak | Bawaan mengikuti `LIVE_STATUS_MODE`: di produksi (`http`) asisten membaca menu, harga, dan tarif pajak dari backend `GET /api/v1/public/menu` dan `/api/v1/public/info` (cache 30 detik, cadangan `menu.csv`). Cek setelah deploy: `GET /ai/assistant/health` → `menu.sumber` = `backend` |
 | `PORT` | Tidak | Bawaan container: `8001` |
 | `LOG_LEVEL` | Tidak | Bawaan `INFO` |
 
