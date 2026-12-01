@@ -39,3 +39,9 @@ const LABEL_PENGHAPUS = {
 /** "dihapus kasir", "dibatalkan otomatis" (sistem), atau "dihapus" untuk data lama tanpa peran */
 export const teksPenghapus = (peran) =>
   peran === "sistem" ? "dibatalkan otomatis" : LABEL_PENGHAPUS[peran] ? `dihapus ${LABEL_PENGHAPUS[peran]}` : "dihapus";
+
+/** Keterangan menu atau pesanan yang dibatalkan, mis. "Dihapus dapur · Habis" (daftar pesanan tamu dan waiters) */
+export const keteranganBatal = (peran, alasan) => {
+  const teks = teksPenghapus(peran);
+  return `${teks[0].toUpperCase()}${teks.slice(1)}${alasan ? ` · ${alasan}` : ""}`;
+};

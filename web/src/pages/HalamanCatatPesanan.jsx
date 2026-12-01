@@ -20,6 +20,7 @@ import {
   ubahJumlah,
 } from "../lib/keranjang";
 import { terapkanKetersediaan } from "../lib/menu";
+import { keteranganBatal } from "../lib/tagihan";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanWaiters.css";
 import "./HalamanCatatPesanan.css";
@@ -254,7 +255,7 @@ export default function HalamanCatatPesanan() {
                       <span>
                         <span className="pesanan-staf__nama">{namaMenuPesanan(i)}</span>
                         {i.catatan && <small>{i.catatan}</small>}
-                        {i.dibatalkan && <small className="pesanan-staf__alasan">Dibatalkan: {i.alasan_batal}</small>}
+                        {i.dibatalkan && <small className="pesanan-staf__alasan">{keteranganBatal(i.dibatalkan_peran, i.alasan_batal)}</small>}
                       </span>
                       <span className="angka">{formatRupiah(i.subtotal)}</span>
                       {bisaHapus(p) && !i.dibatalkan ? (
@@ -272,7 +273,7 @@ export default function HalamanCatatPesanan() {
                     </li>
                   ))}
                 </ul>
-                {p.alasan_batal && <p className="teks-redup">Alasan: {p.alasan_batal}</p>}
+                {p.status === "dibatalkan" && <p className="teks-redup">{keteranganBatal(p.dibatalkan_peran, p.alasan_batal)}</p>}
                 <footer className="pesanan-staf__kaki">
                   <span className="angka">{formatRupiah(p.total)}</span>
                   {bisaHapus(p) && (

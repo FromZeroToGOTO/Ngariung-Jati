@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import { MAKS_JUMLAH, jumlahItem, jumlahMenuDiKeranjang, kunciBaris, totalKeranjang, ubahJumlah } from "../lib/keranjang";
+import { keteranganBatal } from "../lib/tagihan";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
 import "./Pemesanan.css";
@@ -382,7 +383,7 @@ export function DaftarPesanan({ pesanan, onHapusItem, onPanggilPelayan, sudahDip
               ))}
             </ol>
           )}
-          {p.alasan_batal && <p className="pesanan__alasan">Alasan: {p.alasan_batal}</p>}
+          {p.status === "dibatalkan" && <p className="pesanan__alasan">{keteranganBatal(p.dibatalkan_peran, p.alasan_batal)}</p>}
           <ul className="pesanan__items">
             {p.items.map((it) => (
               <li key={it.id} className={it.dibatalkan ? "pesanan__item--batal" : undefined}>
@@ -393,7 +394,7 @@ export function DaftarPesanan({ pesanan, onHapusItem, onPanggilPelayan, sudahDip
                     {it.nama_varian !== "Reguler" && ` (${it.nama_varian})`}
                   </span>
                   {it.catatan && <small>{it.catatan}</small>}
-                  {it.dibatalkan && <small className="pesanan__batal">Dibatalkan{it.alasan_batal ? `: ${it.alasan_batal}` : ""}</small>}
+                  {it.dibatalkan && <small className="pesanan__batal">{keteranganBatal(it.dibatalkan_peran, it.alasan_batal)}</small>}
                   {onHapusItem && p.status === "diterima" && !it.dibatalkan && (
                     <button type="button" className="tautan pesanan__hapus" onClick={() => onHapusItem(p, it)}>
                       Hapus menu
