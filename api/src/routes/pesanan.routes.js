@@ -2,8 +2,8 @@
  * Kelompok G: pesanan dan Kitchen Display (docs/kontrak-api.md).
  *   GET   /api/v1/kitchen/orders                       dapur, manager (kolom diterima/dimasak/siap_saji)
  *   PATCH /api/v1/orders/:id/status                    dapur: dimasak, siap_saji; waiters: disajikan; manager
- *   PATCH /api/v1/orders/:id/cancel                    waiters (pre_order/diterima), dapur & manager (sampai dimasak)
- *   PATCH /api/v1/orders/:id/items/:itemId/cancel      batal per menu, aturan siapa-boleh sama
+ *   PATCH /api/v1/orders/:id/cancel                    waiters, dapur, kasir, manager (sampai disajikan, tagihan belum dibayar)
+ *   PATCH /api/v1/orders/:id/items/:itemId/cancel      hapus satu menu, aturan siapa-boleh sama
  *   POST  /api/v1/orders                               waiters mencatat pesanan untuk tamu (manager)
  *   GET   /api/v1/orders                               waiters, dapur, kasir, manager (dibagi per halaman)
  *   GET   /api/v1/orders/cancelled-items               waiters, manager ("Perlu disampaikan")
@@ -117,7 +117,7 @@ pesananRoutes.patch(
 
 pesananRoutes.patch(
   '/:id/cancel',
-  aksesStaf('waiters', 'dapur'),
+  aksesStaf('waiters', 'dapur', 'kasir'),
   validate({ params: Joi.object({ id }), body: skemaAlasan }),
   async (req, res) => {
     res.status(200).json({ status: 'success', data: await batalkanPesanan(req.params.id, req.body.alasan_batal, req.user) });
@@ -135,7 +135,7 @@ pesananRoutes.post(
 
 pesananRoutes.patch(
   '/:id/items/:itemId/cancel',
-  aksesStaf('waiters', 'dapur'),
+  aksesStaf('waiters', 'dapur', 'kasir'),
   validate({ params: Joi.object({ id, itemId: id }), body: skemaAlasan }),
   async (req, res) => {
     const hasil = await batalkanItemPesanan(req.params.id, req.params.itemId, req.body.alasan_batal, req.user);

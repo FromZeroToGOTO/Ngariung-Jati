@@ -340,6 +340,35 @@ test('tagihan dibuka ulang: pesanan tambahan masih bisa dibatalkan dapur, lalu t
   assert.equal(lagi.body.data.total, 50000, 'pesanan yang dibatalkan tidak ditagih');
 });
 
+test('menu disajikan tetapi tidak sampai ke meja: kasir menghapusnya, tagihan dibuka ulang dan dihitung ulang', async () => {
+  const { kunjungan, pesanan } = await siapDitagih('TG1', [
+    ['paket', 1],
+    ['nasi', 1],
+  ]);
+  const awal = (await mintaTagihan(kunjungan.token, { metode_split: 'tidak_dibagi' })).body.data;
+  assert.equal(awal.total, 57000);
+
+  const nasi = pesanan.items.find((i) => i.nama_menu === 'Uji TG Nasi');
+  const hapus = await kasir.patch(`/orders/${pesanan.id}/items/${nasi.id}/cancel`, { alasan_batal: 'Tidak sampai ke meja' });
+  assert.equal(hapus.status, 200, JSON.stringify(hapus.body));
+  const baris = await db('order_items').where({ id: nasi.id }).first('dibatalkan_peran', 'alasan_batal');
+  assert.deepEqual(baris, { dibatalkan_peran: 'kasir', alasan_batal: 'Tidak sampai ke meja' });
+  const bagianLama = await db('payments').where({ id: awal.bagian[0].id }).first('status');
+  assert.equal(bagianLama.status, 'dibatalkan', 'bagian lama dibatalkan, tagihan dibuka ulang');
+
+  const lagi = await mintaTagihan(kunjungan.token, { metode_split: 'tidak_dibagi' });
+  assert.equal(lagi.status, 201);
+  assert.equal(lagi.body.data.nomor, awal.nomor, 'nomor tagihan tetap');
+  assert.equal(lagi.body.data.total, 50000, 'nasi yang dihapus tidak ditagih');
+
+  // Setelah lunas, menu tidak bisa dihapus lagi
+  assert.equal((await konfirmasi(kunjungan.token, lagi.body.data.bagian[0].id)).status, 200);
+  const paket = pesanan.items.find((i) => i.nama_menu === 'Uji TG Paket');
+  const telat = await kasir.patch(`/orders/${pesanan.id}/items/${paket.id}/cancel`, { alasan_batal: 'Salah antar' });
+  assert.equal(telat.status, 409);
+  assert.equal(telat.body.message, 'Tagihan sudah lunas, menu tidak bisa dihapus');
+});
+
 test('bagi rata: sisa rupiah masuk bagian pertama, bagian Rp0 ditolak', async () => {
   const { kunjungan } = await siapDitagih('TG1', [['paket', 5]]);
   const res = await mintaTagihan(kunjungan.token, { metode_split: 'bagi_rata', jumlah_bagian: 3 });

@@ -391,11 +391,17 @@ const TRANSISI = {
   siap_saji: { disajikan: 'waiters' },
 };
 
-/** Status yang masih boleh dibatalkan, per peran (kontrak G "PATCH /orders/:id/cancel") */
+/**
+ * Status yang masih boleh dibatalkan, per peran (kontrak G "PATCH /orders/:id/cancel").
+ * Keputusan tim 1 Des: waiters, dapur, kasir, dan manager boleh menghapus menu sampai `disajikan` (habis, tidak
+ * sampai ke meja, salah antar), dengan alasan wajib, selama tagihan belum dibayar (periksaBolehBatal).
+ */
+const SEMUA_STATUS_AKTIF = ['pre_order', 'diterima', 'dimasak', 'siap_saji', 'disajikan'];
 const BOLEH_BATAL = {
-  waiters: ['pre_order', 'diterima'],
-  dapur: ['pre_order', 'diterima', 'dimasak'],
-  manager: ['pre_order', 'diterima', 'dimasak'],
+  waiters: SEMUA_STATUS_AKTIF,
+  dapur: SEMUA_STATUS_AKTIF,
+  kasir: SEMUA_STATUS_AKTIF,
+  manager: SEMUA_STATUS_AKTIF,
 };
 
 const roomPesanan = (idKunjungan) => [
@@ -492,28 +498,33 @@ export const ubahStatusPesanan = async (id, statusBaru, user) => {
   return isi;
 };
 
-/** Pemeriksaan bersama batal pesanan / batal per menu: status masih boleh dibatalkan oleh peran ini */
+/**
+ * Pemeriksaan bersama batal pesanan / batal per menu, di dalam transaksi setelah pesanan dikunci.
+ * Tagihan sudah dibuat tetapi belum ada yang dibayar -> bagian `menunggu` dibatalkan (tagihan DIBUKA ULANG, sama
+ * seperti pesanan tambahan; tamu atau kasir meminta tagihan lagi dan totalnya dihitung ulang). Sudah lunas atau
+ * sebagian dibayar -> 409. Mengembalikan tagihan yang baru dibuka ulang (untuk kabarkanTagihanDibukaUlang), atau null.
+ */
 const periksaBolehBatal = async (trx, pesanan, user) => {
   if (pesanan.status === 'dibatalkan') throw HttpError.conflict('Pesanan sudah dibatalkan');
-  if (['siap_saji', 'disajikan'].includes(pesanan.status)) {
-    throw HttpError.conflict('Pesanan sudah selesai dimasak, tidak bisa dibatalkan');
-  }
-  if (!(BOLEH_BATAL[user.peran] ?? []).includes(pesanan.status)) {
-    throw HttpError.conflict('Pesanan sudah dimasak, minta dapur untuk membatalkan');
-  }
-  if (pesanan.dining_session_id) {
-    // Tagihan yang dibuka ulang karena pesanan tambahan tidak menghalangi: pesanan barunya boleh dibatalkan
-    const tagihan = await bacaTagihanKunjungan(trx, pesanan.dining_session_id);
-    if (tagihan?.berlaku) throw HttpError.conflict('Tagihan sudah dibuat, pesanan tidak bisa dibatalkan');
-  }
+  if (!(BOLEH_BATAL[user.peran] ?? []).includes(pesanan.status)) throw HttpError.forbidden();
+  if (!pesanan.dining_session_id) return null;
+
+  const tagihan = await bacaTagihanKunjungan(trx, pesanan.dining_session_id, { kunci: true });
+  if (!tagihan) return null;
+  if (tagihan.status === 'lunas') throw HttpError.conflict('Tagihan sudah lunas, menu tidak bisa dihapus');
+  if (tagihan.terkunci) throw HttpError.conflict('Sebagian tagihan sudah dibayar, menu tidak bisa dihapus. Silakan hubungi kasir');
+  if (!tagihan.berlaku) return null; // sudah dibuka ulang sebelumnya
+
+  await trx('payments').where({ bill_id: tagihan.id, status: 'menunggu' }).update({ status: 'dibatalkan' });
+  return tagihan;
 };
 
 /** PATCH /orders/:id/cancel: batalkan seluruh pesanan (tidak ikut tagihan) */
 export const batalkanPesanan = async (id, alasan, user) => {
-  const pesanan = await db.transaction(async (trx) => {
+  const { pesanan, tagihanDibukaUlang } = await db.transaction(async (trx) => {
     const lama = await trx('orders').where({ id }).forUpdate().first();
     if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
-    await periksaBolehBatal(trx, lama, user);
+    const tagihanDibukaUlang = await periksaBolehBatal(trx, lama, user);
     const [baru] = await trx('orders')
       .where({ id })
       .update({
@@ -524,12 +535,13 @@ export const batalkanPesanan = async (id, alasan, user) => {
         dibatalkan_peran: user.peran, // migration 012: peran saat membatalkan, untuk tanda di tagihan
       })
       .returning('*');
-    return baru;
+    return { pesanan: baru, tagihanDibukaUlang };
   });
 
   const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = { ...isiStatus(pesanan, meja), alasan_batal: pesanan.alasan_batal };
   emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', isi);
+  if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, pesanan.dining_session_id, meja);
   return isi;
 };
 
@@ -545,7 +557,7 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
     const item = await trx('order_items').where({ id: idItem, order_id: idPesanan }).forUpdate().first();
     if (!item) throw HttpError.notFound('Menu tidak ditemukan di pesanan ini');
     if (item.dibatalkan) throw HttpError.conflict('Menu ini sudah dibatalkan');
-    await periksaBolehBatal(trx, pesanan, user);
+    const tagihanDibukaUlang = await periksaBolehBatal(trx, pesanan, user);
 
     const sekarang = trx.fn.now();
     const [itemBaru] = await trx('order_items')
@@ -573,10 +585,15 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
         })
         .returning('*');
     }
-    return { item: itemBaru, pesanan: pesananBaru, totalBaru: sisa.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0) };
+    return {
+      item: itemBaru,
+      pesanan: pesananBaru,
+      totalBaru: sisa.reduce((s, i) => s + i.harga_satuan * i.jumlah, 0),
+      tagihanDibukaUlang,
+    };
   });
 
-  const { item, pesanan, totalBaru } = hasil;
+  const { item, pesanan, totalBaru, tagihanDibukaUlang } = hasil;
   const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
   const isi = {
     item: { id: item.id, nama_menu: item.nama_menu, nama_varian: item.nama_varian, jumlah: item.jumlah },
@@ -593,6 +610,7 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
       alasan_batal: pesanan.alasan_batal,
     });
   }
+  if (tagihanDibukaUlang) kabarkanTagihanDibukaUlang(tagihanDibukaUlang, pesanan.dining_session_id, meja);
   return isi;
 };
 

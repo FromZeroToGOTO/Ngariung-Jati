@@ -203,8 +203,8 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | G | `GET /orders` | W D K M | W | 2 |
 | G | `GET /kitchen/orders` | D M | W | 2 |
 | G | `PATCH /orders/:id/status` | W D M | W | 2 |
-| G | `PATCH /orders/:id/cancel` | W D M | W | 2 |
-| G | `PATCH /orders/:id/items/:itemId/cancel` | W D M | W | 2 |
+| G | `PATCH /orders/:id/cancel` | W D K M | W | 2 |
+| G | `PATCH /orders/:id/items/:itemId/cancel` | W D K M | W | 2 |
 | G | `GET /orders/cancelled-items` | W M | W | 2 |
 | G | `PATCH /orders/:id/items/:itemId/informed` | W M | W | 2 |
 | G | `POST /public/queue/:token/pre-order` | 🌐 | T | 3 |
@@ -1135,9 +1135,12 @@ duduk sampai makanan datang = `waktu_disajikan − waktu_duduk`.
 ```json
 { "alasan_batal": "Pelanggan berubah pikiran" }
 ```
-`alasan_batal` wajib (3–200). Waiters: hanya `pre_order`/`diterima`. Dapur/manager: sampai `dimasak`.
-**409** `Pesanan sudah selesai dimasak, tidak bisa dibatalkan`. **409** `Tagihan sudah dibuat, pesanan tidak bisa
-dibatalkan` selama tagihan berlaku (tagihan yang dibuka ulang karena pesanan tambahan tidak menghalangi).
+`alasan_batal` wajib (3–200). Waiters, dapur, kasir, manager: sampai `disajikan` (1 Des: menu habis, tidak sampai
+ke meja, salah antar). Peran yang membatalkan dicatat di `dibatalkan_peran` (migration 012).
+Tagihan sudah dibuat tetapi **belum ada yang dibayar** → bagian `menunggu` dibatalkan dan tagihan **dibuka ulang**
+(sama seperti pesanan tambahan, bagian H): tamu atau kasir meminta tagihan lagi, nomornya tetap, total dihitung ulang.
+**409** `Tagihan sudah lunas, menu tidak bisa dihapus`. **409** `Sebagian tagihan sudah dibayar, menu tidak bisa
+dihapus. Silakan hubungi kasir`. Peran lain → **403**.
 
 ### `PATCH /orders/:id/items/:itemId/cancel` (batal per menu)
 

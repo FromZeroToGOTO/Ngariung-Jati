@@ -203,7 +203,9 @@ test('daftar pesanan: filter, urutan antar, harga, total, pencatat, dan halaman'
   // p2 siap lebih dulu daripada p1
   await dapur.patch(`/orders/${p2.id}/status`, { status: 'siap_saji' });
   await dapur.patch(`/orders/${p1.id}/status`, { status: 'siap_saji' });
-  await dapur.patch(`/orders/${p1.id}/items/${p1.items[1].id}/cancel`, { alasan_batal: 'Salah ukuran' }).then((r) => assert.equal(r.status, 409, 'sudah siap'));
+  await sebagai('penerima_tamu')
+    .patch(`/orders/${p1.id}/items/${p1.items[1].id}/cancel`, { alasan_batal: 'Salah ukuran' })
+    .then((r) => assert.equal(r.status, 403, 'penerima tamu tidak menghapus menu'));
 
   const siap = (await waiters.get('/orders?status=siap_saji&limit=100')).body.data.items.filter((p) => [p1.id, p2.id].includes(p.id));
   assert.deepEqual(

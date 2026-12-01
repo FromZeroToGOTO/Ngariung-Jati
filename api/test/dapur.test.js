@@ -6,7 +6,8 @@
  *   - hak akses: hanya dapur/manager membaca KDS; perpindahan status sesuai peran (dapur masak, waiters sajikan)
  *   - status hanya maju; waktu layanan terisi otomatis (termasuk langsung siap untuk menu cepat)
  *   - kartu KDS: kolom, urutan paling lama di atas, penanda terlambat, menu batal tetap tampil
- *   - batal pesanan / per menu: batas status per peran, semua menu batal -> pesanan batal otomatis
+ *   - batal pesanan / per menu: waiters, dapur, kasir sampai disajikan (1 Des), semua menu batal -> pesanan batal
+ *     otomatis, tagihan yang belum dibayar dibuka ulang, tagihan yang sudah dibayar menolak
  *   - kabar real-time ke dapur, waiters (pesanan:siap), dan HP pelanggan (room kunjungan)
  *
  * Data uji: meja DP*, menu "Uji DP", akun dp_*, dihapus di akhir. Pesanan dibuat lewat QR meja (jalur asli).
@@ -256,10 +257,11 @@ test('status pesanan: hanya maju, peran salah 403, menu cepat langsung siap', as
 
 // ------------------------------------------------------------------ batal pesanan
 
-test('batal pesanan: waiters sebelum dimasak, dapur sampai dimasak, tidak setelah siap', async () => {
+test('batal pesanan: waiters, dapur, kasir boleh sampai disajikan; penerima tamu tidak', async () => {
   const { kunjungan, pesanan: a } = await pesanDiMeja('DP1');
   const b = await pesanLagi('DP1');
   const c = await pesanLagi('DP1');
+  const d = await pesanLagi('DP1');
 
   assert.equal((await waiters.patch(`/orders/${a.id}/cancel`, { alasan_batal: 'ok' })).status, 400, 'alasan minimal 3 huruf');
   const batalA = await waiters.patch(`/orders/${a.id}/cancel`, { alasan_batal: 'Pelanggan berubah pikiran' });
@@ -269,32 +271,52 @@ test('batal pesanan: waiters sebelum dimasak, dapur sampai dimasak, tidak setela
   assert.equal((await db('orders').where({ id: a.id }).first('dibatalkan_peran')).dibatalkan_peran, 'waiters', 'peran pembatal tercatat');
   assert.equal((await waiters.patch(`/orders/${a.id}/cancel`, { alasan_batal: 'Lagi' })).body.message, 'Pesanan sudah dibatalkan');
 
+  // Sudah dimasak: waiters tetap boleh (1 Des)
   await ubahStatus(dapur, b.id, 'dimasak');
-  const waitersTelat = await waiters.patch(`/orders/${b.id}/cancel`, { alasan_batal: 'Salah meja' });
-  assert.equal(waitersTelat.status, 409);
-  assert.equal(waitersTelat.body.message, 'Pesanan sudah dimasak, minta dapur untuk membatalkan');
-  assert.equal((await dapur.patch(`/orders/${b.id}/cancel`, { alasan_batal: 'Salah meja' })).status, 200);
+  assert.equal((await waiters.patch(`/orders/${b.id}/cancel`, { alasan_batal: 'Salah meja' })).status, 200);
 
+  // Sudah disajikan tetapi ternyata tidak sampai ke meja: kasir boleh menghapus
   await ubahStatus(dapur, c.id, 'siap_saji');
-  const sudahSiap = await dapur.patch(`/orders/${c.id}/cancel`, { alasan_batal: 'Terlambat' });
-  assert.equal(sudahSiap.status, 409);
-  assert.equal(sudahSiap.body.message, 'Pesanan sudah selesai dimasak, tidak bisa dibatalkan');
-  assert.equal((await sebagai('kasir').patch(`/orders/${c.id}/cancel`, { alasan_batal: 'Coba' })).status, 403);
+  await ubahStatus(waiters, c.id, 'disajikan');
+  assert.equal((await sebagai('penerima_tamu').patch(`/orders/${c.id}/cancel`, { alasan_batal: 'Coba' })).status, 403);
+  const olehKasir = await sebagai('kasir').patch(`/orders/${c.id}/cancel`, { alasan_batal: 'Tidak sampai ke meja' });
+  assert.equal(olehKasir.status, 200, JSON.stringify(olehKasir.body));
+  assert.equal((await db('orders').where({ id: c.id }).first('dibatalkan_peran')).dibatalkan_peran, 'kasir');
 
   const halaman = (await request(app).get(`/api/v1/public/sessions/${kunjungan.token}`)).body.data;
-  assert.equal(halaman.total_sementara, 30000, 'hanya pesanan C yang dihitung');
+  assert.equal(halaman.total_sementara, 30000, 'hanya pesanan D yang dihitung');
+  assert.ok(d.id);
 });
 
-test('batal pesanan: ditolak kalau tagihan sudah dibuat dan masih berlaku', async () => {
+test('batal pesanan setelah tagihan dibuat: belum dibayar -> tagihan dibuka ulang; sudah dibayar -> ditolak', async () => {
   const { kunjungan, pesanan } = await pesanDiMeja('DP1');
+  const lain = await pesanLagi('DP1');
   const [tagihan] = await db('bills')
     .insert({ dining_session_id: kunjungan.id, nomor: 'INV-20261128-7001', total: 72000, metode_split: 'tidak_dibagi', jumlah_bagian: 1 })
     .returning('id');
-  // Berlaku = punya bagian aktif. Tagihan yang dibuka ulang karena pesanan tambahan tidak menghalangi (tagihan.test.js)
-  await db('payments').insert({ bill_id: tagihan.id, bagian_ke: 1, jumlah: 72000, kode_referensi: 'SIM-QR-DPUJI1' });
+  const [bagian] = await db('payments')
+    .insert({ bill_id: tagihan.id, bagian_ke: 1, jumlah: 72000, kode_referensi: 'SIM-QR-DPUJI1' })
+    .returning('id');
+
+  // Belum ada yang dibayar: boleh, bagian yang menunggu dibatalkan supaya total dihitung ulang
   const res = await dapur.patch(`/orders/${pesanan.id}/cancel`, { alasan_batal: 'Habis' });
-  assert.equal(res.status, 409);
-  assert.equal(res.body.message, 'Tagihan sudah dibuat, pesanan tidak bisa dibatalkan');
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal((await db('payments').where({ id: bagian.id }).first('status')).status, 'dibatalkan', 'tagihan dibuka ulang');
+
+  // Sudah ada bagian yang dibayar: ditolak
+  await db('payments').insert({
+    bill_id: tagihan.id,
+    bagian_ke: 1,
+    jumlah: 72000,
+    kode_referensi: 'SIM-QR-DPUJI2',
+    status: 'berhasil',
+    metode: 'qris_simulasi',
+    lokasi: 'meja',
+    waktu_bayar: db.fn.now(),
+  });
+  const ditolak = await dapur.patch(`/orders/${lain.id}/cancel`, { alasan_batal: 'Habis' });
+  assert.equal(ditolak.status, 409);
+  assert.equal(ditolak.body.message, 'Sebagian tagihan sudah dibayar, menu tidak bisa dihapus. Silakan hubungi kasir');
 });
 
 // ------------------------------------------------------------------ batal per menu
