@@ -4,7 +4,8 @@ import Dialog from "./Dialog";
 import Ikon from "./Ikon";
 import "./DialogBatalPesanan.css";
 
-const ALASAN_CEPAT = ["Habis", "Pelanggan tidak jadi", "Salah pesan"];
+// 1 Des: staf boleh menghapus menu sampai disajikan, jadi ada alasan untuk menu yang tidak sampai atau salah antar
+const ALASAN_CEPAT = ["Habis", "Tidak sampai ke meja", "Salah antar", "Salah pesan", "Pelanggan tidak jadi"];
 
 export const namaMenuPesanan = (i) => (i.nama_varian === "Reguler" ? i.nama_menu : `${i.nama_menu} (${i.nama_varian})`);
 
@@ -34,8 +35,8 @@ export default function DialogBatalPesanan({ meja, item, onTutup, onKirim }) {
       judul={item ? `Batalkan ${namaMenuPesanan(item)}?` : `Batalkan pesanan meja ${meja.join(" + ")}?`}
       keterangan={
         item
-          ? "Menu lain di pesanan ini tetap dimasak. Waiters mendapat tugas memberi tahu meja."
-          : "Semua menu di pesanan ini tidak dimasak dan tidak masuk tagihan."
+          ? "Menu ini tidak masuk tagihan, menu lain tetap. Waiters mendapat tugas memberi tahu meja."
+          : "Semua menu di pesanan ini tidak masuk tagihan."
       }
       onTutup={onTutup}
       kaki={
