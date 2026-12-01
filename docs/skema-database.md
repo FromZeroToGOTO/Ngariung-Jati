@@ -33,7 +33,8 @@ lalu tulis pertanyaan atau usulan perubahan di grup sebelum tanggal kunci.
    [analytics_imports](#14-analytics_imports--upload-data-penjualan-migration-007) ·
    [analytics_rows](#15-analytics_rows--isi-data-penjualan) ·
    [waiter_calls](#16-waiter_calls--panggil-pelayan-migration-009) ·
-   [menu_reviews](#17-menu_reviews--ulasan-menu-migration-010)
+   [menu_reviews](#17-menu_reviews--ulasan-menu-migration-010) ·
+   [stock_logs](#18-stock_logs--riwayat-stok-porsi-migration-013)
 4. [Data awal](#data-awal)
 5. [Untuk tiap anggota tim](#untuk-tiap-anggota-tim)
 6. [Pertanyaan untuk PIC](#pertanyaan-untuk-pic)
@@ -282,6 +283,7 @@ atau langsung duduk kalau ada meja kosong.
 | `harga` | INTEGER | ✅ | Rupiah, `> 0` (menu Rp0 tidak bisa dibayar karena bagian pembayaran wajib `> 0`) |
 | `tersedia` | BOOLEAN | ✅ | Bawaan `true`. Tombol **"habis" per ukuran**, misalnya Bakakak Besar habis tetapi Sedang masih ada |
 | `aktif` | BOOLEAN | ✅ | Bawaan `true` |
+| `stok` | INTEGER | — | Migration 013 (1 Des): sisa porsi ukuran ini, `>= 0`. **Kosong = stok tidak dihitung** (tanpa batas). Berkurang saat pesanan masuk dapur; 0 → `tersedia = false` otomatis, diisi lagi → `tersedia = true`. Riwayatnya di `stock_logs` |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Aturan:**
@@ -653,6 +655,30 @@ tagihan lunas (maks 24 jam) dan hanya untuk menu yang dipesan. Rata-rata bintang
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Unik:** (`dining_session_id`, `menu_item_id`): satu menu sekali per kunjungan. Index tambahan: (`menu_item_id`, `created_at`).
+
+## 18. `stock_logs` — Riwayat stok porsi (migration 013)
+
+Keputusan tim 1 Des: stok **porsi** per ukuran menu yang diisi sendiri oleh resto (bukan stok bahan, bukan prediksi
+stok). Satu baris = satu perubahan stok satu ukuran menu, supaya hitungan yang meleset bisa ditelusuri.
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `menu_variant_id` | BIGINT → `menu_variants.id` | ✅ | `ON DELETE RESTRICT` |
+| `jenis` | TEXT | ✅ | `aktifkan` / `nonaktifkan` (mulai/berhenti dihitung) · `tambah` / `kurangi` / `habiskan` (dapur, manager) · `pesanan` (masuk dapur) · `batal` (menu batal, stok kembali) |
+| `perubahan` | INTEGER | ✅ | Selisih: `tambah`/`batal` `> 0`, `kurangi`/`pesanan` `< 0`, `habiskan` `<= 0` |
+| `stok_setelah` | INTEGER | — | Sisa setelah perubahan, `>= 0`. Kosong **jika dan hanya jika** `nonaktifkan`. `habiskan` selalu 0 |
+| `alasan` | VARCHAR(200) | — | Wajib untuk `kurangi` dan `habiskan` (mis. "Dagingnya busuk") |
+| `order_id`, `order_item_id` | BIGINT → `orders`, `order_items` | — | Untuk `pesanan` dan `batal`. `ON DELETE SET NULL` |
+| `dibuat_oleh` | BIGINT → `users.id` | — | Akun staf; kosong untuk pelanggan dan sistem |
+| `peran` | TEXT | ✅ | `pelanggan` / `penerima_tamu` / `waiters` / `dapur` / `kasir` / `manager` / `sistem` |
+| `created_at` | TIMESTAMPTZ | ✅ | |
+
+Index: (`menu_variant_id`, `created_at`) untuk riwayat per menu, (`created_at`) untuk riwayat harian.
+
+**Aturan (dijaga kode backend):** stok tidak boleh minus, jadi pesanan yang melebihi sisa ditolak. Peringatan bertingkat
+di sisa 15, 10, dan 5 (warna berbeda; notifikasi ke dapur dan manager di 5 dan saat habis). Semua staf boleh melihat
+stok; yang boleh mengubah hanya dapur dan manager. Pelanggan tidak pernah melihat angka stok.
 
 ---
 
