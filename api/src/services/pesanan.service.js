@@ -516,7 +516,13 @@ export const batalkanPesanan = async (id, alasan, user) => {
     await periksaBolehBatal(trx, lama, user);
     const [baru] = await trx('orders')
       .where({ id })
-      .update({ status: 'dibatalkan', waktu_batal: trx.fn.now(), alasan_batal: alasan, dibatalkan_oleh: user.id })
+      .update({
+        status: 'dibatalkan',
+        waktu_batal: trx.fn.now(),
+        alasan_batal: alasan,
+        dibatalkan_oleh: user.id,
+        dibatalkan_peran: user.peran, // migration 012: peran saat membatalkan, untuk tanda di tagihan
+      })
       .returning('*');
     return baru;
   });
@@ -544,7 +550,13 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
     const sekarang = trx.fn.now();
     const [itemBaru] = await trx('order_items')
       .where({ id: idItem })
-      .update({ dibatalkan: true, waktu_batal: sekarang, alasan_batal: alasan, dibatalkan_oleh: user.id })
+      .update({
+        dibatalkan: true,
+        waktu_batal: sekarang,
+        alasan_batal: alasan,
+        dibatalkan_oleh: user.id,
+        dibatalkan_peran: user.peran,
+      })
       .returning('*');
 
     const sisa = await trx('order_items').where({ order_id: idPesanan, dibatalkan: false }).select('harga_satuan', 'jumlah');
@@ -557,6 +569,7 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user) => {
           waktu_batal: sekarang,
           alasan_batal: 'Semua menu dibatalkan',
           dibatalkan_oleh: user.id,
+          dibatalkan_peran: user.peran,
         })
         .returning('*');
     }

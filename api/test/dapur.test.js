@@ -266,6 +266,7 @@ test('batal pesanan: waiters sebelum dimasak, dapur sampai dimasak, tidak setela
   assert.equal(batalA.status, 200);
   assert.equal(batalA.body.data.status, 'dibatalkan');
   assert.equal(batalA.body.data.alasan_batal, 'Pelanggan berubah pikiran');
+  assert.equal((await db('orders').where({ id: a.id }).first('dibatalkan_peran')).dibatalkan_peran, 'waiters', 'peran pembatal tercatat');
   assert.equal((await waiters.patch(`/orders/${a.id}/cancel`, { alasan_batal: 'Lagi' })).body.message, 'Pesanan sudah dibatalkan');
 
   await ubahStatus(dapur, b.id, 'dimasak');
@@ -319,6 +320,7 @@ test('batal per menu: menu lain tetap dimasak, semua batal -> pesanan batal otom
   });
   assert.equal((await kabarWaiters).total_baru, 60000);
   await kabarPelanggan;
+  assert.equal((await db('order_items').where({ id: teh.id }).first('dibatalkan_peran')).dibatalkan_peran, 'dapur', 'menu dihapus dapur');
 
   assert.equal((await dapur.patch(`/orders/${pesanan.id}/items/${teh.id}/cancel`, { alasan_batal: 'Habis' })).body.message, 'Menu ini sudah dibatalkan');
   const lain = await pesanLagi('DP1');
@@ -332,6 +334,7 @@ test('batal per menu: menu lain tetap dimasak, semua batal -> pesanan batal otom
   assert.equal(terakhir.body.data.status_pesanan, 'dibatalkan');
   assert.equal(terakhir.body.data.total_baru, 0);
   assert.equal((await kabarBatal).alasan_batal, 'Semua menu dibatalkan');
+  assert.equal((await db('orders').where({ id: pesanan.id }).first('dibatalkan_peran')).dibatalkan_peran, 'waiters', 'yang membatalkan menu terakhir');
 
   const kds = (await dapur.get('/kitchen/orders')).body.data;
   assert.equal(kds.diterima.some((k) => k.id === pesanan.id), false, 'pesanan batal hilang dari KDS');

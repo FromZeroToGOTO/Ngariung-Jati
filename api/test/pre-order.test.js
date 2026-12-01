@@ -299,6 +299,7 @@ test('DELETE pre-order: dibatalkan pelanggan; tanpa pre-order 404', async () => 
   assert.deepEqual(res.body.data, { id, status: 'dibatalkan' });
   const baris = await db('orders').where({ id }).first();
   assert.equal(baris.alasan_batal, 'Dibatalkan pelanggan');
+  assert.equal(baris.dibatalkan_peran, 'pelanggan');
   assert.ok(baris.waktu_batal);
   assert.equal((await lihatAntrean(a.token)).pre_order, null);
 
@@ -350,6 +351,7 @@ test('batal antre (pelanggan) -> pre-order ikut batal; setelah itu tidak bisa pr
   const baris = await db('orders').where({ id }).first();
   assert.equal(baris.status, 'dibatalkan');
   assert.equal(baris.alasan_batal, 'Antrean dibatalkan');
+  assert.equal(baris.dibatalkan_peran, 'sistem', 'pre-order ikut batal otomatis');
 
   const halaman = await lihatAntrean(a.token);
   assert.equal(halaman.bisa_pre_order, false);

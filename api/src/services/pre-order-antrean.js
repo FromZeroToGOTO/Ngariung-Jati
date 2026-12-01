@@ -81,6 +81,6 @@ export const batalkanPreOrderMenunggu = async (koneksi, idAntrean, alasan) => {
   return koneksi('orders')
     .whereIn('queue_entry_id', idAntrean)
     .where(MENUNGGU)
-    .update({ status: 'dibatalkan', waktu_batal: koneksi.fn.now(), alasan_batal: alasan })
+    .update({ status: 'dibatalkan', waktu_batal: koneksi.fn.now(), alasan_batal: alasan, dibatalkan_peran: 'sistem' })
     .returning(['id', 'queue_entry_id']);
 };

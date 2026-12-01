@@ -89,7 +89,7 @@ export const hapusPreOrder = async (token) => {
     if (lama.status !== 'pre_order') throw HttpError.conflict('Pre-order sudah dikirim ke dapur, minta pelayan untuk membatalkan');
     const [batal] = await trx('orders')
       .where({ id: lama.id })
-      .update({ status: 'dibatalkan', waktu_batal: trx.fn.now(), alasan_batal: 'Dibatalkan pelanggan' })
+      .update({ status: 'dibatalkan', waktu_batal: trx.fn.now(), alasan_batal: 'Dibatalkan pelanggan', dibatalkan_peran: 'pelanggan' })
       .returning('*');
     return { antrean, pesanan: batal };
   });
