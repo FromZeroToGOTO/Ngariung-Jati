@@ -443,3 +443,16 @@
 .pesanan--batal {
   opacity: 0.75;
 }
+
+/* HP pelanggan: hapus menu yang belum dimasak, atau panggil pelayan kalau sudah dimasak (1 Des) */
+.pesanan__hapus {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--merah);
+}
+
+.pesanan__bantuan {
+  margin-top: 8px;
+  font-size: 13px;
+}

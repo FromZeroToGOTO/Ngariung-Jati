@@ -4,7 +4,7 @@ import { Kosong } from "../components/DasborStaf";
 import Ikon from "../components/Ikon";
 import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/KatalogMenu";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
-import { AksiMenu, DaftarPesanan, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
+import { AksiMenu, DaftarPesanan, DialogHapusMenu, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
 import { FormSurvei, FormUlasanMenu, TerimaKasihSurvei, TerimaKasihUlasanMenu } from "../components/Survei";
 import { DialogBagiTagihan, DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
@@ -173,6 +173,7 @@ export default function HalamanKunjungan() {
   // Disimpan id-nya saja: kalau bagian itu keburu dibayar dari HP lain / kasir, dialognya tertutup sendiri
   const [idBayarQris, setIdBayarQris] = useState(null);
   const [memanggil, setMemanggil] = useState(false);
+  const [hapusMenu, setHapusMenu] = useState(null); // { pesanan, item }: menu yang akan dihapus pelanggan
   const [ulasanMenuTerkirim, setUlasanMenuTerkirim] = useState(false);
   const jedaMuat = useRef(null);
   const saring = useSaringMenu(menu);
@@ -342,6 +343,20 @@ export default function HalamanKunjungan() {
     } finally {
       setMemanggil(false);
     }
+  }
+
+  // Pelanggan menghapus menu yang belum dimasak (1 Des). Error (mis. dapur baru mulai memasak) tampil di dialog
+  async function kirimHapusMenu(alasan) {
+    const { pesanan, item } = hapusMenu;
+    try {
+      await api.patch(`/public/sessions/${token}/orders/${pesanan.id}/items/${item.id}/cancel`, { alasan_batal: alasan });
+    } catch (error) {
+      if (error.response?.status === 409) void muatSesi();
+      throw error;
+    }
+    setHapusMenu(null);
+    tampilkan(`${item.nama_menu} dihapus dari pesanan`);
+    await muatSesi();
   }
 
   async function kirimUlasanMenu(ulasan) {
@@ -538,7 +553,13 @@ export default function HalamanKunjungan() {
                   <p>Pre-order kamu dari waiting list sedang menunggu dikirim pelayan ke dapur.</p>
                 </div>
               )}
-              <DaftarPesanan pesanan={sesi.pesanan} />
+              <DaftarPesanan
+                pesanan={sesi.pesanan}
+                onHapusItem={bisaPesan ? (pesanan, item) => setHapusMenu({ pesanan, item }) : undefined}
+                onPanggilPelayan={bisaPesan ? () => void panggilPelayan() : undefined}
+                sudahDipanggil={Boolean(sesi.panggil_pelayan)}
+                memanggil={memanggil}
+              />
               {sesi.total_sementara > 0 && (
                 <div className="kartu total-kunjungan">
                   <p>
@@ -623,6 +644,8 @@ export default function HalamanKunjungan() {
       {bagianQris && (
         <DialogQris tagihan={tagihan} bagian={bagianQris} onKonfirmasi={() => konfirmasiQris(bagianQris)} onTutup={() => setIdBayarQris(null)} />
       )}
+
+      {hapusMenu && <DialogHapusMenu item={hapusMenu.item} onKirim={kirimHapusMenu} onTutup={() => setHapusMenu(null)} />}
     </KerangkaPelanggan>
   );
 }
