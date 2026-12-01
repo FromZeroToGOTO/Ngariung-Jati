@@ -69,6 +69,45 @@
   font-size: 14px;
 }
 
+/* Menu yang dihapus (tidak ditagih), dicoret dengan keterangan siapa yang menghapus (1 Des) */
+.tagihan__dihapus {
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.tagihan__dihapus-judul {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tagihan__dihapus ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.tagihan__dihapus li {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.tagihan__dihapus small {
+  display: block;
+  font-size: 12px;
+  color: var(--merah);
+}
+
+.tagihan__coret {
+  text-decoration: line-through;
+}
+
 .tagihan__baris-total {
   display: flex;
   align-items: baseline;

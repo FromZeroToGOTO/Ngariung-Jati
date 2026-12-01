@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { getErrorMessage } from "../lib/api";
 import { hitungPajak, usePajakPersen } from "../lib/pajak";
-import { LABEL_CARA_BAGI, LABEL_METODE, namaBagian, namaItem } from "../lib/tagihan";
+import { LABEL_CARA_BAGI, LABEL_METODE, namaBagian, namaItem, teksPenghapus } from "../lib/tagihan";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
 import InputAngka from "./InputAngka";
@@ -312,6 +312,27 @@ export function TampilanTagihan({ tagihan, rincian, aksiBagian, kaki }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {tagihan.menu_dihapus?.length > 0 && (
+        <div className="tagihan__dihapus">
+          <p className="tagihan__dihapus-judul teks-redup">Tidak ditagih</p>
+          <ul>
+            {tagihan.menu_dihapus.map((m, i) => (
+              <li key={i}>
+                <span className="angka tagihan__coret">{m.jumlah}×</span>
+                <span>
+                  <span className="tagihan__coret">{namaItem(m)}</span>
+                  <small>
+                    {teksPenghapus(m.dibatalkan_peran)}
+                    {m.alasan_batal ? ` · ${m.alasan_batal}` : ""}
+                  </small>
+                </span>
+                <span className="angka tagihan__coret">{formatRupiah(m.subtotal)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="tagihan__total">
