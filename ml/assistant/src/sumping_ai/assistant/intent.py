@@ -69,6 +69,9 @@ _RULES: dict[str, re.Pattern] = {
         r"bayar(?:nya)?", r"membayar", r"pembayaran", r"qris", r"split bill", r"tagihan", r"bill", r"kasir",
         r"patungan", r"cash", r"tunai", r"debit", r"kartu", r"transfer", r"waiters?", r"pelayan", r"tambah pesanan",
         r"pesanan", r"survei", r"survey", r"pin",
+        r"pre-? ?order", r"pajak", r"ppn", r"tax", r"service charge", r"biaya layanan", r"ulasan", r"review",
+        r"rating", r"(?:hapus|menghapus|batal(?:kan|in)?|membatalkan) (?:menu|pesanan)", r"salah (?:pencet|pesan)",
+        r"panggil(?: pelayan| waiters?)", r"call (?:a )?waiter",
         r"how (?:do|can) i (?:order|pay)", r"pay(?:ment)?", r"check ?out",
     ),
     "info_outlet": _rx(
@@ -83,6 +86,9 @@ _RULES: dict[str, re.Pattern] = {
         r"how (?:do|can) i (?:queue|join|get a table)", r"large group",
     ),
 }
+# Kata yang pasti soal tagihan/ulasan walau kalimatnya juga memuat "harga" atau "menu" ("harganya sudah termasuk
+# pajak?", "kasih ulasan menu di mana?"): tanpa bobot tambahan, seri dimenangkan menu_harga.
+_BILL_OR_REVIEW = _rx(r"pajak", r"ppn", r"tax", r"service charge", r"biaya layanan", r"ulasan", r"review")
 _OFF_TOPIC = _rx(
     r"presiden", r"politik", r"pemilu", r"pilpres", r"partai", r"cuaca", r"weather", r"python", r"javascript",
     r"koding", r"coding", r"kode program", r"program(?:kan)?", r"algoritma", r"pr sekolah", r"tugas (?:sekolah|kuliah)",
@@ -123,6 +129,8 @@ class RuleIntentRouter:
             return IntentResult("sapaan", 1.0, greeting="terima_kasih", topical=True)
 
         scores = {intent: len(pattern.findall(text)) for intent, pattern in _RULES.items()}
+        if _BILL_OR_REVIEW.search(text):
+            scores["cara_pesan_bayar"] += 1
         menu_hit = bool(self.catalog and self.catalog.find(text))
         availability = bool(_AVAILABILITY.search(text))
         procedural = bool(_PROCEDURAL.search(text))

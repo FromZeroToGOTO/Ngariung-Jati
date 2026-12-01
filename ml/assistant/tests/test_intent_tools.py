@@ -35,6 +35,14 @@ def rules(catalog):
     ("how do I order?", "cara_pesan_bayar"),
     ("Lupa PIN meja, gimana?", "cara_pesan_bayar"),  # PIN kunjungan untuk QR meja (sejak 30 Nov)
     ("pintu masuknya di mana?", "info_outlet"),  # "pintu" bukan "pin"
+    # Fitur pelanggan 30 Nov–1 Des: pajak, hapus menu sendiri, panggil pelayan, ulasan menu, pre-order
+    ("Harganya sudah termasuk pajak?", "cara_pesan_bayar"),
+    ("Ada service charge nggak?", "cara_pesan_bayar"),
+    ("Saya salah pencet, bisa hapus menu?", "cara_pesan_bayar"),
+    ("Gimana cara panggil pelayan dari HP?", "cara_pesan_bayar"),
+    ("Di mana saya bisa kasih ulasan menu?", "cara_pesan_bayar"),
+    ("Bisa pre-order sambil antre?", "cara_pesan_bayar"),
+    ("bisa batal booking?", "info_outlet"),  # batal booking bukan batal pesanan
     ("Siapa presiden Indonesia sekarang?", "di_luar_topik"),
     ("Buatkan kode Python untuk bubble sort", "di_luar_topik"),
     ("Harga saham BBCA hari ini berapa?", "di_luar_topik"),
