@@ -8,6 +8,12 @@ export const MAKS_ORANG = 30;
  * (spasi, titik, strip, kurung dibuang) -> 62812... atau null kalau bukan nomor HP.
  * Hanya untuk pesan cepat di browser; pemeriksaan utama tetap di backend.
  */
+/**
+ * Isian nomor HP hanya angka (plus tanda + di depan untuk +62). Huruf, spasi, strip, dan lainnya langsung dibuang
+ * saat diketik atau ditempel, jadi "0812-3456 7890" menjadi "081234567890".
+ */
+export const saringNomorHp = (masukan) => String(masukan).replace(/(?!^\+)\D/g, "");
+
 export function rapikanNomorHp(masukan) {
   let nomor = String(masukan).replace(/[\s.\-()]/g, "");
   if (nomor.startsWith("+")) nomor = nomor.slice(1);

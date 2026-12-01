@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, getErrorMessage } from "../lib/api";
-import { MAKS_ORANG, rapikanNomorHp } from "../lib/antrean";
+import { MAKS_ORANG, rapikanNomorHp, saringNomorHp } from "../lib/antrean";
 import { akhirPekan, bagianTanggal, formatJam, labelTidakBisa, tanggalPendek, tanggalSedang } from "../lib/booking";
 import Ikon from "./Ikon";
 import PilihJumlahOrang from "./PilihJumlahOrang";
@@ -277,8 +277,9 @@ export default function FormBooking({ staf = false, onBerhasil }) {
           type="tel"
           inputMode="tel"
           value={noHp}
-          onChange={ubahField("no_hp", setNoHp)}
-          placeholder="0812 3456 7890"
+          onChange={ubahField("no_hp", (isi) => setNoHp(saringNomorHp(isi)))}
+          maxLength={16}
+          placeholder="081234567890"
           autoComplete={staf ? "off" : "tel"}
           disabled={sedangKirim}
           aria-invalid={Boolean(galat.no_hp)}

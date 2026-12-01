@@ -12,6 +12,7 @@ import {
   ambilTokenAntrean,
   hapusTokenAntrean,
   rapikanNomorHp,
+  saringNomorHp,
   simpanTokenAntrean,
 } from "../lib/antrean";
 import "./HalamanAntreanPelanggan.css";
@@ -213,9 +214,10 @@ export default function HalamanDaftarAntrean() {
             type="tel"
             inputMode="tel"
             value={nilai.no_hp}
-            onChange={(e) => ubah("no_hp", e.target.value)}
+            onChange={(e) => ubah("no_hp", saringNomorHp(e.target.value))}
             onBlur={periksaSaatKeluar("no_hp")}
-            placeholder="0812 3456 7890"
+            maxLength={16}
+            placeholder="081234567890"
             autoComplete="tel"
             disabled={sedangKirim}
             aria-invalid={Boolean(galat.no_hp)}
