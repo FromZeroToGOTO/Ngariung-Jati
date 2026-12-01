@@ -1058,6 +1058,14 @@ button {
   }
 }
 
+/* Masuk halaman pelanggan & login (KerangkaPelanggan.css, HalamanLogin.css) */
+@keyframes halaman-naik {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
 @keyframes masuk {
   from {
     opacity: 0;
