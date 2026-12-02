@@ -1,0 +1,54 @@
+id,nama,kategori,varian,harga,varian_harga,keterangan_harga,satuan,tag,kelas_masak,andalan,terlaris,sering_habis,tersedia,deskripsi,catatan
+M01,Nasi,makanan,,7000,,,porsi,utama;netral,cepat,false,false,false,true,Nasi putih,
+M02,Nasi Tutug Oncom,makanan,,12000,,,porsi,utama;oncom;gurih,normal,false,false,false,true,Nasi dengan oncom khas Sunda,
+M03,Bakakak Ayam Kampung,makanan,Sedang|Besar,,Sedang=120000;Besar=125000,sesuai ukuran,porsi,utama;ayam;bakar;gurih,lama,true,true,false,true,"Ayam kampung dibakar, harga menurut ukuran","Harga dari PIC 25 Nov 2026: ukuran Sedang 120.000, Besar 125.000"
+M04,Nila Bakar,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,sesuai ukuran,porsi,utama;ikan;bakar;pedas,lama,false,true,false,true,"Ikan nila dibakar dengan sambal. Ukuran Sedang kurang lebih 300 gr, Besar kurang lebih 750 gr.","Harga dari PIC 25 Nov 2026: ukuran Sedang (300 gr) 50.000, Besar (750 gr) 85.000"
+M05,Nila Cobek,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,sesuai ukuran,porsi,utama;ikan;cobek;pedas,lama,false,true,false,true,"Ikan nila dengan sambal cobek. Ukuran Sedang kurang lebih 300 gr, Besar kurang lebih 750 gr.","Harga dari PIC 25 Nov 2026: ukuran Sedang (300 gr) 50.000, Besar (750 gr) 85.000"
+M06,Nila Goreng,makanan,Sedang|Besar,,Sedang=50000;Besar=85000,sesuai ukuran,porsi,utama;ikan;goreng,lama,false,false,false,true,"Ikan nila goreng. Ukuran Sedang kurang lebih 300 gr, Besar kurang lebih 750 gr.","Harga dari PIC 25 Nov 2026: ukuran Sedang (300 gr) 50.000, Besar (750 gr) 85.000"
+M07,Ayam Goreng Bawang,makanan,,25000,,,porsi,utama;ayam;goreng;gurih,normal,false,false,false,true,Ayam goreng berbumbu bawang,
+M08,Garang Asem,makanan,,32500,,,porsi,utama;ayam;kuah;asam,lama,false,false,false,true,"Ayam dimasak kuah asam, dibungkus daun",
+M09,Sate Sapi,makanan,,55000,,,10 tusuk,utama;sapi;bakar,normal,false,false,false,true,Sate sapi sepuluh tusuk,
+M10,Goreng Belut,makanan,,20000,,,porsi,utama;belut;goreng,normal,false,false,true,true,Belut goreng,
+M11,Cobek Belut,makanan,,25000,,,porsi,utama;belut;cobek;pedas,normal,false,true,true,true,Belut dengan sambal cobek,
+M12,Oseng Ati Ampela,makanan,,20000,,,porsi,utama;ayam;tumis;pedas,normal,false,false,false,true,Ati ampela dioseng dengan cabai,
+M13,Tumis Kangkung,makanan,,17500,,,porsi,sayur;tumis;vegetarian,cepat,false,false,false,true,Kangkung ditumis,
+M14,Tumis Genjer,makanan,,17500,,,porsi,sayur;tumis;vegetarian,cepat,false,false,false,true,Genjer ditumis,
+M15,Tumis Peda,makanan,,20000,,,porsi,ikan;tumis;asin;pedas,cepat,false,false,false,true,Ikan peda asin ditumis,
+M16,Tumis Jengkol,makanan,,20000,,,porsi,sayur;tumis;pedas,normal,false,false,false,true,Jengkol ditumis,
+M17,Goreng Asin Peda,makanan,,12500,,,porsi,ikan;goreng;asin,cepat,false,false,false,true,Ikan peda asin goreng,
+M18,Goreng Jengkol,makanan,,12500,,,porsi,sayur;goreng,cepat,false,false,false,true,Jengkol goreng,
+M19,Mendoan,makanan,,12000,,,4 pcs,camilan;tempe;goreng;vegetarian,cepat,false,false,false,true,"Tempe mendoan, satu porsi isi 4",Menu asli menulis 'Mendoan/Porsi (isi 4)'
+M20,Tempe Goreng,makanan,,10000,,,4 pcs,pendamping;tempe;goreng;vegetarian,cepat,false,false,false,true,"Tempe goreng, satu porsi isi 4",Menu asli menulis 'Tempe Goreng/Porsi (isi 4)'
+M21,Tahu Goreng,makanan,,10000,,,4 pcs,pendamping;tahu;goreng;vegetarian,cepat,false,false,false,true,"Tahu goreng, satu porsi isi 4",Menu asli menulis 'Tahu Goreng/Porsi (isi 4)'
+M22,Cimplung,makanan,,15000,,,4 pcs,camilan;ubi;goreng;vegetarian,cepat,false,false,false,true,"Cimplung singkong, satu porsi isi 4",Menu asli menulis 'Cimplung/Porsi (isi 4)'
+M23,Karedok,makanan,,20000,,,porsi,sayur;segar;vegetarian;pedas,cepat,false,true,false,true,Sayuran mentah dengan bumbu kacang,
+M24,Pencok Kacang,makanan,,17500,,,porsi,sayur;segar;vegetarian,cepat,false,false,false,true,Kacang panjang muda dengan bumbu,
+M25,Pencok Leunca,makanan,,17500,,,porsi,sayur;segar;vegetarian;pedas,cepat,false,false,false,true,Leunca dengan bumbu,
+S01,Sambel Terasi,sambel,,6000,,,porsi,sambel;pedas,cepat,false,false,false,true,Sambal terasi,
+S02,Sambel Tomat,sambel,,6000,,,porsi,sambel;pedas,cepat,false,false,false,true,Sambal tomat,
+S03,Sambel Surawung,sambel,,6000,,,porsi,sambel;pedas,cepat,false,false,false,true,Sambal dengan daun surawung (kemangi),
+C01,Bubur Candil Campur,cemilan,,22500,,,porsi,camilan;manis;kuah,cepat,false,false,false,true,Bubur candil dengan kuah gula dan kelapa,
+C02,Tahu Gejrot,cemilan,,17500,,,porsi,camilan;tahu;pedas;manis,cepat,false,false,false,true,Tahu goreng dengan kuah gejrot,
+G01,Bala-bala,aneka_gorengan,,12000,,,4 pcs,camilan;sayur;goreng;vegetarian,cepat,false,false,false,true,"Gorengan sayur, satu porsi 4 buah",
+G02,Cireng,aneka_gorengan,,12000,,,4 pcs,camilan;goreng;vegetarian,cepat,false,false,false,true,"Aci digoreng, satu porsi 4 buah",
+G03,Gehu,aneka_gorengan,,12000,,,4 pcs,camilan;tahu;goreng;vegetarian,cepat,false,false,false,true,"Tahu isi digoreng, satu porsi 4 buah",
+G04,Pisang Goreng,aneka_gorengan,,12000,,,4 pcs,camilan;pisang;goreng;manis,cepat,false,false,false,true,"Pisang goreng, satu porsi 4 buah",
+D01,Air Mineral,minuman,,5000,,,botol,minuman;dingin,cepat,false,false,false,true,Air mineral kemasan,
+D02,Es Teh Manis,minuman,,6000,,,gelas,minuman;dingin;manis;teh,cepat,false,false,false,true,Teh manis dingin,
+D03,Teh Manis Panas,minuman,,6000,,,gelas,minuman;panas;manis;teh,cepat,false,false,false,true,Teh manis panas,
+D04,Es Teh Tawar,minuman,,3000,,,gelas,minuman;dingin;teh,cepat,false,false,false,true,"Teh tanpa gula, dingin",
+D05,Es Jeruk,minuman,,15000,,,gelas,minuman;dingin;jeruk;manis,cepat,false,false,false,true,Jeruk peras dingin,
+D06,Es Jeruk Murni,minuman,,25000,,,gelas,minuman;dingin;jeruk,cepat,false,false,false,true,"Jeruk peras tanpa campuran, dingin",
+D07,Jeruk Panas,minuman,,12500,,,gelas,minuman;panas;jeruk,cepat,false,false,false,true,Jeruk peras panas,
+D08,Es Teh Tarik,minuman,,18000,,,gelas,minuman;dingin;teh;manis,cepat,false,false,false,true,Teh tarik dingin,
+D09,Es Cingcau Hitam,minuman,,18000,,,gelas,minuman;dingin;manis,cepat,false,false,false,true,Cincau hitam dingin,
+D10,Es Cendol,minuman,,20000,,,gelas,minuman;dingin;manis,cepat,false,false,false,true,Cendol dingin,
+D11,Kopi Hitam,minuman,,7500,,,gelas,minuman;kopi;panas,cepat,false,false,false,true,Kopi tanpa susu,
+D12,Es Kopi Susu,minuman,,17500,,,gelas,minuman;dingin;kopi;manis,cepat,false,false,false,true,Kopi susu dingin,
+D13,Kopi Susu Panas,minuman,,12500,,,gelas,minuman;kopi;panas;manis,cepat,false,false,false,true,Kopi susu panas,Daftar menu menulis 'Kopi Susu Hot'; disamakan dengan seed menjadi Kopi Susu Panas
+D14,Kelapa Murni,minuman,,15000,,,gelas,minuman;dingin;segar,cepat,false,false,false,true,Air kelapa muda,
+D15,Jus Alpukat,minuman,,20000,,,gelas,minuman;dingin;jus;manis,cepat,false,false,false,true,Jus alpukat,
+D16,Jus Strawberry,minuman,,20000,,,gelas,minuman;dingin;jus;manis,cepat,false,false,false,true,Jus stroberi,
+D17,Jus Mangga,minuman,,20000,,,gelas,minuman;dingin;jus;manis,cepat,false,false,false,true,Jus mangga,
+D18,Jus Melon,minuman,,20000,,,gelas,minuman;dingin;jus;manis,cepat,false,false,false,true,Jus melon,
+D19,Lemon Tea,minuman,Es|Panas,,Es=15000;Panas=15000,sesuai varian,gelas,minuman;teh;jeruk,cepat,false,false,false,true,"Teh lemon, tersedia dingin atau panas",Menu asli menulis 'Lemon Tea Ice/Hot' satu baris dengan satu harga; Es dan Panas dijadikan varian
