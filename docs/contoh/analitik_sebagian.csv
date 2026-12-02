@@ -1,0 +1,100 @@
+tanggal,nama_menu,nama_varian,jumlah,harga_satuan
+2026-11-01,Air Mineral,Reguler,65,5000
+2026-11-01,Ayam Goreng Bawang,Reguler,33,25000
+2026-11-01,Bakakak Ayam Kampung,Besar,20,125000
+2026-11-01,Bakakak Ayam Kampung,Sedang,54,120000
+2026-11-01,Cimplung,Reguler,43,15000
+2026-11-01,Cobek Belut,Reguler,43,25000
+2026-11-01,Es Jeruk,Reguler,38,15000
+2026-11-01,Es Teh Manis,Reguler,165,6000
+2026-11-01,Es Teh Tawar,Reguler,105,3000
+2026-11-01,Goreng Asin Peda,Reguler,21,12500
+2026-11-01,Goreng Jengkol,Reguler,43,12500
+2026-11-01,Karedok,Reguler,42,20000
+2026-11-01,Kopi Hitam,Reguler,40,7500
+2026-11-01,Mendoan,Reguler,46,12000
+2026-11-01,Nasi,Reguler,610,7000
+2026-11-01,Nasi Tutug Oncom,Reguler,26,12000
+2026-11-01,Nila Bakar,Besar,10,85000
+2026-11-01,Nila Bakar,Sedang,46,50000
+2026-11-01,Nila Cobek,Besar,16,85000
+2026-11-01,Nila Cobek,Sedang,25,50000
+2026-11-01,Oseng Ati Ampela,Reguler,26,20000
+2026-11-01,Pencok Leunca,Reguler,38,17500
+2026-11-01,Sambel Surawung,Reguler,30,6000
+2026-11-01,Sambel Terasi,Reguler,44,6000
+2026-11-01,Sambel Tomat,Reguler,30,6000
+2026-11-01,Sate Sapi,Reguler,26,55000
+2026-11-01,Tahu Goreng,Reguler,35,10000
+2026-11-01,Teh Manis Panas,Reguler,45,6000
+2026-11-01,Tempe Goreng,Reguler,30,10000
+2026-11-01,Tumis Genjer,Reguler,22,17500
+2026-11-01,Tumis Jengkol,Reguler,26,20000
+2026-11-01,Tumis Kangkung,Reguler,25,17500
+2026-11-01,Tumis Peda,Reguler,44,20000
+2026-11-02,Air Mineral,Reguler,30,5000
+2026-11-02,Ayam Goreng Bawang,Reguler,13,25000
+2026-11-02,Bakakak Ayam Kampung,Besar,8,125000
+2026-11-02,Bakakak Ayam Kampung,Sedang,24,120000
+2026-11-02,Cimplung,Reguler,14,15000
+2026-11-02,Cobek Belut,Reguler,18,25000
+2026-11-02,Es Jeruk,Reguler,16,15000
+2026-11-02,Es Teh Manis,Reguler,77,6000
+2026-11-02,Es Teh Tawar,Reguler,36,3000
+2026-11-02,Goreng Asin Peda,Reguler,15,12500
+2026-11-02,Goreng Jengkol,Reguler,12,12500
+2026-11-02,Karedok,Reguler,27,20000
+2026-11-02,Kopi Hitam,Reguler,15,7500
+2026-11-02,Mendoan,Reguler,14,12000
+2026-11-02,Nasi,Reguler,268,7000
+2026-11-02,Nasi Tutug Oncom,Reguler,13,12000
+2026-11-02,Nila Bakar,Besar,5,85000
+2026-11-02,Nila Bakar,Sedang,21,50000
+2026-11-02,Nila Cobek,Besar,8,85000
+2026-11-02,Nila Cobek,Sedang,14,50000
+2026-11-02,Oseng Ati Ampela,Reguler,8,20000
+2026-11-02,Pencok Leunca,Reguler,15,17500
+2026-11-02,Sambel Surawung,Reguler,15,6000
+2026-11-02,Sambel Terasi,Reguler,16,6000
+2026-11-02,Sambel Tomat,Reguler,19,6000
+2026-11-02,Sate Sapi,Reguler,13,55000
+2026-11-02,Tahu Goreng,Reguler,20,10000
+2026-11-02,Teh Manis Panas,Reguler,29,6000
+2026-11-02,Tempe Goreng,Reguler,16,10000
+2026-11-02,Tumis Genjer,Reguler,13,17500
+2026-11-02,Tumis Jengkol,Reguler,10,20000
+2026-11-02,Tumis Kangkung,Reguler,4,17500
+2026-11-02,Tumis Peda,Reguler,13,20000
+2026-11-03,Air Mineral,Reguler,44,5000
+2026-11-03,Ayam Goreng Bawang,Reguler,18,25000
+2026-11-03,Bakakak Ayam Kampung,Besar,10,125000
+2026-11-03,Bakakak Ayam Kampung,Sedang,25,120000
+2026-11-03,Cimplung,Reguler,18,15000
+2026-11-03,Cobek Belut,Reguler,27,25000
+2026-11-03,Es Jeruk,Reguler,26,15000
+2026-11-03,Es Teh Manis,Reguler,69,6000
+2026-11-03,Es Teh Tawar,Reguler,39,3000
+2026-11-03,Goreng Asin Peda,Reguler,15,12500
+2026-11-03,Goreng Jengkol,Reguler,12,12500
+2026-11-03,Karedok,Reguler,20,20000
+2026-11-03,Kopi Hitam,Reguler,5,7500
+2026-11-03,Mendoan,Reguler,12,12000
+2026-11-03,Nasi,Reguler,297,7000
+2026-11-03,Nasi Tutug Oncom,Reguler,11,12000
+2026-11-03,Nila Bakar,Besar,7,85000
+2026-11-03,Nila Bakar,Sedang,26,50000
+2026-11-03,Nila Cobek,Besar,3,85000
+2026-11-03,Nila Cobek,Sedang,13,50000
+2026-11-03,Oseng Ati Ampela,Reguler,9,20000
+2026-11-03,Pencok Leunca,Reguler,13,17500
+2026-11-03,Sambel Surawung,Reguler,19,6000
+2026-11-03,Sambel Terasi,Reguler,16,6000
+2026-11-03,Sambel Tomat,Reguler,18,6000
+2026-11-03,Sate Sapi,Reguler,11,55000
+2026-11-03,Tahu Goreng,Reguler,22,10000
+2026-11-03,Teh Manis Panas,Reguler,31,6000
+2026-11-03,Tempe Goreng,Reguler,17,10000
+2026-11-03,Tumis Genjer,Reguler,14,17500
+2026-11-03,Tumis Jengkol,Reguler,12,20000
+2026-11-03,Tumis Kangkung,Reguler,15,17500
+2026-11-03,Tumis Peda,Reguler,17,20000
