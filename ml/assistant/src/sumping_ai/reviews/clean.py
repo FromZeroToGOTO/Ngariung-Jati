@@ -65,6 +65,11 @@ def has_content(text: str) -> bool:
     return bool(_WORD_RE.search(text))
 
 
+def looks_relevant(text: str) -> bool:
+    """True bila teks menyebut hal terkait restoran/pengalaman makan (heuristik; yang False perlu dicek manual)."""
+    return bool(_RELEVANT_RE.search(text))
+
+
 def detect_language(text: str) -> str:
     """Heuristik kasar: id | en | su | campuran | tidak_diketahui. Dipakai hanya bila kolom `bahasa` kosong."""
     tokens = [t.lower() for t in _WORD_RE.findall(text)]
@@ -152,7 +157,7 @@ def clean_reviews(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             "panjang_karakter": len(text),
             "ada_balasan_pemilik": _to_bool(record.get("ada_balasan_pemilik", "")),
             "metode": str(record.get("metode", "")).strip() or "manual",
-            "tidak_relevan": not bool(_RELEVANT_RE.search(text)),
+            "tidak_relevan": not looks_relevant(text),
             # Data demo buatan make_demo_reviews.py tidak boleh terbaca sebagai ulasan asli.
             "sumber": "demo_sintetis" if str(record.get("metode", "")).strip() == "sintetis_demo" else "asli",
         })

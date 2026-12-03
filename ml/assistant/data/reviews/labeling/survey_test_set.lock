@@ -1,0 +1,23 @@
+{
+  "file": "test_set_locked.csv",
+  "sha256": "c6c982a38e55711c11cd5da4eccdbd6b61bbf227be720347c5802cb84717c526",
+  "n_rows": 210,
+  "columns": [
+    "id",
+    "cabang",
+    "rating",
+    "teks_ulasan",
+    "label_3kelas",
+    "label",
+    "kat_rasa_makanan",
+    "kat_waktu_tunggu",
+    "kat_pelayanan",
+    "kat_harga",
+    "kat_suasana_tempat",
+    "kat_fasilitas_kebersihan",
+    "kat_lokasi_akses",
+    "kat_lainnya"
+  ],
+  "locked_at": "2026-12-04T00:35:21+07:00",
+  "note": "Data_Uji dari dataset_uji_latih_v4.xlsx (sha256 file 6269cd3c3adab95a…). CSV berisi teks ulasan asli, disimpan di ml/survei/data/test_set_locked.csv (tidak di-commit); buat ulang dari xlsx yang sama untuk memverifikasi. Versi yang dipakai evaluasi akhir Daffa (label v4, 27 Nov 2026). Dikunci sesudah eksperimen, jadi hanya membuktikan data tidak berubah sejak tanggal kunci."
+}
