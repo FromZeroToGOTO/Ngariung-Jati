@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -19,6 +20,7 @@ from simulasi_antrean import (
     _expected_group_count,
     _group_size,
     _is_no_show,
+    _load_holiday_calendar,
     _normalized_arrival_weights,
     _oldest_eligible_index,
     _release_allocation,
@@ -541,6 +543,63 @@ def test_daily_visitor_aggregation_counts_attended_unseated_groups_and_excludes_
     duplicate = pd.concat([visits, visits.iloc[[0]]], ignore_index=True)
     with pytest.raises(ValueError, match="visit_id harus unik"):
         aggregate_daily_visitors(duplicate, simulation_dates=("2026-08-01",))
+
+
+def test_shared_holiday_calendar_marks_dates_without_changing_weekday_category(tmp_path):
+    generate(
+        days=26,
+        seed=2026,
+        output=tmp_path,
+        weekday_visitors=0,
+        weekend_visitors=0,
+    )
+    daily = pd.read_csv(tmp_path / "daily_visitors.csv").set_index("date")
+
+    assert daily.loc["2026-08-17", "is_national_holiday"]
+    assert daily.loc["2026-08-25", "is_national_holiday"]
+    assert not daily.loc["2026-08-18", "is_national_holiday"]
+    assert not daily.loc["2026-08-17", "is_weekend"]
+    assert not daily.loc["2026-08-25", "is_weekend"]
+    metadata = json.loads((tmp_path / "calibration.json").read_text(encoding="utf-8"))
+    assert metadata["assumptions"]["holiday_dates_source"] == "shared/data/libur-nasional.json"
+
+
+def test_python_holiday_calendar_matches_api_names_and_keeps_estimates_explicit():
+    calendar = _load_holiday_calendar()
+    assert all(
+        entry["certainty"] in {"official", "estimated"}
+        for entry in calendar.values()
+    )
+    assert {
+        date for date, entry in calendar.items() if entry["certainty"] == "estimated"
+    } == {
+        "2027-01-05",
+        "2027-02-06",
+        "2027-03-08",
+        "2027-03-10",
+        "2027-03-11",
+        "2027-05-16",
+        "2027-05-20",
+        "2027-06-06",
+        "2027-08-15",
+    }
+
+    script = (
+        "import { namaLiburNasional } from './api/src/config/libur-nasional.js'; "
+        "let input = ''; for await (const chunk of process.stdin) input += chunk; "
+        "console.log(JSON.stringify(Object.fromEntries("
+        "JSON.parse(input).map((date) => [date, namaLiburNasional(date)]))));"
+    )
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=ROOT.parent,
+        input=json.dumps(list(calendar)),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    api_names = json.loads(result.stdout)
+    assert api_names == {date: entry["name"] for date, entry in calendar.items()}
 
 
 def test_group_size_scenarios_support_regular_sizes_and_large_groups():

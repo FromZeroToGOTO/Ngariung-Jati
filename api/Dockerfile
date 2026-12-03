@@ -1,20 +1,21 @@
-# Backend Sumping.ai (Express + Socket.IO). Build dari folder api/:
-#   docker build -t sumping-api .
+# Backend Sumping.ai (Express + Socket.IO). Build dari root repository:
+#   docker build -f api/Dockerfile -t sumping-api .
 # Saat container menyala: jalankan migration yang belum dijalankan, lalu nyalakan server.
 FROM node:22-alpine
 
 ENV NODE_ENV=production \
     PORT=3000
 
-WORKDIR /app
+WORKDIR /app/api
 
 # Pasang library dulu (lapisan ini di-cache selama package*.json tidak berubah).
 # --omit=dev: library khusus tes (supertest, socket.io-client) tidak ikut ke server
-COPY package.json package-lock.json ./
+COPY api/package.json api/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY knexfile.js ./
-COPY src ./src
+COPY api/knexfile.js ./
+COPY api/src ./src
+COPY shared /app/shared
 
 # Jangan jalan sebagai root
 USER node

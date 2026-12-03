@@ -29,6 +29,9 @@ PIC_BUSY_WINDOW_DESCRIPTIONS = {
     "weekday": "11:30-13:00",
     "weekend": "starts at 09:30, remains busy until near closing, with a peak around midday",
 }
+SHARED_HOLIDAY_CALENDAR_PATH = (
+    Path(__file__).resolve().parents[2] / "shared" / "data" / "libur-nasional.json"
+)
 _GENERATOR_OUTPUT_FILENAMES = (
     "visits.csv",
     "queue.csv",
@@ -1151,6 +1154,11 @@ def day_type(dt: pd.Timestamp) -> str:
     return "weekend" if dt.dayofweek >= 5 else "weekday"
 
 
+def _load_holiday_calendar() -> dict[str, dict[str, str]]:
+    calendar = json.loads(SHARED_HOLIDAY_CALENDAR_PATH.read_text(encoding="utf-8"))
+    return {entry["date"]: entry for entry in calendar["dates"]}
+
+
 def aggregate_daily_visitors(
     visits: pd.DataFrame,
     simulation_dates: Sequence[str],
@@ -1394,7 +1402,7 @@ def generate(
     demand_multiplier: float | None = None,
     arrival_peakiness: float | None = None,
     config: SimulationConfig | None = None,
-    holiday_dates: Sequence[str] = (),
+    holiday_dates: Sequence[str] | None = None,
     configuration_provenance: dict | None = None,
     unknown_parameter_records: dict | None = None,
     schema_version: int = 2,
@@ -1508,12 +1516,19 @@ def generate(
                     "nilai tetap ini bukan hasil pengukuran PIC"
                 )
 
+    holiday_calendar = _load_holiday_calendar() if holiday_dates is None else None
+    holiday_values = holiday_calendar if holiday_calendar is not None else holiday_dates
     holiday_date_set = set()
-    for value in holiday_dates:
+    for value in holiday_values:
         holiday_date = pd.Timestamp(value)
         if holiday_date.strftime("%Y-%m-%d") != value:
             raise ValueError("tanggal libur harus berformat YYYY-MM-DD")
         holiday_date_set.add(value)
+    holiday_dates_source = (
+        "shared/data/libur-nasional.json"
+        if holiday_calendar is not None
+        else "Explicitly supplied holiday_dates"
+    )
     start = pd.Timestamp("2026-08-01", tz="Asia/Jakarta")
     try:
         latest_arrival = (
@@ -2475,7 +2490,7 @@ def generate(
                 "weekday": list(_arrival_profile_weights(config, "weekday")),
                 "weekend": list(_arrival_profile_weights(config, "weekend")),
             },
-            "holiday_dates_source": "No holiday calendar bundled; only explicitly supplied dates are marked",
+            "holiday_dates_source": holiday_dates_source,
             "visitor_target_semantics": (
                 "300/700 are expected attended visitors per day type; daily realized counts vary"
             ),
