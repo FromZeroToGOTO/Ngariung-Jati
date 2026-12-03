@@ -163,8 +163,12 @@ def test_unsure_remote_is_ambiguous_unless_rules_are_sure(rules, handler):
 
 def test_remote_off_topic_cannot_override_restaurant_keywords(rules):
     router = IntentRouter(rules, remote(reply(("di_luar_topik", 0.9))), 0.6)
-    assert router.classify("Berapa harga karedok?").topical  # tidak langsung ditolak
-    assert not router.classify("siapa presiden pertama indonesia?").topical
+    kept = router.classify("Berapa harga karedok?")  # aturan menemukan intent restoran: hasil aturan dipakai
+    assert (kept.intent, kept.source, kept.topical) == ("menu_harga", "rules", True)
+    review = router.classify("Kapan aku bisa kasih ulasan buat menunya?")  # temuan eval: prompt v1 belum kenal ulasan
+    assert (review.intent, review.source) == ("cara_pesan_bayar", "rules")
+    off = router.classify("siapa presiden pertama indonesia?")
+    assert (off.intent, off.source, off.topical) == ("di_luar_topik", "remote", False)
 
 
 def test_remote_greeting_is_a_greeting_only_without_restaurant_keywords(rules):

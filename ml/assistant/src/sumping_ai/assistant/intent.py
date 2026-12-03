@@ -251,8 +251,13 @@ class IntentRouter:
                 return local  # classifier ragu tetapi aturan yakin
             return IntentResult(route if route != "sapaan" else "di_luar_topik", confidence, source="remote",
                                 ambiguous=True, label=label)
+        if route in ("sapaan", "di_luar_topik") and local.topical and local.intent in INTENTS \
+                and local.intent != "di_luar_topik":
+            # Aturan menemukan pertanyaan restoran yang jelas (kata kunci/nama menu): jangan ditolak atau dibalas
+            # sapaan. Contoh: "Kapan bisa kasih ulasan menu?" dilabeli di_luar_topik oleh prompt v1 (fitur ulasan baru).
+            return local
         if route == "sapaan":
-            # Pujian/penutup tanpa pertanyaan ("mantap", "oke deh"). Bila aturan menemukan topik, itu pertanyaan.
+            # Pujian/penutup tanpa pertanyaan ("mantap", "oke deh").
             if local.topical:
                 return local
             return IntentResult("sapaan", confidence, source="remote", greeting="halo", topical=True, label=label)
