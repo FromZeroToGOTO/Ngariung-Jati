@@ -152,7 +152,7 @@ def test_identity_in_review_text_is_masked(text, must_not_contain, token):
 @pytest.mark.parametrize("text", [
     "Es teh manis dan teh tawar hangatnya enak", "Pak parkir sigap, bu kasir ramah", "Tempatnya indah dan nyaman",
     "Warung Pengkolan Jati mantap", "Bakakak Ayam Kampung juara, sambalnya pedas", "Harga 25.000 per porsi, nunggu 30 menit",
-    "Bawa cucu dan keluarga besar, puas",
+    "Bawa cucu dan keluarga besar, puas", "cireng dan pisang goreng @2.500, worth it",
 ])
 def test_ordinary_review_text_is_left_alone(text):
     assert anonymize_text(text)[0] == text and find_identity_patterns(text) == []

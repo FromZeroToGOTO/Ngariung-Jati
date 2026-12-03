@@ -35,7 +35,8 @@ _PHONE_RE = re.compile(r"(?<![\w])(?:\+?62|0)[\s.\-]?8(?:[\s.\-]?\d){7,12}(?![\d
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL_RE = re.compile(r"(?:https?://|www\.)\S+|\b(?:wa\.me|bit\.ly|instagram\.com|tiktok\.com|facebook\.com|fb\.com)/\S+",
                      re.IGNORECASE)
-_HANDLE_RE = re.compile(r"(?<![\w@])@[A-Za-z0-9_.]{3,30}")
+# Handle wajib mengandung huruf: "@2.500" (harga per buah) bukan akun.
+_HANDLE_RE = re.compile(r"(?<![\w@])@(?=[0-9_.]*[A-Za-z])[A-Za-z0-9_.]{3,30}")
 _SOCIAL_RE = re.compile(r"\b(ig|instagram|insta|tiktok|tik tok|fb|facebook|twitter|telegram|line)\b\s*[:=]?\s*"
                         r"(?!\[KONTAK\])([A-Za-z0-9_.]{3,30})\b", re.IGNORECASE)
 _SOCIAL_STOP = frozenset("nya saya kami kita dan yang di ke dari atau juga untuk dengan ya dong aja resto restoran "
