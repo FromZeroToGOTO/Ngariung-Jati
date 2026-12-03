@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import AsistenChat from "../components/AsistenChat";
 import Ikon from "../components/Ikon";
 import MarkSumping from "../components/MarkSumping";
+import PanduanPorsi from "../components/PanduanPorsi";
 import { fotoMenu } from "../data/fotoMenu";
 import { formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
@@ -59,7 +60,18 @@ function pilihMenu(kategori) {
     .slice(0, JUMLAH_UNGGULAN);
   const sudah = new Set(unggulan.map((m) => m.id));
   const teman = berfoto.filter((m) => !sudah.has(m.id) && m.kategori !== "makanan" && m.terlaris).slice(0, JUMLAH_TEMAN);
-  return { unggulan, teman, jumlah: semua.length };
+  return { unggulan, teman, jumlah: semua.length, lauk: pilihLauk(semua) };
+}
+
+/** Bakakak dan nila untuk panduan porsi. Nila ada beberapa masakan: ambil yang masih bisa dipesan, lalu termurah */
+function pilihLauk(semua) {
+  const berharga = semua.filter((m) => m.harga_mulai !== null);
+  const termurah = (daftar) =>
+    [...daftar].sort((a, b) => b.bisa_dipesan - a.bisa_dipesan || a.harga_mulai - b.harga_mulai)[0];
+  return {
+    bakakak: termurah(berharga.filter((m) => m.nama.toLowerCase().startsWith("bakakak"))),
+    nila: termurah(berharga.filter((m) => m.nama.toLowerCase().startsWith("nila"))),
+  };
 }
 
 export default function HalamanBeranda() {
@@ -158,6 +170,7 @@ export default function HalamanBeranda() {
           </Link>
           <div className="lp-nav__tautan">
             <a href="#menu">Menu</a>
+            <a href="#porsi">Porsi</a>
             <a href="#cara">Cara pesan</a>
             <a href="#booking">Booking</a>
             <a href="#lokasi">Lokasi</a>
@@ -308,6 +321,9 @@ export default function HalamanBeranda() {
             </div>
           </section>
         )}
+
+        {/* ============ Panduan porsi ============ */}
+        <PanduanPorsi lauk={menu?.lauk} pajakPersen={info?.pajak_persen} />
 
         {/* ============ Suasana ============ */}
         <section className="lp-wadah lp-bagian lp-bagian--tanpa-bawah lp-tumpuk lp-tumpuk--lebar" aria-labelledby="judul-suasana">
