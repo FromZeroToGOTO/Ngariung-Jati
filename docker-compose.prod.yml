@@ -97,6 +97,10 @@ services:
       BACKEND_BASE_URL: http://api:3000
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       RESTAURANT_WHATSAPP: 081-38-935-935
+      # Asisten memakai intent classifier Daffa (/ai/intent di layanan yang sama, batas 2 detik; gagal = router
+      # aturan). Tambah 1 panggilan LLM per pertanyaan. Matikan dengan INTENT_URL= (kosong) di .env.production
+      INTENT_URL: ${INTENT_URL-http://localhost:8001/ai/intent}
+      INTENT_TIMEOUT_SECONDS: 2
     volumes:
       # Index pengetahuan asisten Roy disimpan, supaya tidak dibangun ulang setiap restart
       - ml-storage:/app/assistant/storage

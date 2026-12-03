@@ -23,7 +23,8 @@ from .conftest import KUNCI
 ROOT = Path(__file__).resolve().parents[3]
 COMPOSE = ROOT / "docker-compose.prod.yml"
 CONTOH_ENV = ROOT / ".env.production.example"
-VARIABEL = re.compile(r"\$\{(\w+)(?::-([^}]*))?\}")
+# ${VAR}, ${VAR:-bawaan} (bawaan bila VAR kosong/tidak ada), ${VAR-bawaan} (bawaan hanya bila VAR tidak ada)
+VARIABEL = re.compile(r"\$\{(\w+)(?:(:?-)([^}]*))?\}")
 # Isian .env.production di server: hanya rahasia; selebihnya memakai bawaan di compose
 RAHASIA = {"AI_SERVICE_API_KEY": "a" * 32, "INTERNAL_API_KEY": "b" * 32, "GROQ_API_KEY": "gsk_uji",
            "GEMINI_API_KEY": "gemini_uji"}
@@ -33,9 +34,16 @@ def layanan_ml() -> dict:
     return yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]["ml"]
 
 
+def _ganti(m: re.Match, isian: dict[str, str]) -> str:
+    nama, jenis, bawaan = m.group(1), m.group(2), m.group(3) or ""
+    if jenis == "-":
+        return isian[nama] if nama in isian else bawaan
+    return isian.get(nama) or bawaan
+
+
 def env_layanan_ml(isian: dict[str, str]) -> dict[str, str]:
-    """Environment container `ml` seperti hasil docker compose: ${VAR:-bawaan} memakai bawaan bila VAR kosong."""
-    return {kunci: VARIABEL.sub(lambda m: isian.get(m.group(1)) or (m.group(2) or ""), str(nilai))
+    """Environment container `ml` seperti hasil docker compose."""
+    return {kunci: VARIABEL.sub(lambda m: _ganti(m, isian), str(nilai))
             for kunci, nilai in layanan_ml()["environment"].items()}
 
 
@@ -72,6 +80,14 @@ def test_variabel_compose_tanpa_bawaan_tercantum_di_contoh_env():
                     for m in VARIABEL.finditer(str(nilai)) if m.group(2) is None}
     assert tanpa_bawaan <= contoh
     assert {"GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_EMBED_MODEL"} <= contoh
+
+
+def test_asisten_memakai_intent_daffa_dan_bisa_dimatikan(tmp_path):
+    settings = pengaturan_server(RAHASIA, tmp_path)
+    # Layanan yang sama (port Dockerfile) dengan kunci yang sama; batas 2 detik sesuai kontrak no. 9
+    assert settings.intent_url == "http://localhost:8001/ai/intent" and settings.intent_timeout_seconds == 2
+    assert settings.ai_api_key == RAHASIA["AI_SERVICE_API_KEY"]
+    assert pengaturan_server({**RAHASIA, "INTENT_URL": ""}, tmp_path).intent_url in ("", None)
 
 
 # ------------------------------------------------------------------ endpoint saat konfigurasi salah
