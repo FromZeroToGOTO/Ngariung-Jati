@@ -81,7 +81,23 @@ Biaya: satu panggilan LLM tambahan per pertanyaan (kuota Groq yang sama, `LLM_RP
 
 Selain lima intent itu, hasil internal bisa berisi `sapaan` atau `klarifikasi`.
 
-Router aturan hanya cadangan dan disetel sambil melihat set uji; akurasinya tidak mewakili pertanyaan baru. Akurasi dan F1 intent dilaporkan Daffa dari classifier-nya. Evaluasi 80 pertanyaan asisten (`docs/evaluasi`) dijalankan dengan router aturan; hasil dengan classifier Daffa belum diukur.
+Router aturan hanya cadangan dan disetel sambil melihat set uji; akurasinya tidak mewakili pertanyaan baru. Akurasi dan F1 intent dilaporkan Daffa dari classifier-nya.
+
+### Evaluasi jalur intent (4 Des 2026)
+
+`scripts/eval_intent_routing.py` membandingkan jalur yang dipilih (intent, klarifikasi, tolak cepat, cek menu) dengan router aturan saja vs dengan classifier Daffa (`gpt-oss-120b`, prompt v1, dipanggil lewat layanan ml di container). Jawaban classifier disimpan di `reports/intent_routing_labels_<set>.jsonl`, jadi perbandingan bisa diulang tanpa kuota. Isi jawaban asisten belum dinilai di sini.
+
+| Set | Butir | Jalur benar: aturan | Jalur benar: dengan classifier | Catatan |
+| --- | --- | --- | --- | --- |
+| 80 pertanyaan evaluasi asisten | 74 berlabel | 74 (100%) | 73 (99%) | Aturan disetel pada set ini, jadi angka aturan optimis. Satu berubah: Q045 "Rombongan saya belum lengkap, boleh masuk dulu?" jadi `status_antrean_meja` |
+| 12 butir tambahan (topik KB 2 Des + keluhan) | 12 | 6 (50%) | 11 (92%) | Classifier memperbaiki pre-order, hapus pesanan, dan tiga keluhan (dua di antaranya dianggap aturan di luar topik) |
+| 113 kalimat uji intent Daffa | 113 | 77 (68%) | belum dijalankan | Aturan tidak pernah disetel pada set ini; 15 pertanyaan restoran dianggap di luar topik, 4 sapaan tidak dikenali |
+
+Latensi classifier di sisi server (87 panggilan): p50 0,76 detik, p95 1,29 detik, maksimum 2,54 detik (1 dari 87 melewati batas 2 detik dan jatuh ke aturan). Diukur dari laptop Windows, latensi klien ±2 detik lebih lama karena `localhost` dicoba lewat IPv6 dulu; di produksi asisten memanggil `localhost` di dalam container Linux. Token: rata-rata 2.230 per panggilan (2.100 dari prompt aturan + 28 contoh), sehingga 87 panggilan memakai ±194 ribu token, hampir seluruh kuota harian free tier `gpt-oss-120b`.
+
+Temuan yang langsung diperbaiki: T07 "Kapan aku bisa kasih ulasan buat menunya?" dilabeli `di_luar_topik` (prompt v1 belum mengenal fitur ulasan menu). Penjaga kini memakai hasil aturan bila classifier memberi `di_luar_topik`/`sapaan` padahal aturan menemukan intent restoran yang jelas (`DECISIONS.md` no. 82).
+
+Belum: evaluasi ujung ke ujung (isi jawaban) dengan classifier aktif untuk butir yang jalur atau topik sematannya berubah, dan classifier pada 113 kalimat Daffa.
 
 ## Tools
 
