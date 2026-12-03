@@ -40,7 +40,7 @@ Retrieval bersifat hibrida: kemiripan vektor ditambah pencocokan leksikal nama m
 0. **Riwayat**: lewat API, `history` berasal dari `riwayat` backend dan tidak disimpan (enam giliran terakhir dipakai). Untuk evaluasi dan CLI, `session_id` menyimpan riwayat di memori (maks. 6 giliran, kedaluwarsa 30 menit).
 1. **Guardrail input**: kosong, lebih dari 500 karakter, pola prompt injection, atau permintaan data pribadi orang lain -> langsung ditolak dengan templat.
 2. **Deteksi bahasa**: Indonesia (bawaan) atau Inggris. Sunda dan campuran dijawab dalam bahasa Indonesia.
-3. **Intent**: endpoint Daffa bila `INTENT_URL` diisi; bila kosong atau gagal, router aturan. Sapaan dijawab templat. Topik yang jelas di luar restoran ditolak cepat. Pertanyaan yang hanya berisi kata tanya ("berapa?") dijawab satu pertanyaan klarifikasi, kecuali ada giliran sebelumnya: maka topiknya diwarisi.
+3. **Intent**: classifier Daffa (`POST /ai/intent`) bila `INTENT_URL` diisi (bawaan produksi); bila kosong, gagal, atau lewat 2 detik, router aturan. Sapaan dijawab templat. Topik yang jelas di luar restoran ditolak cepat. Pertanyaan yang hanya berisi kata tanya ("berapa?") dijawab satu pertanyaan klarifikasi, kecuali ada giliran sebelumnya: maka topiknya diwarisi.
 4. **Retrieval dan tool**: dokumen diambil untuk semua intent. Tool live-status dijalankan untuk `status_antrean_meja`, dan untuk `info_outlet` yang menanyakan jam buka/tutup, apakah restoran sedang buka, atau booking *hari ini*. Hasilnya masuk prompt sebagai "DATA REAL-TIME". Untuk pertanyaan status dan pesanan, `konteks` masuk sebagai blok "DATA PELANGGAN INI" (hanya data milik penanya).
 5. **LLM**: satu panggilan dengan keluaran JSON (`answer`, `refused`, `refusal_reason`, `used_sources`). Bila `waktu` dikirim, prompt memuat "Hari ini: <hari, tanggal> (hari biasa/akhir pekan)" tanpa jam.
 6. **Guardrail output**: validasi harga (termasuk harga tiap ukuran), jam (hanya dari live-status), promo, dan kebocoran system prompt. Pelanggaran -> regenerasi satu kali -> jika masih melanggar, jawaban templat dari data. Lalu penyamaran nomor HP/email dan pemangkasan panjang.
@@ -48,7 +48,7 @@ Retrieval bersifat hibrida: kemiripan vektor ditambah pencocokan leksikal nama m
 
 ## Intent
 
-Intent classifier adalah tugas Daffa. Bagian ini hanya memanggilnya dan menyediakan cadangan.
+Intent classifier adalah tugas Daffa (`POST /ai/intent`, 10 label, LLM few-shot). Asisten memanggilnya lalu memetakan labelnya ke lima jalur jawaban di bawah, dan memakai router aturan sebagai cadangan. Keputusan menyambungkan: tim, 4 Des 2026 (`DECISIONS.md` no. 79).
 
 | Intent | Contoh | Dipakai untuk |
 | --- | --- | --- |
@@ -58,11 +58,30 @@ Intent classifier adalah tugas Daffa. Bagian ini hanya memanggilnya dan menyedia
 | `cara_pesan_bayar` | "Bisa bayar QRIS?", "Cara pesan gimana?", "Pesanan saya sudah sampai mana?" | Retrieval info (+ data pesanan penanya); topik bawaan bila retrieval kosong |
 | `di_luar_topik` | Politik, pemrograman, cuaca, resep | Penolakan cepat |
 
-Kontrak endpoint Daffa (usulan, belum tercantum di `docs/kontrak-api.md`): `POST {INTENT_URL}` body `{"text": "..."}` -> `{"intent": "...", "confidence": 0.0-1.0}`. Label di luar lima intent di atas, error, atau timeout (2 detik) membuat asisten memakai router aturan. Confidence di bawah `INTENT_MIN_CONFIDENCE` (0,6) dianggap ambigu, kecuali router aturan yakin.
+Kontrak (`docs/kontrak-api.md` no. 9): `POST {INTENT_URL}` header `X-API-Key` (= `AI_SERVICE_API_KEY`), body `{"text": "..."}` -> `{"intents": [{"intent", "confidence"}] (1-2), "ambigu": bool, "model_versi"}`. Di produksi `INTENT_URL=http://localhost:8001/ai/intent` (layanan yang sama; kedua endpoint fungsi sinkron sehingga tidak saling mengunci).
+
+| Label Daffa | Jalur asisten | Catatan |
+| --- | --- | --- |
+| `menu_harga`, `status_antrean_meja`, `info_outlet`, `cara_pesan_bayar`, `di_luar_topik` | sama | |
+| `ketersediaan_menu` | `status_antrean_meja` | langsung cek `get_menu_availability` |
+| `booking` | `info_outlet` | topik "Booking" selalu disertakan; booking hari ini tetap memanggil live-status |
+| `status_pesanan` | `cara_pesan_bayar` | membawa data pesanan penanya; topik cara memesan dan hapus/batal pesanan selalu disertakan |
+| `keluhan` | `cara_pesan_bayar` | topik "Memanggil pelayan" dan "Survei & ulasan menu" selalu disertakan di urutan teratas |
+| `sapaan` | sapaan (templat) | hanya bila aturan tidak menemukan topik restoran |
+
+Penjaga:
+
+- Sapaan murni ("halo", "makasih") dijawab aturan tanpa memanggil classifier.
+- Error, 401, timeout 2 detik, label di luar 10 label, atau format lain (mis. format lama `{"intent"}`) -> router aturan.
+- `ambigu: true` atau keyakinan intent pertama di bawah `INTENT_MIN_CONFIDENCE` (0,6) -> aturan dipakai bila menemukan topik restoran; selain itu satu pertanyaan klarifikasi. Skala keyakinan LLM Daffa: tinggi 0,9, sedang 0,7, rendah 0,5, jadi "rendah" selalu dianggap ragu.
+- `di_luar_topik` dari classifier tidak menolak cepat bila aturan menemukan kata kunci restoran atau nama menu.
+- Hanya intent pertama yang dipakai; label asli dicatat di log (`intent_label`), field `intent` respons tetap jalur asisten.
+
+Biaya: satu panggilan LLM tambahan per pertanyaan (kuota Groq yang sama, `LLM_RPM` berlaku per proses) dan tambahan latensi sampai 2 detik dari anggaran backend 10 detik. Bila kuota atau latensi jadi masalah, kosongkan `INTENT_URL` di `.env.production`: asisten kembali ke router aturan tanpa perubahan kode.
 
 Selain lima intent itu, hasil internal bisa berisi `sapaan` atau `klarifikasi`.
 
-Router aturan hanya cadangan dan disetel sambil melihat set uji; akurasinya tidak mewakili pertanyaan baru. Akurasi dan F1 intent dilaporkan Daffa dari classifier-nya.
+Router aturan hanya cadangan dan disetel sambil melihat set uji; akurasinya tidak mewakili pertanyaan baru. Akurasi dan F1 intent dilaporkan Daffa dari classifier-nya. Evaluasi 80 pertanyaan asisten (`docs/evaluasi`) dijalankan dengan router aturan; hasil dengan classifier Daffa belum diukur.
 
 ## Tools
 

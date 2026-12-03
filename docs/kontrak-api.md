@@ -2178,6 +2178,9 @@ Terima:
   `status_antrean_meja` / `status_pesanan` / `info_outlet` / `booking` / `cara_pesan_bayar` / `keluhan` / `sapaan` /
   `di_luar_topik`.
 - `ambigu: true` = maksud pesan tidak jelas; asisten balik bertanya.
+- Asisten (sejak 4 Des 2026) memanggilnya di `http://localhost:8001/ai/intent` dengan `X-API-Key` yang sama, memakai
+  intent pertama, dan memetakan 10 label ke 5 jalur jawabannya (`ml/assistant/docs/asisten_ai.md` bagian Intent).
+  Error, timeout 2 detik, atau balasan di luar format ini = router aturan asisten.
 
 ### 10. `POST /ai/menu-review/analyze`
 
