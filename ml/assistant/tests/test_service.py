@@ -404,15 +404,38 @@ def test_template_answers_report_template_version_and_no_actions_for_refusals(ma
 
 
 # --------------------------------------------------------------------------- intent Daffa
-def test_remote_intent_endpoint_is_used_when_configured(make_service, home):
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"intent": "cara_pesan_bayar", "confidence": 0.95}))
+def _remote_service(home, label):
+    body = {"intents": [{"intent": label, "confidence": 0.9}], "ambigu": False, "model_versi": "uji"}
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
     client = RemoteIntentClient("http://ai.test/ai/intent", http_client=httpx.Client(transport=transport))
-    mock = MockLLM()
-    service = build_assistant(make_settings(home, INTENT_URL="http://ai.test/ai/intent"),
-                              llm=LLMClient(mock, embedder=MockLLM()), intent_client=client,
-                              live_client=LiveStatusClient("mock", fixtures_dir=home / "data" / "fixtures"))
+    return build_assistant(make_settings(home, INTENT_URL="http://ai.test/ai/intent"),
+                           llm=LLMClient(MockLLM(), embedder=MockLLM()), intent_client=client,
+                           live_client=LiveStatusClient("mock", fixtures_dir=home / "data" / "fixtures"))
+
+
+def test_remote_intent_endpoint_is_used_when_configured(home):
+    service = _remote_service(home, "cara_pesan_bayar")
     response, trace = service.chat_detailed("mau tanya soal tagihan dong", "s1")
     assert response.intent == "cara_pesan_bayar" and trace.intent_source == "remote" and service.intent_router.mode == "remote"
+    assert trace.intent_label == "cara_pesan_bayar"
+
+
+def test_remote_complaint_is_answered_through_the_order_route(home):
+    response, trace = _remote_service(home, "keluhan").chat_detailed("makanannya dingin, pelayannya lama", "s1")
+    assert (response.intent, trace.intent_label, response.refused) == ("cara_pesan_bayar", "keluhan", False)
+    assert trace.retrieved[:2] == ["restaurant_info.md#memanggil-pelayan",
+                                  "restaurant_info.md#survei-dan-ulasan-menu"]  # selalu disertakan
+
+
+def test_remote_booking_label_brings_the_booking_topic(home):
+    response, trace = _remote_service(home, "booking").chat_detailed("bisa reservasi buat sabtu?", "s1")
+    assert (response.intent, trace.retrieved[0]) == ("info_outlet", "restaurant_info.md#booking")
+
+
+def test_remote_availability_label_checks_the_menu_in_real_time(home):
+    response, trace = _remote_service(home, "ketersediaan_menu").chat_detailed("karedok masih ada?", "s1")
+    assert response.intent == "status_antrean_meja" and trace.intent_label == "ketersediaan_menu"
+    assert "get_menu_availability" in response.tools_used
 
 
 # --------------------------------------------------------------------------- logging

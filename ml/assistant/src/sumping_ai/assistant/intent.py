@@ -1,8 +1,9 @@
 """Intent: klien untuk endpoint intent Daffa + router aturan sederhana sebagai cadangan.
 
-Intent classifier yang sebenarnya adalah tugas Daffa. Modul ini hanya (1) memanggil endpoint-nya
-bila `INTENT_URL` diisi, dan (2) menyediakan aturan kata kunci agar asisten tetap berjalan bila
-endpoint belum ada atau gagal.
+Intent classifier yang sebenarnya adalah tugas Daffa (`POST /ai/intent`, 10 label, docs/kontrak-api.md no. 9).
+Modul ini (1) memanggil endpoint itu bila `INTENT_URL` diisi, lalu memetakan 10 labelnya ke jalur jawaban asisten,
+dan (2) menyediakan aturan kata kunci agar asisten tetap berjalan bila endpoint belum ada, lambat (> 2 detik), atau
+gagal.
 """
 
 from __future__ import annotations
@@ -21,6 +22,20 @@ logger = logging.getLogger("sumping_ai.intent")
 INTENTS = ("menu_harga", "status_antrean_meja", "info_outlet", "cara_pesan_bayar", "di_luar_topik")
 # Intent semu yang hanya dipakai di respons asisten (bukan label classifier).
 PSEUDO_INTENTS = ("sapaan", "klarifikasi")
+# Label classifier Daffa (kontrak /ai/intent) -> jalur jawaban asisten. Label aslinya tetap disimpan di
+# IntentResult.label untuk log dan topik bawaan.
+REMOTE_INTENTS = {
+    "menu_harga": "menu_harga",
+    "ketersediaan_menu": "status_antrean_meja",  # butuh status menu real-time (wants_availability)
+    "status_antrean_meja": "status_antrean_meja",
+    "status_pesanan": "cara_pesan_bayar",  # jalur ini membawa data pesanan milik penanya
+    "info_outlet": "info_outlet",
+    "booking": "info_outlet",  # topik Booking di KB + kuota hari ini dari live-status
+    "cara_pesan_bayar": "cara_pesan_bayar",
+    "keluhan": "cara_pesan_bayar",  # arahkan ke pelayan (topik Memanggil pelayan)
+    "sapaan": "sapaan",
+    "di_luar_topik": "di_luar_topik",
+}
 
 
 @dataclass
@@ -32,6 +47,7 @@ class IntentResult:
     greeting: Optional[str] = None  # "halo" | "terima_kasih"
     topical: bool = False  # aturan menemukan kata kunci restoran / nama menu
     wants_availability: bool = False
+    label: Optional[str] = None  # label asli classifier Daffa (mis. "keluhan", "booking") bila source == "remote"
 
 
 def _rx(*words: str) -> re.Pattern:
@@ -168,29 +184,49 @@ class RuleIntentRouter:
                             wants_availability=availability and best == "status_antrean_meja")
 
 
-class RemoteIntentClient:
-    """`POST {INTENT_URL}` body `{"text": ...}` -> `{"intent": ..., "confidence": ...}` (kontrak usulan Daffa)."""
+@dataclass
+class RemoteIntent:
+    intents: list[tuple[str, float]]  # 1-2 label Daffa, urut dari yang paling utama
+    ambiguous: bool
 
-    def __init__(self, url: str, timeout: float = 2.0, http_client: Optional[httpx.Client] = None):
+
+class RemoteIntentClient:
+    """`POST {INTENT_URL}` header `X-API-Key`, body `{"text": ...}` ->
+    `{"intents": [{"intent", "confidence"}], "ambigu", "model_versi"}` (kontrak /ai/intent milik Daffa)."""
+
+    def __init__(self, url: str, timeout: float = 2.0, api_key: str = "",
+                 http_client: Optional[httpx.Client] = None):
         self.url = url
+        self.api_key = api_key
         self._client = http_client or httpx.Client(timeout=timeout)
 
-    def classify(self, text: str) -> Optional[tuple[str, float]]:
+    def classify(self, text: str) -> Optional[RemoteIntent]:
+        headers = {"X-API-Key": self.api_key} if self.api_key else {}
         try:
-            resp = self._client.post(self.url, json={"text": text})
+            resp = self._client.post(self.url, json={"text": text[:500]}, headers=headers)
             resp.raise_for_status()
             body = resp.json()
-            intent, confidence = body["intent"], float(body.get("confidence", 0.0))
-        except Exception as exc:  # noqa: BLE001 - apa pun kegagalannya, pakai aturan
+            items = [(str(i["intent"]), float(i.get("confidence", 0.0))) for i in body["intents"]]
+            ambiguous = body.get("ambigu", False)
+        except Exception as exc:  # noqa: BLE001 - apa pun kegagalannya (termasuk lewat 2 detik), pakai aturan
             logger.warning("intent remote gagal (%s); memakai router aturan", type(exc).__name__)
             return None
-        if intent not in INTENTS:
-            logger.warning("intent remote tidak dikenal; memakai router aturan")
+        if not 1 <= len(items) <= 2 or any(i not in REMOTE_INTENTS for i, _ in items) or not isinstance(ambiguous, bool):
+            logger.warning("jawaban intent remote di luar kontrak; memakai router aturan")
             return None
-        return intent, max(0.0, min(1.0, confidence))
+        return RemoteIntent([(i, max(0.0, min(1.0, c))) for i, c in items], ambiguous)
 
 
 class IntentRouter:
+    """Gabungan classifier Daffa (bila ada) dan router aturan.
+
+    - Sapaan murni dikenali aturan tanpa memanggil classifier.
+    - Classifier gagal/lambat/di luar kontrak -> hasil aturan.
+    - Classifier ragu (ambigu atau keyakinan < min_confidence): aturan menang bila menemukan topik restoran;
+      selain itu asisten bertanya balik.
+    - `di_luar_topik` dari classifier tidak langsung menolak bila aturan menemukan topik restoran (topical).
+    """
+
     def __init__(self, rules: RuleIntentRouter, remote: Optional[RemoteIntentClient] = None,
                  min_confidence: float = 0.6):
         self.rules = rules
@@ -208,10 +244,18 @@ class IntentRouter:
         remote = self.remote.classify(text)
         if remote is None:
             return local
-        intent, confidence = remote
-        if confidence < self.min_confidence:
+        label, confidence = remote.intents[0]
+        route = REMOTE_INTENTS[label]
+        if remote.ambiguous or confidence < self.min_confidence:
             if local.topical:
                 return local  # classifier ragu tetapi aturan yakin
-            return IntentResult(intent, confidence, source="remote", ambiguous=True)
-        return IntentResult(intent, confidence, source="remote", topical=local.topical or intent != "di_luar_topik",
-                            wants_availability=local.wants_availability and intent == "status_antrean_meja")
+            return IntentResult(route if route != "sapaan" else "di_luar_topik", confidence, source="remote",
+                                ambiguous=True, label=label)
+        if route == "sapaan":
+            # Pujian/penutup tanpa pertanyaan ("mantap", "oke deh"). Bila aturan menemukan topik, itu pertanyaan.
+            if local.topical:
+                return local
+            return IntentResult("sapaan", confidence, source="remote", greeting="halo", topical=True, label=label)
+        wants = label == "ketersediaan_menu" or (route == "status_antrean_meja" and local.wants_availability)
+        return IntentResult(route, confidence, source="remote", topical=local.topical or route != "di_luar_topik",
+                            wants_availability=wants, label=label)

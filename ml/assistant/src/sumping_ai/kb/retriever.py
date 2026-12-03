@@ -195,7 +195,7 @@ class Retriever:
         return results[:k]
 
     def topics(self, slugs: list[str]) -> list[RetrievedChunk]:
-        """Chunk topik info tertentu (dipakai sebagai konteks bawaan per intent bila retrieval kosong)."""
+        """Chunk topik info tertentu (konteks bawaan per intent bila retrieval kosong, atau topik wajib per label Daffa)."""
         return [RetrievedChunk(self.chunks[f"info:{slug}"], 0.6, "intent") for slug in slugs
                 if f"info:{slug}" in self.chunks]
 

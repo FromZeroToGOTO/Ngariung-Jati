@@ -38,6 +38,12 @@ MAX_ACTIONS = 2
 TOPICAL_INTENTS = ("menu_harga", "status_antrean_meja", "info_outlet", "cara_pesan_bayar")
 # Konteks bawaan bila intent jelas tetapi retrieval tidak menemukan apa pun.
 INTENT_DEFAULT_TOPICS = {"cara_pesan_bayar": ["cara-memesan", "pembayaran"]}
+# Sama, menurut label asli classifier Daffa (lebih spesifik dari jalur jawabannya).
+LABEL_DEFAULT_TOPICS = {
+    "keluhan": ["memanggil-pelayan", "survei-dan-ulasan-menu"],
+    "booking": ["booking"],
+    "status_pesanan": ["cara-memesan", "menghapus-atau-membatalkan-pesanan"],
+}
 # Pertanyaan info outlet yang jawabannya ada di data real-time (jam buka hari ini, booking hari ini).
 _HOURS_RE = re.compile(
     r"\bjam\s+(?:buka|tutup|operasional|berapa)\b|\bbuka\s+jam\b|\btutup\s+jam\b|"
@@ -154,6 +160,7 @@ class ChatTrace:
     """Detail internal untuk evaluasi/debug. Tidak dikirim ke klien."""
     intent_source: str = ""
     intent_confidence: float = 0.0
+    intent_label: Optional[str] = None  # label asli classifier Daffa bila dipakai
     retrieved: list[str] = field(default_factory=list)
     tool_results: dict = field(default_factory=dict)
     llm_calls: int = 0
@@ -305,6 +312,7 @@ class AssistantService:
         # 2-3. Intent
         intent_result = self.intent_router.classify(text)
         trace.intent_source, trace.intent_confidence = intent_result.source, intent_result.confidence
+        trace.intent_label = intent_result.label
         if intent_result.greeting:
             return finish(tpl("hello" if intent_result.greeting == "halo" else "thanks"), intent="sapaan")
 
@@ -327,6 +335,12 @@ class AssistantService:
         hits = self.retriever.search(query)
         if intent == "status_antrean_meja":
             hits = hits[:2]  # jawaban status bertumpu pada data real-time; dokumen hanya pelengkap
+        elif intent_result.label in LABEL_DEFAULT_TOPICS:
+            # Label Daffa lebih spesifik dari kata-kata penanya: keluhan selalu membawa topik "Memanggil pelayan",
+            # booking membawa topik Booking. Sisa slot diisi hasil retrieval.
+            pinned = self.retriever.topics(LABEL_DEFAULT_TOPICS[intent_result.label])
+            refs = {h.ref for h in pinned}
+            hits = pinned + [h for h in hits if h.ref not in refs][:max(0, len(hits) - len(pinned))]
         elif not hits and intent in INTENT_DEFAULT_TOPICS:
             hits = self.retriever.topics(INTENT_DEFAULT_TOPICS[intent])
         trace.retrieved = [h.ref for h in hits]
@@ -562,7 +576,8 @@ class AssistantService:
         logger.info(json.dumps({
             "event": "assistant_chat",
             "session": hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:10] if session_id else None,
-            "intent": response.intent, "intent_source": trace.intent_source, "language": response.language,
+            "intent": response.intent, "intent_source": trace.intent_source,
+            "intent_label": trace.intent_label, "language": response.language,
             "refused": response.refused, "refusal_reason": response.refusal_reason,
             "n_sources": len(response.sources), "tools_used": response.tools_used, "provider": response.provider,
             "model_version": response.model_version, "actions": [a.link for a in response.actions],
@@ -580,7 +595,8 @@ def build_assistant(settings: Optional[Settings] = None, *, llm: Optional[LLMCli
     catalog = MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
     retriever = Retriever(settings, llm, catalog)
     if intent_client is None and settings.intent_url:
-        intent_client = RemoteIntentClient(settings.intent_url, settings.intent_timeout_seconds)
+        intent_client = RemoteIntentClient(settings.intent_url, settings.intent_timeout_seconds,
+                                           api_key=settings.ai_api_key)
     router = IntentRouter(RuleIntentRouter(catalog), intent_client, settings.intent_min_confidence)
     toolbox = Toolbox(live_client or LiveStatusClient.from_settings(settings), catalog)
     service = AssistantService(settings, llm, retriever, router, toolbox,

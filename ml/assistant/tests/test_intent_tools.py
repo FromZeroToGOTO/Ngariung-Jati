@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from sumping_ai.assistant.intent import INTENTS, IntentRouter, RemoteIntentClient, RuleIntentRouter
+from sumping_ai.assistant.intent import INTENTS, REMOTE_INTENTS, IntentRouter, RemoteIntentClient, RuleIntentRouter
 from sumping_ai.assistant.tools import (ERROR_FIXTURE, TOOL_SPECS, LiveStatus, LiveStatusClient, LiveStatusUnavailable,
                                         Toolbox, allowed_clock_times, format_availability, format_live_status)
 
@@ -76,9 +76,16 @@ def test_availability_flag(rules):
     assert not rules.classify("harga cobek belut berapa?").wants_availability
 
 
-# --------------------------------------------------------------------------- klien intent Daffa
-def remote(handler) -> RemoteIntentClient:
-    return RemoteIntentClient("http://ai.test/ai/intent", http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+# --------------------------------------------------------------------------- klien intent Daffa (/ai/intent)
+def remote(handler, api_key="kunci-ai") -> RemoteIntentClient:
+    return RemoteIntentClient("http://ai.test/ai/intent", api_key=api_key,
+                              http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+def reply(*intents, ambigu=False):
+    """Balasan sesuai kontrak: `{"intents": [{"intent", "confidence"}], "ambigu", "model_versi"}`."""
+    body = {"intents": [{"intent": i, "confidence": c} for i, c in intents], "ambigu": ambigu, "model_versi": "uji"}
+    return lambda request: httpx.Response(200, json=body)
 
 
 def test_remote_intent_contract_and_usage(rules):
@@ -86,30 +93,92 @@ def test_remote_intent_contract_and_usage(rules):
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["method"], seen["body"] = request.method, json.loads(request.content)
-        return httpx.Response(200, json={"intent": "cara_pesan_bayar", "confidence": 0.93})
+        seen["key"] = request.headers.get("X-API-Key")
+        return reply(("cara_pesan_bayar", 0.9))(request)
 
     result = IntentRouter(rules, remote(handler), 0.6).classify("mau tanya soal tagihan")
-    assert seen == {"method": "POST", "body": {"text": "mau tanya soal tagihan"}}
-    assert (result.intent, result.source, result.confidence) == ("cara_pesan_bayar", "remote", 0.93)
+    assert seen == {"method": "POST", "body": {"text": "mau tanya soal tagihan"}, "key": "kunci-ai"}
+    assert (result.intent, result.source, result.confidence, result.label) == (
+        "cara_pesan_bayar", "remote", 0.9, "cara_pesan_bayar")
+
+
+def test_every_remote_label_maps_to_an_assistant_route():
+    assert set(REMOTE_INTENTS.values()) <= set(INTENTS) | {"sapaan"}
+    assert set(INTENTS) <= set(REMOTE_INTENTS)  # label asisten adalah bagian dari label Daffa
+
+
+@pytest.mark.parametrize("label, route, availability", [
+    ("ketersediaan_menu", "status_antrean_meja", True),
+    ("booking", "info_outlet", False),
+    ("status_pesanan", "cara_pesan_bayar", False),
+    ("keluhan", "cara_pesan_bayar", False),
+    ("menu_harga", "menu_harga", False),
+])
+def test_remote_labels_are_routed_and_label_is_kept(rules, label, route, availability):
+    result = IntentRouter(rules, remote(reply((label, 0.9))), 0.6).classify("pertanyaan apa saja")
+    assert (result.intent, result.label, result.wants_availability, result.topical) == (route, label, availability, True)
+
+
+def test_second_intent_is_accepted_and_first_one_wins(rules):
+    result = IntentRouter(rules, remote(reply(("booking", 0.7), ("info_outlet", 0.5))), 0.6).classify("bisa reservasi?")
+    assert (result.intent, result.label) == ("info_outlet", "booking")
 
 
 @pytest.mark.parametrize("handler", [
     lambda request: httpx.Response(500),
-    lambda request: httpx.Response(200, json={"intent": "ngawur", "confidence": 0.9}),
+    lambda request: httpx.Response(401, json={"detail": "API key tidak valid"}),
+    reply(("ngawur", 0.9)),
+    reply(),  # daftar intent kosong
+    reply(("menu_harga", 0.9), ("info_outlet", 0.7), ("booking", 0.5)),  # lebih dari dua
+    lambda request: httpx.Response(200, json={"intent": "menu_harga", "confidence": 0.9}),  # format lama
+    lambda request: httpx.Response(200, json={"intents": [{"intent": "menu_harga", "confidence": 0.9}], "ambigu": "ya"}),
     lambda request: httpx.Response(200, text="bukan json"),
     lambda request: (_ for _ in ()).throw(httpx.ConnectTimeout("timeout")),
+    lambda request: (_ for _ in ()).throw(httpx.ReadTimeout("lewat 2 detik")),
 ])
 def test_remote_failure_falls_back_to_rules(rules, handler):
     result = IntentRouter(rules, remote(handler), 0.6).classify("Berapa harga karedok?")
-    assert (result.intent, result.source) == ("menu_harga", "rules")
+    assert (result.intent, result.source, result.label) == ("menu_harga", "rules", None)
 
 
-def test_low_confidence_remote_is_ambiguous_unless_rules_are_sure(rules):
-    low = lambda request: httpx.Response(200, json={"intent": "info_outlet", "confidence": 0.2})  # noqa: E731
-    router = IntentRouter(rules, remote(low), 0.6)
-    assert router.classify("hmm itu lho").ambiguous
+def test_api_key_header_is_omitted_when_not_configured(rules):
+    seen = {}
+
+    def handler(request):
+        seen["has_key"] = "X-API-Key" in request.headers
+        return reply(("menu_harga", 0.9))(request)
+
+    IntentRouter(rules, remote(handler, api_key=""), 0.6).classify("harga karedok")
+    assert seen == {"has_key": False}
+
+
+@pytest.mark.parametrize("handler", [reply(("info_outlet", 0.5)), reply(("info_outlet", 0.9), ambigu=True)])
+def test_unsure_remote_is_ambiguous_unless_rules_are_sure(rules, handler):
+    router = IntentRouter(rules, remote(handler), 0.6)
+    vague = router.classify("hmm itu lho")
+    assert vague.ambiguous and vague.source == "remote"
     sure = router.classify("Berapa harga karedok?")
     assert (sure.intent, sure.source, sure.ambiguous) == ("menu_harga", "rules", False)
+
+
+def test_remote_off_topic_cannot_override_restaurant_keywords(rules):
+    router = IntentRouter(rules, remote(reply(("di_luar_topik", 0.9))), 0.6)
+    assert router.classify("Berapa harga karedok?").topical  # tidak langsung ditolak
+    assert not router.classify("siapa presiden pertama indonesia?").topical
+
+
+def test_remote_greeting_is_a_greeting_only_without_restaurant_keywords(rules):
+    router = IntentRouter(rules, remote(reply(("sapaan", 0.9))), 0.6)
+    assert router.classify("mantap kak").greeting == "halo"
+    asked = router.classify("Berapa harga karedok?")
+    assert (asked.intent, asked.greeting, asked.source) == ("menu_harga", None, "rules")
+
+
+def test_local_greeting_skips_the_remote_call(rules):
+    def handler(request):
+        raise AssertionError("classifier tidak boleh dipanggil untuk sapaan murni")
+
+    assert IntentRouter(rules, remote(handler), 0.6).classify("halo").greeting == "halo"
 
 
 def test_router_mode(rules):
