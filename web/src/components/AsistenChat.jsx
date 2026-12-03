@@ -33,14 +33,33 @@ const SARAN_ANTREAN = ["Masih lama giliranku?", "Menu andalan apa saja?", "Jam b
 
 /** Batas tunggu di browser: backend menunggu AI maks 10 detik ditambah waktu membaca konteks */
 const BATAS_TUNGGU_MS = 20_000;
+/** Selama halaman digulir tombol pemicu transparan; kembali penuh setelah guliran berhenti selama ini */
+const JEDA_BERHENTI_GULIR_MS = 400;
 
 export default function AsistenChat({ konteks }) {
   const [terbuka, setTerbuka] = useState(false);
+  const [menggulir, setMenggulir] = useState(false);
+
+  // Transparan selama digulir supaya tombol Tambah/Lihat ulasan di belakangnya tetap terlihat
+  useEffect(() => {
+    let jeda;
+    const saatGulir = () => {
+      setMenggulir(true);
+      clearTimeout(jeda);
+      jeda = setTimeout(() => setMenggulir(false), JEDA_BERHENTI_GULIR_MS);
+    };
+    window.addEventListener("scroll", saatGulir, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", saatGulir);
+      clearTimeout(jeda);
+    };
+  }, []);
+
   return (
     <>
       <button
         type="button"
-        className="asisten-pemicu"
+        className={"asisten-pemicu" + (menggulir ? " asisten-pemicu--gulir" : "")}
         onClick={() => setTerbuka(true)}
         aria-haspopup="dialog"
         aria-expanded={terbuka}

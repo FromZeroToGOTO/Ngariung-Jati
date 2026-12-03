@@ -1,7 +1,8 @@
 # Uji Keamanan Backend Sumping.ai
 
-> Penanggung jawab: Juanda Sitorus · Tanggal uji: 28 November 2026 · Versi: commit `a634908` + perbaikan token
-> Cakupan: semua endpoint `/api/v1` (53 endpoint di kode) dan Socket.IO. Uji dijalankan ke server lokal
+> Penanggung jawab: Juanda Sitorus · Tanggal uji: 28 November 2026, diulang 29 November 2026 setelah endpoint
+> ubah menu, pre-order, dan booking masuk (commit `4fe171b`)
+> Cakupan: semua endpoint `/api/v1` (68 endpoint di kode) dan Socket.IO. Uji dijalankan ke server lokal
 > dengan database pengembang; data asli tidak diubah (hanya id dan token yang tidak ada).
 
 ## Ringkasan
@@ -9,13 +10,13 @@
 | Bagian | Yang diuji | Hasil |
 |---|---|---|
 | Review kode | 36 endpoint (pesanan, dapur, menu, tagihan, pembayaran, laporan Excel, sesi, meja, QR, survei, dashboard, AI), dibagi 4 kelompok | 0 wajib diperbaiki, 5 sebaiknya diperbaiki, 8 kecil → semua sudah diperbaiki kecuali 1 keputusan tim |
-| 1. Hak akses | 53 endpoint × 6 cara masuk (tanpa login + 5 peran) = 318 percobaan, dicocokkan dengan tabel akses [kontrak API](kontrak-api.md#2-daftar-semua-endpoint) | ✅ semua sesuai |
-| 2. Input aneh | 2.056 kiriman ke semua endpoint | ✅ 0 error 500 |
+| 1. Hak akses | 68 endpoint × 6 cara masuk (tanpa login + 5 peran) = 408 percobaan, dicocokkan dengan tabel akses [kontrak API](kontrak-api.md#2-daftar-semua-endpoint) | ✅ semua sesuai |
+| 2. Input aneh | 2.779 kiriman ke semua endpoint | ✅ 0 error 500 |
 | 3. Token login | 16 serangan token | ✅ setelah 1 perbaikan |
 | 4. Pengaturan server | header keamanan, CORS, batas ukuran, batas percobaan, kunci internal | ✅ 14 dari 14 |
 | 5. Paket pihak ketiga | `npm audit` | ✅ web 0; api 2 catatan tidak terpakai |
 
-Seluruh tes otomatis backend lulus: **282 tes** (`cd api && npm test`).
+Seluruh tes otomatis backend lulus: **326 tes** (`cd api && npm test`).
 
 ---
 
@@ -29,7 +30,7 @@ Setiap endpoint dipanggil tanpa login dan dengan token tiap peran (`penerima_tam
 - Endpoint publik (`/public/...`) tidak pernah meminta login.
 - `GET /internal/live-status` menolak token staf apa pun (hanya kunci `X-API-Key`).
 
-Hasil: **53/53 sesuai**. Hak akses juga dijaga tes otomatis `api/test/akses.test.js` dan tes per fitur.
+Hasil: **68/68 sesuai** (termasuk 4 endpoint staf booking: penerima tamu + manager, dan endpoint publik booking/pre-order tanpa login). Hak akses juga dijaga tes otomatis `api/test/akses.test.js` dan tes per fitur.
 
 ## 2. Input aneh
 
@@ -115,6 +116,6 @@ prototype pollution).
 ## Cara mengulang uji
 
 1. Jalankan database dan backend (`README.md`), isi data demo (`npm run seed`).
-2. Tes otomatis: `cd api && npm test` (282 tes, termasuk hak akses, token, input aneh, dan konfigurasi production).
+2. Tes otomatis: `cd api && npm test` (326 tes, termasuk hak akses, token, input aneh, dan konfigurasi production).
 3. Uji menyeluruh hak akses dan input aneh dijalankan dengan skrip Juanda terhadap server lokal; hasil di atas.
    Ulangi sebelum demo dan setelah perubahan besar.

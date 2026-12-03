@@ -2,12 +2,12 @@ import re
 
 import pytest
 
-from sumping_ai.assistant.guardrails import check_clock_times
+from sumping_ai.assistant.guardrails import check_clock_times, check_promo
 from sumping_ai.config import ConfigError, load_settings
 from sumping_ai.kb.build_index import KnowledgeIndex, build_chunks, info_chunks
 from sumping_ai.kb.menu import MenuCatalog, category_label, format_rupiah, parse_variant_prices, variant_label
 from sumping_ai.kb.retriever import CATEGORY_KEYWORDS, TOPIC_KEYWORDS, Retriever
-from sumping_ai.llm.client import LLMClient, MockLLM
+from sumping_ai.llm.client import EmbedderTidakTersedia, LLMClient, MockLLM
 from tests.conftest import make_settings
 
 
@@ -176,6 +176,21 @@ def test_build_index_is_idempotent(fresh_index):
     assert second["unchanged"] == second["total"] == index.count()
 
 
+def test_retriever_syncs_existing_index_with_changed_kb_file(fresh_index):
+    """Perubahan restaurant_info.md (mis. PIN meja, 30 Nov) harus sampai ke index yang sudah ada. Dulu index hanya
+    dibangun saat kosong, padahal di produksi index tersimpan di volume dan scripts/build_kb.py tidak ada di image."""
+    cfg, llm, index = fresh_index
+    index.build()
+    info = cfg.restaurant_info_path
+    info.write_text(info.read_text(encoding="utf-8").replace("Setelah duduk,", "Uji sinkron. Setelah duduk,"),
+                    encoding="utf-8")
+    retriever = Retriever(cfg, llm)
+    tersimpan = retriever.index._collection.get(ids=["info:cara-memesan"], include=["documents", "metadatas"])
+    assert "Uji sinkron." in tersimpan["documents"][0]
+    assert tersimpan["metadatas"][0]["content_hash"] == retriever.chunks["info:cara-memesan"].content_hash
+    assert retriever.index.count() == len(retriever.chunks)
+
+
 def test_build_index_updates_changed_and_removes_stale_chunks(fresh_index):
     cfg, llm, index = fresh_index
     chunks = build_chunks(cfg)
@@ -200,6 +215,56 @@ def test_retriever_finds_menu_item_and_info_topic(retriever):
     assert len(retriever.search("menu apa saja yang paling laris?", k=3)) <= 3
 
 
+def test_pin_question_finds_ordering_topic(retriever):
+    # PIN kunjungan untuk QR meja (sejak 30 Nov) dijelaskan di topik "Cara memesan"
+    assert "info:cara-memesan" in retriever.lexical("lupa PIN meja")
+    assert "PIN 4 angka" in retriever.chunks["info:cara-memesan"].text
+    assert "info:cara-memesan" not in retriever.lexical("pintunya sebelah mana")  # "pintu" bukan "pin"
+
+
+@pytest.mark.parametrize("question, topic", [
+    # Fitur pelanggan yang ditambahkan tim 30 Nov–1 Des (pajak, hapus menu, panggil pelayan, ulasan menu) dan
+    # pre-order yang sudah ada sejak minggu 1 tetapi belum dijelaskan di KB.
+    ("Harganya sudah termasuk pajak belum?", "pajak-dan-biaya-tambahan"),
+    ("ada service charge?", "pajak-dan-biaya-tambahan"),
+    ("saya salah pencet, bisa hapus menu?", "menghapus-atau-membatalkan-pesanan"),
+    ("gimana cara batalin pesanan?", "menghapus-atau-membatalkan-pesanan"),
+    ("cara panggil pelayan gimana?", "memanggil-pelayan"),
+    ("di mana kasih ulasan menu?", "survei-dan-ulasan-menu"),
+    ("bisa pre-order sambil antre?", "pesan-sambil-antre-pre-order"),
+    ("bakakak cukup untuk berapa orang?", "porsi-untuk-rombongan"),
+])
+def test_new_customer_features_find_their_topic(retriever, question, topic):
+    assert f"info:{topic}" in retriever.chunks  # slug judul di restaurant_info.md sama dengan kunci TOPIC_KEYWORDS
+    assert f"info:{topic}" in retriever.lexical(question)
+
+
+def test_cancel_order_keywords_do_not_catch_booking_or_queue(retriever):
+    for question in ("bisa batal booking?", "cara membatalkan antrean", "nggak jadi datang, gimana?"):
+        assert "info:menghapus-atau-membatalkan-pesanan" not in retriever.lexical(question)
+
+
+def test_every_topic_keyword_slug_exists(retriever):
+    assert {f"info:{slug}" for slug in TOPIC_KEYWORDS} <= set(retriever.chunks)
+
+
+def test_info_chunks_pass_output_guardrails(settings):
+    # Teks KB dikutip LLM apa adanya: jam di luar data real-time dan angka persen (dianggap promo) akan ditolak.
+    for chunk in info_chunks(settings.restaurant_info_path):
+        assert check_clock_times(chunk.text) == [], chunk.id
+        assert check_promo(chunk.text) == [], chunk.id
+
+
+def test_booking_and_best_seller_follow_pic_answers(settings):
+    chunks = {c.id: c for c in info_chunks(settings.restaurant_info_path)}
+    booking = chunks["info:booking"].text
+    assert "BELUM_DIKONFIRMASI" not in booking and "libur nasional" in booking and "tidak menerima booking" in booking
+    best = chunks["info:menu-andalan-dan-terlaris"].text
+    assert "Cimplung" in best and "Ayam Goreng Bawang" in best  # jawaban PIC no. 8 (docs/info-pic.md)
+    catalog = MenuCatalog.load(settings.menu_path, settings.menu_descriptions_path)
+    assert {i.nama for i in catalog.items if i.terlaris} >= {"Cimplung", "Ayam Goreng Bawang", "Bakakak Ayam Kampung"}
+
+
 def test_retriever_returns_empty_below_threshold(retriever):
     assert retriever.search("Siapa presiden Indonesia sekarang?") == []
     assert retriever.search("Jelaskan teori relativitas umum Einstein") == []
@@ -222,3 +287,16 @@ def test_retriever_survives_embedding_failure(settings):
 
     broken = Retriever(settings, LLMClient(MockLLM(), embedder=Broken(max_retries=0)))
     assert broken.search("harga karedok")[0].ref == "menu.csv#M23"  # leksikal tetap jalan
+
+
+def test_retriever_survives_index_build_failure(tmp_path, home):
+    """K1: embedding salah konfigurasi saat index pertama kali dibangun. Dulu LLMError dari index.build() membuat
+    build_assistant() gagal, sehingga /ai/assistant/chat menjawab 500."""
+    cfg = make_settings(home).with_overrides(home=tmp_path)  # index baru yang masih kosong
+    (tmp_path / "data").mkdir()
+    for name in ("menu.csv", "menu_descriptions.csv", "restaurant_info.md"):
+        (tmp_path / "data" / name).write_bytes((home / "data" / name).read_bytes())
+    llm = LLMClient(MockLLM(), embedder=EmbedderTidakTersedia("GEMINI_EMBED_MODEL belum diisi"))
+    retriever = Retriever(cfg, llm)
+    assert retriever.index.count() == 0
+    assert retriever.search("harga karedok")[0].ref == "menu.csv#M23"  # leksikal tetap jalan

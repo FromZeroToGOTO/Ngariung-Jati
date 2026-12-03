@@ -30,3 +30,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Uji beban: data uji (berisi password akun uji) dan hasil pengukuran lokal
+api/scripts/.uji-beban-data.json
+api/scripts/hasil/

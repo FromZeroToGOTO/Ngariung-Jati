@@ -1,0 +1,239 @@
+/* ================= Kelola menu (manager) ================= */
+
+.kelola-menu__ubah {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+/* ---------- Rincian di bawah baris menu ---------- */
+.kelola-menu__rincian {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kelola-menu__ukuran {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.kelola-menu__ukuran li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+  background: var(--naik);
+  border-radius: 999px;
+}
+
+.kelola-menu__ukuran li .tag {
+  height: 20px;
+  margin-right: -4px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.kelola-menu__ukuran--mati > span:first-child,
+.kelola-menu__ukuran--mati > span.angka {
+  text-decoration: line-through;
+}
+
+.kelola-menu__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+/* ---------- Dialog ubah menu ---------- */
+.ubah-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ubah-menu__bagian {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ubah-menu__judul {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--sp-terra-dark);
+}
+
+.ubah-menu__opsional {
+  font-weight: 400;
+  color: var(--teks-redup);
+}
+
+.ubah-menu__dua {
+  display: grid;
+  gap: 16px;
+}
+
+/* Pilihan dan teks panjang, senada dengan .field input */
+.ubah-menu .field select,
+.ubah-menu .field textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--cokelat-tua);
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
+  transition:
+    border-color var(--cepat) var(--kurva),
+    outline-color var(--cepat) var(--kurva);
+}
+
+.ubah-menu .field select {
+  height: 3.25rem;
+  padding: 0 0.9rem;
+}
+
+.ubah-menu .field textarea {
+  min-height: 96px;
+  padding: 0.8rem 1.1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ubah-menu .field select:focus,
+.ubah-menu .field textarea:focus {
+  border-color: var(--oranye);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
+}
+
+.ubah-menu .field textarea[aria-invalid="true"] {
+  border-color: var(--merah);
+}
+
+.ubah-menu__foto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.ubah-menu__foto-pratinjau {
+  width: 72px;
+  height: 72px;
+  margin-top: 30px;
+  object-fit: cover;
+  background: var(--naik);
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kontrol);
+}
+
+.ubah-menu__foto-gagal {
+  max-width: 96px;
+  margin-top: 34px;
+  font-size: 12px;
+  color: var(--merah);
+}
+
+.ubah-menu__pilihan {
+  display: grid;
+  gap: 8px;
+}
+
+.ubah-menu__centang {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid var(--garis-kuat);
+  border-radius: var(--r-kontrol);
+}
+
+.ubah-menu__centang input,
+.ubah-ukuran__dijual input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--sp-terra);
+}
+
+.ubah-menu__centang span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ubah-menu__centang strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ubah-menu__centang small {
+  font-size: 13px;
+  color: var(--cokelat-teks);
+}
+
+.ubah-menu__centang--mati {
+  background: var(--merah-latar);
+  border-color: rgba(179, 38, 30, 0.3);
+}
+
+/* ---------- Ukuran dan harga ---------- */
+.ubah-ukuran {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+}
+
+.ubah-ukuran__baris {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 12px;
+  padding: 12px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.ubah-ukuran__baris--mati {
+  opacity: 0.75;
+}
+
+.ubah-ukuran__dijual {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 560px) {
+  .ubah-menu__dua {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ubah-ukuran__baris {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .ubah-ukuran__dijual {
+    grid-column: auto;
+    margin-top: 34px;
+  }
+}

@@ -1,23 +1,41 @@
 /**
  * Kelompok F: pemesanan pelanggan lewat QR meja (docs/kontrak-api.md). Publik, tanpa login.
- *   GET  /api/v1/public/tables/:qr_token          meja dari QR + kunjungan aktifnya
- *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur (5 pesanan / 5 menit per meja)
+ *   GET  /api/v1/public/tables/:qr_token          meja dari QR + apakah sudah dibuka (tanpa token kunjungan)
+ *   POST /api/v1/public/tables/:qr_token/access   tukar PIN kunjungan dengan token kunjungan (batas percobaan)
+ *   POST /api/v1/public/tables/:qr_token/orders   kirim pesanan ke dapur, wajib session_token (5 / 5 menit per kunjungan)
  *   GET  /api/v1/public/sessions/:token           pesanan, total sementara, status tagihan
+ *   POST /api/v1/public/sessions/:token/call-waiter  panggil pelayan ke meja (5 kali / 10 menit per kunjungan)
+ *   PATCH /api/v1/public/sessions/:token/orders/:id/items/:itemId/cancel  pelanggan menghapus menu yang belum dimasak
+ *        (10 kali / 10 menit per kunjungan)
+ *   POST /api/v1/public/sessions/:token/menu-reviews ulasan menu yang dipesan, setelah lunas (10 kali / 10 menit)
  *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
  */
 import { Router } from 'express';
 import Joi from 'joi';
 import { validate } from '../middlewares/validate.js';
 import { batasPermintaan } from '../middlewares/batas-permintaan.js';
-import { buatPesanan, lihatKunjunganPublik, lihatMejaPublik, tokenSah } from '../services/pesanan.service.js';
+import {
+  aksesMejaDenganPin,
+  batalkanItemOlehPelanggan,
+  buatPesanan,
+  lihatKunjunganPublik,
+  lihatMejaPublik,
+  periksaAksesPesananQr,
+  tokenSah,
+} from '../services/pesanan.service.js';
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
+import { panggilPelayan } from '../services/panggil-pelayan.service.js';
+import { kirimUlasanMenu } from '../services/ulasan-menu.service.js';
 import { skemaSurvei } from './survei.routes.js';
 import { skemaBagiTagihan } from './tagihan.routes.js';
 
 const skemaQr = Joi.object({ qr_token: Joi.string().max(200).required() });
 const skemaToken = Joi.object({ token: Joi.string().max(200).required() });
+const skemaPin = Joi.object({
+  pin: Joi.string().pattern(/^\d{4}$/).required().messages({ 'string.pattern.base': 'PIN harus 4 angka' }),
+});
 const catatan = Joi.string().trim().max(200).allow('', null);
 
 /** Isi pesanan, dipakai juga POST /orders (waiters) */
@@ -43,15 +61,39 @@ export const skemaIsiPesanan = Joi.object({
 const hanyaTokenSah = (pembatas, param) => (req, res, next) =>
   tokenSah(req.params[param]) ? pembatas(req, res, next) : next();
 
-// Dihitung per MEJA (QR yang sama), bukan per HP: satu meja bisa dipakai beberapa HP sekaligus
-const batasPesanan = hanyaTokenSah(
+// Dihitung per KUNJUNGAN (semua HP di meja itu berbagi jatah), dan hanya setelah token kunjungan dari PIN terbukti
+// sah (periksaAksesQr). Dulu dihitung per QR termasuk permintaan yang gagal, jadi orang luar yang pernah scan QR bisa
+// mengunci meja 5 menit dengan pesanan palsu
+const batasPesanan = batasPermintaan({
+  nama: 'pesanan_qr',
+  maks: 5,
+  jendelaMs: 5 * 60 * 1000,
+  pesan: 'Terlalu banyak pesanan, tunggu sebentar',
+  kunci: (req) => req.body.session_token,
+});
+
+/** Pesanan lewat QR hanya dari HP yang sudah memasukkan PIN: 404 / 409 / 403 sebelum jatah pesanan dihitung */
+const periksaAksesQr = async (req, _res, next) => {
+  await periksaAksesPesananQr(req.params.qr_token, req.body.session_token);
+  next();
+};
+
+// PIN 4 angka = 10.000 kemungkinan, jadi percobaan dibatasi dua lapis (hanya QR berbentuk sah yang dihitung):
+// per perangkat per meja (salah ketik masih wajar), lalu per meja (menahan tebakan dari banyak perangkat sekaligus)
+const SEPULUH_MENIT = 10 * 60 * 1000;
+const PESAN_BATAS_PIN = 'Terlalu banyak percobaan PIN, tunggu beberapa menit';
+const batasPinPerPerangkat = hanyaTokenSah(
   batasPermintaan({
-    nama: 'pesanan_qr',
+    nama: 'pin_meja_perangkat',
     maks: 5,
-    jendelaMs: 5 * 60 * 1000,
-    pesan: 'Terlalu banyak pesanan, tunggu sebentar',
-    kunci: (req) => req.params.qr_token,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: PESAN_BATAS_PIN,
+    kunci: (req) => `${req.ip}|${req.params.qr_token}`,
   }),
+  'qr_token',
+);
+const batasPinPerMeja = hanyaTokenSah(
+  batasPermintaan({ nama: 'pin_meja', maks: 20, jendelaMs: SEPULUH_MENIT, pesan: PESAN_BATAS_PIN, kunci: (req) => req.params.qr_token }),
   'qr_token',
 );
 
@@ -68,6 +110,66 @@ const batasTagihan = hanyaTokenSah(
   'token',
 );
 
+// Panggil pelayan: dihitung per kunjungan (semua HP di meja berbagi jatah). Panggilan yang masih menunggu tidak
+// mengirim kabar baru, jadi batas ini hanya menahan HP yang terus menekan
+const batasPanggilPelayan = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'panggil_pelayan',
+    maks: 5,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering memanggil pelayan, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+
+/** Alasan yang bisa dipilih pelanggan saat menghapus menu dari HP meja (1 Des) */
+export const ALASAN_BATAL_PELANGGAN = ['Salah pencet', 'Tidak jadi'];
+const skemaBatalPelanggan = Joi.object({
+  alasan_batal: Joi.string()
+    .valid(...ALASAN_BATAL_PELANGGAN)
+    .required(),
+});
+
+// Hapus menu dari HP: dihitung per kunjungan supaya HP yang terus menekan tidak membanjiri dapur dengan kabar
+const batasBatalPelanggan = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'batal_pelanggan',
+    maks: 10,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering menghapus menu, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+
+/** Ulasan menu: 1-30 menu sekaligus, satu menu sekali per kiriman; teks boleh kosong (hanya bintang) */
+const skemaUlasanMenu = Joi.object({
+  ulasan: Joi.array()
+    .items(
+      Joi.object({
+        menu_item_id: Joi.number().integer().positive().max(Number.MAX_SAFE_INTEGER).required(),
+        rating: Joi.number().integer().min(1).max(5).required(),
+        ulasan: Joi.string().trim().max(500).allow('', null),
+      }),
+    )
+    .min(1)
+    .max(30)
+    .unique('menu_item_id')
+    .required(),
+});
+
+const batasUlasanMenu = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'ulasan_menu',
+    maks: 10,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering mengirim ulasan, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+
 export const mejaPublikRoutes = Router();
 
 mejaPublikRoutes.get('/:qr_token', validate({ params: skemaQr }), async (req, res) => {
@@ -75,12 +177,24 @@ mejaPublikRoutes.get('/:qr_token', validate({ params: skemaQr }), async (req, re
 });
 
 mejaPublikRoutes.post(
+  '/:qr_token/access',
+  validate({ params: skemaQr, body: skemaPin }),
+  batasPinPerPerangkat,
+  batasPinPerMeja,
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await aksesMejaDenganPin(req.params.qr_token, req.body.pin) });
+  },
+);
+
+mejaPublikRoutes.post(
   '/:qr_token/orders',
-  validate({ params: skemaQr, body: skemaIsiPesanan }),
+  validate({ params: skemaQr, body: skemaIsiPesanan.keys({ session_token: Joi.string().max(200) }) }),
+  periksaAksesQr,
   batasPesanan,
   async (req, res) => {
     const hasil = await buatPesanan({
       qrToken: req.params.qr_token,
+      tokenKunjungan: req.body.session_token,
       items: req.body.items,
       catatan: req.body.catatan,
       sumber: 'qr_meja',
@@ -116,6 +230,38 @@ kunjunganPublikRoutes.post(
       lokasi: 'meja',
     });
     res.status(200).json({ status: 'success', data: hasil });
+  },
+);
+
+kunjunganPublikRoutes.post('/:token/call-waiter', validate({ params: skemaToken }), batasPanggilPelayan, async (req, res) => {
+  const { panggil_pelayan: waktu, baru } = await panggilPelayan(req.params.token);
+  res.status(baru ? 201 : 200).json({ status: 'success', data: { panggil_pelayan: waktu } });
+});
+
+// Pelanggan menghapus satu menu sendiri, hanya selama belum dimasak (1 Des). Sudah dimasak -> 409, panggil pelayan
+kunjunganPublikRoutes.patch(
+  '/:token/orders/:id/items/:itemId/cancel',
+  validate({
+    params: skemaToken.keys({
+      id: Joi.number().integer().positive().required(),
+      itemId: Joi.number().integer().positive().required(),
+    }),
+    body: skemaBatalPelanggan,
+  }),
+  batasBatalPelanggan,
+  async (req, res) => {
+    const { token, id, itemId } = req.params;
+    res.status(200).json({ status: 'success', data: await batalkanItemOlehPelanggan(token, id, itemId, req.body.alasan_batal) });
+  },
+);
+
+// Kelompok I: ulasan menu setelah lunas (maks 24 jam, setiap menu sekali). Sentimen dianalisis menyusul
+kunjunganPublikRoutes.post(
+  '/:token/menu-reviews',
+  validate({ params: skemaToken, body: skemaUlasanMenu }),
+  batasUlasanMenu,
+  async (req, res) => {
+    res.status(201).json({ status: 'success', data: await kirimUlasanMenu(req.params.token, req.body.ulasan) });
   },
 );
 

@@ -158,6 +158,7 @@ class HealthResponse(BaseModel):
         "kb": {"indexed": True, "chunks": 72, "embed_model": "gemini-embedding-2"},
         "live_status": {"mode": "http", "reachable": True},
         "intent": {"mode": "remote", "url_set": True},
+        "menu": {"mode": "http", "sumber": "backend", "jumlah_menu": 53, "pajak_persen": 10},
     }]})
 
     status: str = Field(description="'ok' atau 'degraded' (ada komponen yang tidak siap; lihat rinciannya).")
@@ -167,6 +168,10 @@ class HealthResponse(BaseModel):
     kb: dict
     live_status: dict
     intent: dict
+    menu: Optional[dict] = Field(default=None, description=(
+        "Sumber menu yang sedang dipakai asisten: 'backend' (database, GET /public/menu), 'salinan_terakhir' "
+        "(backend gagal, memakai menu terakhir yang berhasil dibaca), atau 'menu_csv' (mode csv / backend belum "
+        "pernah terbaca)."))
 
 
 class ServiceHealthResponse(BaseModel):

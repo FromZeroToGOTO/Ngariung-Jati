@@ -31,7 +31,10 @@ lalu tulis pertanyaan atau usulan perubahan di grup sebelum tanggal kunci.
    [surveys](#12-surveys--survei-kepuasan) ·
    [settings](#13-settings--pengaturan) ·
    [analytics_imports](#14-analytics_imports--upload-data-penjualan-migration-007) ·
-   [analytics_rows](#15-analytics_rows--isi-data-penjualan)
+   [analytics_rows](#15-analytics_rows--isi-data-penjualan) ·
+   [waiter_calls](#16-waiter_calls--panggil-pelayan-migration-009) ·
+   [menu_reviews](#17-menu_reviews--ulasan-menu-migration-010) ·
+   [stock_logs](#18-stock_logs--riwayat-stok-porsi-migration-013)
 4. [Data awal](#data-awal)
 5. [Untuk tiap anggota tim](#untuk-tiap-anggota-tim)
 6. [Pertanyaan untuk PIC](#pertanyaan-untuk-pic)
@@ -138,7 +141,8 @@ Akun staf yang boleh login. **Pelanggan tidak punya akun** (halaman pelanggan di
 | `aktif` | BOOLEAN | ✅ | Bawaan `true`. Meja rusak/renovasi dinonaktifkan |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
-**Siklus status:** `kosong → terisi → perlu_dibersihkan → kosong`
+**Siklus status:** `kosong → terisi → kosong` (30 Nov: selesai kunjungan langsung `kosong`; `perlu_dibersihkan`
+tetap ada di CHECK untuk data lama, tetapi tidak lagi dipakai alur utama)
 
 **Aturan:**
 - QR meja **hanya menerima pesanan** kalau meja punya kunjungan `aktif` (status `terisi`).
@@ -232,7 +236,7 @@ aktif ──► hadir            (datang ≤ 15 menit setelah jam booking → ma
 
 | Aturan | Nilai awal | Dijaga oleh |
 |---|---|---|
-| Hanya hari biasa (bukan Sabtu, Minggu, libur nasional) | — | Kode + library `date-holidays` |
+| Hanya hari biasa (bukan Sabtu, Minggu, libur nasional) | — | Kode + daftar libur `api/src/config/libur-nasional.js` |
 | Jam booking | 09:00–17:00 | Kode |
 | Maksimal per hari | 10 booking (grup); booking batal tidak dihitung | Kode |
 | Paling lambat | 6 jam sebelum jam kedatangan | Kode |
@@ -279,6 +283,7 @@ atau langsung duduk kalau ada meja kosong.
 | `harga` | INTEGER | ✅ | Rupiah, `> 0` (menu Rp0 tidak bisa dibayar karena bagian pembayaran wajib `> 0`) |
 | `tersedia` | BOOLEAN | ✅ | Bawaan `true`. Tombol **"habis" per ukuran**, misalnya Bakakak Besar habis tetapi Sedang masih ada |
 | `aktif` | BOOLEAN | ✅ | Bawaan `true` |
+| `stok` | INTEGER | — | Migration 013 (1 Des): sisa porsi ukuran ini, `>= 0`. **Kosong = stok tidak dihitung** (tanpa batas). Berkurang saat pesanan masuk dapur; 0 → `tersedia = false` otomatis, diisi lagi → `tersedia = true`. Riwayatnya di `stock_logs` |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Aturan:**
@@ -315,6 +320,7 @@ Satu baris = satu grup yang duduk di satu meja, **dari duduk sampai pergi**.
 | `jumlah_orang` | INTEGER | ✅ | 1–30, jumlah yang benar-benar duduk |
 | `status` | TEXT | ✅ | `aktif` / `selesai`. Bawaan `aktif` |
 | `token` | TEXT | ✅ | **Unik**, acak. Link pribadi grup ini untuk **tagihan dan survei**: `/kunjungan/<token>` |
+| `pin` | VARCHAR(4) | ✅ | 4 angka (`CHECK`), dibuat acak saat duduk (migration `008`, 30 Nov). Disampaikan penerima tamu; HP yang scan QR menukarnya dengan `token`. Tidak unik (hanya berlaku untuk meja dan kunjungan ini). Bawaan database `random()` hanya pengaman untuk baris tanpa PIN |
 | `didudukkan_oleh` | BIGINT → `users.id` | — | |
 | `waktu_duduk` | TIMESTAMPTZ | ✅ | ⏱ Waktu duduk. Bawaan sekarang |
 | `waktu_selesai` | TIMESTAMPTZ | — | Meja ditinggalkan. Terisi tepat saat `selesai`, tidak sebelum `waktu_duduk` |
@@ -323,10 +329,11 @@ Satu baris = satu grup yang duduk di satu meja, **dari duduk sampai pergi**.
 **Aturan:**
 - **Satu meja hanya boleh punya satu kunjungan `aktif`** (unique index parsial) → tidak ada penempatan ganda.
 - Berasal dari antrean **atau** booking, tidak boleh keduanya (dijaga `CHECK`).
-- Mulai kunjungan → meja `terisi`. Selesai → meja `perlu_dibersihkan`. Keduanya **dalam satu transaksi**.
+- Mulai kunjungan → meja `terisi`. Selesai → meja `kosong`. Keduanya **dalam satu transaksi**.
 - Scan QR meja **tidak membuat kunjungan**, hanya mencari kunjungan `aktif` di meja itu. Banyak HP dalam satu grup boleh memesan.
-- `qr_token` meja tetap selamanya; `token` kunjungan baru untuk setiap grup, sehingga grup berikutnya
-  tidak bisa melihat tagihan grup sebelumnya.
+- `qr_token` meja tetap selamanya; `token` dan `pin` kunjungan baru untuk setiap grup. Karena siapa pun yang pernah
+  scan menyimpan `qr_token`, token kunjungan hanya diberikan setelah PIN benar (sejak 30 Nov), sehingga tamu
+  sebelumnya tidak bisa membuka kunjungan grup berikutnya.
 
 **Waktu layanan** (Project Plan: tercatat otomatis):
 
@@ -359,6 +366,7 @@ Satu baris = satu kali kirim pesanan ke dapur. Satu kunjungan bisa punya beberap
 | `waktu_batal` | TIMESTAMPTZ | — | Wajib saat `dibatalkan` |
 | `alasan_batal` | TEXT | — | 3–200 karakter. Wajib saat `dibatalkan`, **termasuk pembatalan otomatis oleh sistem** (contoh "Semua menu dibatalkan", "Antrean dilewati", "Diganti pelanggan") |
 | `dibatalkan_oleh` | BIGINT → `users.id` | — | Kosong kalau dibatalkan sistem |
+| `dibatalkan_peran` | TEXT | — | Migration 012 (1 Des): peran saat membatalkan, `pelanggan` / `penerima_tamu` / `waiters` / `dapur` / `kasir` / `manager` / `sistem`. Hanya boleh terisi kalau `status = 'dibatalkan'`. Dipakai untuk tanda "dihapus oleh …" di tagihan |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 \* `CHECK`: minimal salah satu dari `dining_session_id` atau `queue_entry_id` terisi. Semua aturan di tabel ini dijaga `CHECK`.
@@ -405,6 +413,7 @@ dan status belum `siap_saji` → kartu pesanan merah.
 | `dibatalkan` | BOOLEAN | ✅ | Bawaan `false`. **Batal per menu**, misalnya belut baru saja habis |
 | `alasan_batal` | TEXT | — | 3–200 karakter. Terisi **jika dan hanya jika** `dibatalkan = true` |
 | `dibatalkan_oleh` | BIGINT → `users.id` | — | |
+| `dibatalkan_peran` | TEXT | — | Migration 012 (1 Des): peran saat menghapus menu, pilihan sama dengan `orders.dibatalkan_peran`. Hanya boleh terisi kalau `dibatalkan = true`; menu yang dibatalkan sebelum migration 012 tanpa akun dibiarkan kosong |
 | `waktu_batal` | TIMESTAMPTZ | — | Terisi **jika dan hanya jika** `dibatalkan = true` |
 | `waktu_disampaikan` | TIMESTAMPTZ | — | Waiters menekan "Sudah disampaikan" setelah memberi tahu pelanggan langsung. Hanya untuk menu yang dibatalkan, tidak sebelum `waktu_batal` |
 | `created_at` | TIMESTAMPTZ | ✅ | |
@@ -438,7 +447,10 @@ Subtotal (`jumlah × harga_satuan`) dihitung, tidak disimpan. Menu yang `dibatal
 | `id` | BIGINT | ✅ | Primary key |
 | `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | **Unik**: satu kunjungan satu tagihan |
 | `nomor` | VARCHAR(30) | ✅ | **Unik**, format `INV-YYYYMMDD-NNNN`, contoh `INV-20261122-0042` |
-| `total` | INTEGER | ✅ | `> 0`. Jumlah `order_items` yang tidak dibatalkan, dari pesanan yang tidak dibatalkan |
+| `total` | INTEGER | ✅ | `> 0`. Yang harus dibayar = `subtotal` + `pajak` |
+| `subtotal` | INTEGER | ✅ | **Kolom terhitung** (`total - pajak`, migration 011): jumlah `order_items` yang tidak dibatalkan, dari pesanan yang tidak dibatalkan |
+| `pajak_persen` | SMALLINT | ✅ | Tarif saat tagihan dihitung (dari `tagihan.pajak_persen`), 0–100. Bawaan 0 (tagihan lama) |
+| `pajak` | INTEGER | ✅ | Rupiah pajak = subtotal × tarif, dibulatkan. `>= 0` dan `< total`; 0 bila tarif 0. Bawaan 0 |
 | `metode_split` | TEXT | ✅ | `tidak_dibagi` / `bagi_rata` / `per_item` |
 | `jumlah_bagian` | INTEGER | ✅ | 1–30. `tidak_dibagi` = 1, `bagi_rata` = 2–30 |
 | `status` | TEXT | ✅ | `belum_lunas` / `lunas`. Bawaan `belum_lunas` |
@@ -448,11 +460,15 @@ Subtotal (`jumlah × harga_satuan`) dihitung, tidak disimpan. Menu yang `dibatal
 
 **Aturan** (disepakati 22 Nov, lihat juga kontrak API kelompok H):
 - **Tagihan dibuat di akhir**, saat semua pesanan sudah `disajikan` atau `dibatalkan`. Kunjungan tanpa pesanan tidak perlu tagihan.
-- Setelah tagihan dibuat, **pesanan baru ditolak**, kecuali pembagian diatur ulang. Atur ulang hanya boleh
-  **selama belum ada bagian yang `berhasil`**.
+- Atur ulang pembagian hanya boleh **selama belum ada bagian yang `berhasil`**.
+- Pesanan tambahan setelah tagihan dibuat (diputuskan 29 Nov): diterima selama belum ada bagian yang `berhasil`.
+  Bagian yang masih `menunggu` ikut `dibatalkan` (tagihan **dibuka ulang** = `belum_lunas` tanpa bagian aktif),
+  lalu tagihan diminta lagi dengan nomor yang sama. Setelah ada bagian `berhasil` atau `lunas`, pesanan baru ditolak.
+  Keadaan "dibuka ulang" dihitung dari `payments`, tanpa kolom baru.
 - Semua bagian **aktif** (bukan `dibatalkan`) `berhasil` → tagihan otomatis `lunas` (satu transaksi, dijaga kode).
   Setelah `lunas`, total terkunci.
-- **Tanpa pajak/service charge** sampai dikonfirmasi PIC.
+- **Pajak** (diputuskan PIC 30 Nov, migration 011): ditambahkan di atas harga menu, tarif dari `settings`
+  `tagihan.pajak_persen` dan dicatat di tagihan. Tanpa service charge. Tagihan lama: pajak 0.
 
 ---
 
@@ -472,7 +488,7 @@ Satu baris = satu bagian pembayaran. Tidak dibagi = 1 baris. Split untuk 3 orang
 | `lokasi` | TEXT | — | `meja` / `kasir`. Kosong selama `menunggu`, wajib saat `berhasil`. `tunai_kasir` hanya di `kasir` |
 | `simulasi` | BOOLEAN | ✅ | Bawaan dan **selalu** `true` (dijaga `CHECK`): tanpa uang sungguhan |
 | `kode_referensi` | VARCHAR(30) | ✅ | **Unik**, diawali `SIM-`, contoh `SIM-QR-8F2K` |
-| `status` | TEXT | ✅ | `menunggu` / `berhasil` / `dibatalkan`. Bawaan `menunggu`. `dibatalkan` = bagian lama saat atur ulang pembagian |
+| `status` | TEXT | ✅ | `menunggu` / `berhasil` / `dibatalkan`. Bawaan `menunggu`. `dibatalkan` = bagian lama saat atur ulang pembagian, atau saat tagihan dibuka ulang karena pesanan tambahan |
 | `diterima_oleh` | BIGINT → `users.id` | — | Kasir |
 | `waktu_bayar` | TIMESTAMPTZ | — | ⏱ Waktu pembayaran. Terisi tepat saat `berhasil` |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
@@ -554,6 +570,7 @@ Pasangan nama → nilai. Menambah aturan baru cukup menambah baris, tanpa mengub
 | `booking.maks_hari_ke_depan` | `14` | Usulan, belum dikonfirmasi |
 | `booking.toleransi_telat_menit` | `15` | Jawaban PIC Cabang 2 |
 | `dapur.batas_terlambat_menit` | `45` | ⚠️ Asumsi (PIC: 30–60 menit saat ramai) |
+| `tagihan.pajak_persen` | `10` | Jawaban PIC (30 Nov). Ditambahkan oleh migration 011, 0–25 |
 
 ---
 
@@ -594,6 +611,74 @@ Satu baris = **total satu menu + ukuran pada satu tanggal**. Bentuknya mengikuti
 **Unik:** (`tanggal`, `lower(nama_menu)`, `lower(nama_varian)`): data tidak pernah dobel, tanpa beda huruf
 besar-kecil. **Upload ulang** sebuah tanggal menghapus semua baris tanggal itu lalu menulis yang baru (dalam satu
 transaksi, upload bersamaan bergiliran lewat advisory lock). Index tambahan: `import_id`, `menu_variant_id`.
+
+---
+
+## 16. `waiter_calls` — Panggil pelayan (migration 009)
+
+Satu baris = satu kali tamu menekan "Panggil pelayan" di HP meja (`POST /public/sessions/:token/call-waiter`, 30 Nov).
+Saat waiters menekan "Sudah didatangi" (`PATCH /sessions/:id/call-waiter/handled`) barisnya diberi waktu dan nama
+yang menangani, **tidak dihapus**, jadi tabel ini sekaligus riwayat (`GET /waiter-calls`).
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | Kunjungan yang memanggil. `ON DELETE CASCADE` |
+| `waktu_panggil` | TIMESTAMPTZ | ✅ | Bawaan `now()` |
+| `waktu_ditangani` | TIMESTAMPTZ | — | Kosong = **masih menunggu** (panggilan terbuka). `CHECK >= waktu_panggil` |
+| `ditangani_oleh` | BIGINT → `users.id` | — | Staf yang menekan "Sudah didatangi". `ON DELETE SET NULL` |
+
+**Unik parsial:** satu kunjungan paling banyak punya **satu** panggilan terbuka (`dining_session_id` WHERE
+`waktu_ditangani IS NULL`), jadi tamu yang menekan berkali-kali tidak membuat panggilan dobel. Index tambahan:
+`dining_session_id`, `waktu_panggil`.
+
+---
+
+## 17. `menu_reviews` — Ulasan menu (migration 010)
+
+Satu baris = satu menu yang diulas satu kunjungan (`POST /public/sessions/:token/menu-reviews`, 30 Nov). Hanya setelah
+tagihan lunas (maks 24 jam) dan hanya untuk menu yang dipesan. Rata-rata bintangnya tampil di menu (`rating`).
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `dining_session_id` | BIGINT → `dining_sessions.id` | ✅ | `ON DELETE RESTRICT` |
+| `menu_item_id` | BIGINT → `menu_items.id` | ✅ | `ON DELETE RESTRICT` |
+| `rating` | INTEGER | ✅ | 1–5 |
+| `ulasan` | VARCHAR(500) | — | Teks ulasan, dirapikan; kosong = bintang saja. `CHECK` tidak boleh hanya spasi |
+| `sentimen` | TEXT | — | `positif` / `negatif` / `campuran`, diisi layanan AI (`POST /ai/menu-review/analyze`) di belakang layar |
+| `status_analisis` | TEXT | ✅ | `menunggu` / `selesai` / `gagal` / `tanpa_ulasan`. `tanpa_ulasan` **jika dan hanya jika** `ulasan` kosong |
+| `percobaan_analisis` | INTEGER | ✅ | Bawaan 0 (sama dengan survei, maks 3 percobaan) |
+| `model_analisis` | VARCHAR(50) | — | `model_versi` dari layanan AI |
+| `waktu_dianalisis` | TIMESTAMPTZ | — | |
+| `disembunyikan` | BOOLEAN | ✅ | Bawaan `false`. Manager menurunkan ulasan yang tidak pantas (`PATCH /menu-reviews/:id/hidden`, bisa ditampilkan lagi): tidak dihitung di `rating` dan tidak tampil ke pelanggan |
+| `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
+
+**Unik:** (`dining_session_id`, `menu_item_id`): satu menu sekali per kunjungan. Index tambahan: (`menu_item_id`, `created_at`).
+
+## 18. `stock_logs` — Riwayat stok porsi (migration 013)
+
+Keputusan tim 1 Des: stok **porsi** per ukuran menu yang diisi sendiri oleh resto (bukan stok bahan, bukan prediksi
+stok). Satu baris = satu perubahan stok satu ukuran menu, supaya hitungan yang meleset bisa ditelusuri.
+
+| Kolom | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | BIGINT | ✅ | Primary key |
+| `menu_variant_id` | BIGINT → `menu_variants.id` | ✅ | `ON DELETE RESTRICT` |
+| `jenis` | TEXT | ✅ | `aktifkan` / `nonaktifkan` (mulai/berhenti dihitung) · `tambah` / `kurangi` / `habiskan` (dapur, manager) · `pesanan` (masuk dapur) · `batal` (menu batal, stok kembali) |
+| `perubahan` | INTEGER | ✅ | Selisih: `tambah`/`batal` `> 0`, `kurangi`/`pesanan` `< 0`, `habiskan` `<= 0` |
+| `stok_setelah` | INTEGER | — | Sisa setelah perubahan, `>= 0`. Kosong **jika dan hanya jika** `nonaktifkan`. `habiskan` selalu 0 |
+| `alasan` | VARCHAR(200) | — | Wajib untuk `kurangi` dan `habiskan` (mis. "Dagingnya busuk") |
+| `order_id`, `order_item_id` | BIGINT → `orders`, `order_items` | — | Untuk `pesanan` dan `batal`. `ON DELETE SET NULL` |
+| `dibuat_oleh` | BIGINT → `users.id` | — | Akun staf; kosong untuk pelanggan dan sistem |
+| `peran` | TEXT | ✅ | `pelanggan` / `penerima_tamu` / `waiters` / `dapur` / `kasir` / `manager` / `sistem` |
+| `created_at` | TIMESTAMPTZ | ✅ | |
+
+Index: (`menu_variant_id`, `created_at`) untuk riwayat per menu, (`created_at`) untuk riwayat harian.
+
+**Aturan (dijaga kode backend):** stok tidak boleh minus, jadi pesanan yang melebihi sisa ditolak. Peringatan bertingkat
+di sisa 15, 10, dan 5 (warna berbeda; notifikasi ke dapur dan manager di 5 dan saat habis). Semua staf boleh melihat
+stok; yang boleh mengubah hanya dapur dan manager. Pelanggan tidak pernah melihat angka stok.
 
 ---
 

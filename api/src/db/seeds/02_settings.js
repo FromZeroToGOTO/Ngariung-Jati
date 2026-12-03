@@ -1,5 +1,5 @@
 /**
- * Seed 02: 11 pengaturan awal (docs/skema-database.md bagian 13).
+ * Seed 02: 12 pengaturan awal (docs/skema-database.md bagian 13).
  * Manager bisa mengubahnya lewat PATCH /settings/:kunci tanpa mengubah kode.
  *
  * Kolom `nilai` bertipe JSONB, jadi setiap nilai WAJIB dikirim lewat JSON.stringify.
@@ -45,6 +45,11 @@ export const PENGATURAN = [
     kunci: 'dapur.batas_terlambat_menit',
     nilai: 45,
     deskripsi: 'Pesanan belum siap lebih dari sekian menit sejak masuk dapur ditandai terlambat (kartu merah)',
+  },
+  {
+    kunci: 'tagihan.pajak_persen',
+    nilai: 10,
+    deskripsi: 'Pajak tagihan dalam persen, ditambahkan di atas harga menu. 0 = tanpa pajak',
   },
 ];
 

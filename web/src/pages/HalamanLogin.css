@@ -517,3 +517,12 @@
     padding: 1rem 1.5rem;
   }
 }
+
+/* ---------- Masuk halaman: foto memudar, formulir naik pelan (lihat KerangkaPelanggan.css) ---------- */
+.masuk__hero {
+  animation: pudar 0.5s var(--kurva) backwards;
+}
+
+.masuk > :not(.masuk__hero) {
+  animation: halaman-naik 0.55s var(--kurva) 0.08s backwards;
+}

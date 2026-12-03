@@ -3,7 +3,7 @@ import { getErrorMessage } from "../lib/api";
 import Ikon from "./Ikon";
 import "./Survei.css";
 
-// Survei kepuasan setelah lunas (kontrak API kelompok I). Anonim: tanpa nama dan nomor HP.
+// Survei kepuasan dan ulasan per menu setelah lunas (kontrak API kelompok I). Anonim: tanpa nama dan nomor HP.
 
 const ARTI_BINTANG = { 1: "Sangat kurang", 2: "Kurang", 3: "Cukup", 4: "Baik", 5: "Sangat baik" };
 const ASPEK = [
@@ -12,6 +12,7 @@ const ASPEK = [
   ["rating_pelayanan", "Pelayanan"],
 ];
 const MAKS_KOMENTAR = 1000;
+const MAKS_ULASAN_MENU = 500;
 
 /**
  * Pilih 1-5 bintang (radiogroup, panah kiri/kanan untuk keyboard).
@@ -130,6 +131,128 @@ export function FormSurvei({ onKirim }) {
         Anonim: nama dan nomor HP tidak disimpan.
       </p>
     </form>
+  );
+}
+
+/**
+ * Ulasan per menu yang dipesan (POST /public/sessions/:token/menu-reviews). menu = sesi.menu_bisa_diulas.
+ * Setiap menu: bintang (wajib kalau mau dikirim) + teks opsional yang dibuka lewat "Tulis ulasan". Yang dikirim hanya
+ * menu yang diberi bintang; menu yang dilewati masih bisa diulas nanti (selama 24 jam setelah lunas).
+ * onKirim(ulasan) mengirim ke backend; error-nya tampil di sini.
+ */
+export function FormUlasanMenu({ menu, onKirim }) {
+  const [isian, setIsian] = useState({}); // menu_item_id -> { rating, ulasan, buka }
+  const [sedang, setSedang] = useState(false);
+  const [galat, setGalat] = useState("");
+  const idJudul = useId();
+
+  const ubahMenu = (id, ubahan) => setIsian((lama) => ({ ...lama, [id]: { ...lama[id], ...ubahan } }));
+  const dinilai = menu.filter((m) => isian[m.menu_item_id]?.rating);
+
+  async function kirim(e) {
+    e.preventDefault();
+    const tanpaBintang = menu.find((m) => !isian[m.menu_item_id]?.rating && isian[m.menu_item_id]?.ulasan?.trim());
+    if (tanpaBintang) {
+      setGalat(`Beri bintang dulu untuk ${tanpaBintang.nama}`);
+      return;
+    }
+    if (dinilai.length === 0) return;
+    setSedang(true);
+    setGalat("");
+    try {
+      await onKirim(
+        dinilai.map((m) => ({
+          menu_item_id: m.menu_item_id,
+          rating: isian[m.menu_item_id].rating,
+          ulasan: isian[m.menu_item_id].ulasan?.trim() || null,
+        })),
+      );
+      setIsian({});
+    } catch (error) {
+      setGalat(getErrorMessage(error));
+    } finally {
+      setSedang(false);
+    }
+  }
+
+  return (
+    <form className="kartu survei ulasan-menu" onSubmit={kirim} aria-labelledby={idJudul} noValidate>
+      <div>
+        <h2 id={idJudul} className="survei__judul">
+          Gimana menunya?
+        </h2>
+        <p className="teks-redup">Beri bintang untuk menu yang kamu pesan. Ulasanmu tampil di menu untuk tamu lain.</p>
+      </div>
+
+      <ul className="ulasan-menu__daftar">
+        {menu.map((m) => {
+          const isi = isian[m.menu_item_id] ?? {};
+          const idTeks = `ulasan-${m.menu_item_id}`;
+          return (
+            <li key={m.menu_item_id} className="ulasan-menu__baris">
+              <div className="ulasan-menu__kepala">
+                <span className="ulasan-menu__nama">{m.nama}</span>
+                <PilihBintang
+                  nilai={isi.rating ?? null}
+                  onUbah={(n) => ubahMenu(m.menu_item_id, { rating: n })}
+                  label={`Bintang untuk ${m.nama}`}
+                  bisaKosong
+                />
+              </div>
+              {isi.buka ? (
+                <div className="field">
+                  <label className="tak-terlihat" htmlFor={idTeks}>
+                    Ulasan {m.nama}
+                  </label>
+                  <textarea
+                    id={idTeks}
+                    className="survei__komentar"
+                    value={isi.ulasan ?? ""}
+                    onChange={(e) => ubahMenu(m.menu_item_id, { ulasan: e.target.value })}
+                    maxLength={MAKS_ULASAN_MENU}
+                    rows={2}
+                    placeholder={`Misalnya: ${m.nama.toLowerCase()} empuk, bumbunya meresap`}
+                  />
+                  <p className="field__bantuan survei__hitung angka">
+                    {(isi.ulasan ?? "").length}/{MAKS_ULASAN_MENU}
+                  </p>
+                </div>
+              ) : (
+                <button type="button" className="tautan ulasan-menu__tulis" onClick={() => ubahMenu(m.menu_item_id, { buka: true })}>
+                  <Ikon nama="pensil" ukuran={14} />
+                  Tulis ulasan (boleh dilewati)
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {galat && (
+        <p className="pesan-error" role="alert">
+          <Ikon nama="peringatan" />
+          <span>{galat}</span>
+        </p>
+      )}
+
+      <button type="submit" className="tombol tombol--utama tombol--besar tombol--penuh" disabled={dinilai.length === 0 || sedang}>
+        {sedang && <span className="spinner" aria-hidden="true" />}
+        {dinilai.length > 1 ? `Kirim ulasan ${dinilai.length} menu` : "Kirim ulasan"}
+      </button>
+    </form>
+  );
+}
+
+/** Setelah ulasan menu terkirim */
+export function TerimaKasihUlasanMenu() {
+  return (
+    <div className="kartu info-kunjungan survei-terima-kasih">
+      <Ikon nama="centang" />
+      <div>
+        <p className="info-kunjungan__judul">Ulasan menu terkirim</p>
+        <p className="teks-redup">Hatur nuhun, ulasanmu membantu tamu lain memilih menu.</p>
+      </div>
+    </div>
   );
 }
 

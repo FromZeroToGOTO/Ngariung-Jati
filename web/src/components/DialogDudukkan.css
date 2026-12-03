@@ -6,7 +6,48 @@
 }
 
 .dudukkan__jumlah .stepper {
-  grid-template-columns: 48px 96px 48px;
+  /* Kolom tengah muat kotak angka + "orang" (components/InputAngka.jsx) */
+  grid-template-columns: 48px 136px 48px;
+}
+
+.dudukkan__jumlah .input-angka {
+  width: 3.5rem;
+}
+
+/* Antrean dengan pre-order: kirim ke dapur sekalian saat duduk */
+.dudukkan__pre-order {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: var(--oranye-latar);
+  border: 1px solid rgba(168, 78, 28, 0.25);
+  border-radius: var(--r-kontrol);
+}
+
+.dudukkan__pre-order input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--sp-terra);
+}
+
+.dudukkan__pre-order span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dudukkan__pre-order strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dudukkan__pre-order small {
+  font-size: 13px;
+  color: var(--cokelat-teks);
 }
 
 .dudukkan__saran {
@@ -122,4 +163,30 @@
 
 .dudukkan__catatan--galat {
   color: var(--merah);
+}
+
+/* Setelah duduk: PIN meja dibacakan ke tamu, jadi dibuat besar dan berjarak */
+.hasil-dudukkan {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.hasil-dudukkan__label {
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.hasil-dudukkan__pin {
+  /* letter-spacing menambah ruang di kanan angka terakhir: padding kiri yang sama membuatnya tetap di tengah */
+  padding-left: 0.25em;
+  font-family: var(--huruf-judul);
+  font-size: 56px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: 0.25em;
+  color: var(--sp-terra);
 }

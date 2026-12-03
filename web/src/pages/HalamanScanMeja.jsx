@@ -4,29 +4,42 @@ import Ikon from "../components/Ikon";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { FOTO_SAUNG } from "../data/foto";
 import { api, getErrorMessage } from "../lib/api";
-import { simpanQrMeja } from "../lib/keranjang";
+import { ambilAksesMeja, hapusAksesMeja, simpanAksesMeja, simpanQrMeja } from "../lib/keranjang";
+import "./HalamanScanMeja.css";
 
-// Tujuan QR di meja (/m/:qr_token): GET /public/tables/:qr_token.
-// Meja sudah dibuka penerima tamu -> langsung ke halaman kunjungan. Belum -> minta hubungi pelayan.
+// Tujuan QR di meja (/m/:qr_token): GET /public/tables/:qr_token, lalu PIN kunjungan (POST .../access).
+// QR meja permanen, jadi token kunjungan hanya didapat lewat PIN yang disampaikan penerima tamu (K3, 30 Nov).
+// Meja belum dibuka -> minta hubungi pelayan. HP yang sudah membuka kunjungan yang masih berjalan langsung masuk.
 
 export default function HalamanScanMeja() {
   const { qrToken } = useParams();
   const navigate = useNavigate();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(null); // jawaban GET /public/tables/:qr_token
   const [galat, setGalat] = useState("");
   const [tidakDikenal, setTidakDikenal] = useState(false);
   const [memuat, setMemuat] = useState(true);
+  const [pin, setPin] = useState("");
+  const [galatPin, setGalatPin] = useState("");
+  const [sedangKirim, setSedangKirim] = useState(false);
 
   const periksa = useCallback(async () => {
     setMemuat(true);
     try {
-      const { data: res } = await api.get(`/public/tables/${encodeURIComponent(qrToken)}`);
-      const { kunjungan } = res.data;
-      if (kunjungan) {
-        simpanQrMeja(kunjungan.token, qrToken);
-        navigate(kunjungan.link_kunjungan, { replace: true });
-        return;
+      // Sudah pernah memasukkan PIN di HP ini untuk kunjungan yang masih berjalan: langsung masuk
+      const tersimpan = ambilAksesMeja(qrToken);
+      if (tersimpan) {
+        const sesi = await api
+          .get(`/public/sessions/${encodeURIComponent(tersimpan)}`)
+          .then((r) => r.data.data)
+          .catch(() => null);
+        if (sesi?.status === "aktif") {
+          simpanQrMeja(tersimpan, qrToken); // pulihkan izin memesan bila pasangannya sudah terhapus
+          navigate(`/kunjungan/${tersimpan}`, { replace: true });
+          return;
+        }
+        hapusAksesMeja(qrToken); // kunjungan lama sudah selesai: grup baru butuh PIN baru
       }
+      const { data: res } = await api.get(`/public/tables/${encodeURIComponent(qrToken)}`);
       setData(res.data);
       setGalat("");
     } catch (error) {
@@ -42,10 +55,34 @@ export default function HalamanScanMeja() {
     return () => clearTimeout(pertama);
   }, [periksa]);
 
+  async function kirimPin(e) {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(pin)) {
+      setGalatPin("PIN harus 4 angka");
+      return;
+    }
+    setSedangKirim(true);
+    setGalatPin("");
+    try {
+      const { data: res } = await api.post(`/public/tables/${encodeURIComponent(qrToken)}/access`, { pin });
+      const { kunjungan } = res.data;
+      simpanQrMeja(kunjungan.token, qrToken); // HP ini boleh memesan untuk kunjungan ini
+      simpanAksesMeja(qrToken, kunjungan.token);
+      navigate(kunjungan.link_kunjungan, { replace: true });
+    } catch (error) {
+      setPin("");
+      setSedangKirim(false);
+      // 409: meja keburu ditutup (kunjungan selesai) -> tampilkan keadaan terbaru. Selain itu: PIN salah (403),
+      // terlalu sering mencoba (429), atau bentuk PIN salah (400)
+      if (error.response?.status === 409) await periksa();
+      else setGalatPin(getErrorMessage(error));
+    }
+  }
+
   const judul = tidakDikenal ? "QR tidak dikenali" : "Selamat datang";
   return (
     <KerangkaPelanggan label={data ? `Meja ${data.meja.nomor}` : "Meja"} judul={judul} foto={FOTO_SAUNG} tengah>
-      {/* Data kosong juga saat sedang berpindah ke halaman kunjungan (meja sudah dibuka) */}
+      {/* Data kosong juga saat sedang berpindah ke halaman kunjungan (HP ini sudah membuka kunjungannya) */}
       {!data && !tidakDikenal && !galat ? (
         <p className="memeriksa" role="status">
           <span className="spinner" aria-hidden="true" />
@@ -67,6 +104,48 @@ export default function HalamanScanMeja() {
             Coba lagi
           </button>
         </div>
+      ) : data.kunjungan_aktif ? (
+        <form className="kartu pelanggan-kosong pin-meja" onSubmit={kirimPin} noValidate>
+          <p className="pelanggan-kosong__judul">Masukkan PIN meja {data.meja.nomor}</p>
+          <p className="teks-redup">PIN 4 angka diberikan pelayan saat kamu didudukkan. Cukup sekali di HP ini.</p>
+          <div className="field">
+            <label className="field__label" htmlFor="pin-meja">
+              PIN meja
+            </label>
+            <input
+              id="pin-meja"
+              className="pin-meja__isian angka"
+              value={pin}
+              onChange={(e) => {
+                setPin(e.target.value.replace(/\D/g, "").slice(0, 4));
+                setGalatPin("");
+              }}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="one-time-code"
+              maxLength={4}
+              placeholder="••••"
+              autoFocus
+              disabled={sedangKirim}
+              aria-invalid={Boolean(galatPin)}
+              aria-describedby={galatPin ? "pin-galat" : undefined}
+            />
+            {galatPin && (
+              <p id="pin-galat" className="field__error" role="alert">
+                {galatPin}
+              </p>
+            )}
+          </div>
+          <div className="aksi-pelanggan">
+            <button type="submit" className="tombol tombol--utama" disabled={sedangKirim || pin.length !== 4}>
+              {sedangKirim && <span className="spinner" aria-hidden="true" />}
+              Buka meja
+            </button>
+            <Link className="tombol tombol--garis" to="/menu">
+              Lihat menu
+            </Link>
+          </div>
+        </form>
       ) : (
         <div className="kartu pelanggan-kosong">
           <p className="pelanggan-kosong__judul">Meja {data.meja.nomor} belum dibuka</p>

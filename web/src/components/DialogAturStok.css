@@ -1,0 +1,59 @@
+/* Dialog pilih menu yang dihitung stoknya */
+.atur-stok + .atur-stok {
+  margin-top: 16px;
+}
+
+.atur-stok__judul {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--teks-redup);
+  text-transform: uppercase;
+}
+
+.atur-stok__daftar {
+  list-style: none;
+}
+
+.atur-stok__baris {
+  padding: 8px 0;
+  font-size: 14px;
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.atur-stok__kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+}
+
+.atur-stok__kepala .tautan {
+  flex: none;
+  font-size: 13px;
+}
+
+.atur-stok__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+
+.atur-stok__stok-awal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.atur-stok__stok-awal .input-angka {
+  width: 88px;
+}
+
+.atur-stok__tombol {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

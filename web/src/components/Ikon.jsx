@@ -45,6 +45,34 @@ const JALUR = {
     </>
   ),
   kanan: <path d="M9 6l6 6-6 6" />,
+  kiri: <path d="M15 6l-6 6 6 6" />,
+  grafik: (
+    <>
+      <path d="M4 20h16" />
+      <rect x="5.5" y="11" width="3" height="6" rx="1" />
+      <rect x="10.5" y="5" width="3" height="12" rx="1" />
+      <rect x="15.5" y="8.5" width="3" height="8.5" rx="1" />
+    </>
+  ),
+  unggah: (
+    <>
+      <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+    </>
+  ),
+  pensil: (
+    <>
+      <path d="M4 20l1.2-4.4L16.4 4.4a2.1 2.1 0 0 1 3 3L8.2 18.6z" />
+      <path d="M14.5 6.3l3.2 3.2" />
+    </>
+  ),
+  kalender: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+      <path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" />
+    </>
+  ),
   meja: (
     <>
       <path d="M3 8h18l-2 4H5z" />
@@ -139,6 +167,13 @@ const JALUR = {
       <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
     </>
   ),
+  // Kotak barang: halaman Stok
+  kotak: (
+    <>
+      <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+      <path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" />
+    </>
+  ),
   struk: (
     <>
       <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z" />
@@ -159,6 +194,18 @@ const JALUR = {
   ),
   // Bintang penilaian; diisi warna lewat CSS (fill: currentColor) saat dipilih
   bintang: <path d="M12 3.6l2.5 5.3 5.8.8-4.2 4 1 5.7L12 16.7l-5.1 2.7 1-5.7-4.2-4 5.8-.8z" />,
+  jempol: (
+    <>
+      <path d="M7 10.5V20H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1z" />
+      <path d="M7 10.5l3.6-6.6a1.9 1.9 0 0 1 3.5 1.3L13.2 9.5h5.3a2 2 0 0 1 2 2.4l-1.3 6.5a2 2 0 0 1-2 1.6H7" />
+    </>
+  ),
+  gerigi: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </>
+  ),
 };
 
 export default function Ikon({ nama, ukuran = 18, label, className }) {

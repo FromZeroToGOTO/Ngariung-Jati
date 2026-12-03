@@ -130,6 +130,7 @@ const tungguEvent = (socket, nama, syarat = () => true, batasMs = 3000) =>
     }
     socket.on(nama, cek);
   });
+const join = (socket, permintaan) => new Promise((selesai) => socket.emit('join', permintaan, selesai));
 
 // ------------------------------------------------------------------ POST /orders
 
@@ -148,6 +149,20 @@ test('waiters mencatat pesanan: masuk dapur dengan nama pencatat, tanpa batas 42
   assert.ok(tersimpan.dicatat_oleh);
 
   for (let i = 0; i < 6; i += 1) assert.equal((await catat(k.id)).status, 201, 'pesanan susulan tanpa batas');
+});
+
+test('waiters mencatat pesanan: HP tamu di meja itu dikabari pesanan:status (diterima)', async () => {
+  const k = await bukaMeja('WT1');
+  const hpTamu = await hp({});
+  assert.deepEqual(await join(hpTamu, { tipe: 'kunjungan', token: k.token }), { ok: true });
+  const kabar = tungguEvent(hpTamu, 'pesanan:status');
+
+  const res = await catat(k.id);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const isi = await kabar;
+  assert.equal(isi.id, res.body.data.id);
+  assert.equal(isi.status, 'diterima');
+  assert.deepEqual(isi.meja, ['WT1']);
 });
 
 test('waiters mencatat pesanan: hak akses dan aturan yang sama dengan QR', async () => {
@@ -179,12 +194,18 @@ test('daftar pesanan: filter, urutan antar, harga, total, pencatat, dan halaman'
   const b = await bukaMeja('WT2');
   const p1 = (await catat(a.id, [{ menu_variant_id: varian.ayam, jumlah: 1 }, { menu_variant_id: varian.teh, jumlah: 2 }])).body.data;
   const p2 = (await catat(b.id)).body.data;
-  const p3 = (await request(app).post(`/api/v1/public/tables/${meja.WT1.qr_token}/orders`).send({ items: [{ menu_variant_id: varian.teh, jumlah: 1 }] })).body.data;
+  const p3 = (
+    await request(app)
+      .post(`/api/v1/public/tables/${meja.WT1.qr_token}/orders`)
+      .send({ items: [{ menu_variant_id: varian.teh, jumlah: 1 }], session_token: a.token })
+  ).body.data;
 
   // p2 siap lebih dulu daripada p1
   await dapur.patch(`/orders/${p2.id}/status`, { status: 'siap_saji' });
   await dapur.patch(`/orders/${p1.id}/status`, { status: 'siap_saji' });
-  await dapur.patch(`/orders/${p1.id}/items/${p1.items[1].id}/cancel`, { alasan_batal: 'Salah ukuran' }).then((r) => assert.equal(r.status, 409, 'sudah siap'));
+  await sebagai('penerima_tamu')
+    .patch(`/orders/${p1.id}/items/${p1.items[1].id}/cancel`, { alasan_batal: 'Salah ukuran' })
+    .then((r) => assert.equal(r.status, 403, 'penerima tamu tidak menghapus menu'));
 
   const siap = (await waiters.get('/orders?status=siap_saji&limit=100')).body.data.items.filter((p) => [p1.id, p2.id].includes(p.id));
   assert.deepEqual(

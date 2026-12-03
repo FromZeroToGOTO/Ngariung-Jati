@@ -15,3 +15,33 @@ export const itemTertagih = (pesanan) =>
     .filter((p) => p.status !== "dibatalkan")
     .flatMap((p) => p.items.filter((i) => !i.dibatalkan))
     .map((i) => ({ id: i.id, nama: namaItem(i), harga_satuan: i.harga_satuan, jumlah: i.jumlah }));
+
+/**
+ * Meja yang sudah lunas sekian menit tetapi kunjungannya belum diselesaikan diberi tanda di Kasir dan Meja,
+ * supaya staf ingat menekan Selesaikan (lunas tidak otomatis mengosongkan meja).
+ */
+export const BATAS_LUNAS_LAMA_MENIT = 30;
+
+/** Menit sejak tagihan lunas (waktu_lunas dari GET /sessions/active), atau null kalau belum lunas */
+export const menitSejakLunas = (waktuLunas, sekarang) =>
+  waktuLunas ? Math.max(0, Math.floor((sekarang - new Date(waktuLunas).getTime()) / 60_000)) : null;
+
+/** Siapa yang menghapus menu (dibatalkan_peran, migration 012), dalam kalimat untuk tamu dan staf */
+const LABEL_PENGHAPUS = {
+  pelanggan: "tamu",
+  penerima_tamu: "penerima tamu",
+  waiters: "waiters",
+  dapur: "dapur",
+  kasir: "kasir",
+  manager: "manager",
+};
+
+/** "dihapus kasir", "dibatalkan otomatis" (sistem), atau "dihapus" untuk data lama tanpa peran */
+export const teksPenghapus = (peran) =>
+  peran === "sistem" ? "dibatalkan otomatis" : LABEL_PENGHAPUS[peran] ? `dihapus ${LABEL_PENGHAPUS[peran]}` : "dihapus";
+
+/** Keterangan menu atau pesanan yang dibatalkan, mis. "Dihapus dapur · Habis" (daftar pesanan tamu dan waiters) */
+export const keteranganBatal = (peran, alasan) => {
+  const teks = teksPenghapus(peran);
+  return `${teks[0].toUpperCase()}${teks.slice(1)}${alasan ? ` · ${alasan}` : ""}`;
+};

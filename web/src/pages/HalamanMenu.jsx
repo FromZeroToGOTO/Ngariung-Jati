@@ -68,7 +68,7 @@ export default function HalamanMenu() {
   }, [muat]);
 
   return (
-    <KerangkaPelanggan label="Menu" judul="Menu hari ini" foto={FOTO_SAUNG} samping={<PanduanMenu />}>
+    <KerangkaPelanggan label="Menu" judul="Menu hari ini" foto={FOTO_SAUNG} samping={<PanduanMenu />} kembali="/">
       <AlatMenu data={data} saring={saring} />
       {galat && (
         <div className="pesan-error dasbor__galat" role="alert">

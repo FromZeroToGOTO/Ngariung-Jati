@@ -19,6 +19,14 @@ macro-F1 terhadap label manual).
 - Data latih 840 (246 asli + 594 sintetis). 20% ulasan asli dipisah sebagai **validasi** untuk memilih epoch,
   ambang, dan cara gabungan.
 - Data uji 210 ulasan asli. **Hanya** untuk penilaian akhir, tidak dipakai memilih apa pun.
+- Data sintetis hanya dipakai di data latih; data validasi dan data uji seluruhnya ulasan asli hasil scrape
+  Google Maps.
+
+### Pemeriksaan dua pelabel
+
+Sesuai Project Plan, 50 ulasan dari data uji dilabeli oleh dua pelabel, **Daffa** dan **Roy**, lalu hasilnya
+dibandingkan. Label keduanya sama untuk 50 dari 50 ulasan (kesepakatan 100%), jadi tidak ada label yang perlu
+diputuskan ulang.
 
 ## Menjalankan
 

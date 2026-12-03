@@ -15,7 +15,11 @@ import { laporanRoutes, pembayaranRoutes, tagihanRoutes } from './tagihan.routes
 import { surveiRoutes } from './survei.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import infoPublikRoutes from './info-publik.routes.js';
+import panggilanRoutes from './panggilan.routes.js';
+import { ulasanMenuRoutes } from './ulasan-menu.routes.js';
 import analitikRoutes from './analitik.routes.js';
+import { bookingPublikRoutes, bookingStafRoutes } from './booking.routes.js';
+import stokRoutes from './stok.routes.js';
 
 /**
  * Semua route /api/v1 didaftarkan di sini.
@@ -28,11 +32,15 @@ router.use('/auth', authRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/public/queue', antreanPublikRoutes);
 router.use('/queue', antreanRoutes);
+router.use('/public/bookings', bookingPublikRoutes);
+router.use('/bookings', bookingStafRoutes);
 router.use('/tables', mejaRoutes);
 router.use('/sessions', kunjunganRoutes);
+router.use('/waiter-calls', panggilanRoutes);
 router.use('/public/menu', menuPublikRoutes);
 router.use('/menu', menuStafRoutes);
 router.use('/menu-variants', varianMenuRoutes);
+router.use('/stock', stokRoutes);
 router.use('/public/tables', mejaPublikRoutes);
 router.use('/public/sessions', kunjunganPublikRoutes);
 router.use('/public/recommendations', rekomendasiRoutes);
@@ -42,6 +50,7 @@ router.use('/bills', tagihanRoutes);
 router.use('/payments', pembayaranRoutes);
 router.use('/reports', laporanRoutes);
 router.use('/surveys', surveiRoutes);
+router.use('/menu-reviews', ulasanMenuRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/analytics', analitikRoutes);
 router.use('/public/assistant', asistenPublikRoutes);

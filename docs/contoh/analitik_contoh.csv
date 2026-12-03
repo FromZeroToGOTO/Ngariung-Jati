@@ -1,0 +1,1555 @@
+tanggal,nama_menu,nama_varian,jumlah,harga_satuan
+2026-11-01,Air Mineral,Reguler,65,5000
+2026-11-01,Ayam Goreng Bawang,Reguler,33,25000
+2026-11-01,Bakakak Ayam Kampung,Besar,20,125000
+2026-11-01,Bakakak Ayam Kampung,Sedang,54,120000
+2026-11-01,Bala-bala,Reguler,13,12000
+2026-11-01,Bubur Candil Campur,Reguler,16,22500
+2026-11-01,Cimplung,Reguler,43,15000
+2026-11-01,Cireng,Reguler,14,12000
+2026-11-01,Cobek Belut,Reguler,43,25000
+2026-11-01,Es Cendol,Reguler,21,20000
+2026-11-01,Es Cingcau Hitam,Reguler,24,18000
+2026-11-01,Es Jeruk,Reguler,38,15000
+2026-11-01,Es Jeruk Murni,Reguler,30,25000
+2026-11-01,Es Kopi Susu,Reguler,33,17500
+2026-11-01,Es Teh Manis,Reguler,165,6000
+2026-11-01,Es Teh Tarik,Reguler,37,18000
+2026-11-01,Es Teh Tawar,Reguler,105,3000
+2026-11-01,Garang Asem,Reguler,11,32500
+2026-11-01,Gehu,Reguler,13,12000
+2026-11-01,Goreng Asin Peda,Reguler,21,12500
+2026-11-01,Goreng Belut,Reguler,19,20000
+2026-11-01,Goreng Jengkol,Reguler,43,12500
+2026-11-01,Jeruk Panas,Reguler,25,12500
+2026-11-01,Jus Alpukat,Reguler,26,20000
+2026-11-01,Jus Mangga,Reguler,22,20000
+2026-11-01,Jus Melon,Reguler,23,20000
+2026-11-01,Jus Strawberry,Reguler,23,20000
+2026-11-01,Karedok,Reguler,42,20000
+2026-11-01,Kelapa Murni,Reguler,18,15000
+2026-11-01,Kopi Hitam,Reguler,40,7500
+2026-11-01,Kopi Susu Panas,Reguler,27,12500
+2026-11-01,Lemon Tea,Es,12,15000
+2026-11-01,Lemon Tea,Panas,18,15000
+2026-11-01,Mendoan,Reguler,46,12000
+2026-11-01,Nasi,Reguler,610,7000
+2026-11-01,Nasi Tutug Oncom,Reguler,26,12000
+2026-11-01,Nila Bakar,Besar,10,85000
+2026-11-01,Nila Bakar,Sedang,46,50000
+2026-11-01,Nila Cobek,Besar,16,85000
+2026-11-01,Nila Cobek,Sedang,25,50000
+2026-11-01,Nila Goreng,Besar,1,85000
+2026-11-01,Nila Goreng,Sedang,10,50000
+2026-11-01,Oseng Ati Ampela,Reguler,26,20000
+2026-11-01,Pencok Kacang,Reguler,19,17500
+2026-11-01,Pencok Leunca,Reguler,38,17500
+2026-11-01,Pisang Goreng,Reguler,17,12000
+2026-11-01,Sambel Surawung,Reguler,30,6000
+2026-11-01,Sambel Terasi,Reguler,44,6000
+2026-11-01,Sambel Tomat,Reguler,30,6000
+2026-11-01,Sate Sapi,Reguler,26,55000
+2026-11-01,Tahu Gejrot,Reguler,10,17500
+2026-11-01,Tahu Goreng,Reguler,35,10000
+2026-11-01,Teh Manis Panas,Reguler,45,6000
+2026-11-01,Tempe Goreng,Reguler,30,10000
+2026-11-01,Tumis Genjer,Reguler,22,17500
+2026-11-01,Tumis Jengkol,Reguler,26,20000
+2026-11-01,Tumis Kangkung,Reguler,25,17500
+2026-11-01,Tumis Peda,Reguler,44,20000
+2026-11-02,Air Mineral,Reguler,30,5000
+2026-11-02,Ayam Goreng Bawang,Reguler,13,25000
+2026-11-02,Bakakak Ayam Kampung,Besar,8,125000
+2026-11-02,Bakakak Ayam Kampung,Sedang,24,120000
+2026-11-02,Bala-bala,Reguler,4,12000
+2026-11-02,Bubur Candil Campur,Reguler,5,22500
+2026-11-02,Cimplung,Reguler,14,15000
+2026-11-02,Cireng,Reguler,6,12000
+2026-11-02,Cobek Belut,Reguler,18,25000
+2026-11-02,Es Cendol,Reguler,5,20000
+2026-11-02,Es Cingcau Hitam,Reguler,9,18000
+2026-11-02,Es Jeruk,Reguler,16,15000
+2026-11-02,Es Jeruk Murni,Reguler,10,25000
+2026-11-02,Es Kopi Susu,Reguler,13,17500
+2026-11-02,Es Teh Manis,Reguler,77,6000
+2026-11-02,Es Teh Tarik,Reguler,6,18000
+2026-11-02,Es Teh Tawar,Reguler,36,3000
+2026-11-02,Garang Asem,Reguler,3,32500
+2026-11-02,Gehu,Reguler,3,12000
+2026-11-02,Goreng Asin Peda,Reguler,15,12500
+2026-11-02,Goreng Belut,Reguler,13,20000
+2026-11-02,Goreng Jengkol,Reguler,12,12500
+2026-11-02,Jeruk Panas,Reguler,11,12500
+2026-11-02,Jus Alpukat,Reguler,8,20000
+2026-11-02,Jus Mangga,Reguler,6,20000
+2026-11-02,Jus Melon,Reguler,18,20000
+2026-11-02,Jus Strawberry,Reguler,14,20000
+2026-11-02,Karedok,Reguler,27,20000
+2026-11-02,Kelapa Murni,Reguler,10,15000
+2026-11-02,Kopi Hitam,Reguler,15,7500
+2026-11-02,Kopi Susu Panas,Reguler,10,12500
+2026-11-02,Lemon Tea,Es,3,15000
+2026-11-02,Lemon Tea,Panas,5,15000
+2026-11-02,Mendoan,Reguler,14,12000
+2026-11-02,Nasi,Reguler,268,7000
+2026-11-02,Nasi Tutug Oncom,Reguler,13,12000
+2026-11-02,Nila Bakar,Besar,5,85000
+2026-11-02,Nila Bakar,Sedang,21,50000
+2026-11-02,Nila Cobek,Besar,8,85000
+2026-11-02,Nila Cobek,Sedang,14,50000
+2026-11-02,Nila Goreng,Besar,2,85000
+2026-11-02,Nila Goreng,Sedang,3,50000
+2026-11-02,Oseng Ati Ampela,Reguler,8,20000
+2026-11-02,Pencok Kacang,Reguler,12,17500
+2026-11-02,Pencok Leunca,Reguler,15,17500
+2026-11-02,Pisang Goreng,Reguler,7,12000
+2026-11-02,Sambel Surawung,Reguler,15,6000
+2026-11-02,Sambel Terasi,Reguler,16,6000
+2026-11-02,Sambel Tomat,Reguler,19,6000
+2026-11-02,Sate Sapi,Reguler,13,55000
+2026-11-02,Tahu Gejrot,Reguler,4,17500
+2026-11-02,Tahu Goreng,Reguler,20,10000
+2026-11-02,Teh Manis Panas,Reguler,29,6000
+2026-11-02,Tempe Goreng,Reguler,16,10000
+2026-11-02,Tumis Genjer,Reguler,13,17500
+2026-11-02,Tumis Jengkol,Reguler,10,20000
+2026-11-02,Tumis Kangkung,Reguler,4,17500
+2026-11-02,Tumis Peda,Reguler,13,20000
+2026-11-03,Air Mineral,Reguler,44,5000
+2026-11-03,Ayam Goreng Bawang,Reguler,18,25000
+2026-11-03,Bakakak Ayam Kampung,Besar,10,125000
+2026-11-03,Bakakak Ayam Kampung,Sedang,25,120000
+2026-11-03,Bala-bala,Reguler,4,12000
+2026-11-03,Bubur Candil Campur,Reguler,7,22500
+2026-11-03,Cimplung,Reguler,18,15000
+2026-11-03,Cireng,Reguler,8,12000
+2026-11-03,Cobek Belut,Reguler,27,25000
+2026-11-03,Es Cendol,Reguler,7,20000
+2026-11-03,Es Cingcau Hitam,Reguler,17,18000
+2026-11-03,Es Jeruk,Reguler,26,15000
+2026-11-03,Es Jeruk Murni,Reguler,8,25000
+2026-11-03,Es Kopi Susu,Reguler,15,17500
+2026-11-03,Es Teh Manis,Reguler,69,6000
+2026-11-03,Es Teh Tarik,Reguler,11,18000
+2026-11-03,Es Teh Tawar,Reguler,39,3000
+2026-11-03,Garang Asem,Reguler,2,32500
+2026-11-03,Gehu,Reguler,11,12000
+2026-11-03,Goreng Asin Peda,Reguler,15,12500
+2026-11-03,Goreng Belut,Reguler,20,20000
+2026-11-03,Goreng Jengkol,Reguler,12,12500
+2026-11-03,Jeruk Panas,Reguler,18,12500
+2026-11-03,Jus Alpukat,Reguler,6,20000
+2026-11-03,Jus Mangga,Reguler,11,20000
+2026-11-03,Jus Melon,Reguler,10,20000
+2026-11-03,Jus Strawberry,Reguler,20,20000
+2026-11-03,Karedok,Reguler,20,20000
+2026-11-03,Kelapa Murni,Reguler,10,15000
+2026-11-03,Kopi Hitam,Reguler,5,7500
+2026-11-03,Kopi Susu Panas,Reguler,12,12500
+2026-11-03,Lemon Tea,Es,11,15000
+2026-11-03,Lemon Tea,Panas,8,15000
+2026-11-03,Mendoan,Reguler,12,12000
+2026-11-03,Nasi,Reguler,297,7000
+2026-11-03,Nasi Tutug Oncom,Reguler,11,12000
+2026-11-03,Nila Bakar,Besar,7,85000
+2026-11-03,Nila Bakar,Sedang,26,50000
+2026-11-03,Nila Cobek,Besar,3,85000
+2026-11-03,Nila Cobek,Sedang,13,50000
+2026-11-03,Nila Goreng,Besar,1,85000
+2026-11-03,Nila Goreng,Sedang,1,50000
+2026-11-03,Oseng Ati Ampela,Reguler,9,20000
+2026-11-03,Pencok Kacang,Reguler,11,17500
+2026-11-03,Pencok Leunca,Reguler,13,17500
+2026-11-03,Pisang Goreng,Reguler,5,12000
+2026-11-03,Sambel Surawung,Reguler,19,6000
+2026-11-03,Sambel Terasi,Reguler,16,6000
+2026-11-03,Sambel Tomat,Reguler,18,6000
+2026-11-03,Sate Sapi,Reguler,11,55000
+2026-11-03,Tahu Gejrot,Reguler,9,17500
+2026-11-03,Tahu Goreng,Reguler,22,10000
+2026-11-03,Teh Manis Panas,Reguler,31,6000
+2026-11-03,Tempe Goreng,Reguler,17,10000
+2026-11-03,Tumis Genjer,Reguler,14,17500
+2026-11-03,Tumis Jengkol,Reguler,12,20000
+2026-11-03,Tumis Kangkung,Reguler,15,17500
+2026-11-03,Tumis Peda,Reguler,17,20000
+2026-11-04,Air Mineral,Reguler,40,5000
+2026-11-04,Ayam Goreng Bawang,Reguler,12,25000
+2026-11-04,Bakakak Ayam Kampung,Besar,12,125000
+2026-11-04,Bakakak Ayam Kampung,Sedang,22,120000
+2026-11-04,Bala-bala,Reguler,2,12000
+2026-11-04,Bubur Candil Campur,Reguler,5,22500
+2026-11-04,Cimplung,Reguler,25,15000
+2026-11-04,Cireng,Reguler,4,12000
+2026-11-04,Cobek Belut,Reguler,24,25000
+2026-11-04,Es Cendol,Reguler,9,20000
+2026-11-04,Es Cingcau Hitam,Reguler,9,18000
+2026-11-04,Es Jeruk,Reguler,22,15000
+2026-11-04,Es Jeruk Murni,Reguler,11,25000
+2026-11-04,Es Kopi Susu,Reguler,6,17500
+2026-11-04,Es Teh Manis,Reguler,54,6000
+2026-11-04,Es Teh Tarik,Reguler,17,18000
+2026-11-04,Es Teh Tawar,Reguler,59,3000
+2026-11-04,Garang Asem,Reguler,5,32500
+2026-11-04,Gehu,Reguler,6,12000
+2026-11-04,Goreng Asin Peda,Reguler,15,12500
+2026-11-04,Goreng Belut,Reguler,12,20000
+2026-11-04,Goreng Jengkol,Reguler,17,12500
+2026-11-04,Jeruk Panas,Reguler,8,12500
+2026-11-04,Jus Alpukat,Reguler,11,20000
+2026-11-04,Jus Mangga,Reguler,8,20000
+2026-11-04,Jus Melon,Reguler,7,20000
+2026-11-04,Jus Strawberry,Reguler,14,20000
+2026-11-04,Karedok,Reguler,21,20000
+2026-11-04,Kelapa Murni,Reguler,12,15000
+2026-11-04,Kopi Hitam,Reguler,17,7500
+2026-11-04,Kopi Susu Panas,Reguler,14,12500
+2026-11-04,Lemon Tea,Es,9,15000
+2026-11-04,Lemon Tea,Panas,4,15000
+2026-11-04,Mendoan,Reguler,17,12000
+2026-11-04,Nasi,Reguler,312,7000
+2026-11-04,Nasi Tutug Oncom,Reguler,17,12000
+2026-11-04,Nila Bakar,Besar,10,85000
+2026-11-04,Nila Bakar,Sedang,15,50000
+2026-11-04,Nila Cobek,Besar,3,85000
+2026-11-04,Nila Cobek,Sedang,11,50000
+2026-11-04,Nila Goreng,Sedang,4,50000
+2026-11-04,Oseng Ati Ampela,Reguler,17,20000
+2026-11-04,Pencok Kacang,Reguler,10,17500
+2026-11-04,Pencok Leunca,Reguler,13,17500
+2026-11-04,Pisang Goreng,Reguler,10,12000
+2026-11-04,Sambel Surawung,Reguler,20,6000
+2026-11-04,Sambel Terasi,Reguler,17,6000
+2026-11-04,Sambel Tomat,Reguler,9,6000
+2026-11-04,Sate Sapi,Reguler,17,55000
+2026-11-04,Tahu Gejrot,Reguler,9,17500
+2026-11-04,Tahu Goreng,Reguler,13,10000
+2026-11-04,Teh Manis Panas,Reguler,27,6000
+2026-11-04,Tempe Goreng,Reguler,18,10000
+2026-11-04,Tumis Genjer,Reguler,10,17500
+2026-11-04,Tumis Jengkol,Reguler,11,20000
+2026-11-04,Tumis Kangkung,Reguler,15,17500
+2026-11-04,Tumis Peda,Reguler,20,20000
+2026-11-05,Air Mineral,Reguler,35,5000
+2026-11-05,Ayam Goreng Bawang,Reguler,12,25000
+2026-11-05,Bakakak Ayam Kampung,Besar,9,125000
+2026-11-05,Bakakak Ayam Kampung,Sedang,27,120000
+2026-11-05,Bala-bala,Reguler,5,12000
+2026-11-05,Bubur Candil Campur,Reguler,3,22500
+2026-11-05,Cimplung,Reguler,9,15000
+2026-11-05,Cireng,Reguler,7,12000
+2026-11-05,Cobek Belut,Reguler,18,25000
+2026-11-05,Es Cendol,Reguler,16,20000
+2026-11-05,Es Cingcau Hitam,Reguler,5,18000
+2026-11-05,Es Jeruk,Reguler,34,15000
+2026-11-05,Es Jeruk Murni,Reguler,8,25000
+2026-11-05,Es Kopi Susu,Reguler,11,17500
+2026-11-05,Es Teh Manis,Reguler,55,6000
+2026-11-05,Es Teh Tarik,Reguler,8,18000
+2026-11-05,Es Teh Tawar,Reguler,59,3000
+2026-11-05,Garang Asem,Reguler,3,32500
+2026-11-05,Gehu,Reguler,6,12000
+2026-11-05,Goreng Asin Peda,Reguler,17,12500
+2026-11-05,Goreng Belut,Reguler,10,20000
+2026-11-05,Goreng Jengkol,Reguler,12,12500
+2026-11-05,Jeruk Panas,Reguler,6,12500
+2026-11-05,Jus Alpukat,Reguler,7,20000
+2026-11-05,Jus Mangga,Reguler,13,20000
+2026-11-05,Jus Melon,Reguler,10,20000
+2026-11-05,Jus Strawberry,Reguler,13,20000
+2026-11-05,Karedok,Reguler,27,20000
+2026-11-05,Kelapa Murni,Reguler,9,15000
+2026-11-05,Kopi Hitam,Reguler,12,7500
+2026-11-05,Kopi Susu Panas,Reguler,10,12500
+2026-11-05,Lemon Tea,Es,3,15000
+2026-11-05,Lemon Tea,Panas,3,15000
+2026-11-05,Mendoan,Reguler,18,12000
+2026-11-05,Nasi,Reguler,283,7000
+2026-11-05,Nasi Tutug Oncom,Reguler,16,12000
+2026-11-05,Nila Bakar,Besar,13,85000
+2026-11-05,Nila Bakar,Sedang,14,50000
+2026-11-05,Nila Cobek,Besar,1,85000
+2026-11-05,Nila Cobek,Sedang,9,50000
+2026-11-05,Nila Goreng,Besar,1,85000
+2026-11-05,Nila Goreng,Sedang,2,50000
+2026-11-05,Oseng Ati Ampela,Reguler,13,20000
+2026-11-05,Pencok Kacang,Reguler,13,17500
+2026-11-05,Pencok Leunca,Reguler,11,17500
+2026-11-05,Pisang Goreng,Reguler,3,12000
+2026-11-05,Sambel Surawung,Reguler,20,6000
+2026-11-05,Sambel Terasi,Reguler,12,6000
+2026-11-05,Sambel Tomat,Reguler,16,6000
+2026-11-05,Sate Sapi,Reguler,14,55000
+2026-11-05,Tahu Gejrot,Reguler,6,17500
+2026-11-05,Tahu Goreng,Reguler,13,10000
+2026-11-05,Teh Manis Panas,Reguler,28,6000
+2026-11-05,Tempe Goreng,Reguler,12,10000
+2026-11-05,Tumis Genjer,Reguler,10,17500
+2026-11-05,Tumis Jengkol,Reguler,13,20000
+2026-11-05,Tumis Kangkung,Reguler,9,17500
+2026-11-05,Tumis Peda,Reguler,23,20000
+2026-11-06,Air Mineral,Reguler,51,5000
+2026-11-06,Ayam Goreng Bawang,Reguler,9,25000
+2026-11-06,Bakakak Ayam Kampung,Besar,14,125000
+2026-11-06,Bakakak Ayam Kampung,Sedang,19,120000
+2026-11-06,Bala-bala,Reguler,7,12000
+2026-11-06,Bubur Candil Campur,Reguler,12,22500
+2026-11-06,Cimplung,Reguler,18,15000
+2026-11-06,Cireng,Reguler,5,12000
+2026-11-06,Cobek Belut,Reguler,24,25000
+2026-11-06,Es Cendol,Reguler,11,20000
+2026-11-06,Es Cingcau Hitam,Reguler,14,18000
+2026-11-06,Es Jeruk,Reguler,25,15000
+2026-11-06,Es Jeruk Murni,Reguler,17,25000
+2026-11-06,Es Kopi Susu,Reguler,15,17500
+2026-11-06,Es Teh Manis,Reguler,84,6000
+2026-11-06,Es Teh Tarik,Reguler,14,18000
+2026-11-06,Es Teh Tawar,Reguler,54,3000
+2026-11-06,Garang Asem,Reguler,4,32500
+2026-11-06,Gehu,Reguler,10,12000
+2026-11-06,Goreng Asin Peda,Reguler,14,12500
+2026-11-06,Goreng Belut,Reguler,19,20000
+2026-11-06,Goreng Jengkol,Reguler,14,12500
+2026-11-06,Jeruk Panas,Reguler,9,12500
+2026-11-06,Jus Alpukat,Reguler,18,20000
+2026-11-06,Jus Mangga,Reguler,12,20000
+2026-11-06,Jus Melon,Reguler,14,20000
+2026-11-06,Jus Strawberry,Reguler,12,20000
+2026-11-06,Karedok,Reguler,21,20000
+2026-11-06,Kelapa Murni,Reguler,10,15000
+2026-11-06,Kopi Hitam,Reguler,12,7500
+2026-11-06,Kopi Susu Panas,Reguler,6,12500
+2026-11-06,Lemon Tea,Es,9,15000
+2026-11-06,Lemon Tea,Panas,6,15000
+2026-11-06,Mendoan,Reguler,21,12000
+2026-11-06,Nasi,Reguler,316,7000
+2026-11-06,Nasi Tutug Oncom,Reguler,17,12000
+2026-11-06,Nila Bakar,Besar,12,85000
+2026-11-06,Nila Bakar,Sedang,19,50000
+2026-11-06,Nila Cobek,Besar,9,85000
+2026-11-06,Nila Cobek,Sedang,11,50000
+2026-11-06,Nila Goreng,Besar,2,85000
+2026-11-06,Nila Goreng,Sedang,4,50000
+2026-11-06,Oseng Ati Ampela,Reguler,14,20000
+2026-11-06,Pencok Kacang,Reguler,14,17500
+2026-11-06,Pencok Leunca,Reguler,20,17500
+2026-11-06,Pisang Goreng,Reguler,3,12000
+2026-11-06,Sambel Surawung,Reguler,18,6000
+2026-11-06,Sambel Terasi,Reguler,15,6000
+2026-11-06,Sambel Tomat,Reguler,22,6000
+2026-11-06,Sate Sapi,Reguler,11,55000
+2026-11-06,Tahu Gejrot,Reguler,7,17500
+2026-11-06,Tahu Goreng,Reguler,13,10000
+2026-11-06,Teh Manis Panas,Reguler,23,6000
+2026-11-06,Tempe Goreng,Reguler,26,10000
+2026-11-06,Tumis Genjer,Reguler,11,17500
+2026-11-06,Tumis Jengkol,Reguler,14,20000
+2026-11-06,Tumis Kangkung,Reguler,13,17500
+2026-11-06,Tumis Peda,Reguler,23,20000
+2026-11-07,Air Mineral,Reguler,66,5000
+2026-11-07,Ayam Goreng Bawang,Reguler,31,25000
+2026-11-07,Bakakak Ayam Kampung,Besar,23,125000
+2026-11-07,Bakakak Ayam Kampung,Sedang,48,120000
+2026-11-07,Bala-bala,Reguler,16,12000
+2026-11-07,Bubur Candil Campur,Reguler,7,22500
+2026-11-07,Cimplung,Reguler,42,15000
+2026-11-07,Cireng,Reguler,11,12000
+2026-11-07,Cobek Belut,Reguler,46,25000
+2026-11-07,Es Cendol,Reguler,26,20000
+2026-11-07,Es Cingcau Hitam,Reguler,21,18000
+2026-11-07,Es Jeruk,Reguler,54,15000
+2026-11-07,Es Jeruk Murni,Reguler,17,25000
+2026-11-07,Es Kopi Susu,Reguler,22,17500
+2026-11-07,Es Teh Manis,Reguler,133,6000
+2026-11-07,Es Teh Tarik,Reguler,19,18000
+2026-11-07,Es Teh Tawar,Reguler,91,3000
+2026-11-07,Garang Asem,Reguler,5,32500
+2026-11-07,Gehu,Reguler,15,12000
+2026-11-07,Goreng Asin Peda,Reguler,33,12500
+2026-11-07,Goreng Belut,Reguler,25,20000
+2026-11-07,Goreng Jengkol,Reguler,24,12500
+2026-11-07,Jeruk Panas,Reguler,25,12500
+2026-11-07,Jus Alpukat,Reguler,26,20000
+2026-11-07,Jus Mangga,Reguler,20,20000
+2026-11-07,Jus Melon,Reguler,24,20000
+2026-11-07,Jus Strawberry,Reguler,18,20000
+2026-11-07,Karedok,Reguler,44,20000
+2026-11-07,Kelapa Murni,Reguler,22,15000
+2026-11-07,Kopi Hitam,Reguler,23,7500
+2026-11-07,Kopi Susu Panas,Reguler,30,12500
+2026-11-07,Lemon Tea,Es,13,15000
+2026-11-07,Lemon Tea,Panas,6,15000
+2026-11-07,Mendoan,Reguler,24,12000
+2026-11-07,Nasi,Reguler,564,7000
+2026-11-07,Nasi Tutug Oncom,Reguler,18,12000
+2026-11-07,Nila Bakar,Besar,20,85000
+2026-11-07,Nila Bakar,Sedang,32,50000
+2026-11-07,Nila Cobek,Besar,15,85000
+2026-11-07,Nila Cobek,Sedang,16,50000
+2026-11-07,Nila Goreng,Besar,2,85000
+2026-11-07,Nila Goreng,Sedang,9,50000
+2026-11-07,Oseng Ati Ampela,Reguler,24,20000
+2026-11-07,Pencok Kacang,Reguler,22,17500
+2026-11-07,Pencok Leunca,Reguler,20,17500
+2026-11-07,Pisang Goreng,Reguler,7,12000
+2026-11-07,Sambel Surawung,Reguler,30,6000
+2026-11-07,Sambel Terasi,Reguler,33,6000
+2026-11-07,Sambel Tomat,Reguler,34,6000
+2026-11-07,Sate Sapi,Reguler,30,55000
+2026-11-07,Tahu Gejrot,Reguler,13,17500
+2026-11-07,Tahu Goreng,Reguler,35,10000
+2026-11-07,Teh Manis Panas,Reguler,42,6000
+2026-11-07,Tempe Goreng,Reguler,25,10000
+2026-11-07,Tumis Genjer,Reguler,33,17500
+2026-11-07,Tumis Jengkol,Reguler,24,20000
+2026-11-07,Tumis Kangkung,Reguler,27,17500
+2026-11-07,Tumis Peda,Reguler,40,20000
+2026-11-08,Air Mineral,Reguler,73,5000
+2026-11-08,Ayam Goreng Bawang,Reguler,26,25000
+2026-11-08,Bakakak Ayam Kampung,Besar,26,125000
+2026-11-08,Bakakak Ayam Kampung,Sedang,57,120000
+2026-11-08,Bala-bala,Reguler,20,12000
+2026-11-08,Bubur Candil Campur,Reguler,20,22500
+2026-11-08,Cimplung,Reguler,35,15000
+2026-11-08,Cireng,Reguler,17,12000
+2026-11-08,Cobek Belut,Reguler,43,25000
+2026-11-08,Es Cendol,Reguler,32,20000
+2026-11-08,Es Cingcau Hitam,Reguler,19,18000
+2026-11-08,Es Jeruk,Reguler,63,15000
+2026-11-08,Es Jeruk Murni,Reguler,12,25000
+2026-11-08,Es Kopi Susu,Reguler,23,17500
+2026-11-08,Es Teh Manis,Reguler,155,6000
+2026-11-08,Es Teh Tarik,Reguler,34,18000
+2026-11-08,Es Teh Tawar,Reguler,105,3000
+2026-11-08,Garang Asem,Reguler,7,32500
+2026-11-08,Gehu,Reguler,18,12000
+2026-11-08,Goreng Asin Peda,Reguler,36,12500
+2026-11-08,Goreng Belut,Reguler,25,20000
+2026-11-08,Goreng Jengkol,Reguler,39,12500
+2026-11-08,Jeruk Panas,Reguler,19,12500
+2026-11-08,Jus Alpukat,Reguler,17,20000
+2026-11-08,Jus Mangga,Reguler,18,20000
+2026-11-08,Jus Melon,Reguler,23,20000
+2026-11-08,Jus Strawberry,Reguler,17,20000
+2026-11-08,Karedok,Reguler,47,20000
+2026-11-08,Kelapa Murni,Reguler,22,15000
+2026-11-08,Kopi Hitam,Reguler,19,7500
+2026-11-08,Kopi Susu Panas,Reguler,32,12500
+2026-11-08,Lemon Tea,Es,8,15000
+2026-11-08,Lemon Tea,Panas,15,15000
+2026-11-08,Mendoan,Reguler,37,12000
+2026-11-08,Nasi,Reguler,611,7000
+2026-11-08,Nasi Tutug Oncom,Reguler,36,12000
+2026-11-08,Nila Bakar,Besar,20,85000
+2026-11-08,Nila Bakar,Sedang,40,50000
+2026-11-08,Nila Cobek,Besar,13,85000
+2026-11-08,Nila Cobek,Sedang,22,50000
+2026-11-08,Nila Goreng,Sedang,7,50000
+2026-11-08,Oseng Ati Ampela,Reguler,23,20000
+2026-11-08,Pencok Kacang,Reguler,23,17500
+2026-11-08,Pencok Leunca,Reguler,17,17500
+2026-11-08,Pisang Goreng,Reguler,14,12000
+2026-11-08,Sambel Surawung,Reguler,47,6000
+2026-11-08,Sambel Terasi,Reguler,36,6000
+2026-11-08,Sambel Tomat,Reguler,35,6000
+2026-11-08,Sate Sapi,Reguler,28,55000
+2026-11-08,Tahu Gejrot,Reguler,17,17500
+2026-11-08,Tahu Goreng,Reguler,34,10000
+2026-11-08,Teh Manis Panas,Reguler,59,6000
+2026-11-08,Tempe Goreng,Reguler,29,10000
+2026-11-08,Tumis Genjer,Reguler,27,17500
+2026-11-08,Tumis Jengkol,Reguler,24,20000
+2026-11-08,Tumis Kangkung,Reguler,34,17500
+2026-11-08,Tumis Peda,Reguler,39,20000
+2026-11-09,Air Mineral,Reguler,35,5000
+2026-11-09,Ayam Goreng Bawang,Reguler,14,25000
+2026-11-09,Bakakak Ayam Kampung,Besar,12,125000
+2026-11-09,Bakakak Ayam Kampung,Sedang,26,120000
+2026-11-09,Bala-bala,Reguler,4,12000
+2026-11-09,Bubur Candil Campur,Reguler,8,22500
+2026-11-09,Cimplung,Reguler,29,15000
+2026-11-09,Cireng,Reguler,8,12000
+2026-11-09,Cobek Belut,Reguler,25,25000
+2026-11-09,Es Cendol,Reguler,16,20000
+2026-11-09,Es Cingcau Hitam,Reguler,9,18000
+2026-11-09,Es Jeruk,Reguler,18,15000
+2026-11-09,Es Jeruk Murni,Reguler,13,25000
+2026-11-09,Es Kopi Susu,Reguler,12,17500
+2026-11-09,Es Teh Manis,Reguler,77,6000
+2026-11-09,Es Teh Tarik,Reguler,13,18000
+2026-11-09,Es Teh Tawar,Reguler,48,3000
+2026-11-09,Garang Asem,Reguler,2,32500
+2026-11-09,Gehu,Reguler,8,12000
+2026-11-09,Goreng Asin Peda,Reguler,16,12500
+2026-11-09,Goreng Belut,Reguler,9,20000
+2026-11-09,Goreng Jengkol,Reguler,9,12500
+2026-11-09,Jeruk Panas,Reguler,8,12500
+2026-11-09,Jus Alpukat,Reguler,12,20000
+2026-11-09,Jus Mangga,Reguler,10,20000
+2026-11-09,Jus Melon,Reguler,12,20000
+2026-11-09,Jus Strawberry,Reguler,18,20000
+2026-11-09,Karedok,Reguler,23,20000
+2026-11-09,Kelapa Murni,Reguler,19,15000
+2026-11-09,Kopi Hitam,Reguler,11,7500
+2026-11-09,Kopi Susu Panas,Reguler,12,12500
+2026-11-09,Lemon Tea,Es,4,15000
+2026-11-09,Lemon Tea,Panas,6,15000
+2026-11-09,Mendoan,Reguler,16,12000
+2026-11-09,Nasi,Reguler,299,7000
+2026-11-09,Nasi Tutug Oncom,Reguler,10,12000
+2026-11-09,Nila Bakar,Besar,12,85000
+2026-11-09,Nila Bakar,Sedang,19,50000
+2026-11-09,Nila Cobek,Besar,7,85000
+2026-11-09,Nila Cobek,Sedang,16,50000
+2026-11-09,Nila Goreng,Besar,2,85000
+2026-11-09,Nila Goreng,Sedang,2,50000
+2026-11-09,Oseng Ati Ampela,Reguler,8,20000
+2026-11-09,Pencok Kacang,Reguler,14,17500
+2026-11-09,Pencok Leunca,Reguler,11,17500
+2026-11-09,Pisang Goreng,Reguler,7,12000
+2026-11-09,Sambel Surawung,Reguler,19,6000
+2026-11-09,Sambel Terasi,Reguler,12,6000
+2026-11-09,Sambel Tomat,Reguler,19,6000
+2026-11-09,Sate Sapi,Reguler,12,55000
+2026-11-09,Tahu Gejrot,Reguler,6,17500
+2026-11-09,Tahu Goreng,Reguler,14,10000
+2026-11-09,Teh Manis Panas,Reguler,23,6000
+2026-11-09,Tempe Goreng,Reguler,14,10000
+2026-11-09,Tumis Genjer,Reguler,14,17500
+2026-11-09,Tumis Jengkol,Reguler,16,20000
+2026-11-09,Tumis Kangkung,Reguler,10,17500
+2026-11-09,Tumis Peda,Reguler,13,20000
+2026-11-10,Air Mineral,Reguler,31,5000
+2026-11-10,Ayam Goreng Bawang,Reguler,17,25000
+2026-11-10,Bakakak Ayam Kampung,Besar,15,125000
+2026-11-10,Bakakak Ayam Kampung,Sedang,16,120000
+2026-11-10,Bala-bala,Reguler,9,12000
+2026-11-10,Bubur Candil Campur,Reguler,10,22500
+2026-11-10,Cimplung,Reguler,10,15000
+2026-11-10,Cireng,Reguler,4,12000
+2026-11-10,Cobek Belut,Reguler,20,25000
+2026-11-10,Es Cendol,Reguler,11,20000
+2026-11-10,Es Cingcau Hitam,Reguler,8,18000
+2026-11-10,Es Jeruk,Reguler,21,15000
+2026-11-10,Es Jeruk Murni,Reguler,12,25000
+2026-11-10,Es Kopi Susu,Reguler,15,17500
+2026-11-10,Es Teh Manis,Reguler,84,6000
+2026-11-10,Es Teh Tarik,Reguler,11,18000
+2026-11-10,Es Teh Tawar,Reguler,46,3000
+2026-11-10,Garang Asem,Reguler,3,32500
+2026-11-10,Gehu,Reguler,8,12000
+2026-11-10,Goreng Asin Peda,Reguler,22,12500
+2026-11-10,Goreng Belut,Reguler,12,20000
+2026-11-10,Goreng Jengkol,Reguler,17,12500
+2026-11-10,Jeruk Panas,Reguler,14,12500
+2026-11-10,Jus Alpukat,Reguler,7,20000
+2026-11-10,Jus Mangga,Reguler,10,20000
+2026-11-10,Jus Melon,Reguler,13,20000
+2026-11-10,Jus Strawberry,Reguler,9,20000
+2026-11-10,Karedok,Reguler,17,20000
+2026-11-10,Kelapa Murni,Reguler,9,15000
+2026-11-10,Kopi Hitam,Reguler,5,7500
+2026-11-10,Kopi Susu Panas,Reguler,12,12500
+2026-11-10,Lemon Tea,Es,4,15000
+2026-11-10,Lemon Tea,Panas,5,15000
+2026-11-10,Mendoan,Reguler,15,12000
+2026-11-10,Nasi,Reguler,301,7000
+2026-11-10,Nasi Tutug Oncom,Reguler,14,12000
+2026-11-10,Nila Bakar,Besar,12,85000
+2026-11-10,Nila Bakar,Sedang,15,50000
+2026-11-10,Nila Cobek,Besar,9,85000
+2026-11-10,Nila Cobek,Sedang,13,50000
+2026-11-10,Nila Goreng,Besar,2,85000
+2026-11-10,Nila Goreng,Sedang,5,50000
+2026-11-10,Oseng Ati Ampela,Reguler,16,20000
+2026-11-10,Pencok Kacang,Reguler,9,17500
+2026-11-10,Pencok Leunca,Reguler,14,17500
+2026-11-10,Pisang Goreng,Reguler,6,12000
+2026-11-10,Sambel Surawung,Reguler,12,6000
+2026-11-10,Sambel Terasi,Reguler,12,6000
+2026-11-10,Sambel Tomat,Reguler,23,6000
+2026-11-10,Sate Sapi,Reguler,14,55000
+2026-11-10,Tahu Gejrot,Reguler,7,17500
+2026-11-10,Tahu Goreng,Reguler,19,10000
+2026-11-10,Teh Manis Panas,Reguler,29,6000
+2026-11-10,Tempe Goreng,Reguler,18,10000
+2026-11-10,Tumis Genjer,Reguler,8,17500
+2026-11-10,Tumis Jengkol,Reguler,17,20000
+2026-11-10,Tumis Kangkung,Reguler,15,17500
+2026-11-10,Tumis Peda,Reguler,20,20000
+2026-11-11,Air Mineral,Reguler,25,5000
+2026-11-11,Ayam Goreng Bawang,Reguler,15,25000
+2026-11-11,Bakakak Ayam Kampung,Besar,5,125000
+2026-11-11,Bakakak Ayam Kampung,Sedang,21,120000
+2026-11-11,Bala-bala,Reguler,4,12000
+2026-11-11,Bubur Candil Campur,Reguler,3,22500
+2026-11-11,Cimplung,Reguler,20,15000
+2026-11-11,Cireng,Reguler,9,12000
+2026-11-11,Cobek Belut,Reguler,22,25000
+2026-11-11,Es Cendol,Reguler,11,20000
+2026-11-11,Es Cingcau Hitam,Reguler,9,18000
+2026-11-11,Es Jeruk,Reguler,18,15000
+2026-11-11,Es Jeruk Murni,Reguler,6,25000
+2026-11-11,Es Kopi Susu,Reguler,15,17500
+2026-11-11,Es Teh Manis,Reguler,69,6000
+2026-11-11,Es Teh Tarik,Reguler,9,18000
+2026-11-11,Es Teh Tawar,Reguler,45,3000
+2026-11-11,Garang Asem,Reguler,3,32500
+2026-11-11,Gehu,Reguler,10,12000
+2026-11-11,Goreng Asin Peda,Reguler,19,12500
+2026-11-11,Goreng Belut,Reguler,9,20000
+2026-11-11,Goreng Jengkol,Reguler,6,12500
+2026-11-11,Jeruk Panas,Reguler,8,12500
+2026-11-11,Jus Alpukat,Reguler,20,20000
+2026-11-11,Jus Mangga,Reguler,14,20000
+2026-11-11,Jus Melon,Reguler,8,20000
+2026-11-11,Jus Strawberry,Reguler,9,20000
+2026-11-11,Karedok,Reguler,17,20000
+2026-11-11,Kelapa Murni,Reguler,9,15000
+2026-11-11,Kopi Hitam,Reguler,11,7500
+2026-11-11,Kopi Susu Panas,Reguler,12,12500
+2026-11-11,Lemon Tea,Es,4,15000
+2026-11-11,Lemon Tea,Panas,4,15000
+2026-11-11,Mendoan,Reguler,11,12000
+2026-11-11,Nasi,Reguler,272,7000
+2026-11-11,Nasi Tutug Oncom,Reguler,11,12000
+2026-11-11,Nila Bakar,Besar,9,85000
+2026-11-11,Nila Bakar,Sedang,15,50000
+2026-11-11,Nila Cobek,Besar,7,85000
+2026-11-11,Nila Cobek,Sedang,9,50000
+2026-11-11,Nila Goreng,Sedang,4,50000
+2026-11-11,Oseng Ati Ampela,Reguler,14,20000
+2026-11-11,Pencok Kacang,Reguler,15,17500
+2026-11-11,Pencok Leunca,Reguler,12,17500
+2026-11-11,Pisang Goreng,Reguler,9,12000
+2026-11-11,Sambel Surawung,Reguler,19,6000
+2026-11-11,Sambel Terasi,Reguler,15,6000
+2026-11-11,Sambel Tomat,Reguler,16,6000
+2026-11-11,Sate Sapi,Reguler,16,55000
+2026-11-11,Tahu Gejrot,Reguler,8,17500
+2026-11-11,Tahu Goreng,Reguler,17,10000
+2026-11-11,Teh Manis Panas,Reguler,23,6000
+2026-11-11,Tempe Goreng,Reguler,10,10000
+2026-11-11,Tumis Genjer,Reguler,8,17500
+2026-11-11,Tumis Jengkol,Reguler,16,20000
+2026-11-11,Tumis Kangkung,Reguler,11,17500
+2026-11-11,Tumis Peda,Reguler,15,20000
+2026-11-12,Air Mineral,Reguler,33,5000
+2026-11-12,Ayam Goreng Bawang,Reguler,11,25000
+2026-11-12,Bakakak Ayam Kampung,Besar,12,125000
+2026-11-12,Bakakak Ayam Kampung,Sedang,18,120000
+2026-11-12,Bala-bala,Reguler,2,12000
+2026-11-12,Bubur Candil Campur,Reguler,10,22500
+2026-11-12,Cimplung,Reguler,12,15000
+2026-11-12,Cireng,Reguler,6,12000
+2026-11-12,Cobek Belut,Reguler,15,25000
+2026-11-12,Es Cendol,Reguler,19,20000
+2026-11-12,Es Cingcau Hitam,Reguler,13,18000
+2026-11-12,Es Jeruk,Reguler,19,15000
+2026-11-12,Es Jeruk Murni,Reguler,4,25000
+2026-11-12,Es Kopi Susu,Reguler,20,17500
+2026-11-12,Es Teh Manis,Reguler,49,6000
+2026-11-12,Es Teh Tarik,Reguler,8,18000
+2026-11-12,Es Teh Tawar,Reguler,44,3000
+2026-11-12,Garang Asem,Reguler,7,32500
+2026-11-12,Gehu,Reguler,8,12000
+2026-11-12,Goreng Asin Peda,Reguler,18,12500
+2026-11-12,Goreng Belut,Reguler,15,20000
+2026-11-12,Goreng Jengkol,Reguler,13,12500
+2026-11-12,Jeruk Panas,Reguler,10,12500
+2026-11-12,Jus Alpukat,Reguler,7,20000
+2026-11-12,Jus Mangga,Reguler,9,20000
+2026-11-12,Jus Melon,Reguler,7,20000
+2026-11-12,Jus Strawberry,Reguler,10,20000
+2026-11-12,Karedok,Reguler,16,20000
+2026-11-12,Kelapa Murni,Reguler,7,15000
+2026-11-12,Kopi Hitam,Reguler,9,7500
+2026-11-12,Kopi Susu Panas,Reguler,10,12500
+2026-11-12,Lemon Tea,Es,7,15000
+2026-11-12,Lemon Tea,Panas,7,15000
+2026-11-12,Mendoan,Reguler,12,12000
+2026-11-12,Nasi,Reguler,259,7000
+2026-11-12,Nasi Tutug Oncom,Reguler,11,12000
+2026-11-12,Nila Bakar,Besar,8,85000
+2026-11-12,Nila Bakar,Sedang,16,50000
+2026-11-12,Nila Cobek,Besar,5,85000
+2026-11-12,Nila Cobek,Sedang,6,50000
+2026-11-12,Nila Goreng,Sedang,3,50000
+2026-11-12,Oseng Ati Ampela,Reguler,9,20000
+2026-11-12,Pencok Kacang,Reguler,9,17500
+2026-11-12,Pencok Leunca,Reguler,9,17500
+2026-11-12,Pisang Goreng,Reguler,10,12000
+2026-11-12,Sambel Surawung,Reguler,11,6000
+2026-11-12,Sambel Terasi,Reguler,15,6000
+2026-11-12,Sambel Tomat,Reguler,19,6000
+2026-11-12,Sate Sapi,Reguler,12,55000
+2026-11-12,Tahu Gejrot,Reguler,6,17500
+2026-11-12,Tahu Goreng,Reguler,15,10000
+2026-11-12,Teh Manis Panas,Reguler,18,6000
+2026-11-12,Tempe Goreng,Reguler,13,10000
+2026-11-12,Tumis Genjer,Reguler,9,17500
+2026-11-12,Tumis Jengkol,Reguler,13,20000
+2026-11-12,Tumis Kangkung,Reguler,13,17500
+2026-11-12,Tumis Peda,Reguler,17,20000
+2026-11-13,Air Mineral,Reguler,30,5000
+2026-11-13,Ayam Goreng Bawang,Reguler,12,25000
+2026-11-13,Bakakak Ayam Kampung,Besar,9,125000
+2026-11-13,Bakakak Ayam Kampung,Sedang,21,120000
+2026-11-13,Bala-bala,Reguler,5,12000
+2026-11-13,Bubur Candil Campur,Reguler,6,22500
+2026-11-13,Cimplung,Reguler,13,15000
+2026-11-13,Cireng,Reguler,5,12000
+2026-11-13,Cobek Belut,Reguler,23,25000
+2026-11-13,Es Cendol,Reguler,14,20000
+2026-11-13,Es Cingcau Hitam,Reguler,1,18000
+2026-11-13,Es Jeruk,Reguler,20,15000
+2026-11-13,Es Jeruk Murni,Reguler,14,25000
+2026-11-13,Es Kopi Susu,Reguler,15,17500
+2026-11-13,Es Teh Manis,Reguler,62,6000
+2026-11-13,Es Teh Tarik,Reguler,10,18000
+2026-11-13,Es Teh Tawar,Reguler,53,3000
+2026-11-13,Garang Asem,Reguler,5,32500
+2026-11-13,Gehu,Reguler,8,12000
+2026-11-13,Goreng Asin Peda,Reguler,21,12500
+2026-11-13,Goreng Belut,Reguler,15,20000
+2026-11-13,Goreng Jengkol,Reguler,10,12500
+2026-11-13,Jeruk Panas,Reguler,16,12500
+2026-11-13,Jus Alpukat,Reguler,9,20000
+2026-11-13,Jus Mangga,Reguler,15,20000
+2026-11-13,Jus Melon,Reguler,14,20000
+2026-11-13,Jus Strawberry,Reguler,15,20000
+2026-11-13,Karedok,Reguler,15,20000
+2026-11-13,Kelapa Murni,Reguler,13,15000
+2026-11-13,Kopi Hitam,Reguler,14,7500
+2026-11-13,Kopi Susu Panas,Reguler,15,12500
+2026-11-13,Lemon Tea,Es,3,15000
+2026-11-13,Lemon Tea,Panas,6,15000
+2026-11-13,Mendoan,Reguler,15,12000
+2026-11-13,Nasi,Reguler,290,7000
+2026-11-13,Nasi Tutug Oncom,Reguler,22,12000
+2026-11-13,Nila Bakar,Besar,8,85000
+2026-11-13,Nila Bakar,Sedang,17,50000
+2026-11-13,Nila Cobek,Besar,9,85000
+2026-11-13,Nila Cobek,Sedang,9,50000
+2026-11-13,Nila Goreng,Sedang,3,50000
+2026-11-13,Oseng Ati Ampela,Reguler,12,20000
+2026-11-13,Pencok Kacang,Reguler,8,17500
+2026-11-13,Pencok Leunca,Reguler,17,17500
+2026-11-13,Pisang Goreng,Reguler,9,12000
+2026-11-13,Sambel Surawung,Reguler,18,6000
+2026-11-13,Sambel Terasi,Reguler,11,6000
+2026-11-13,Sambel Tomat,Reguler,14,6000
+2026-11-13,Sate Sapi,Reguler,14,55000
+2026-11-13,Tahu Gejrot,Reguler,7,17500
+2026-11-13,Tahu Goreng,Reguler,17,10000
+2026-11-13,Teh Manis Panas,Reguler,24,6000
+2026-11-13,Tempe Goreng,Reguler,21,10000
+2026-11-13,Tumis Genjer,Reguler,15,17500
+2026-11-13,Tumis Jengkol,Reguler,14,20000
+2026-11-13,Tumis Kangkung,Reguler,8,17500
+2026-11-13,Tumis Peda,Reguler,19,20000
+2026-11-14,Air Mineral,Reguler,74,5000
+2026-11-14,Ayam Goreng Bawang,Reguler,18,25000
+2026-11-14,Bakakak Ayam Kampung,Besar,18,125000
+2026-11-14,Bakakak Ayam Kampung,Sedang,64,120000
+2026-11-14,Bala-bala,Reguler,11,12000
+2026-11-14,Bubur Candil Campur,Reguler,20,22500
+2026-11-14,Cimplung,Reguler,38,15000
+2026-11-14,Cireng,Reguler,5,12000
+2026-11-14,Cobek Belut,Reguler,43,25000
+2026-11-14,Es Cendol,Reguler,29,20000
+2026-11-14,Es Cingcau Hitam,Reguler,31,18000
+2026-11-14,Es Jeruk,Reguler,52,15000
+2026-11-14,Es Jeruk Murni,Reguler,25,25000
+2026-11-14,Es Kopi Susu,Reguler,17,17500
+2026-11-14,Es Teh Manis,Reguler,137,6000
+2026-11-14,Es Teh Tarik,Reguler,16,18000
+2026-11-14,Es Teh Tawar,Reguler,84,3000
+2026-11-14,Garang Asem,Reguler,3,32500
+2026-11-14,Gehu,Reguler,10,12000
+2026-11-14,Goreng Asin Peda,Reguler,33,12500
+2026-11-14,Goreng Belut,Reguler,26,20000
+2026-11-14,Goreng Jengkol,Reguler,21,12500
+2026-11-14,Jeruk Panas,Reguler,23,12500
+2026-11-14,Jus Alpukat,Reguler,15,20000
+2026-11-14,Jus Mangga,Reguler,32,20000
+2026-11-14,Jus Melon,Reguler,22,20000
+2026-11-14,Jus Strawberry,Reguler,21,20000
+2026-11-14,Karedok,Reguler,40,20000
+2026-11-14,Kelapa Murni,Reguler,20,15000
+2026-11-14,Kopi Hitam,Reguler,28,7500
+2026-11-14,Kopi Susu Panas,Reguler,35,12500
+2026-11-14,Lemon Tea,Es,9,15000
+2026-11-14,Lemon Tea,Panas,11,15000
+2026-11-14,Mendoan,Reguler,36,12000
+2026-11-14,Nasi,Reguler,587,7000
+2026-11-14,Nasi Tutug Oncom,Reguler,26,12000
+2026-11-14,Nila Bakar,Besar,26,85000
+2026-11-14,Nila Bakar,Sedang,43,50000
+2026-11-14,Nila Cobek,Besar,14,85000
+2026-11-14,Nila Cobek,Sedang,23,50000
+2026-11-14,Nila Goreng,Besar,2,85000
+2026-11-14,Nila Goreng,Sedang,2,50000
+2026-11-14,Oseng Ati Ampela,Reguler,35,20000
+2026-11-14,Pencok Kacang,Reguler,21,17500
+2026-11-14,Pencok Leunca,Reguler,22,17500
+2026-11-14,Pisang Goreng,Reguler,13,12000
+2026-11-14,Sambel Surawung,Reguler,33,6000
+2026-11-14,Sambel Terasi,Reguler,37,6000
+2026-11-14,Sambel Tomat,Reguler,45,6000
+2026-11-14,Sate Sapi,Reguler,18,55000
+2026-11-14,Tahu Gejrot,Reguler,13,17500
+2026-11-14,Tahu Goreng,Reguler,31,10000
+2026-11-14,Teh Manis Panas,Reguler,58,6000
+2026-11-14,Tempe Goreng,Reguler,34,10000
+2026-11-14,Tumis Genjer,Reguler,36,17500
+2026-11-14,Tumis Jengkol,Reguler,30,20000
+2026-11-14,Tumis Kangkung,Reguler,25,17500
+2026-11-14,Tumis Peda,Reguler,29,20000
+2026-11-15,Air Mineral,Reguler,90,5000
+2026-11-15,Ayam Goreng Bawang,Reguler,30,25000
+2026-11-15,Bakakak Ayam Kampung,Besar,27,125000
+2026-11-15,Bakakak Ayam Kampung,Sedang,55,120000
+2026-11-15,Bala-bala,Reguler,10,12000
+2026-11-15,Bubur Candil Campur,Reguler,16,22500
+2026-11-15,Cimplung,Reguler,38,15000
+2026-11-15,Cireng,Reguler,17,12000
+2026-11-15,Cobek Belut,Reguler,44,25000
+2026-11-15,Es Cendol,Reguler,28,20000
+2026-11-15,Es Cingcau Hitam,Reguler,26,18000
+2026-11-15,Es Jeruk,Reguler,39,15000
+2026-11-15,Es Jeruk Murni,Reguler,21,25000
+2026-11-15,Es Kopi Susu,Reguler,22,17500
+2026-11-15,Es Teh Manis,Reguler,153,6000
+2026-11-15,Es Teh Tarik,Reguler,18,18000
+2026-11-15,Es Teh Tawar,Reguler,99,3000
+2026-11-15,Garang Asem,Reguler,4,32500
+2026-11-15,Gehu,Reguler,15,12000
+2026-11-15,Goreng Asin Peda,Reguler,34,12500
+2026-11-15,Goreng Belut,Reguler,16,20000
+2026-11-15,Goreng Jengkol,Reguler,16,12500
+2026-11-15,Jeruk Panas,Reguler,34,12500
+2026-11-15,Jus Alpukat,Reguler,25,20000
+2026-11-15,Jus Mangga,Reguler,25,20000
+2026-11-15,Jus Melon,Reguler,20,20000
+2026-11-15,Jus Strawberry,Reguler,28,20000
+2026-11-15,Karedok,Reguler,45,20000
+2026-11-15,Kelapa Murni,Reguler,22,15000
+2026-11-15,Kopi Hitam,Reguler,27,7500
+2026-11-15,Kopi Susu Panas,Reguler,22,12500
+2026-11-15,Lemon Tea,Es,14,15000
+2026-11-15,Lemon Tea,Panas,10,15000
+2026-11-15,Mendoan,Reguler,33,12000
+2026-11-15,Nasi,Reguler,601,7000
+2026-11-15,Nasi Tutug Oncom,Reguler,23,12000
+2026-11-15,Nila Bakar,Besar,12,85000
+2026-11-15,Nila Bakar,Sedang,49,50000
+2026-11-15,Nila Cobek,Besar,15,85000
+2026-11-15,Nila Cobek,Sedang,28,50000
+2026-11-15,Nila Goreng,Besar,4,85000
+2026-11-15,Nila Goreng,Sedang,6,50000
+2026-11-15,Oseng Ati Ampela,Reguler,26,20000
+2026-11-15,Pencok Kacang,Reguler,27,17500
+2026-11-15,Pencok Leunca,Reguler,30,17500
+2026-11-15,Pisang Goreng,Reguler,15,12000
+2026-11-15,Sambel Surawung,Reguler,38,6000
+2026-11-15,Sambel Terasi,Reguler,34,6000
+2026-11-15,Sambel Tomat,Reguler,27,6000
+2026-11-15,Sate Sapi,Reguler,20,55000
+2026-11-15,Tahu Gejrot,Reguler,7,17500
+2026-11-15,Tahu Goreng,Reguler,29,10000
+2026-11-15,Teh Manis Panas,Reguler,42,6000
+2026-11-15,Tempe Goreng,Reguler,40,10000
+2026-11-15,Tumis Genjer,Reguler,36,17500
+2026-11-15,Tumis Jengkol,Reguler,21,20000
+2026-11-15,Tumis Kangkung,Reguler,26,17500
+2026-11-15,Tumis Peda,Reguler,29,20000
+2026-11-16,Air Mineral,Reguler,20,5000
+2026-11-16,Ayam Goreng Bawang,Reguler,9,25000
+2026-11-16,Bakakak Ayam Kampung,Besar,12,125000
+2026-11-16,Bakakak Ayam Kampung,Sedang,26,120000
+2026-11-16,Bala-bala,Reguler,4,12000
+2026-11-16,Bubur Candil Campur,Reguler,10,22500
+2026-11-16,Cimplung,Reguler,10,15000
+2026-11-16,Cireng,Reguler,6,12000
+2026-11-16,Cobek Belut,Reguler,23,25000
+2026-11-16,Es Cendol,Reguler,15,20000
+2026-11-16,Es Cingcau Hitam,Reguler,11,18000
+2026-11-16,Es Jeruk,Reguler,22,15000
+2026-11-16,Es Jeruk Murni,Reguler,14,25000
+2026-11-16,Es Kopi Susu,Reguler,13,17500
+2026-11-16,Es Teh Manis,Reguler,64,6000
+2026-11-16,Es Teh Tarik,Reguler,16,18000
+2026-11-16,Es Teh Tawar,Reguler,44,3000
+2026-11-16,Garang Asem,Reguler,3,32500
+2026-11-16,Gehu,Reguler,6,12000
+2026-11-16,Goreng Asin Peda,Reguler,15,12500
+2026-11-16,Goreng Belut,Reguler,13,20000
+2026-11-16,Goreng Jengkol,Reguler,13,12500
+2026-11-16,Jeruk Panas,Reguler,12,12500
+2026-11-16,Jus Alpukat,Reguler,14,20000
+2026-11-16,Jus Mangga,Reguler,10,20000
+2026-11-16,Jus Melon,Reguler,13,20000
+2026-11-16,Jus Strawberry,Reguler,14,20000
+2026-11-16,Karedok,Reguler,20,20000
+2026-11-16,Kelapa Murni,Reguler,16,15000
+2026-11-16,Kopi Hitam,Reguler,13,7500
+2026-11-16,Kopi Susu Panas,Reguler,7,12500
+2026-11-16,Lemon Tea,Es,5,15000
+2026-11-16,Lemon Tea,Panas,9,15000
+2026-11-16,Mendoan,Reguler,12,12000
+2026-11-16,Nasi,Reguler,280,7000
+2026-11-16,Nasi Tutug Oncom,Reguler,15,12000
+2026-11-16,Nila Bakar,Besar,15,85000
+2026-11-16,Nila Bakar,Sedang,16,50000
+2026-11-16,Nila Cobek,Besar,9,85000
+2026-11-16,Nila Cobek,Sedang,18,50000
+2026-11-16,Nila Goreng,Besar,2,85000
+2026-11-16,Nila Goreng,Sedang,3,50000
+2026-11-16,Oseng Ati Ampela,Reguler,14,20000
+2026-11-16,Pencok Kacang,Reguler,12,17500
+2026-11-16,Pencok Leunca,Reguler,16,17500
+2026-11-16,Pisang Goreng,Reguler,9,12000
+2026-11-16,Sambel Surawung,Reguler,22,6000
+2026-11-16,Sambel Terasi,Reguler,16,6000
+2026-11-16,Sambel Tomat,Reguler,14,6000
+2026-11-16,Sate Sapi,Reguler,9,55000
+2026-11-16,Tahu Gejrot,Reguler,8,17500
+2026-11-16,Tahu Goreng,Reguler,17,10000
+2026-11-16,Teh Manis Panas,Reguler,24,6000
+2026-11-16,Tempe Goreng,Reguler,18,10000
+2026-11-16,Tumis Genjer,Reguler,7,17500
+2026-11-16,Tumis Jengkol,Reguler,16,20000
+2026-11-16,Tumis Kangkung,Reguler,11,17500
+2026-11-16,Tumis Peda,Reguler,26,20000
+2026-11-17,Air Mineral,Reguler,35,5000
+2026-11-17,Ayam Goreng Bawang,Reguler,14,25000
+2026-11-17,Bakakak Ayam Kampung,Besar,11,125000
+2026-11-17,Bakakak Ayam Kampung,Sedang,16,120000
+2026-11-17,Bala-bala,Reguler,4,12000
+2026-11-17,Bubur Candil Campur,Reguler,6,22500
+2026-11-17,Cimplung,Reguler,11,15000
+2026-11-17,Cireng,Reguler,5,12000
+2026-11-17,Cobek Belut,Reguler,14,25000
+2026-11-17,Es Cendol,Reguler,5,20000
+2026-11-17,Es Cingcau Hitam,Reguler,9,18000
+2026-11-17,Es Jeruk,Reguler,22,15000
+2026-11-17,Es Jeruk Murni,Reguler,10,25000
+2026-11-17,Es Kopi Susu,Reguler,14,17500
+2026-11-17,Es Teh Manis,Reguler,76,6000
+2026-11-17,Es Teh Tarik,Reguler,10,18000
+2026-11-17,Es Teh Tawar,Reguler,30,3000
+2026-11-17,Garang Asem,Reguler,4,32500
+2026-11-17,Gehu,Reguler,6,12000
+2026-11-17,Goreng Asin Peda,Reguler,17,12500
+2026-11-17,Goreng Belut,Reguler,17,20000
+2026-11-17,Goreng Jengkol,Reguler,11,12500
+2026-11-17,Jeruk Panas,Reguler,7,12500
+2026-11-17,Jus Alpukat,Reguler,11,20000
+2026-11-17,Jus Mangga,Reguler,9,20000
+2026-11-17,Jus Melon,Reguler,10,20000
+2026-11-17,Jus Strawberry,Reguler,10,20000
+2026-11-17,Karedok,Reguler,19,20000
+2026-11-17,Kelapa Murni,Reguler,13,15000
+2026-11-17,Kopi Hitam,Reguler,11,7500
+2026-11-17,Kopi Susu Panas,Reguler,7,12500
+2026-11-17,Lemon Tea,Es,4,15000
+2026-11-17,Lemon Tea,Panas,3,15000
+2026-11-17,Mendoan,Reguler,16,12000
+2026-11-17,Nasi,Reguler,272,7000
+2026-11-17,Nasi Tutug Oncom,Reguler,11,12000
+2026-11-17,Nila Bakar,Besar,5,85000
+2026-11-17,Nila Bakar,Sedang,18,50000
+2026-11-17,Nila Cobek,Besar,4,85000
+2026-11-17,Nila Cobek,Sedang,9,50000
+2026-11-17,Nila Goreng,Besar,1,85000
+2026-11-17,Nila Goreng,Sedang,3,50000
+2026-11-17,Oseng Ati Ampela,Reguler,13,20000
+2026-11-17,Pencok Kacang,Reguler,12,17500
+2026-11-17,Pencok Leunca,Reguler,7,17500
+2026-11-17,Pisang Goreng,Reguler,14,12000
+2026-11-17,Sambel Surawung,Reguler,18,6000
+2026-11-17,Sambel Terasi,Reguler,11,6000
+2026-11-17,Sambel Tomat,Reguler,14,6000
+2026-11-17,Sate Sapi,Reguler,9,55000
+2026-11-17,Tahu Gejrot,Reguler,3,17500
+2026-11-17,Tahu Goreng,Reguler,21,10000
+2026-11-17,Teh Manis Panas,Reguler,27,6000
+2026-11-17,Tempe Goreng,Reguler,15,10000
+2026-11-17,Tumis Genjer,Reguler,18,17500
+2026-11-17,Tumis Jengkol,Reguler,8,20000
+2026-11-17,Tumis Kangkung,Reguler,12,17500
+2026-11-17,Tumis Peda,Reguler,13,20000
+2026-11-18,Air Mineral,Reguler,36,5000
+2026-11-18,Ayam Goreng Bawang,Reguler,20,25000
+2026-11-18,Bakakak Ayam Kampung,Besar,7,125000
+2026-11-18,Bakakak Ayam Kampung,Sedang,25,120000
+2026-11-18,Bala-bala,Reguler,3,12000
+2026-11-18,Bubur Candil Campur,Reguler,8,22500
+2026-11-18,Cimplung,Reguler,10,15000
+2026-11-18,Cireng,Reguler,2,12000
+2026-11-18,Cobek Belut,Reguler,27,25000
+2026-11-18,Es Cendol,Reguler,10,20000
+2026-11-18,Es Cingcau Hitam,Reguler,7,18000
+2026-11-18,Es Jeruk,Reguler,17,15000
+2026-11-18,Es Jeruk Murni,Reguler,7,25000
+2026-11-18,Es Kopi Susu,Reguler,14,17500
+2026-11-18,Es Teh Manis,Reguler,71,6000
+2026-11-18,Es Teh Tarik,Reguler,10,18000
+2026-11-18,Es Teh Tawar,Reguler,44,3000
+2026-11-18,Garang Asem,Reguler,2,32500
+2026-11-18,Gehu,Reguler,16,12000
+2026-11-18,Goreng Asin Peda,Reguler,15,12500
+2026-11-18,Goreng Belut,Reguler,16,20000
+2026-11-18,Goreng Jengkol,Reguler,17,12500
+2026-11-18,Jeruk Panas,Reguler,14,12500
+2026-11-18,Jus Alpukat,Reguler,14,20000
+2026-11-18,Jus Mangga,Reguler,13,20000
+2026-11-18,Jus Melon,Reguler,12,20000
+2026-11-18,Jus Strawberry,Reguler,14,20000
+2026-11-18,Karedok,Reguler,21,20000
+2026-11-18,Kelapa Murni,Reguler,7,15000
+2026-11-18,Kopi Hitam,Reguler,5,7500
+2026-11-18,Kopi Susu Panas,Reguler,8,12500
+2026-11-18,Lemon Tea,Es,10,15000
+2026-11-18,Lemon Tea,Panas,3,15000
+2026-11-18,Mendoan,Reguler,25,12000
+2026-11-18,Nasi,Reguler,291,7000
+2026-11-18,Nasi Tutug Oncom,Reguler,19,12000
+2026-11-18,Nila Bakar,Besar,5,85000
+2026-11-18,Nila Bakar,Sedang,19,50000
+2026-11-18,Nila Cobek,Besar,3,85000
+2026-11-18,Nila Cobek,Sedang,8,50000
+2026-11-18,Nila Goreng,Besar,1,85000
+2026-11-18,Oseng Ati Ampela,Reguler,9,20000
+2026-11-18,Pencok Kacang,Reguler,8,17500
+2026-11-18,Pencok Leunca,Reguler,6,17500
+2026-11-18,Pisang Goreng,Reguler,7,12000
+2026-11-18,Sambel Surawung,Reguler,15,6000
+2026-11-18,Sambel Terasi,Reguler,22,6000
+2026-11-18,Sambel Tomat,Reguler,15,6000
+2026-11-18,Sate Sapi,Reguler,14,55000
+2026-11-18,Tahu Gejrot,Reguler,8,17500
+2026-11-18,Tahu Goreng,Reguler,18,10000
+2026-11-18,Teh Manis Panas,Reguler,26,6000
+2026-11-18,Tempe Goreng,Reguler,15,10000
+2026-11-18,Tumis Genjer,Reguler,16,17500
+2026-11-18,Tumis Jengkol,Reguler,10,20000
+2026-11-18,Tumis Kangkung,Reguler,15,17500
+2026-11-18,Tumis Peda,Reguler,12,20000
+2026-11-19,Air Mineral,Reguler,28,5000
+2026-11-19,Ayam Goreng Bawang,Reguler,13,25000
+2026-11-19,Bakakak Ayam Kampung,Besar,11,125000
+2026-11-19,Bakakak Ayam Kampung,Sedang,23,120000
+2026-11-19,Bala-bala,Reguler,3,12000
+2026-11-19,Bubur Candil Campur,Reguler,6,22500
+2026-11-19,Cimplung,Reguler,20,15000
+2026-11-19,Cireng,Reguler,5,12000
+2026-11-19,Cobek Belut,Reguler,20,25000
+2026-11-19,Es Cendol,Reguler,14,20000
+2026-11-19,Es Cingcau Hitam,Reguler,10,18000
+2026-11-19,Es Jeruk,Reguler,20,15000
+2026-11-19,Es Jeruk Murni,Reguler,6,25000
+2026-11-19,Es Kopi Susu,Reguler,9,17500
+2026-11-19,Es Teh Manis,Reguler,78,6000
+2026-11-19,Es Teh Tarik,Reguler,11,18000
+2026-11-19,Es Teh Tawar,Reguler,37,3000
+2026-11-19,Garang Asem,Reguler,3,32500
+2026-11-19,Gehu,Reguler,4,12000
+2026-11-19,Goreng Asin Peda,Reguler,18,12500
+2026-11-19,Goreng Belut,Reguler,6,20000
+2026-11-19,Goreng Jengkol,Reguler,14,12500
+2026-11-19,Jeruk Panas,Reguler,7,12500
+2026-11-19,Jus Alpukat,Reguler,12,20000
+2026-11-19,Jus Mangga,Reguler,3,20000
+2026-11-19,Jus Melon,Reguler,7,20000
+2026-11-19,Jus Strawberry,Reguler,14,20000
+2026-11-19,Karedok,Reguler,24,20000
+2026-11-19,Kelapa Murni,Reguler,16,15000
+2026-11-19,Kopi Hitam,Reguler,15,7500
+2026-11-19,Kopi Susu Panas,Reguler,4,12500
+2026-11-19,Lemon Tea,Es,5,15000
+2026-11-19,Lemon Tea,Panas,2,15000
+2026-11-19,Mendoan,Reguler,10,12000
+2026-11-19,Nasi,Reguler,248,7000
+2026-11-19,Nasi Tutug Oncom,Reguler,9,12000
+2026-11-19,Nila Bakar,Besar,1,85000
+2026-11-19,Nila Bakar,Sedang,22,50000
+2026-11-19,Nila Cobek,Besar,4,85000
+2026-11-19,Nila Cobek,Sedang,14,50000
+2026-11-19,Nila Goreng,Sedang,1,50000
+2026-11-19,Oseng Ati Ampela,Reguler,10,20000
+2026-11-19,Pencok Kacang,Reguler,12,17500
+2026-11-19,Pencok Leunca,Reguler,10,17500
+2026-11-19,Pisang Goreng,Reguler,8,12000
+2026-11-19,Sambel Surawung,Reguler,10,6000
+2026-11-19,Sambel Terasi,Reguler,16,6000
+2026-11-19,Sambel Tomat,Reguler,15,6000
+2026-11-19,Sate Sapi,Reguler,13,55000
+2026-11-19,Tahu Gejrot,Reguler,6,17500
+2026-11-19,Tahu Goreng,Reguler,15,10000
+2026-11-19,Teh Manis Panas,Reguler,16,6000
+2026-11-19,Tempe Goreng,Reguler,16,10000
+2026-11-19,Tumis Genjer,Reguler,11,17500
+2026-11-19,Tumis Jengkol,Reguler,5,20000
+2026-11-19,Tumis Kangkung,Reguler,12,17500
+2026-11-19,Tumis Peda,Reguler,10,20000
+2026-11-20,Air Mineral,Reguler,31,5000
+2026-11-20,Ayam Goreng Bawang,Reguler,12,25000
+2026-11-20,Bakakak Ayam Kampung,Besar,10,125000
+2026-11-20,Bakakak Ayam Kampung,Sedang,22,120000
+2026-11-20,Bala-bala,Reguler,6,12000
+2026-11-20,Bubur Candil Campur,Reguler,7,22500
+2026-11-20,Cimplung,Reguler,12,15000
+2026-11-20,Cireng,Reguler,9,12000
+2026-11-20,Cobek Belut,Reguler,20,25000
+2026-11-20,Es Cendol,Reguler,13,20000
+2026-11-20,Es Cingcau Hitam,Reguler,7,18000
+2026-11-20,Es Jeruk,Reguler,15,15000
+2026-11-20,Es Jeruk Murni,Reguler,9,25000
+2026-11-20,Es Kopi Susu,Reguler,8,17500
+2026-11-20,Es Teh Manis,Reguler,59,6000
+2026-11-20,Es Teh Tarik,Reguler,12,18000
+2026-11-20,Es Teh Tawar,Reguler,44,3000
+2026-11-20,Garang Asem,Reguler,5,32500
+2026-11-20,Gehu,Reguler,8,12000
+2026-11-20,Goreng Asin Peda,Reguler,15,12500
+2026-11-20,Goreng Belut,Reguler,8,20000
+2026-11-20,Goreng Jengkol,Reguler,14,12500
+2026-11-20,Jeruk Panas,Reguler,16,12500
+2026-11-20,Jus Alpukat,Reguler,20,20000
+2026-11-20,Jus Mangga,Reguler,9,20000
+2026-11-20,Jus Melon,Reguler,7,20000
+2026-11-20,Jus Strawberry,Reguler,7,20000
+2026-11-20,Karedok,Reguler,19,20000
+2026-11-20,Kelapa Murni,Reguler,6,15000
+2026-11-20,Kopi Hitam,Reguler,11,7500
+2026-11-20,Kopi Susu Panas,Reguler,12,12500
+2026-11-20,Lemon Tea,Es,5,15000
+2026-11-20,Lemon Tea,Panas,6,15000
+2026-11-20,Mendoan,Reguler,14,12000
+2026-11-20,Nasi,Reguler,255,7000
+2026-11-20,Nasi Tutug Oncom,Reguler,12,12000
+2026-11-20,Nila Bakar,Besar,7,85000
+2026-11-20,Nila Bakar,Sedang,14,50000
+2026-11-20,Nila Cobek,Besar,5,85000
+2026-11-20,Nila Cobek,Sedang,13,50000
+2026-11-20,Nila Goreng,Besar,1,85000
+2026-11-20,Oseng Ati Ampela,Reguler,14,20000
+2026-11-20,Pencok Kacang,Reguler,10,17500
+2026-11-20,Pencok Leunca,Reguler,15,17500
+2026-11-20,Pisang Goreng,Reguler,4,12000
+2026-11-20,Sambel Surawung,Reguler,13,6000
+2026-11-20,Sambel Terasi,Reguler,15,6000
+2026-11-20,Sambel Tomat,Reguler,19,6000
+2026-11-20,Sate Sapi,Reguler,11,55000
+2026-11-20,Tahu Gejrot,Reguler,12,17500
+2026-11-20,Tahu Goreng,Reguler,15,10000
+2026-11-20,Teh Manis Panas,Reguler,24,6000
+2026-11-20,Tempe Goreng,Reguler,17,10000
+2026-11-20,Tumis Genjer,Reguler,17,17500
+2026-11-20,Tumis Jengkol,Reguler,5,20000
+2026-11-20,Tumis Kangkung,Reguler,8,17500
+2026-11-20,Tumis Peda,Reguler,12,20000
+2026-11-21,Air Mineral,Reguler,68,5000
+2026-11-21,Ayam Goreng Bawang,Reguler,30,25000
+2026-11-21,Bakakak Ayam Kampung,Besar,19,125000
+2026-11-21,Bakakak Ayam Kampung,Sedang,46,120000
+2026-11-21,Bala-bala,Reguler,18,12000
+2026-11-21,Bubur Candil Campur,Reguler,21,22500
+2026-11-21,Cimplung,Reguler,32,15000
+2026-11-21,Cireng,Reguler,11,12000
+2026-11-21,Cobek Belut,Reguler,40,25000
+2026-11-21,Es Cendol,Reguler,13,20000
+2026-11-21,Es Cingcau Hitam,Reguler,21,18000
+2026-11-21,Es Jeruk,Reguler,46,15000
+2026-11-21,Es Jeruk Murni,Reguler,21,25000
+2026-11-21,Es Kopi Susu,Reguler,18,17500
+2026-11-21,Es Teh Manis,Reguler,143,6000
+2026-11-21,Es Teh Tarik,Reguler,17,18000
+2026-11-21,Es Teh Tawar,Reguler,92,3000
+2026-11-21,Garang Asem,Reguler,7,32500
+2026-11-21,Gehu,Reguler,11,12000
+2026-11-21,Goreng Asin Peda,Reguler,36,12500
+2026-11-21,Goreng Belut,Reguler,22,20000
+2026-11-21,Goreng Jengkol,Reguler,25,12500
+2026-11-21,Jeruk Panas,Reguler,30,12500
+2026-11-21,Jus Alpukat,Reguler,24,20000
+2026-11-21,Jus Mangga,Reguler,27,20000
+2026-11-21,Jus Melon,Reguler,22,20000
+2026-11-21,Jus Strawberry,Reguler,27,20000
+2026-11-21,Karedok,Reguler,39,20000
+2026-11-21,Kelapa Murni,Reguler,22,15000
+2026-11-21,Kopi Hitam,Reguler,24,7500
+2026-11-21,Kopi Susu Panas,Reguler,20,12500
+2026-11-21,Lemon Tea,Es,22,15000
+2026-11-21,Lemon Tea,Panas,18,15000
+2026-11-21,Mendoan,Reguler,23,12000
+2026-11-21,Nasi,Reguler,582,7000
+2026-11-21,Nasi Tutug Oncom,Reguler,16,12000
+2026-11-21,Nila Bakar,Besar,15,85000
+2026-11-21,Nila Bakar,Sedang,45,50000
+2026-11-21,Nila Cobek,Besar,15,85000
+2026-11-21,Nila Cobek,Sedang,28,50000
+2026-11-21,Nila Goreng,Besar,3,85000
+2026-11-21,Nila Goreng,Sedang,3,50000
+2026-11-21,Oseng Ati Ampela,Reguler,17,20000
+2026-11-21,Pencok Kacang,Reguler,23,17500
+2026-11-21,Pencok Leunca,Reguler,34,17500
+2026-11-21,Pisang Goreng,Reguler,17,12000
+2026-11-21,Sambel Surawung,Reguler,28,6000
+2026-11-21,Sambel Terasi,Reguler,33,6000
+2026-11-21,Sambel Tomat,Reguler,35,6000
+2026-11-21,Sate Sapi,Reguler,30,55000
+2026-11-21,Tahu Gejrot,Reguler,11,17500
+2026-11-21,Tahu Goreng,Reguler,40,10000
+2026-11-21,Teh Manis Panas,Reguler,38,6000
+2026-11-21,Tempe Goreng,Reguler,25,10000
+2026-11-21,Tumis Genjer,Reguler,22,17500
+2026-11-21,Tumis Jengkol,Reguler,21,20000
+2026-11-21,Tumis Kangkung,Reguler,29,17500
+2026-11-21,Tumis Peda,Reguler,39,20000
+2026-11-22,Air Mineral,Reguler,74,5000
+2026-11-22,Ayam Goreng Bawang,Reguler,28,25000
+2026-11-22,Bakakak Ayam Kampung,Besar,20,125000
+2026-11-22,Bakakak Ayam Kampung,Sedang,49,120000
+2026-11-22,Bala-bala,Reguler,13,12000
+2026-11-22,Bubur Candil Campur,Reguler,11,22500
+2026-11-22,Cimplung,Reguler,40,15000
+2026-11-22,Cireng,Reguler,11,12000
+2026-11-22,Cobek Belut,Reguler,46,25000
+2026-11-22,Es Cendol,Reguler,23,20000
+2026-11-22,Es Cingcau Hitam,Reguler,22,18000
+2026-11-22,Es Jeruk,Reguler,49,15000
+2026-11-22,Es Jeruk Murni,Reguler,33,25000
+2026-11-22,Es Kopi Susu,Reguler,22,17500
+2026-11-22,Es Teh Manis,Reguler,133,6000
+2026-11-22,Es Teh Tarik,Reguler,23,18000
+2026-11-22,Es Teh Tawar,Reguler,97,3000
+2026-11-22,Garang Asem,Reguler,5,32500
+2026-11-22,Gehu,Reguler,13,12000
+2026-11-22,Goreng Asin Peda,Reguler,32,12500
+2026-11-22,Goreng Belut,Reguler,22,20000
+2026-11-22,Goreng Jengkol,Reguler,24,12500
+2026-11-22,Jeruk Panas,Reguler,24,12500
+2026-11-22,Jus Alpukat,Reguler,18,20000
+2026-11-22,Jus Mangga,Reguler,26,20000
+2026-11-22,Jus Melon,Reguler,27,20000
+2026-11-22,Jus Strawberry,Reguler,18,20000
+2026-11-22,Karedok,Reguler,35,20000
+2026-11-22,Kelapa Murni,Reguler,16,15000
+2026-11-22,Kopi Hitam,Reguler,26,7500
+2026-11-22,Kopi Susu Panas,Reguler,24,12500
+2026-11-22,Lemon Tea,Es,13,15000
+2026-11-22,Lemon Tea,Panas,12,15000
+2026-11-22,Mendoan,Reguler,31,12000
+2026-11-22,Nasi,Reguler,554,7000
+2026-11-22,Nasi Tutug Oncom,Reguler,21,12000
+2026-11-22,Nila Bakar,Besar,18,85000
+2026-11-22,Nila Bakar,Sedang,44,50000
+2026-11-22,Nila Cobek,Besar,10,85000
+2026-11-22,Nila Cobek,Sedang,23,50000
+2026-11-22,Nila Goreng,Sedang,7,50000
+2026-11-22,Oseng Ati Ampela,Reguler,34,20000
+2026-11-22,Pencok Kacang,Reguler,28,17500
+2026-11-22,Pencok Leunca,Reguler,22,17500
+2026-11-22,Pisang Goreng,Reguler,14,12000
+2026-11-22,Sambel Surawung,Reguler,39,6000
+2026-11-22,Sambel Terasi,Reguler,33,6000
+2026-11-22,Sambel Tomat,Reguler,32,6000
+2026-11-22,Sate Sapi,Reguler,29,55000
+2026-11-22,Tahu Gejrot,Reguler,19,17500
+2026-11-22,Tahu Goreng,Reguler,36,10000
+2026-11-22,Teh Manis Panas,Reguler,40,6000
+2026-11-22,Tempe Goreng,Reguler,34,10000
+2026-11-22,Tumis Genjer,Reguler,17,17500
+2026-11-22,Tumis Jengkol,Reguler,31,20000
+2026-11-22,Tumis Kangkung,Reguler,28,17500
+2026-11-22,Tumis Peda,Reguler,21,20000
+2026-11-23,Air Mineral,Reguler,35,5000
+2026-11-23,Ayam Goreng Bawang,Reguler,7,25000
+2026-11-23,Bakakak Ayam Kampung,Besar,6,125000
+2026-11-23,Bakakak Ayam Kampung,Sedang,34,120000
+2026-11-23,Bala-bala,Reguler,5,12000
+2026-11-23,Bubur Candil Campur,Reguler,10,22500
+2026-11-23,Cimplung,Reguler,20,15000
+2026-11-23,Cireng,Reguler,6,12000
+2026-11-23,Cobek Belut,Reguler,25,25000
+2026-11-23,Es Cendol,Reguler,10,20000
+2026-11-23,Es Cingcau Hitam,Reguler,12,18000
+2026-11-23,Es Jeruk,Reguler,32,15000
+2026-11-23,Es Jeruk Murni,Reguler,8,25000
+2026-11-23,Es Kopi Susu,Reguler,7,17500
+2026-11-23,Es Teh Manis,Reguler,73,6000
+2026-11-23,Es Teh Tarik,Reguler,17,18000
+2026-11-23,Es Teh Tawar,Reguler,43,3000
+2026-11-23,Garang Asem,Reguler,3,32500
+2026-11-23,Gehu,Reguler,7,12000
+2026-11-23,Goreng Asin Peda,Reguler,19,12500
+2026-11-23,Goreng Belut,Reguler,15,20000
+2026-11-23,Goreng Jengkol,Reguler,15,12500
+2026-11-23,Jeruk Panas,Reguler,17,12500
+2026-11-23,Jus Alpukat,Reguler,20,20000
+2026-11-23,Jus Mangga,Reguler,13,20000
+2026-11-23,Jus Melon,Reguler,20,20000
+2026-11-23,Jus Strawberry,Reguler,12,20000
+2026-11-23,Karedok,Reguler,19,20000
+2026-11-23,Kelapa Murni,Reguler,8,15000
+2026-11-23,Kopi Hitam,Reguler,12,7500
+2026-11-23,Kopi Susu Panas,Reguler,8,12500
+2026-11-23,Lemon Tea,Es,3,15000
+2026-11-23,Lemon Tea,Panas,6,15000
+2026-11-23,Mendoan,Reguler,21,12000
+2026-11-23,Nasi,Reguler,317,7000
+2026-11-23,Nasi Tutug Oncom,Reguler,13,12000
+2026-11-23,Nila Bakar,Besar,12,85000
+2026-11-23,Nila Bakar,Sedang,18,50000
+2026-11-23,Nila Cobek,Besar,1,85000
+2026-11-23,Nila Cobek,Sedang,11,50000
+2026-11-23,Nila Goreng,Sedang,3,50000
+2026-11-23,Oseng Ati Ampela,Reguler,21,20000
+2026-11-23,Pencok Kacang,Reguler,13,17500
+2026-11-23,Pencok Leunca,Reguler,13,17500
+2026-11-23,Pisang Goreng,Reguler,7,12000
+2026-11-23,Sambel Surawung,Reguler,14,6000
+2026-11-23,Sambel Terasi,Reguler,24,6000
+2026-11-23,Sambel Tomat,Reguler,17,6000
+2026-11-23,Sate Sapi,Reguler,18,55000
+2026-11-23,Tahu Gejrot,Reguler,7,17500
+2026-11-23,Tahu Goreng,Reguler,17,10000
+2026-11-23,Teh Manis Panas,Reguler,20,6000
+2026-11-23,Tempe Goreng,Reguler,15,10000
+2026-11-23,Tumis Genjer,Reguler,14,17500
+2026-11-23,Tumis Jengkol,Reguler,11,20000
+2026-11-23,Tumis Kangkung,Reguler,13,17500
+2026-11-23,Tumis Peda,Reguler,23,20000
+2026-11-24,Air Mineral,Reguler,43,5000
+2026-11-24,Ayam Goreng Bawang,Reguler,6,25000
+2026-11-24,Bakakak Ayam Kampung,Besar,7,125000
+2026-11-24,Bakakak Ayam Kampung,Sedang,26,120000
+2026-11-24,Bala-bala,Reguler,2,12000
+2026-11-24,Bubur Candil Campur,Reguler,9,22500
+2026-11-24,Cimplung,Reguler,14,15000
+2026-11-24,Cireng,Reguler,3,12000
+2026-11-24,Cobek Belut,Reguler,20,25000
+2026-11-24,Es Cendol,Reguler,16,20000
+2026-11-24,Es Cingcau Hitam,Reguler,10,18000
+2026-11-24,Es Jeruk,Reguler,22,15000
+2026-11-24,Es Jeruk Murni,Reguler,11,25000
+2026-11-24,Es Kopi Susu,Reguler,8,17500
+2026-11-24,Es Teh Manis,Reguler,69,6000
+2026-11-24,Es Teh Tarik,Reguler,11,18000
+2026-11-24,Es Teh Tawar,Reguler,38,3000
+2026-11-24,Gehu,Reguler,5,12000
+2026-11-24,Goreng Asin Peda,Reguler,19,12500
+2026-11-24,Goreng Belut,Reguler,14,20000
+2026-11-24,Goreng Jengkol,Reguler,14,12500
+2026-11-24,Jeruk Panas,Reguler,14,12500
+2026-11-24,Jus Alpukat,Reguler,8,20000
+2026-11-24,Jus Mangga,Reguler,6,20000
+2026-11-24,Jus Melon,Reguler,4,20000
+2026-11-24,Jus Strawberry,Reguler,6,20000
+2026-11-24,Karedok,Reguler,20,20000
+2026-11-24,Kelapa Murni,Reguler,12,15000
+2026-11-24,Kopi Hitam,Reguler,8,7500
+2026-11-24,Kopi Susu Panas,Reguler,9,12500
+2026-11-24,Lemon Tea,Es,3,15000
+2026-11-24,Lemon Tea,Panas,12,15000
+2026-11-24,Mendoan,Reguler,13,12000
+2026-11-24,Nasi,Reguler,252,7000
+2026-11-24,Nasi Tutug Oncom,Reguler,10,12000
+2026-11-24,Nila Bakar,Besar,13,85000
+2026-11-24,Nila Bakar,Sedang,16,50000
+2026-11-24,Nila Cobek,Besar,5,85000
+2026-11-24,Nila Cobek,Sedang,10,50000
+2026-11-24,Nila Goreng,Besar,3,85000
+2026-11-24,Oseng Ati Ampela,Reguler,17,20000
+2026-11-24,Pencok Kacang,Reguler,18,17500
+2026-11-24,Pencok Leunca,Reguler,6,17500
+2026-11-24,Pisang Goreng,Reguler,6,12000
+2026-11-24,Sambel Surawung,Reguler,17,6000
+2026-11-24,Sambel Terasi,Reguler,16,6000
+2026-11-24,Sambel Tomat,Reguler,13,6000
+2026-11-24,Sate Sapi,Reguler,16,55000
+2026-11-24,Tahu Gejrot,Reguler,7,17500
+2026-11-24,Tahu Goreng,Reguler,16,10000
+2026-11-24,Teh Manis Panas,Reguler,17,6000
+2026-11-24,Tempe Goreng,Reguler,14,10000
+2026-11-24,Tumis Genjer,Reguler,13,17500
+2026-11-24,Tumis Jengkol,Reguler,8,20000
+2026-11-24,Tumis Kangkung,Reguler,12,17500
+2026-11-24,Tumis Peda,Reguler,13,20000
+2026-11-25,Air Mineral,Reguler,40,5000
+2026-11-25,Ayam Goreng Bawang,Reguler,20,25000
+2026-11-25,Bakakak Ayam Kampung,Besar,11,125000
+2026-11-25,Bakakak Ayam Kampung,Sedang,21,120000
+2026-11-25,Bala-bala,Reguler,8,12000
+2026-11-25,Bubur Candil Campur,Reguler,3,22500
+2026-11-25,Cimplung,Reguler,18,15000
+2026-11-25,Cireng,Reguler,5,12000
+2026-11-25,Cobek Belut,Reguler,20,25000
+2026-11-25,Es Cendol,Reguler,9,20000
+2026-11-25,Es Cingcau Hitam,Reguler,11,18000
+2026-11-25,Es Jeruk,Reguler,29,15000
+2026-11-25,Es Jeruk Murni,Reguler,10,25000
+2026-11-25,Es Kopi Susu,Reguler,10,17500
+2026-11-25,Es Teh Manis,Reguler,64,6000
+2026-11-25,Es Teh Tarik,Reguler,11,18000
+2026-11-25,Es Teh Tawar,Reguler,45,3000
+2026-11-25,Garang Asem,Reguler,3,32500
+2026-11-25,Gehu,Reguler,7,12000
+2026-11-25,Goreng Asin Peda,Reguler,9,12500
+2026-11-25,Goreng Belut,Reguler,12,20000
+2026-11-25,Goreng Jengkol,Reguler,10,12500
+2026-11-25,Jeruk Panas,Reguler,5,12500
+2026-11-25,Jus Alpukat,Reguler,6,20000
+2026-11-25,Jus Mangga,Reguler,7,20000
+2026-11-25,Jus Melon,Reguler,12,20000
+2026-11-25,Jus Strawberry,Reguler,9,20000
+2026-11-25,Karedok,Reguler,15,20000
+2026-11-25,Kelapa Murni,Reguler,13,15000
+2026-11-25,Kopi Hitam,Reguler,12,7500
+2026-11-25,Kopi Susu Panas,Reguler,11,12500
+2026-11-25,Lemon Tea,Es,5,15000
+2026-11-25,Lemon Tea,Panas,6,15000
+2026-11-25,Mendoan,Reguler,18,12000
+2026-11-25,Nasi,Reguler,261,7000
+2026-11-25,Nasi Tutug Oncom,Reguler,8,12000
+2026-11-25,Nila Bakar,Besar,12,85000
+2026-11-25,Nila Bakar,Sedang,15,50000
+2026-11-25,Nila Cobek,Besar,6,85000
+2026-11-25,Nila Cobek,Sedang,9,50000
+2026-11-25,Nila Goreng,Besar,1,85000
+2026-11-25,Nila Goreng,Sedang,2,50000
+2026-11-25,Oseng Ati Ampela,Reguler,14,20000
+2026-11-25,Pencok Kacang,Reguler,16,17500
+2026-11-25,Pencok Leunca,Reguler,13,17500
+2026-11-25,Pisang Goreng,Reguler,6,12000
+2026-11-25,Sambel Surawung,Reguler,15,6000
+2026-11-25,Sambel Terasi,Reguler,23,6000
+2026-11-25,Sambel Tomat,Reguler,12,6000
+2026-11-25,Sate Sapi,Reguler,12,55000
+2026-11-25,Tahu Gejrot,Reguler,9,17500
+2026-11-25,Tahu Goreng,Reguler,21,10000
+2026-11-25,Teh Manis Panas,Reguler,26,6000
+2026-11-25,Tempe Goreng,Reguler,19,10000
+2026-11-25,Tumis Genjer,Reguler,16,17500
+2026-11-25,Tumis Jengkol,Reguler,8,20000
+2026-11-25,Tumis Kangkung,Reguler,10,17500
+2026-11-25,Tumis Peda,Reguler,9,20000
+2026-11-26,Air Mineral,Reguler,23,5000
+2026-11-26,Ayam Goreng Bawang,Reguler,16,25000
+2026-11-26,Bakakak Ayam Kampung,Besar,6,125000
+2026-11-26,Bakakak Ayam Kampung,Sedang,20,120000
+2026-11-26,Bala-bala,Reguler,4,12000
+2026-11-26,Bubur Candil Campur,Reguler,4,22500
+2026-11-26,Cimplung,Reguler,16,15000
+2026-11-26,Cireng,Reguler,4,12000
+2026-11-26,Cobek Belut,Reguler,18,25000
+2026-11-26,Es Cendol,Reguler,15,20000
+2026-11-26,Es Cingcau Hitam,Reguler,14,18000
+2026-11-26,Es Jeruk,Reguler,19,15000
+2026-11-26,Es Jeruk Murni,Reguler,9,25000
+2026-11-26,Es Kopi Susu,Reguler,12,17500
+2026-11-26,Es Teh Manis,Reguler,56,6000
+2026-11-26,Es Teh Tarik,Reguler,12,18000
+2026-11-26,Es Teh Tawar,Reguler,48,3000
+2026-11-26,Garang Asem,Reguler,2,32500
+2026-11-26,Gehu,Reguler,5,12000
+2026-11-26,Goreng Asin Peda,Reguler,12,12500
+2026-11-26,Goreng Belut,Reguler,6,20000
+2026-11-26,Goreng Jengkol,Reguler,9,12500
+2026-11-26,Jeruk Panas,Reguler,12,12500
+2026-11-26,Jus Alpukat,Reguler,13,20000
+2026-11-26,Jus Mangga,Reguler,10,20000
+2026-11-26,Jus Melon,Reguler,9,20000
+2026-11-26,Jus Strawberry,Reguler,9,20000
+2026-11-26,Karedok,Reguler,17,20000
+2026-11-26,Kelapa Murni,Reguler,14,15000
+2026-11-26,Kopi Hitam,Reguler,9,7500
+2026-11-26,Kopi Susu Panas,Reguler,11,12500
+2026-11-26,Lemon Tea,Es,7,15000
+2026-11-26,Lemon Tea,Panas,3,15000
+2026-11-26,Mendoan,Reguler,17,12000
+2026-11-26,Nasi,Reguler,248,7000
+2026-11-26,Nasi Tutug Oncom,Reguler,19,12000
+2026-11-26,Nila Bakar,Besar,5,85000
+2026-11-26,Nila Bakar,Sedang,16,50000
+2026-11-26,Nila Cobek,Besar,3,85000
+2026-11-26,Nila Cobek,Sedang,7,50000
+2026-11-26,Nila Goreng,Besar,1,85000
+2026-11-26,Nila Goreng,Sedang,3,50000
+2026-11-26,Oseng Ati Ampela,Reguler,11,20000
+2026-11-26,Pencok Kacang,Reguler,11,17500
+2026-11-26,Pencok Leunca,Reguler,10,17500
+2026-11-26,Pisang Goreng,Reguler,8,12000
+2026-11-26,Sambel Surawung,Reguler,12,6000
+2026-11-26,Sambel Terasi,Reguler,14,6000
+2026-11-26,Sambel Tomat,Reguler,15,6000
+2026-11-26,Sate Sapi,Reguler,15,55000
+2026-11-26,Tahu Gejrot,Reguler,7,17500
+2026-11-26,Tahu Goreng,Reguler,13,10000
+2026-11-26,Teh Manis Panas,Reguler,23,6000
+2026-11-26,Tempe Goreng,Reguler,10,10000
+2026-11-26,Tumis Genjer,Reguler,11,17500
+2026-11-26,Tumis Jengkol,Reguler,12,20000
+2026-11-26,Tumis Kangkung,Reguler,8,17500
+2026-11-26,Tumis Peda,Reguler,17,20000
+2026-11-27,Air Mineral,Reguler,27,5000
+2026-11-27,Ayam Goreng Bawang,Reguler,14,25000
+2026-11-27,Bakakak Ayam Kampung,Besar,15,125000
+2026-11-27,Bakakak Ayam Kampung,Sedang,25,120000
+2026-11-27,Bala-bala,Reguler,10,12000
+2026-11-27,Bubur Candil Campur,Reguler,5,22500
+2026-11-27,Cimplung,Reguler,19,15000
+2026-11-27,Cireng,Reguler,8,12000
+2026-11-27,Cobek Belut,Reguler,30,25000
+2026-11-27,Es Cendol,Reguler,10,20000
+2026-11-27,Es Cingcau Hitam,Reguler,12,18000
+2026-11-27,Es Jeruk,Reguler,18,15000
+2026-11-27,Es Jeruk Murni,Reguler,9,25000
+2026-11-27,Es Kopi Susu,Reguler,14,17500
+2026-11-27,Es Teh Manis,Reguler,100,6000
+2026-11-27,Es Teh Tarik,Reguler,13,18000
+2026-11-27,Es Teh Tawar,Reguler,51,3000
+2026-11-27,Garang Asem,Reguler,3,32500
+2026-11-27,Gehu,Reguler,9,12000
+2026-11-27,Goreng Asin Peda,Reguler,23,12500
+2026-11-27,Goreng Belut,Reguler,10,20000
+2026-11-27,Goreng Jengkol,Reguler,12,12500
+2026-11-27,Jeruk Panas,Reguler,12,12500
+2026-11-27,Jus Alpukat,Reguler,9,20000
+2026-11-27,Jus Mangga,Reguler,9,20000
+2026-11-27,Jus Melon,Reguler,8,20000
+2026-11-27,Jus Strawberry,Reguler,12,20000
+2026-11-27,Karedok,Reguler,21,20000
+2026-11-27,Kelapa Murni,Reguler,9,15000
+2026-11-27,Kopi Hitam,Reguler,17,7500
+2026-11-27,Kopi Susu Panas,Reguler,7,12500
+2026-11-27,Lemon Tea,Es,6,15000
+2026-11-27,Lemon Tea,Panas,5,15000
+2026-11-27,Mendoan,Reguler,13,12000
+2026-11-27,Nasi,Reguler,306,7000
+2026-11-27,Nasi Tutug Oncom,Reguler,17,12000
+2026-11-27,Nila Bakar,Besar,10,85000
+2026-11-27,Nila Bakar,Sedang,18,50000
+2026-11-27,Nila Cobek,Besar,4,85000
+2026-11-27,Nila Cobek,Sedang,7,50000
+2026-11-27,Nila Goreng,Besar,2,85000
+2026-11-27,Nila Goreng,Sedang,4,50000
+2026-11-27,Oseng Ati Ampela,Reguler,9,20000
+2026-11-27,Pencok Kacang,Reguler,11,17500
+2026-11-27,Pencok Leunca,Reguler,17,17500
+2026-11-27,Pisang Goreng,Reguler,4,12000
+2026-11-27,Sambel Surawung,Reguler,12,6000
+2026-11-27,Sambel Terasi,Reguler,18,6000
+2026-11-27,Sambel Tomat,Reguler,17,6000
+2026-11-27,Sate Sapi,Reguler,11,55000
+2026-11-27,Tahu Gejrot,Reguler,9,17500
+2026-11-27,Tahu Goreng,Reguler,21,10000
+2026-11-27,Teh Manis Panas,Reguler,17,6000
+2026-11-27,Tempe Goreng,Reguler,15,10000
+2026-11-27,Tumis Genjer,Reguler,10,17500
+2026-11-27,Tumis Jengkol,Reguler,17,20000
+2026-11-27,Tumis Kangkung,Reguler,14,17500
+2026-11-27,Tumis Peda,Reguler,19,20000

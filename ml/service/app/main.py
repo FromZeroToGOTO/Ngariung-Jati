@@ -8,7 +8,8 @@ import logging
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 # Muat ml/service/.env ke environment SEBELUM modul lain dibaca, supaya package asisten Roy
 # (sumping_ai) memakai AI_SERVICE_API_KEY dan pengaturan LLM yang sama dengan layanan ini.
@@ -57,27 +58,79 @@ except Exception as exc:  # package belum di-install atau gagal dimuat
 
 _ASISTEN_ERROR = globals().get("_ASISTEN_ERROR")
 
+# ---- Konfigurasi LLM (temuan K1, 30 Nov 2026) ----
+# Dulu satu nilai env yang kurang (mis. GEMINI_EMBED_MODEL) membuat semua endpoint LLM menjawab 500 sementara
+# /health tetap "ok", jadi backend diam-diam selalu memakai cadangan. Sekarang salah konfigurasi dijawab 503 beserta
+# penyebabnya dan dilaporkan di /health. Tanpa package asisten tidak ada fitur LLM yang perlu diperiksa.
+try:
+    from sumping_ai.config import ConfigError
+    from sumping_ai.llm import periksa_konfigurasi_llm
+except Exception:  # noqa: BLE001 - package asisten belum terpasang
+    ConfigError, periksa_konfigurasi_llm = None, None
+
+if ConfigError is not None:
+
+    @app.exception_handler(ConfigError)
+    async def _konfigurasi_belum_lengkap(_request: Request, exc: Exception) -> JSONResponse:
+        _logger.error("konfigurasi layanan AI belum lengkap: %s", exc)
+        return JSONResponse(status_code=503, content={"detail": f"Layanan AI belum dikonfigurasi lengkap: {exc}"})
+
+
+def _masalah_konfigurasi() -> dict[str, str]:
+    """Masalah per komponen (llm_utama, llm_cadangan, embedding), atau `konfigurasi` bila env-nya sendiri tidak sah.
+    Hanya membangun klien, tidak memanggil LLM."""
+    if periksa_konfigurasi_llm is None:
+        return {}
+    try:
+        return periksa_konfigurasi_llm()
+    except Exception as exc:  # noqa: BLE001 - mis. LLM_PROVIDER tidak dikenal: pengaturannya sendiri gagal dibaca
+        return {"konfigurasi": str(exc)}
+
+
+def _status_llm(masalah: dict[str, str]) -> str:
+    """Nilai model.survey dan model.intent: siap (LLM), konfigurasi_salah (endpoint menjawab 503), atau dummy (mock)."""
+    if "konfigurasi" in masalah or "llm_utama" in masalah:
+        return "konfigurasi_salah"
+    return "siap" if survei_llm.mode_llm_aktif() else "dummy"
+
 
 def _status_asisten() -> str:
     if assistant_model_status is None:
         return "belum_terpasang"
     try:
         return assistant_model_status()
-    except Exception:  # noqa: BLE001 - health check tidak boleh ikut error
+    except Exception as exc:  # noqa: BLE001 - health check tidak boleh ikut error
+        if ConfigError is not None and isinstance(exc, ConfigError):
+            return "konfigurasi_salah"  # penyebabnya tercantum di masalah_konfigurasi
         _logger.exception("Gagal mengecek status asisten")
         return "error"
 
 
 @app.get("/health", tags=["Kesehatan"], summary="Cek layanan hidup dan status tiap model (tanpa API key)")
 def health():
-    llm = "siap" if survei_llm.mode_llm_aktif() else "dummy"  # survei dan intent memakai LLM bila bukan mock
+    # Selalu 200 (dipakai healthcheck container); masalah konfigurasi dilaporkan di isi jawaban
+    masalah = _masalah_konfigurasi()
+    llm = _status_llm(masalah)
+
+    # Status bundle model dari implementasi Data Science Rayhan
     wait_status = "rayhan-wait-v1" if prediktif.WAIT_BUNDLE is not None else "cadangan-rumus"
     crowd_status = "rayhan-crowd-v1" if prediktif.CROWD_BUNDLE is not None else "cadangan-riwayat"
-    return {"status": "ok", "model": {"wait_time": wait_status, "recommend": "dummy", "assistant": _status_asisten(),
-                                      "survey": llm, "survey_summary": "siap" if asisten_router else
-                                      "belum_terpasang", "intent": llm, "crowd_forecast": crowd_status,
-                                      "simulate": "dummy"},
-            **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {})}
+
+    return {
+        "status": "terbatas" if masalah else "ok",
+        "model": {
+            "wait_time": wait_status,
+            "recommend": "dummy",
+            "assistant": _status_asisten(),
+            "survey": llm,
+            "survey_summary": "siap" if asisten_router else "belum_terpasang",
+            "intent": llm,
+            "crowd_forecast": crowd_status,
+            "simulate": "dummy",
+        },
+        **({"masalah_konfigurasi": masalah} if masalah else {}),
+        **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {}),
+    }
 
 
 ai.include_router(prediktif.router)

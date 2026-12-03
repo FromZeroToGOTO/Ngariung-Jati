@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import AsistenChat from "./AsistenChat";
 import Ikon from "./Ikon";
 import LogoSumping from "./LogoSumping";
@@ -10,6 +12,8 @@ import "./KerangkaPelanggan.css";
  * `label` = konteks kecil di atas judul (mis. "Waiting list"), `foto` dari data/foto.js,
  * `samping` hanya tampil di panel laptop, `tengah` memusatkan isi secara vertikal (halaman pendek).
  * `asisten` menampilkan tombol "Tanya asisten" (bawaan aktif); `konteksAsisten` = { queue_token?, session_token? }.
+ * `kembali` = alamat cadangan tombol "Kembali" (mis. "/"). Datang dari halaman lain di aplikasi -> kembali ke halaman
+ * itu (sama dengan tombol back HP); dibuka langsung (scan QR, link) -> ke alamat cadangan. Tanpa prop: tanpa tombol.
  */
 export default function KerangkaPelanggan({
   label,
@@ -19,8 +23,24 @@ export default function KerangkaPelanggan({
   foto,
   asisten = true,
   konteksAsisten,
+  kembali,
   children,
 }) {
+  const navigate = useNavigate();
+  const lokasi = useLocation();
+  // key "default" = halaman pertama yang dibuka di tab ini, jadi tidak ada halaman aplikasi sebelumnya
+  const keSebelumnya = () => (lokasi.key !== "default" ? navigate(-1) : navigate(kembali, { replace: true }));
+
+  // Judul tab mengikuti halaman, mis. "Menu · Sumping.ai" (label lebih singkat dari judul besar)
+  const judulTab = label ?? judul;
+  useEffect(() => {
+    const sebelumnya = document.title;
+    if (typeof judulTab === "string" && judulTab) document.title = `${judulTab} · Sumping.ai`;
+    return () => {
+      document.title = sebelumnya;
+    };
+  }, [judulTab]);
+
   return (
     <div className={"pelanggan" + (tengah ? " pelanggan--tengah" : "") + (asisten ? " pelanggan--asisten" : "")}>
       <header className="pelanggan__panel">
@@ -40,7 +60,15 @@ export default function KerangkaPelanggan({
           )}
           <div className="pelanggan__bayang" aria-hidden="true" />
           <div className="pelanggan__panel-isi">
-            <LogoSumping varian="terang" ukuran="sedang" />
+            <div className="pelanggan__atas">
+              {kembali && (
+                <button type="button" className="pelanggan__kembali" onClick={keSebelumnya}>
+                  <Ikon nama="kiri" ukuran={18} />
+                  Kembali
+                </button>
+              )}
+              <LogoSumping varian="terang" ukuran="sedang" />
+            </div>
             <div className="pelanggan__salam">
               {label && <p className="pelanggan__label">{label}</p>}
               {judul && <h1 className="pelanggan__judul">{judul}</h1>}

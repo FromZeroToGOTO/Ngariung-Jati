@@ -19,7 +19,12 @@ export const PESAN_SESI_BERAKHIR = "Sesi login berakhir, silakan login kembali";
 /**
  * Sambungan staf: membawa tiket login, backend otomatis memasukkan ke room sesuai peran.
  * Tiket dibaca lewat getToken() di api.js (kunci 'sumping_token', lihat kontrak), dari localStorage
- * atau sessionStorage sesuai pilihan "Ingat saya" saat login.
+ * atau sessionStorage sesuai pilihan "Ingat saya" saat login. Dibaca ulang SETIAP kali menyambung (auth berupa
+ * fungsi), jadi sambungan ulang memakai tiket terbaru, mis. setelah login lagi di tab lain.
  */
 export const buatSoketStaf = () =>
-  io(alamatServer, { autoConnect: false, transports: ["websocket", "polling"], auth: { token: getToken() } });
+  io(alamatServer, {
+    autoConnect: false,
+    transports: ["websocket", "polling"],
+    auth: (kirim) => kirim({ token: getToken() }),
+  });

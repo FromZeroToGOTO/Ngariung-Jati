@@ -69,6 +69,45 @@
   font-size: 14px;
 }
 
+/* Menu yang dihapus (tidak ditagih), dicoret dengan keterangan siapa yang menghapus (1 Des) */
+.tagihan__dihapus {
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--garis-kuat);
+}
+
+.tagihan__dihapus-judul {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tagihan__dihapus ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.tagihan__dihapus li {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.tagihan__dihapus small {
+  display: block;
+  font-size: 12px;
+  color: var(--merah);
+}
+
+.tagihan__coret {
+  text-decoration: line-through;
+}
+
 .tagihan__baris-total {
   display: flex;
   align-items: baseline;
@@ -355,6 +394,24 @@
   text-align: center;
 }
 
+/* Jumlah orang bagi rata: angka bisa diketik, kolom tengah lebih lebar */
+.porsi--ketik {
+  grid-template-columns: 40px 48px 40px;
+}
+
+.porsi--ketik .input-angka {
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  font-size: 15px;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+.porsi--ketik .input-angka:hover:not(:disabled) {
+  border-color: var(--garis-kuat);
+}
+
 /* ---------- QRIS simulasi ---------- */
 .qris {
   display: flex;
@@ -473,3 +530,29 @@
 .tunai__kembalian strong {
   font-size: 1.4rem;
 }
+
+/* ---------- Pajak (30 Nov): subtotal dan pajak di atas total ---------- */
+.tagihan__baris-rinci {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+.bagi__ringkasan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+.bagi__ringkasan strong {
+  margin-left: auto;
+}
+.bagi__catatan-pajak {
+  font-size: 13px;
+}
+

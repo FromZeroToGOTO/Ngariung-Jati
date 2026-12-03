@@ -1,10 +1,12 @@
 import { useEffect, useId, useState } from "react";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
-import { api } from "../lib/api";
+import { api, getErrorMessage } from "../lib/api";
 import { MAKS_JUMLAH, jumlahItem, jumlahMenuDiKeranjang, kunciBaris, totalKeranjang, ubahJumlah } from "../lib/keranjang";
+import { keteranganBatal } from "../lib/tagihan";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
 import "./Pemesanan.css";
+import "./DialogBatalPesanan.css";
 
 // Potongan pemesanan dari meja: pengatur jumlah, pilih ukuran, keranjang (+ saran menu), daftar pesanan.
 
@@ -121,6 +123,7 @@ export function DialogUkuran({ menu, onTutup, onTambah }) {
  * Isi keranjang sebelum dikirim ke dapur: ubah jumlah, catatan per menu dan untuk pesanan,
  * saran menu (POST /public/recommendations), lalu kirim.
  * `habis` = Set id varian yang ditolak backend karena habis (ditandai merah).
+ * Pre-order memakai teks sendiri (`labelKirim`, `keteranganKirim`), karena belum langsung dimasak.
  */
 export function DialogKeranjang({
   baris,
@@ -135,6 +138,9 @@ export function DialogKeranjang({
   onTambahSaran,
   onKirim,
   onTutup,
+  labelKirim = "Kirim ke dapur",
+  labelSedang = "Mengirim",
+  keteranganKirim = "langsung dimasak setelah dikirim",
 }) {
   const idCatatan = useId();
   const total = totalKeranjang(baris);
@@ -142,7 +148,7 @@ export function DialogKeranjang({
   return (
     <Dialog
       judul="Keranjang"
-      keterangan={`${jumlahItem(baris)} item · langsung dimasak setelah dikirim`}
+      keterangan={`${jumlahItem(baris)} item · ${keteranganKirim}`}
       onTutup={onTutup}
       lebar="560px"
       kaki={
@@ -158,7 +164,7 @@ export function DialogKeranjang({
             disabled={sedangKirim || baris.length === 0}
           >
             {sedangKirim && <span className="spinner" aria-hidden="true" />}
-            {sedangKirim ? "Mengirim" : "Kirim ke dapur"}
+            {sedangKirim ? labelSedang : labelKirim}
           </button>
         </>
       }
@@ -217,7 +223,19 @@ export function DialogKeranjang({
 
 function BarisKeranjang({ baris, habis, onUbahJumlah, onUbahCatatan }) {
   const [bukaCatatan, setBukaCatatan] = useState(Boolean(baris.catatan));
+  const [baruDibuka, setBaruDibuka] = useState(false); // dibuka lewat "+ Catatan": kursor langsung di kolom
   const [teks, setTeks] = useState(baris.catatan);
+
+  // Keluar dari kolom: simpan catatan; kalau kosong, kolom kembali menjadi tombol "+ Catatan"
+  function simpanCatatan() {
+    const bersih = teks.trim();
+    onUbahCatatan(bersih);
+    setTeks(bersih);
+    if (!bersih) {
+      setBukaCatatan(false);
+      setBaruDibuka(false);
+    }
+  }
   const nama = baris.banyak_ukuran ? `${baris.nama_menu} (${baris.nama_varian})` : baris.nama_menu;
 
   return (
@@ -234,13 +252,21 @@ function BarisKeranjang({ baris, habis, onUbahJumlah, onUbahCatatan }) {
             value={teks}
             maxLength={200}
             onChange={(e) => setTeks(e.target.value)}
-            onBlur={() => onUbahCatatan(teks)}
+            onBlur={simpanCatatan}
+            autoFocus={baruDibuka}
             placeholder="Catatan, mis. tidak pedas"
             aria-label={`Catatan untuk ${nama}`}
             autoComplete="off"
           />
         ) : (
-          <button type="button" className="tautan keranjang__tambah-catatan" onClick={() => setBukaCatatan(true)}>
+          <button
+            type="button"
+            className="tautan keranjang__tambah-catatan"
+            onClick={() => {
+              setBukaCatatan(true);
+              setBaruDibuka(true);
+            }}
+          >
             + Catatan
           </button>
         )}
@@ -312,7 +338,15 @@ const TAHAP_PESANAN = [
 const URUTAN_TAHAP = Object.fromEntries(TAHAP_PESANAN.map(([k], i) => [k, i]));
 
 /** Pesanan meja ini, terbaru di atas, dengan tahap Diterima -> Dimasak -> Siap -> Disajikan */
-export function DaftarPesanan({ pesanan }) {
+/** Status pesanan yang menunya sudah tidak bisa dihapus sendiri oleh pelanggan (dapur sudah mulai memasak) */
+const SUDAH_DIMASAK = ["dimasak", "siap_saji", "disajikan"];
+
+/**
+ * Daftar pesanan meja. Opsional (HP pelanggan, 1 Des):
+ * `onHapusItem(pesanan, item)` = tombol "Hapus" pada menu yang belum dimasak;
+ * `onPanggilPelayan` + `sudahDipanggil` = ajakan memanggil pelayan untuk membatalkan menu yang sudah dimasak.
+ */
+export function DaftarPesanan({ pesanan, onHapusItem, onPanggilPelayan, sudahDipanggil = false, memanggil = false }) {
   if (pesanan.length === 0) {
     return (
       <div className="kosong">
@@ -349,7 +383,7 @@ export function DaftarPesanan({ pesanan }) {
               ))}
             </ol>
           )}
-          {p.alasan_batal && <p className="pesanan__alasan">Alasan: {p.alasan_batal}</p>}
+          {p.status === "dibatalkan" && <p className="pesanan__alasan">{keteranganBatal(p.dibatalkan_peran, p.alasan_batal)}</p>}
           <ul className="pesanan__items">
             {p.items.map((it) => (
               <li key={it.id} className={it.dibatalkan ? "pesanan__item--batal" : undefined}>
@@ -360,15 +394,92 @@ export function DaftarPesanan({ pesanan }) {
                     {it.nama_varian !== "Reguler" && ` (${it.nama_varian})`}
                   </span>
                   {it.catatan && <small>{it.catatan}</small>}
-                  {it.dibatalkan && <small className="pesanan__batal">Dibatalkan{it.alasan_batal ? `: ${it.alasan_batal}` : ""}</small>}
+                  {it.dibatalkan && <small className="pesanan__batal">{keteranganBatal(it.dibatalkan_peran, it.alasan_batal)}</small>}
+                  {onHapusItem && p.status === "diterima" && !it.dibatalkan && (
+                    <button type="button" className="tautan pesanan__hapus" onClick={() => onHapusItem(p, it)}>
+                      Hapus menu
+                    </button>
+                  )}
                 </span>
                 <span className="angka">{formatRupiah(it.subtotal)}</span>
               </li>
             ))}
           </ul>
           {p.catatan && <p className="pesanan__catatan">Catatan: {p.catatan}</p>}
+          {onPanggilPelayan && SUDAH_DIMASAK.includes(p.status) && (
+            <p className="pesanan__bantuan teks-redup">
+              {sudahDipanggil ? (
+                "Pelayan sudah dipanggil ke meja ini."
+              ) : (
+                <>
+                  Mau membatalkan menu? Sudah dimasak, jadi{" "}
+                  <button type="button" className="tautan" disabled={memanggil} onClick={onPanggilPelayan}>
+                    panggil pelayan
+                  </button>
+                </>
+              )}
+            </p>
+          )}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Alasan yang bisa dipilih pelanggan, sama dengan backend (pemesanan-publik.routes.js ALASAN_BATAL_PELANGGAN) */
+const ALASAN_HAPUS_PELANGGAN = ["Salah pencet", "Tidak jadi"];
+
+/**
+ * Konfirmasi pelanggan menghapus satu menu yang belum dimasak. onKirim(alasan) boleh melempar error;
+ * pesannya tampil di dialog (mis. ternyata dapur baru saja mulai memasak).
+ */
+export function DialogHapusMenu({ item, onKirim, onTutup }) {
+  const [alasan, setAlasan] = useState(ALASAN_HAPUS_PELANGGAN[0]);
+  const [sedangKirim, setSedangKirim] = useState(false);
+  const [galat, setGalat] = useState("");
+  const nama = item.nama_varian === "Reguler" ? item.nama_menu : `${item.nama_menu} (${item.nama_varian})`;
+
+  async function kirim() {
+    setSedangKirim(true);
+    setGalat("");
+    try {
+      await onKirim(alasan);
+    } catch (error) {
+      setGalat(getErrorMessage(error));
+      setSedangKirim(false);
+    }
+  }
+
+  return (
+    <Dialog
+      judul={`Hapus ${nama}?`}
+      keterangan="Menu ini belum dimasak, jadi bisa dihapus dan tidak masuk tagihan. Menu lain tetap dimasak."
+      onTutup={onTutup}
+      kaki={
+        <div className="dialog__tombol">
+          <button type="button" className="tombol tombol--garis tombol--besar" onClick={onTutup}>
+            Kembali
+          </button>
+          <button type="button" className="tombol tombol--bahaya tombol--besar" onClick={() => void kirim()} disabled={sedangKirim}>
+            {sedangKirim && <span className="spinner" aria-hidden="true" />}
+            Hapus menu
+          </button>
+        </div>
+      }
+    >
+      <div className="alasan-cepat" role="group" aria-label="Alasan">
+        {ALASAN_HAPUS_PELANGGAN.map((a) => (
+          <button key={a} type="button" className="pil-alasan" aria-pressed={alasan === a} onClick={() => setAlasan(a)}>
+            {a}
+          </button>
+        ))}
+      </div>
+      {galat && (
+        <p className="pesan-error" role="alert">
+          <Ikon nama="peringatan" />
+          <span>{galat}</span>
+        </p>
+      )}
+    </Dialog>
   );
 }

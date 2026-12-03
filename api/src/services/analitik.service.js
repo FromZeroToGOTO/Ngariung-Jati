@@ -105,7 +105,9 @@ export const bacaCsv = (isi) => {
 const ambilKamusMenu = async () => {
   const baris = await db('menu_variants as v')
     .join('menu_items as m', 'm.id', 'v.menu_item_id')
-    .select('m.nama as menu', 'v.nama as varian', 'v.id');
+    .select('m.nama as menu', 'v.nama as varian', 'v.id')
+    // Urutan tetap (urutan varian dibuat), supaya daftar "pilihan" di pesan penolakan selalu sama
+    .orderBy('v.id');
   const kamus = new Map();
   for (const b of baris) {
     if (!kamus.has(kunci(b.menu))) kamus.set(kunci(b.menu), { nama: b.menu, varian: new Map() });

@@ -62,6 +62,28 @@ api.interceptors.response.use(
   },
 )
 
+const LIMIT_HALAMAN = 100 // maksimal limit daftar yang dibagi per halaman (kontrak)
+const MAKS_HALAMAN = 10
+
+/**
+ * Semua item daftar yang dibagi per halaman (`?page=&limit=`), untuk daftar yang tidak boleh terpotong 100 item
+ * (mis. pesanan siap diantar, jumlah rupiah lunas hari ini). Halaman berikutnya diambil sekaligus hanya bila
+ * `meta.total` > 100, paling banyak 10 halaman. Item kembar (daftar bergeser saat diambil) dibuang lewat `id`.
+ * Mengembalikan { items, total }.
+ */
+export async function ambilSemuaHalaman(url, params = {}) {
+  const ambil = (page) => api.get(url, { params: { ...params, page, limit: LIMIT_HALAMAN } })
+  const { items, meta } = (await ambil(1)).data.data
+  const jumlahHalaman = Math.min(Math.ceil(meta.total / LIMIT_HALAMAN), MAKS_HALAMAN)
+  if (jumlahHalaman <= 1) return { items, total: meta.total }
+  const lanjutan = await Promise.all(Array.from({ length: jumlahHalaman - 1 }, (_, i) => ambil(i + 2)))
+  const semua = new Map(items.map((item) => [item.id, item]))
+  for (const jawaban of lanjutan) {
+    for (const item of jawaban.data.data.items) if (!semua.has(item.id)) semua.set(item.id, item)
+  }
+  return { items: [...semua.values()], total: meta.total }
+}
+
 /**
  * Ubah error Axios menjadi pesan yang jelas untuk ditampilkan ke pengguna.
  * Backend selalu mengirim { status, message, errors? }.

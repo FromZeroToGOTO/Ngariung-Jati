@@ -52,7 +52,9 @@ Akun demo: `penerima1`, `waiters1`, `dapur1`, `kasir1`, `manager1` (password = `
 | [`docs/skema-database.md`](docs/skema-database.md) | 15 tabel database, kolom, dan aturannya |
 | [`docs/metrik-dashboard.md`](docs/metrik-dashboard.md) | Rumus setiap angka di dashboard manager |
 | [`docs/uji-keamanan.md`](docs/uji-keamanan.md) | Hasil review kode dan uji keamanan backend |
+| [`docs/uji-beban.md`](docs/uji-beban.md) | Uji beban: pesanan sampai di Kitchen Display < 5 detik, kapasitas server |
 | [`docs/deploy.md`](docs/deploy.md) | Cara memasang Sumping.ai di server (Docker + HTTPS) |
+| [`docs/info-pic.md`](docs/info-pic.md) | Jawaban PIC: jam operasional, jam padat, ukuran rombongan, lama masak, best seller (acuan model dan data demo) |
 
 ## Alur kerja Git
 
@@ -61,6 +63,8 @@ Tim memakai **satu branch `main`** saja (tanpa branch fitur dan Pull Request).
 1. Selalu `git pull --rebase` sebelum mulai bekerja dan sebelum push.
 2. Commit kecil dengan pesan jelas, misal `feat(api): endpoint login per peran`.
 3. Pastikan `npm test` (api) dan `npm run lint` (web) lulus sebelum push, lalu cek CI tetap hijau setelah push.
+   `npm test` memakai database terpisah `sumping_test` (dibuat dan di-migrate otomatis di Postgres Docker yang
+   sama), jadi data dev di database `sumping` tidak berubah.
 4. Migration yang sudah di-push **tidak diedit lagi**; perubahan tabel dibuat sebagai migration baru.
 5. **Jangan pernah commit `.env`, API key, atau data pribadi.** Hanya data dummy/sintetis.
 

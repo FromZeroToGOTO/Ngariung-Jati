@@ -11,12 +11,14 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node src/server.js",
-    "test": "node --test --test-concurrency=1",
+    "pretest": "node scripts/siapkan-db-uji.mjs",
+    "test": "node --test --test-concurrency=1 --import ./test/jaga-tengah-malam.js \"test/*.test.js\"",
     "knex": "node --env-file-if-exists=.env ./node_modules/knex/bin/cli.js",
     "migrate": "npm run knex -- migrate:latest",
     "migrate:rollback": "npm run knex -- migrate:rollback",
     "migrate:make": "npm run knex -- migrate:make",
-    "seed": "npm run knex -- seed:run"
+    "seed": "npm run knex -- seed:run",
+    "uji-beban": "node --env-file-if-exists=.env scripts/uji-beban.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

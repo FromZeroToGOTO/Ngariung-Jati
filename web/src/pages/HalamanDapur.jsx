@@ -76,7 +76,8 @@ export default function HalamanDapur() {
   const jumlahDiterima = data?.diterima.length ?? 0;
   useEffect(() => {
     const asli = document.title;
-    if (jumlahDiterima > 0) document.title = `(${jumlahDiterima}) Kitchen Display`;
+    // Judul dari KerangkaStaf ("Kitchen Display · Dapur") diberi angka di depan
+    if (jumlahDiterima > 0) document.title = `(${jumlahDiterima}) ${asli}`;
     return () => {
       document.title = asli;
     };
@@ -106,10 +107,10 @@ export default function HalamanDapur() {
     }
   }
 
-  async function kirimBatal(alasan) {
+  async function kirimBatal(alasan, kembalikanStok) {
     const { pesanan, item } = batal;
     const url = item ? `/orders/${pesanan.id}/items/${item.id}/cancel` : `/orders/${pesanan.id}/cancel`;
-    await api.patch(url, { alasan_batal: alasan });
+    await api.patch(url, { alasan_batal: alasan, kembalikan_stok: kembalikanStok });
     tampilkan(item ? `${namaMenu(item)} dibatalkan, waiters akan memberi tahu meja` : `Pesanan meja ${pesanan.meja.join(" + ")} dibatalkan`);
     setBatal(null);
     await muat();
@@ -207,7 +208,7 @@ export default function HalamanDapur() {
 
 function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap, onBatal, onBatalItem }) {
   const terlambat = status !== "siap_saji" && umur > batas;
-  const bisaBatal = status !== "siap_saji";
+  // 1 Des: menu boleh dihapus di semua kolom, termasuk siap saji (mis. ternyata habis atau salah masak)
   return (
     <article
       className={"kartu-dapur" + (terlambat ? " kartu-dapur--terlambat" : "") + (baru ? " kartu-dapur--baru" : "")}
@@ -235,7 +236,7 @@ function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap
               {i.catatan && <small>{i.catatan}</small>}
               {i.dibatalkan && <small className="kartu-dapur__batal">Dibatalkan</small>}
             </span>
-            {bisaBatal && !i.dibatalkan && (
+            {!i.dibatalkan && (
               <button
                 type="button"
                 className="tombol tombol--hantu tombol--ikon kartu-dapur__x"
@@ -276,11 +277,9 @@ function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap
           </button>
         )}
         {status === "siap_saji" && <p className="kartu-dapur__tunggu">Menunggu diantar waiters</p>}
-        {bisaBatal && (
-          <button type="button" className="tautan tautan--netral kartu-dapur__batal-pesanan" onClick={onBatal} disabled={sibuk}>
-            Batalkan pesanan
-          </button>
-        )}
+        <button type="button" className="tautan tautan--netral kartu-dapur__batal-pesanan" onClick={onBatal} disabled={sibuk}>
+          Batalkan pesanan
+        </button>
       </div>
     </article>
   );

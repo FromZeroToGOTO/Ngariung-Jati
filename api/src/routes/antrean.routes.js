@@ -1,5 +1,6 @@
 /**
- * Kelompok C: waiting list, sisi penerima tamu (docs/kontrak-api.md). Penerima tamu + manager.
+ * Kelompok C: waiting list, sisi staf (docs/kontrak-api.md). Penerima tamu, waiters (30 Nov: waiters juga
+ * mengurus tamu datang), dan manager.
  *   GET   /api/v1/queue                                  antrean aktif hari ini (+ ringkasan)
  *   GET   /api/v1/queue?status=semua&tanggal=YYYY-MM-DD  riwayat satu tanggal (dibagi per halaman)
  *   POST  /api/v1/queue                                  tambah antrean manual / tamu booking
@@ -9,7 +10,7 @@ import { Router } from 'express';
 import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
-import { rapikanNomorHp } from '../utils/nomor-hp.js';
+import { skemaNomorHp } from '../utils/nomor-hp.js';
 import { skemaTanggal } from '../utils/tanggal.js';
 import {
   daftarAntreanAktif,
@@ -19,12 +20,7 @@ import {
 } from '../services/antrean.service.js';
 
 const router = Router();
-const akses = aksesStaf('penerima_tamu');
-
-const skemaNomorHp = Joi.alternatives()
-  .try(Joi.string().trim().max(30), Joi.number().integer())
-  .custom((nilai, helpers) => rapikanNomorHp(nilai) ?? helpers.error('any.invalid'))
-  .messages({ 'any.invalid': 'no_hp tidak valid, contoh 081234567890', 'alternatives.types': 'no_hp harus berupa teks' });
+const akses = aksesStaf('penerima_tamu', 'waiters');
 
 // Tanpa booking_id: nama, no_hp, jumlah_orang wajib. Dengan booking_id: data diambil dari booking
 const skemaTambah = Joi.object({

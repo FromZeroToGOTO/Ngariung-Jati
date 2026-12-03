@@ -20,13 +20,14 @@ import {
   ubahJumlah,
 } from "../lib/keranjang";
 import { terapkanKetersediaan } from "../lib/menu";
+import { keteranganBatal } from "../lib/tagihan";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanWaiters.css";
 import "./HalamanCatatPesanan.css";
 
 // Waiters mencatat pesanan untuk tamu yang perlu dibantu (FR-ORD-01..02): POST /orders.
 // Menu dan keranjang sama dengan QR meja (termasuk saran "sering dipesan bersama"), ditambah daftar
-// pesanan meja ini: batalkan yang belum dimasak, tandai disajikan yang sudah siap.
+// pesanan meja ini: hapus menu (sampai disajikan, selama tagihan belum dibayar; 1 Des), tandai disajikan yang sudah siap.
 
 const LABEL_STATUS = {
   diterima: "Diterima",
@@ -102,7 +103,8 @@ export default function HalamanCatatPesanan() {
     simpanKeranjang(kunciKeranjang, keranjang);
   }, [kunciKeranjang, keranjang]);
 
-  const bisaPesan = Boolean(kunjungan) && kunjungan.status_tagihan === "belum_ada";
+  // Tagihan yang belum dibayar tidak menghalangi: pesanan tambahan membuka ulang tagihannya (kontrak API bagian H)
+  const bisaPesan = Boolean(kunjungan?.bisa_pesan);
   const tampilBilah = bisaPesan && keranjang.length > 0;
   useEffect(() => {
     document.body.classList.toggle("ada-keranjang", tampilBilah);
@@ -146,15 +148,21 @@ export default function HalamanCatatPesanan() {
     }
   }
 
-  async function kirimBatal(alasan) {
+  async function kirimBatal(alasan, kembalikanStok) {
     const { pesanan: p, item } = batal;
-    await api.patch(item ? `/orders/${p.id}/items/${item.id}/cancel` : `/orders/${p.id}/cancel`, { alasan_batal: alasan });
+    await api.patch(item ? `/orders/${p.id}/items/${item.id}/cancel` : `/orders/${p.id}/cancel`, {
+      alasan_batal: alasan,
+      kembalikan_stok: kembalikanStok,
+    });
     tampilkan(item ? `${namaMenuPesanan(item)} dibatalkan` : "Pesanan dibatalkan");
     setBatal(null);
     await muatPesanan();
   }
 
   const namaMeja = kunjungan?.meja.map((m) => m.nomor).join(" + ") ?? "";
+  // Sama dengan backend: menu boleh dihapus sampai disajikan, selama tagihan belum lunas atau sebagian dibayar
+  // (bisa_pesan bernilai false tepat pada keadaan itu)
+  const bisaHapus = (p) => bisaPesan && p.status !== "dibatalkan";
   const jumlahPesanan = pesanan?.filter((p) => p.status !== "dibatalkan").length ?? 0;
   const totalMeja = pesanan?.reduce((s, p) => s + p.total, 0) ?? 0;
 
@@ -186,10 +194,14 @@ export default function HalamanCatatPesanan() {
           <span>{galat}</span>
         </div>
       )}
-      {kunjungan && !bisaPesan && (
+      {kunjungan && kunjungan.status_tagihan !== "belum_ada" && (
         <p className="catatan-tagihan">
           <Ikon nama="info" />
-          Tagihan meja ini sudah dibuat, pesanan baru tidak bisa ditambahkan.
+          {bisaPesan
+            ? "Tagihan meja ini sudah dibuat tetapi belum dibayar. Pesanan tambahan membatalkan tagihan itu; tamu meminta tagihan lagi setelah semua pesanan disajikan."
+            : kunjungan.status_tagihan === "lunas"
+              ? "Tagihan meja ini sudah lunas, pesanan baru tidak bisa ditambahkan."
+              : "Sebagian tagihan meja ini sudah dibayar, pesanan baru tidak bisa ditambahkan."}
         </p>
       )}
 
@@ -246,10 +258,10 @@ export default function HalamanCatatPesanan() {
                       <span>
                         <span className="pesanan-staf__nama">{namaMenuPesanan(i)}</span>
                         {i.catatan && <small>{i.catatan}</small>}
-                        {i.dibatalkan && <small className="pesanan-staf__alasan">Dibatalkan: {i.alasan_batal}</small>}
+                        {i.dibatalkan && <small className="pesanan-staf__alasan">{keteranganBatal(i.dibatalkan_peran, i.alasan_batal)}</small>}
                       </span>
                       <span className="angka">{formatRupiah(i.subtotal)}</span>
-                      {p.status === "diterima" && !i.dibatalkan ? (
+                      {bisaHapus(p) && !i.dibatalkan ? (
                         <button
                           type="button"
                           className="tombol tombol--hantu tombol--ikon"
@@ -264,10 +276,10 @@ export default function HalamanCatatPesanan() {
                     </li>
                   ))}
                 </ul>
-                {p.alasan_batal && <p className="teks-redup">Alasan: {p.alasan_batal}</p>}
+                {p.status === "dibatalkan" && <p className="teks-redup">{keteranganBatal(p.dibatalkan_peran, p.alasan_batal)}</p>}
                 <footer className="pesanan-staf__kaki">
                   <span className="angka">{formatRupiah(p.total)}</span>
-                  {p.status === "diterima" && (
+                  {bisaHapus(p) && (
                     <button type="button" className="tautan tautan--netral" onClick={() => setBatal({ pesanan: p })}>
                       Batalkan pesanan
                     </button>

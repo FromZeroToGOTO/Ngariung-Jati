@@ -12,6 +12,7 @@ import {
   ambilTokenAntrean,
   hapusTokenAntrean,
   rapikanNomorHp,
+  saringNomorHp,
   simpanTokenAntrean,
 } from "../lib/antrean";
 import "./HalamanAntreanPelanggan.css";
@@ -91,7 +92,10 @@ export default function HalamanDaftarAntrean() {
     api
       .get(`/public/queue/${token}`)
       .then(({ data }) => {
-        if (STATUS_AKTIF.includes(data.data.status)) setAntreanAktif({ token, nomor: data.data.nomor });
+        // hadir_sebagian tetap aktif (sama dengan backend: nomor HP belum bisa daftar lagi sampai sisa rombongan datang)
+        if (STATUS_AKTIF.includes(data.data.status)) {
+          setAntreanAktif({ token, nomor: data.data.nomor, sebagianDuduk: data.data.status === "hadir_sebagian" });
+        }
         else hapusTokenAntrean();
       })
       .catch((error) => {
@@ -145,13 +149,14 @@ export default function HalamanDaftarAntrean() {
       samping={<LangkahAntrean />}
       tengah
       foto={FOTO_SAUNG}
+      kembali="/"
     >
       {antreanAktif && (
         <Link className="kartu antrean-aktif muncul" to={`/antrean/${antreanAktif.token}`}>
           <NomorTiket nomor={antreanAktif.nomor} />
           <span className="antrean-aktif__teks">
-            <span>Kamu sudah punya antrean aktif</span>
-            <span className="teks-redup">Lihat status giliranmu</span>
+            <span>{antreanAktif.sebagianDuduk ? "Sebagian rombonganmu sudah duduk" : "Kamu sudah punya antrean aktif"}</span>
+            <span className="teks-redup">{antreanAktif.sebagianDuduk ? "Lihat status antreanmu" : "Lihat status giliranmu"}</span>
           </span>
           <Ikon nama="kanan" />
         </Link>
@@ -172,7 +177,7 @@ export default function HalamanDaftarAntrean() {
       <form className="kartu form-daftar muncul" onSubmit={kirim} noValidate>
         {!tutup && (
           <p className="form-daftar__pengantar">
-            Restoran sedang penuh. Isi data di bawah, lalu pantau giliranmu langsung dari HP.
+            Isi data di bawah untuk masuk waiting list, lalu pantau giliranmu langsung dari HP.
           </p>
         )}
 
@@ -210,9 +215,10 @@ export default function HalamanDaftarAntrean() {
             type="tel"
             inputMode="tel"
             value={nilai.no_hp}
-            onChange={(e) => ubah("no_hp", e.target.value)}
+            onChange={(e) => ubah("no_hp", saringNomorHp(e.target.value))}
             onBlur={periksaSaatKeluar("no_hp")}
-            placeholder="0812 3456 7890"
+            maxLength={16}
+            placeholder="081234567890"
             autoComplete="tel"
             disabled={sedangKirim}
             aria-invalid={Boolean(galat.no_hp)}

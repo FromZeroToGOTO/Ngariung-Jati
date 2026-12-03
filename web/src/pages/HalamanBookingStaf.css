@@ -1,0 +1,156 @@
+/* ================= Booking untuk penerima tamu ================= */
+/* Daftar (.daftar, .baris), pencarian (.cari), dan ringkasan memakai gaya dasbor antrean (HalamanAntrean.css).
+   Aturan yang mengubah gaya itu memakai dua kelas supaya tetap menang, apa pun urutan file CSS dimuat */
+
+/* ---------- Pilih tanggal ---------- */
+.booking-hari {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.booking-hari__label {
+  min-width: 168px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ---------- Saring status + cari ---------- */
+.booking-saring {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.saring {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.saring button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cokelat-teks);
+  background: #fff;
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva);
+}
+
+.saring button:hover {
+  background: var(--naik);
+}
+
+.saring button .angka {
+  font-size: 12px;
+  color: var(--teks-redup);
+}
+
+.saring button[aria-pressed="true"] {
+  color: var(--krem-teks);
+  background: var(--cokelat-tua);
+  border-color: var(--cokelat-tua);
+}
+
+.saring button[aria-pressed="true"] .angka {
+  color: var(--krem-teks-2);
+}
+
+.cari.booking-cari {
+  margin-bottom: 0;
+}
+
+/* ---------- Baris booking ---------- */
+/* Lebar daftar bergantung pada menu samping (lebar/kecil), jadi tata letak baris mengikuti lebar daftar */
+.booking-daftar {
+  container-type: inline-size;
+}
+
+.baris.booking-baris {
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  row-gap: 10px;
+}
+
+.booking-baris__jam {
+  padding-top: 1px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.booking-baris__catatan {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--cokelat-teks);
+  overflow-wrap: anywhere;
+}
+
+.booking-baris__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  align-items: center;
+  gap: 8px;
+}
+
+.booking-baris__aksi .tombol {
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+.booking-baris__aksi .tombol--ikon {
+  width: 40px;
+  padding: 0;
+}
+
+.booking-baris--selesai .booking-baris__jam,
+.booking-baris--selesai .baris__nama {
+  color: var(--teks-redup);
+}
+
+.booking-lebih {
+  margin-top: 12px;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .booking-saring {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cari.booking-cari {
+    flex: 0 1 340px;
+  }
+}
+
+/* Daftar cukup lebar: tombol aksi di kanan, satu baris per booking */
+@container (min-width: 720px) {
+  .baris.booking-baris {
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .booking-baris__aksi {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}

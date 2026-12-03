@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AngkaKartu, Kosong } from "../components/DasborStaf";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
+import UlasanMenuManager from "../components/UlasanMenuManager";
 import { useToast } from "../context/ToastContext";
 import { api, getErrorMessage } from "../lib/api";
 import { formatTanggal, formatWaktuWib, hariIniWib, mundurHari } from "../lib/tanggal";
@@ -11,6 +13,7 @@ import "./HalamanSurvei.css";
 // Survei pelanggan untuk manager (/manager/survei): GET /surveys (daftar + ringkasan, kontrak kelompok I).
 // Ringkasan dihitung dari seluruh periode; filter rating/sentimen/kategori hanya menyaring daftar.
 // Real-time: survei:baru -> toast + ambil ulang, lalu sekali lagi setelah analisis AI (paling lama 10 detik).
+// Dua tab: "Survei tempat" (bawaan) dan "Ulasan menu" (?tab=menu, komponen UlasanMenuManager). Periode dipakai bersama.
 
 const LABEL_SENTIMEN = {
   positif: "Positif",
@@ -238,6 +241,8 @@ function ItemSurvei({ s }) {
 
 export default function HalamanSurvei() {
   const { tampilkan } = useToast();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "menu" ? "menu" : "survei";
   const [periode, setPeriode] = useState(() => rentangPreset(7));
   const [saring, setSaring] = useState({ rating: "", sentimen: "", kategori: "" });
   const [jumlahDimuat, setJumlahDimuat] = useState(PER_MUAT);
@@ -316,126 +321,141 @@ export default function HalamanSurvei() {
         </>
       }
     >
+      <div className="tab-survei" role="tablist" aria-label="Survei tempat dan ulasan menu">
+        <button type="button" role="tab" aria-selected={tab === "survei"} onClick={() => setParams({}, { replace: true })}>
+          Survei tempat
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "menu"} onClick={() => setParams({ tab: "menu" }, { replace: true })}>
+          Ulasan menu
+        </button>
+      </div>
+
       <PilihPeriode periode={periode} onUbah={ubahPeriode} />
 
-      {galat && (
-        <div className="pesan-error dasbor__galat" role="alert">
-          <Ikon nama="peringatan" />
-          <span>{galat}</span>
-          <button type="button" className="tautan" onClick={() => void muat()}>
-            Coba lagi
-          </button>
-        </div>
-      )}
+      {tab === "menu" ? (
+        <UlasanMenuManager periode={periode} />
+      ) : (
+        <>
+          {galat && (
+            <div className="pesan-error dasbor__galat" role="alert">
+              <Ikon nama="peringatan" />
+              <span>{galat}</span>
+              <button type="button" className="tautan" onClick={() => void muat()}>
+                Coba lagi
+              </button>
+            </div>
+          )}
 
-      <div className={"survei-dasbor" + (memuat && data ? " survei-dasbor--memuat" : "")} aria-busy={memuat}>
-        <div className="ringkasan-survei">
-          <AngkaKartu label="Survei masuk" nilai={r?.jumlah} sub="dalam periode ini" />
-          <AngkaKartu label="Rata-rata penilaian" nilai={r ? satuDesimal(r.rata_rata_rating) : null} sub="dari 5 bintang" />
-          {aspekKartu.map(([label, nilai]) => (
-            <AngkaKartu
-              key={label}
-              label={label}
-              nilai={r ? satuDesimal(nilai) : null}
-              sub={nilai !== null && nilai !== undefined && nilai < ASPEK_BURUK ? "perlu perhatian" : "rata-rata aspek"}
-              perhatian={nilai !== null && nilai !== undefined && nilai < ASPEK_BURUK}
-            />
-          ))}
-        </div>
-
-        {data === null ? (
-          <span className="kerangka-muat" style={{ height: 240, borderRadius: 20 }} />
-        ) : r.jumlah === 0 ? (
-          <Kosong judul="Belum ada survei pada periode ini">Survei muncul di sini setelah pelanggan membayar dan mengisi penilaian</Kosong>
-        ) : (
-          <div className="grafik-survei-grid">
-            <KartuDistribusi ringkasan={r} />
-            <KartuSentimen ringkasan={r} />
-            <KartuKategori ringkasan={r} />
-          </div>
-        )}
-
-        {data && r.jumlah > 0 && (
-          <section className="daftar-survei-bagian" aria-labelledby="judul-daftar-survei">
-            <div className="bagian__kepala">
-              <h2 id="judul-daftar-survei">
-                Semua survei <span className="bagian__hitung">{data.meta.total}</span>
-              </h2>
-              <p className="teks-redup">Terbaru di atas, tanpa nama dan nomor HP</p>
+          <div className={"survei-dasbor" + (memuat && data ? " survei-dasbor--memuat" : "")} aria-busy={memuat}>
+            <div className="ringkasan-survei">
+              <AngkaKartu label="Survei masuk" nilai={r?.jumlah} sub="dalam periode ini" />
+              <AngkaKartu label="Rata-rata penilaian" nilai={r ? satuDesimal(r.rata_rata_rating) : null} sub="dari 5 bintang" />
+              {aspekKartu.map(([label, nilai]) => (
+                <AngkaKartu
+                  key={label}
+                  label={label}
+                  nilai={r ? satuDesimal(nilai) : null}
+                  sub={nilai !== null && nilai !== undefined && nilai < ASPEK_BURUK ? "perlu perhatian" : "rata-rata aspek"}
+                  perhatian={nilai !== null && nilai !== undefined && nilai < ASPEK_BURUK}
+                />
+              ))}
             </div>
 
-            <div className="saring-survei" role="group" aria-label="Saring daftar survei">
-              <div className="isian-kecil">
-                <label htmlFor={idRating}>Bintang</label>
-                <select id={idRating} value={saring.rating} onChange={(e) => ubahSaring("rating", e.target.value)}>
-                  <option value="">Semua</option>
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>
-                      {n} bintang
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="isian-kecil">
-                <label htmlFor={idSentimen}>Sentimen</label>
-                <select id={idSentimen} value={saring.sentimen} onChange={(e) => ubahSaring("sentimen", e.target.value)}>
-                  <option value="">Semua</option>
-                  {Object.entries(LABEL_SENTIMEN).map(([kunci, label]) => (
-                    <option key={kunci} value={kunci}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="isian-kecil">
-                <label htmlFor={idKategori}>Topik</label>
-                <select id={idKategori} value={saring.kategori} onChange={(e) => ubahSaring("kategori", e.target.value)}>
-                  <option value="">Semua</option>
-                  {Object.entries(LABEL_KATEGORI).map(([kunci, label]) => (
-                    <option key={kunci} value={kunci}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {adaSaring && (
-                <button
-                  type="button"
-                  className="tautan"
-                  onClick={() => {
-                    setSaring({ rating: "", sentimen: "", kategori: "" });
-                    setJumlahDimuat(PER_MUAT);
-                  }}
-                >
-                  Hapus saringan
-                </button>
-              )}
-            </div>
-
-            {data.items.length === 0 ? (
-              <Kosong judul="Tidak ada survei yang cocok dengan saringan" />
+            {data === null ? (
+              <span className="kerangka-muat" style={{ height: 240, borderRadius: 20 }} />
+            ) : r.jumlah === 0 ? (
+              <Kosong judul="Belum ada survei pada periode ini">Survei muncul di sini setelah pelanggan membayar dan mengisi penilaian</Kosong>
             ) : (
-              <ul className="daftar-survei">
-                {data.items.map((s) => (
-                  <ItemSurvei key={s.id} s={s} />
-                ))}
-              </ul>
+              <div className="grafik-survei-grid">
+                <KartuDistribusi ringkasan={r} />
+                <KartuSentimen ringkasan={r} />
+                <KartuKategori ringkasan={r} />
+              </div>
             )}
 
-            {data.items.length < data.meta.total &&
-              (data.items.length < MAKS_DIMUAT ? (
-                <button type="button" className="tombol tombol--garis daftar-survei__lagi" onClick={() => setJumlahDimuat((n) => n + PER_MUAT)} disabled={memuat}>
-                  {memuat && <span className="spinner" aria-hidden="true" />}
-                  Muat lebih banyak
-                </button>
-              ) : (
-                <p className="teks-redup daftar-survei__lagi">
-                  Menampilkan {MAKS_DIMUAT} survei terbaru. Persempit periode atau saringan untuk melihat yang lain.
-                </p>
-              ))}
-          </section>
-        )}
-      </div>
+            {data && r.jumlah > 0 && (
+              <section className="daftar-survei-bagian" aria-labelledby="judul-daftar-survei">
+                <div className="bagian__kepala">
+                  <h2 id="judul-daftar-survei">
+                    Semua survei <span className="bagian__hitung">{data.meta.total}</span>
+                  </h2>
+                  <p className="teks-redup">Terbaru di atas, tanpa nama dan nomor HP</p>
+                </div>
+
+                <div className="saring-survei" role="group" aria-label="Saring daftar survei">
+                  <div className="isian-kecil">
+                    <label htmlFor={idRating}>Bintang</label>
+                    <select id={idRating} value={saring.rating} onChange={(e) => ubahSaring("rating", e.target.value)}>
+                      <option value="">Semua</option>
+                      {[5, 4, 3, 2, 1].map((n) => (
+                        <option key={n} value={n}>
+                          {n} bintang
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="isian-kecil">
+                    <label htmlFor={idSentimen}>Sentimen</label>
+                    <select id={idSentimen} value={saring.sentimen} onChange={(e) => ubahSaring("sentimen", e.target.value)}>
+                      <option value="">Semua</option>
+                      {Object.entries(LABEL_SENTIMEN).map(([kunci, label]) => (
+                        <option key={kunci} value={kunci}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="isian-kecil">
+                    <label htmlFor={idKategori}>Topik</label>
+                    <select id={idKategori} value={saring.kategori} onChange={(e) => ubahSaring("kategori", e.target.value)}>
+                      <option value="">Semua</option>
+                      {Object.entries(LABEL_KATEGORI).map(([kunci, label]) => (
+                        <option key={kunci} value={kunci}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {adaSaring && (
+                    <button
+                      type="button"
+                      className="tautan"
+                      onClick={() => {
+                        setSaring({ rating: "", sentimen: "", kategori: "" });
+                        setJumlahDimuat(PER_MUAT);
+                      }}
+                    >
+                      Hapus saringan
+                    </button>
+                  )}
+                </div>
+
+                {data.items.length === 0 ? (
+                  <Kosong judul="Tidak ada survei yang cocok dengan saringan" />
+                ) : (
+                  <ul className="daftar-survei">
+                    {data.items.map((s) => (
+                      <ItemSurvei key={s.id} s={s} />
+                    ))}
+                  </ul>
+                )}
+
+                {data.items.length < data.meta.total &&
+                  (data.items.length < MAKS_DIMUAT ? (
+                    <button type="button" className="tombol tombol--garis daftar-survei__lagi" onClick={() => setJumlahDimuat((n) => n + PER_MUAT)} disabled={memuat}>
+                      {memuat && <span className="spinner" aria-hidden="true" />}
+                      Muat lebih banyak
+                    </button>
+                  ) : (
+                    <p className="teks-redup daftar-survei__lagi">
+                      Menampilkan {MAKS_DIMUAT} survei terbaru. Persempit periode atau saringan untuk melihat yang lain.
+                    </p>
+                  ))}
+              </section>
+            )}
+          </div>
+        </>
+      )}
     </KerangkaStaf>
   );
 }

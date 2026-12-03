@@ -1,0 +1,89 @@
+/* ================= Halaman pelanggan: booking tempat ================= */
+/* Tiket, tahap, aksi, dan keadaan kosong memakai gaya halaman antrean (HalamanAntreanPelanggan.css) */
+
+.booking-pengantar__judul {
+  font-family: var(--huruf-judul);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.booking-pengantar {
+  margin: 6px 0 20px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+
+.booking-lain {
+  font-size: 14px;
+  text-align: center;
+}
+
+.booking-lain .tautan {
+  min-height: 32px;
+}
+
+/* Baru saja tercatat */
+.booking-berhasil {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  font-size: 14px;
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+  border-radius: var(--r-kontrol);
+}
+
+.booking-berhasil svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Kode booking di tiket: lebih panjang dari nomor antrean, jadi sedikit lebih kecil.
+   Dua kelas supaya tetap menang dari ukuran .tiket__nomor, apa pun urutan file CSS dimuat */
+.tiket__nomor.tiket__nomor--kode {
+  font-size: 44px;
+  letter-spacing: 0.02em;
+}
+
+.tiket--booking.tiket--dibatalkan .tiket__nomor,
+.tiket--booking.tiket--batal_otomatis .tiket__nomor {
+  color: var(--teks-redup);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.booking-waktu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.booking-waktu svg {
+  flex: none;
+  color: var(--oranye);
+}
+
+.booking-waktu__tanggal {
+  font-weight: 600;
+}
+
+.booking-waktu__jam {
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+
+.booking-catatan {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .tiket__nomor.tiket__nomor--kode {
+    font-size: 56px;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import fotoWarung from "../assets/foto/login-warung.webp";
 import fotoWarungKecil from "../assets/foto/login-warung-768.webp";
 import Ikon from "../components/Ikon";
@@ -11,6 +11,15 @@ import "./HalamanLogin.css";
 
 // Halaman login staf, mengikuti desain Sumping.ai (paket aset login: reference/login.html).
 
+/**
+ * Halaman staf yang tadi dibuka sebelum diarahkan ke login (RuteStaf mengisi state.dari). Hanya alamat di aplikasi
+ * ini; peran yang tidak berhak tetap dialihkan RuteStaf ke halaman miliknya.
+ */
+const tujuanSetelahLogin = (dari) =>
+  typeof dari === "string" && dari.startsWith("/") && !dari.startsWith("//") && !dari.startsWith("/login")
+    ? dari
+    : null;
+
 // Saat 400, backend mengirim errors: [{ field: 'username', message: '...' }, ...]
 function ambilErrorPerField(error) {
   const errors = error?.response?.data?.errors;
@@ -21,6 +30,7 @@ function ambilErrorPerField(error) {
 export default function HalamanLogin() {
   const { login, user, status, cekSesi } = useAuth();
   const navigate = useNavigate();
+  const dari = tujuanSetelahLogin(useLocation().state?.dari);
 
   const [form, setForm] = useState({ username: "", password: "" });
   const [ingat, setIngat] = useState(true);
@@ -35,12 +45,12 @@ export default function HalamanLogin() {
     if (status === "belum-dicek") cekSesi();
   }, [status, cekSesi]);
 
-  // Begitu status "masuk" (login sukses / token masih valid) → ke halaman sesuai peran
+  // Begitu status "masuk" (login sukses / token masih valid) → kembali ke halaman tujuan, atau halaman sesuai peran
   useEffect(() => {
     if (status === "masuk" && user) {
-      navigate(halamanAwal(user.peran), { replace: true });
+      navigate(dari ?? halamanAwal(user.peran), { replace: true });
     }
-  }, [status, user, navigate]);
+  }, [status, user, navigate, dari]);
 
   useEffect(() => {
     const judulLama = document.title;

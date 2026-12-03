@@ -7,19 +7,20 @@ import KerangkaStaf from "../components/KerangkaStaf";
 import { useToast } from "../context/ToastContext";
 import { formatJamWib } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
+import { BATAS_LUNAS_LAMA_MENIT, menitSejakLunas } from "../lib/tagihan";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanMeja.css";
 
 // Denah meja penerima tamu (FR-TBL-01..06): GET /tables + GET /sessions/active.
 // Aksi: dudukkan tamu langsung (POST /sessions lewat DialogDudukkan), selesaikan kunjungan
-// (PATCH /sessions/:id/finish), tandai sudah bersih (PATCH /tables/:id/status).
+// (PATCH /sessions/:id/finish, meja langsung kosong), tandai sudah bersih (PATCH /tables/:id/status, hanya untuk meja
+// lama yang masih tercatat perlu dibersihkan).
 // Real-time: meja:berubah (dikirim saat duduk, selesai, dan dibersihkan) -> data diambil ulang.
 
 const SARING = [
   { nilai: "semua", label: "Semua" },
   { nilai: "kosong", label: "Kosong" },
   { nilai: "terisi", label: "Terisi" },
-  { nilai: "perlu_dibersihkan", label: "Perlu dibersihkan" },
 ];
 
 const LABEL_AREA = { indoor: "Indoor", saung: "Saung" };
@@ -29,7 +30,8 @@ const LABEL_TAGIHAN = { belum_ada: "Belum dibuat", belum_lunas: "Belum lunas", l
 
 /** Menit sejak duduk, dihitung di browser supaya tetap berjalan di antara pengambilan data */
 const menitSejak = (waktu, sekarang) => Math.max(0, Math.floor((sekarang - new Date(waktu).getTime()) / 60_000));
-const formatDurasi = (menit) => (menit < 60 ? `${menit} mnt` : `${Math.floor(menit / 60)} j ${menit % 60} mnt`);
+// Selalu dalam menit, sama dengan halaman Kasir
+const formatDurasi = (menit) => `${menit} mnt`;
 
 export default function HalamanMeja() {
   const { tampilkan } = useToast();
@@ -125,15 +127,10 @@ export default function HalamanMeja() {
         </div>
       )}
 
-      <section className="ringkasan" aria-label="Ringkasan meja">
+      {/* Tanpa kotak "Perlu dibersihkan": sejak 30 Nov meja langsung kosong setelah kunjungan selesai */}
+      <section className="ringkasan ringkasan--dua" aria-label="Ringkasan meja">
         <AngkaKartu label="Kosong" nilai={ringkasan?.kosong} sub={`dari ${ringkasan?.total ?? 0} meja`} />
         <AngkaKartu label="Terisi" nilai={ringkasan?.terisi} sub={`${orangDuduk} orang duduk`} />
-        <AngkaKartu
-          label="Perlu dibersihkan"
-          nilai={ringkasan?.perlu_dibersihkan}
-          sub="meja"
-          perhatian={(ringkasan?.perlu_dibersihkan ?? 0) > 0}
-        />
       </section>
 
       <div className="saring" role="group" aria-label="Tampilkan meja">
@@ -214,7 +211,7 @@ export default function HalamanMeja() {
           sekarang={sekarang}
           onTutup={() => setIdKunjunganDibuka(null)}
           onSelesai={(namaMeja) => {
-            tampilkan(`Kunjungan ${namaMeja} selesai, meja perlu dibersihkan`);
+            tampilkan(`Meja ${namaMeja} sudah kosong`);
             setIdKunjunganDibuka(null);
             void muat();
           }}
@@ -228,6 +225,7 @@ function KartuMeja({ meja, kunjungan, nomorUtama, sekarang, sibuk, onKetuk }) {
   let keadaan;
   let aksi;
   let durasi = null;
+  let menitLunas = null;
   if (meja.status === "kosong") {
     keadaan = "Kosong";
     aksi = "dudukkan tamu";
@@ -240,19 +238,26 @@ function KartuMeja({ meja, kunjungan, nomorUtama, sekarang, sibuk, onKetuk }) {
   } else if (kunjungan) {
     keadaan = `${kunjungan.jumlah_orang} orang`;
     durasi = formatDurasi(menitSejak(kunjungan.waktu_duduk, sekarang));
+    menitLunas = menitSejakLunas(kunjungan.waktu_lunas, sekarang);
     aksi = "lihat kunjungan";
   } else {
     keadaan = "Terisi";
     aksi = "lihat kunjungan";
   }
 
+  // Sudah lunas lama tetapi belum diselesaikan: pengingat supaya meja tidak tertahan "terisi"
+  const lunasLama = menitLunas !== null && menitLunas >= BATAS_LUNAS_LAMA_MENIT;
+  const teksLunas = menitLunas === null ? null : lunasLama ? `Lunas ${menitLunas} mnt lalu` : "Lunas";
+
   return (
     <button
       type="button"
-      className={`kartu-meja kartu-meja--${meja.status}` + (nomorUtama ? " kartu-meja--gabung" : "")}
+      className={
+        `kartu-meja kartu-meja--${meja.status}` + (nomorUtama ? " kartu-meja--gabung" : "") + (lunasLama ? " kartu-meja--lunas-lama" : "")
+      }
       onClick={onKetuk}
       disabled={sibuk}
-      aria-label={`${meja.nomor}, ${meja.kapasitas} kursi, ${keadaan}${durasi ? `, duduk ${durasi}` : ""}. Ketuk untuk ${aksi}`}
+      aria-label={`${meja.nomor}, ${meja.kapasitas} kursi, ${keadaan}${durasi ? `, duduk ${durasi}` : ""}${teksLunas ? `, ${teksLunas}` : ""}. Ketuk untuk ${aksi}`}
     >
       <span className="kartu-meja__atas">
         <span className="kartu-meja__nomor">{meja.nomor}</span>
@@ -271,6 +276,9 @@ function KartuMeja({ meja, kunjungan, nomorUtama, sekarang, sibuk, onKetuk }) {
           {durasi}
         </span>
       )}
+      {teksLunas && (
+        <span className={lunasLama ? "kartu-meja__petunjuk angka" : "kartu-meja__lunas"}>{teksLunas}</span>
+      )}
       {meja.status === "perlu_dibersihkan" && !sibuk && <span className="kartu-meja__petunjuk">Ketuk jika sudah bersih</span>}
     </button>
   );
@@ -281,6 +289,7 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
   const [galat, setGalat] = useState("");
   const namaMeja = kunjungan.meja.map((m) => m.nomor).join(" + ");
   const perluLunas = kunjungan.jumlah_pesanan > 0 && kunjungan.status_tagihan !== "lunas";
+  const menitLunas = menitSejakLunas(kunjungan.waktu_lunas, sekarang);
 
   async function selesaikan() {
     setSedangKirim(true);
@@ -311,7 +320,7 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
             disabled={sedangKirim}
           >
             {sedangKirim && <span className="spinner" aria-hidden="true" />}
-            {sedangKirim ? "Menyimpan" : "Selesaikan"}
+            {sedangKirim ? "Menyimpan" : "Kosongkan meja"}
           </button>
         </div>
       }
@@ -326,11 +335,17 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
           <dd className="angka">{kunjungan.jumlah_pesanan}</dd>
         </div>
         <div>
+          {/* Tamu memasukkan PIN ini setelah scan QR meja untuk memesan dari HP (K3) */}
+          <dt>PIN meja</dt>
+          <dd className="angka">{kunjungan.pin}</dd>
+        </div>
+        <div>
           <dt>Tagihan</dt>
           <dd>
             <span className={`tag tag--tagihan-${kunjungan.status_tagihan}`}>
               {LABEL_TAGIHAN[kunjungan.status_tagihan] ?? kunjungan.status_tagihan}
             </span>
+            {menitLunas !== null && <span className="teks-redup angka"> {menitLunas} mnt lalu</span>}
           </dd>
         </div>
       </dl>
@@ -339,8 +354,8 @@ function DialogKunjungan({ kunjungan, sekarang, onTutup, onSelesai }) {
         <Ikon nama={perluLunas ? "peringatan" : "info"} />
         <span>
           {perluLunas
-            ? "Ada pesanan yang belum lunas. Kunjungan baru bisa diselesaikan setelah tagihan dibayar di kasir."
-            : "Setelah diselesaikan, semua mejanya ditandai perlu dibersihkan dan link pesanan tamu tidak bisa dipakai memesan lagi."}
+            ? "Ada pesanan yang belum lunas. Meja baru bisa dikosongkan setelah tagihan dibayar."
+            : "Tekan setelah tamu pergi. Semua mejanya langsung kosong dan bisa dipakai tamu berikutnya, dan link pesanan tamu tidak bisa dipakai memesan lagi."}
         </span>
       </p>
 

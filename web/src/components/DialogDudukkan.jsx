@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatRupiah } from "../lib/antrean";
 import { api, getErrorMessage } from "../lib/api";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
+import InputAngka from "./InputAngka";
 import "./DialogDudukkan.css";
 
 const MAKS_MEJA = 4; // POST /sessions: 1-4 meja, meja pertama = meja utama
@@ -14,15 +16,21 @@ const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1)
  *
  * - `antrean` diisi: antrean yang hadir (queue_entry_id ikut dikirim).
  *   sebagian = true: hanya sebagian rombongan yang datang dulu (jumlah < yang didaftarkan -> hadir_sebagian).
- * - `antrean` kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
+ * - `booking` diisi: tamu booking yang datang dan mejanya ada (booking_id ikut dikirim, booking jadi hadir).
+ * - keduanya kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
  *   `mejaAwal` = meja yang diketuk di denah; dipilih lebih dulu menggantikan saran (sekali saat dibuka).
- * onSelesai(namaMeja) dipanggil setelah berhasil, mis. "M05 + M06".
+ * Antrean dengan pre-order: pilihan "kirim pre-order ke dapur" (bawaan aktif) -> POST /orders/:id/confirm
+ * setelah duduk. Gagal (mis. menu habis) tidak membatalkan duduknya; waiters bisa mengirim dari halamannya.
+ * onSelesai(namaMeja, preOrder) dipanggil setelah berhasil, mis. "M05 + M06". preOrder = null (tidak ada),
+ * { terkirim: true }, { galat: "pesan" }, atau { menunggu: true } (belum dikirim).
+ * Setelah duduk, dialog menampilkan PIN meja (K3) untuk disampaikan ke tamu; onSelesai dipanggil saat ditutup.
  */
-export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
+export default function DialogDudukkan({ antrean = null, booking = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
   const maksOrang = sebagian ? antrean.jumlah_orang - 1 : 30;
   const [jumlah, setJumlah] = useState(() => {
     if (sebagian) return Math.max(1, antrean.jumlah_orang - 1);
     if (antrean) return antrean.jumlah_orang;
+    if (booking) return booking.jumlah_orang;
     return Math.min(mejaAwal?.kapasitas ?? 4, maksOrang);
   });
   const [saran, setSaran] = useState(null);
@@ -30,6 +38,8 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
   const [dipilih, setDipilih] = useState([]);
   const [galat, setGalat] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
+  const [kirimPreOrder, setKirimPreOrder] = useState(true);
+  const [hasil, setHasil] = useState(null); // { pin, namaMeja, infoPreOrder } setelah tamu duduk
   const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
 
   // Saran meja + daftar meja kosong, diambil ulang setiap jumlah orang berubah
@@ -82,17 +92,65 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
   async function dudukkan() {
     setSedangKirim(true);
     setGalat("");
+    let preOrder;
+    let pin;
     try {
-      await api.post("/sessions", {
+      const { data } = await api.post("/sessions", {
         table_ids: dipilih,
         jumlah_orang: jumlah,
         ...(antrean && { queue_entry_id: antrean.id }),
+        ...(booking && { booking_id: booking.id }),
       });
-      onSelesai(namaMeja);
+      preOrder = data.data.pre_order;
+      pin = data.data.pin;
     } catch (error) {
       setGalat(getErrorMessage(error));
       setSedangKirim(false);
+      return;
     }
+
+    // Tamu sudah duduk. Pre-order dikirim kalau dipilih; gagal tidak membatalkan duduknya
+    let infoPreOrder = null;
+    if (preOrder && antrean?.pre_order && kirimPreOrder) {
+      try {
+        await api.post(`/orders/${preOrder.id}/confirm`);
+        infoPreOrder = { terkirim: true };
+      } catch (error) {
+        infoPreOrder = { galat: getErrorMessage(error) };
+      }
+    } else if (preOrder) {
+      infoPreOrder = { menunggu: true };
+    }
+    // Tampilkan PIN dulu supaya sempat dibacakan ke tamu; onSelesai saat dialog ditutup
+    setHasil({ pin, namaMeja, infoPreOrder });
+  }
+
+  if (hasil) {
+    const selesai = () => onSelesai(hasil.namaMeja, hasil.infoPreOrder);
+    return (
+      <Dialog
+        judul="Tamu sudah duduk"
+        keterangan={`Meja ${hasil.namaMeja}`}
+        onTutup={selesai}
+        lebar="480px"
+        kaki={
+          <button type="button" className="tombol tombol--utama tombol--besar tombol--penuh" onClick={selesai} autoFocus>
+            Selesai
+          </button>
+        }
+      >
+        <div className="hasil-dudukkan">
+          <p className="hasil-dudukkan__label">PIN meja untuk tamu</p>
+          <p className="hasil-dudukkan__pin" aria-label={`PIN ${hasil.pin.split("").join(" ")}`}>
+            {hasil.pin}
+          </p>
+          <p className="teks-redup">
+            Sampaikan PIN ini ke tamu. Setelah scan QR di meja, tamu memasukkan PIN untuk memesan dari HP. PIN juga tampil
+            di kartu meja dan di halaman waiters.
+          </p>
+        </div>
+      </Dialog>
+    );
   }
 
   const idSaran = saran?.meja.map((m) => m.id) ?? [];
@@ -105,9 +163,19 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
 
   return (
     <Dialog
-      judul={antrean ? `${sebagian ? "Hadir sebagian" : "Dudukkan"} ${antrean.nomor}` : "Dudukkan tamu"}
+      judul={
+        antrean
+          ? `${sebagian ? "Hadir sebagian" : "Dudukkan"} ${antrean.nomor}`
+          : booking
+            ? `Dudukkan ${booking.kode}`
+            : "Dudukkan tamu"
+      }
       keterangan={
-        antrean ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang` : "Tamu langsung duduk, tanpa antrean"
+        antrean
+          ? `${antrean.nama} · didaftarkan ${antrean.jumlah_orang} orang`
+          : booking
+            ? `${booking.nama} · booking ${booking.jumlah_orang} orang, pukul ${booking.jam.replace(":", ".")}`
+            : "Tamu langsung duduk, tanpa antrean"
       }
       onTutup={onTutup}
       lebar="640px"
@@ -156,7 +224,10 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
           >
             <Ikon nama="kurang" />
           </button>
-          <output aria-live="polite">{jumlah} orang</output>
+          <span className="stepper__isi">
+            <InputAngka nilai={jumlah} min={1} maks={maksOrang} onUbah={setJumlah} label="Jumlah orang, ketik angkanya" />
+            <span aria-hidden="true">orang</span>
+          </span>
           <button
             type="button"
             className="tombol tombol--garis"
@@ -169,10 +240,22 @@ export default function DialogDudukkan({ antrean = null, mejaAwal = null, sebagi
         </div>
       </div>
 
+      {antrean?.pre_order && (
+        <label className="dudukkan__pre-order">
+          <input type="checkbox" checked={kirimPreOrder} onChange={(e) => setKirimPreOrder(e.target.checked)} />
+          <span>
+            <strong>Kirim pre-order ke dapur setelah duduk</strong>
+            <small className="angka">
+              {antrean.pre_order.jumlah_item} item · {formatRupiah(antrean.pre_order.total)} · dipesan tamu saat antre
+            </small>
+          </span>
+        </label>
+      )}
+
       {saran && (
         <div className="dudukkan__saran">
           {saran.tipe === "waiting_list" ? (
-            <p>Belum ada meja kosong yang muat. Pilih meja manual atau tunggu meja dibersihkan.</p>
+            <p>Belum ada meja kosong yang muat. Pilih meja manual atau tunggu ada meja yang dikosongkan.</p>
           ) : (
             <>
               <p>

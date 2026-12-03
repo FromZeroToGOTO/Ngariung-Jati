@@ -69,7 +69,7 @@ before(async () => {
 
   const akun = await db('users')
     .insert(
-      ['penerima_tamu', 'waiters', 'manager'].map((peran) => ({
+      ['penerima_tamu', 'waiters', 'dapur', 'manager'].map((peran) => ({
         nama: `ST ${peran}`,
         username: `st_${peran}`,
         password_hash: 'x',
@@ -140,11 +140,15 @@ const buatBooking = async (ubahan = {}) => {
 
 // ===== Akses =====
 
-test('akses: tanpa login 401, waiters 403 untuk /queue dan /sessions, manager boleh', async () => {
+test('akses: tanpa login 401, waiters boleh /queue, /sessions, dan saran meja, dapur 403, manager boleh', async () => {
   assert.equal((await request(app).get('/api/v1/queue')).status, 401);
-  assert.equal((await sebagai('waiters').get('/queue')).status, 403);
-  assert.equal((await sebagai('waiters').post('/sessions', { table_ids: [1], jumlah_orang: 2 })).status, 403);
-  assert.equal((await sebagai('waiters').get('/tables/suggest?jumlah_orang=2')).status, 403);
+  assert.equal((await sebagai('waiters').get('/queue')).status, 200, 'waiters ikut mengurus antrean (30 Nov)');
+  assert.equal((await sebagai('dapur').get('/queue')).status, 403);
+  // Waiters ikut mendudukkan tamu (30 Nov): lolos hak akses, lalu 400 karena body kosong
+  assert.equal((await sebagai('waiters').post('/sessions', {})).status, 400);
+  assert.equal((await sebagai('dapur').post('/sessions', { table_ids: [1], jumlah_orang: 2 })).status, 403);
+  assert.equal((await sebagai('waiters').get('/tables/suggest?jumlah_orang=2')).status, 200);
+  assert.equal((await sebagai('dapur').get('/tables/suggest?jumlah_orang=2')).status, 403);
   assert.equal((await sebagai('waiters').get('/tables')).status, 200);
   assert.equal((await sebagai('manager').get('/queue')).status, 200);
 });
@@ -359,6 +363,9 @@ test('hadir: POST /sessions -> antrean duduk, meja terisi, GET /tables menunjukk
   assert.deepEqual(res.body.data.meja, [{ id: meja.UJ01, nomor: 'UJ01' }]);
   assert.equal(res.body.data.status, 'aktif');
   assert.equal(res.body.data.link_kunjungan, `/kunjungan/${res.body.data.token}`);
+  // PIN kunjungan untuk disampaikan penerima tamu (dipakai HP yang scan QR meja)
+  assert.match(res.body.data.pin, /^\d{4}$/);
+  assert.equal(res.body.data.pin, (await db('dining_sessions').where({ id: res.body.data.id }).first('pin')).pin);
 
   const antrean = await db('queue_entries').where({ id: a.id }).first();
   assert.equal(antrean.status, 'duduk');

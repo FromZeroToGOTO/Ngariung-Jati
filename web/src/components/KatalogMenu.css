@@ -144,10 +144,36 @@
 /* ---------- Satu baris menu ---------- */
 .item-menu {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   align-items: start;
   padding: 14px 16px;
+}
+
+/* Foto menu: kotak 64px (HP) / 76px (laptop), sudut membulat, latar krem selagi dimuat */
+.item-menu__foto {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--naik);
+  border: 1px solid var(--garis);
+  border-radius: 12px;
+}
+
+/* Belum ada foto: huruf pertama nama menu di kotak krem, supaya baris tetap rata */
+.item-menu__foto--kosong {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--sp-icon);
+  user-select: none;
+}
+
+.item-menu--habis .item-menu__foto {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
 .item-menu + .item-menu {
@@ -209,7 +235,7 @@
 
 /* Baris tambahan selebar kartu (mis. sakelar per ukuran di halaman staf) */
 .item-menu__bawah {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1; /* mulai sejajar nama menu, tidak di bawah foto */
   margin-top: -4px;
 }
 
@@ -255,4 +281,17 @@
   .item-menu {
     padding: 16px 20px;
   }
+
+  .item-menu__foto {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+/* Catatan pajak di atas daftar menu (30 Nov) */
+.daftar-menu__pajak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
 }

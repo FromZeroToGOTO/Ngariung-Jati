@@ -87,6 +87,13 @@ class Settings:
     # Survei
     survey_results_path: Path
 
+    # Menu terkini dari backend (GET /public/menu + GET /public/info). "http" = baca backend dengan cache dan cadangan
+    # menu.csv; "csv" = hanya menu.csv (tes, evaluasi, pengembangan offline). Bawaan mengikuti LIVE_STATUS_MODE.
+    menu_source_mode: str = "csv"
+    public_menu_path: str = "/api/v1/public/menu"
+    public_info_path: str = "/api/v1/public/info"
+    menu_cache_seconds: float = 30.0
+
     # ---- path turunan -------------------------------------------------
     @property
     def data_dir(self) -> Path:
@@ -187,6 +194,10 @@ def load_settings(env: Optional[Mapping[str, str]] = None, *, load_dotenv_file: 
     if live_mode not in ("http", "mock"):
         raise ConfigError("LIVE_STATUS_MODE harus 'http' atau 'mock'")
 
+    menu_mode = get("MENU_SOURCE_MODE", "http" if live_mode == "http" else "csv").lower()
+    if menu_mode not in ("http", "csv"):
+        raise ConfigError("MENU_SOURCE_MODE harus 'http' atau 'csv'")
+
     tool_mode = get("ASSISTANT_TOOL_MODE", "planned").lower()
     if tool_mode not in ("planned", "llm"):
         raise ConfigError("ASSISTANT_TOOL_MODE harus 'planned' atau 'llm'")
@@ -235,6 +246,10 @@ def load_settings(env: Optional[Mapping[str, str]] = None, *, load_dotenv_file: 
         restaurant_whatsapp=get("RESTAURANT_WHATSAPP", "081-38-935-935"),
         restaurant_instagram=get("RESTAURANT_INSTAGRAM", "@warungpengkolanjati2"),
         survey_results_path=Path(survey_path) if survey_path else home / "data" / "survey" / "survey_classified.csv",
+        menu_source_mode=menu_mode,
+        public_menu_path=get("PUBLIC_MENU_PATH", "/api/v1/public/menu"),
+        public_info_path=get("PUBLIC_INFO_PATH", "/api/v1/public/info"),
+        menu_cache_seconds=_num(get("MENU_CACHE_SECONDS"), 30.0),
     )
 
 

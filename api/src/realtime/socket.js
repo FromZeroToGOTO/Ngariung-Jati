@@ -3,8 +3,9 @@
  *
  * STAF (wajib login): sambung dengan tiket login, lalu OTOMATIS dimasukkan ke room sesuai peran.
  *   const socket = io({ auth: { token } })
- *   penerima_tamu -> reception, waiters -> waiters, dapur -> kitchen, kasir -> cashier,
+ *   penerima_tamu -> reception, waiters -> waiters + reception, dapur -> kitchen, kasir -> cashier,
  *   manager -> semua room staf + manager.
+ *   Waiters ikut reception sejak 30 Nov karena juga membuka halaman Antrean, Meja, dan Booking.
  *   Tiket tidak sah -> sambungan ditolak "Sesi login berakhir, silakan login kembali".
  *   Sambungan diputus saat tiket kedaluwarsa (12 jam).
  *
@@ -30,6 +31,14 @@ export const ROOM_STAF = {
 /** Room khusus manager (mis. survei:baru). Manager juga ikut di semua room staf */
 export const ROOM_MANAGER = 'manager';
 const ROOM_SEMUA_MANAGER = [...Object.values(ROOM_STAF), ROOM_MANAGER];
+/** Room yang dimasuki tiap peran. emitTo ke beberapa room dikirim sekali, jadi tidak ada kabar dobel */
+const ROOM_PER_PERAN = {
+  penerima_tamu: [ROOM_STAF.penerima_tamu],
+  waiters: [ROOM_STAF.waiters, ROOM_STAF.penerima_tamu],
+  dapur: [ROOM_STAF.dapur],
+  kasir: [ROOM_STAF.kasir],
+  manager: ROOM_SEMUA_MANAGER,
+};
 
 /** Room pelanggan (nama memakai id internal, bukan token) */
 export const ROOM_MENU = 'menu';
@@ -77,7 +86,7 @@ const periksaSambungan = async (socket, next) => {
 /** Staf: masuk room sesuai peran, dan diputus saat tiket kedaluwarsa */
 const pasangStaf = (socket) => {
   const { user, kedaluwarsa } = socket.data;
-  socket.join(user.peran === 'manager' ? ROOM_SEMUA_MANAGER : [ROOM_STAF[user.peran]]);
+  socket.join(ROOM_PER_PERAN[user.peran]);
 
   // Putus saat tiket kedaluwarsa. Kalau masa tiket sangat panjang, timer dipasang ulang bertahap
   let pemutus;

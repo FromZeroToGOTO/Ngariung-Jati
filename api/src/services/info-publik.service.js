@@ -28,6 +28,8 @@ export const bacaInfoPublik = async () => {
     wa: pengaturan['restoran.wa_outlet'],
     alamat: INFO_RESTORAN.alamat,
     fasilitas: [...INFO_RESTORAN.fasilitas],
+    // Tarif pajak tagihan (persen, ditambahkan di atas harga menu): catatan di menu dan pratinjau pembagian tagihan
+    pajak_persen: Number(pengaturan['tagihan.pajak_persen'] ?? 0),
     booking: {
       hari: HARI_BOOKING,
       min_jam_sebelum: Number(pengaturan['booking.min_jam_sebelum']),

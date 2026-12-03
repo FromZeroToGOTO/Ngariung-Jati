@@ -1,0 +1,114 @@
+/* ================= Tab "Ulasan menu" di halaman Survei (manager) =================
+   Kartu, bilah sentimen, chip, dan daftar memakai gaya HalamanSurvei.css; di sini hanya tambahannya. */
+
+/* Tab Survei tempat | Ulasan menu (gaya sama dengan tab waiters, lebar dibatasi di layar besar) */
+.tab-survei {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  max-width: 420px;
+  margin-bottom: 20px;
+  padding: 4px;
+  background: var(--naik);
+  border-radius: 999px;
+}
+.tab-survei button {
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+.tab-survei button[aria-selected="true"] {
+  color: var(--cokelat-tua);
+  background: var(--krem-kartu);
+  box-shadow: var(--bayang-kecil);
+}
+
+.ulasan-menu-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .ulasan-menu-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Tabel per menu ---------- */
+.ulasan-per-menu__bungkus {
+  overflow-x: auto;
+}
+.ulasan-per-menu__tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ulasan-per-menu__tabel th,
+.ulasan-per-menu__tabel td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--garis);
+}
+.ulasan-per-menu__tabel thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  white-space: nowrap;
+}
+.ulasan-per-menu__tabel tbody th {
+  font-weight: 500;
+}
+.ulasan-per-menu__tabel .ulasan-per-menu__angka {
+  text-align: right;
+  white-space: nowrap;
+}
+.ulasan-per-menu__bintang {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ulasan-per-menu__tabel .ulasan-per-menu__angka svg {
+  color: #c8871f;
+  fill: currentColor;
+}
+.ulasan-per-menu__nama {
+  font-weight: 600;
+  text-align: left;
+}
+.ulasan-per-menu__dipilih {
+  background: var(--naik);
+}
+
+/* ---------- Item ulasan ---------- */
+.item-ulasan__menu {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 15px;
+}
+.item-ulasan__bawah {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.item-ulasan__tombol {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+/* Ulasan tersembunyi tetap terbaca manager, tapi tampak "diturunkan" */
+.item-ulasan--sembunyi {
+  border-style: dashed;
+}
+.item-ulasan--sembunyi .item-survei__komentar {
+  color: var(--cokelat-teks);
+}

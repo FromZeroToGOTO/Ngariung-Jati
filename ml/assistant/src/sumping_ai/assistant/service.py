@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from ..config import Settings, get_settings
 from ..kb.menu import MenuCatalog
+from ..kb.menu_source import MenuSource
 from ..kb.retriever import RetrievedChunk, Retriever
 from ..llm.client import LLMClient, LLMError, ToolCall, get_llm_client
 from . import guardrails as gr
@@ -217,16 +218,35 @@ class SessionStore:
 # --------------------------------------------------------------------------- service
 class AssistantService:
     def __init__(self, settings: Settings, llm: LLMClient, retriever: Retriever, intent_router: IntentRouter,
-                 toolbox: Toolbox, sessions: Optional[SessionStore] = None):
+                 toolbox: Toolbox, sessions: Optional[SessionStore] = None,
+                 menu_source: Optional[MenuSource] = None):
         self.settings = settings
         self.llm = llm
         self.retriever = retriever
         self.catalog: MenuCatalog = retriever.catalog
+        self.pajak_persen: Optional[int] = None
+        self.menu_source = menu_source
         self.intent_router = intent_router
         self.toolbox = toolbox
         self.sessions = sessions or SessionStore(settings.session_max_turns, settings.session_ttl_minutes * 60)
         self.system_prompt = build_system_prompt(app_name=settings.app_name, wa=settings.restaurant_whatsapp,
                                                  ig=settings.restaurant_instagram, max_words=settings.max_answer_words)
+
+    # ------------------------------------------------------------------ menu terkini
+    def sync_menu(self, *, background: bool = True) -> None:
+        """Ganti katalog di semua komponen (jawaban, guardrail harga, pencocokan nama, tool, KB) bila menu di backend
+        berubah. MenuSource mengembalikan objek katalog yang sama selama isinya tidak berubah, jadi pemanggilan di
+        setiap pertanyaan murah (paling sering satu permintaan ke backend per `MENU_CACHE_SECONDS`)."""
+        if self.menu_source is None:
+            return
+        snapshot = self.menu_source.current()
+        if snapshot.catalog is self.catalog and snapshot.pajak_persen == self.pajak_persen:
+            return
+        self.catalog = snapshot.catalog
+        self.pajak_persen = snapshot.pajak_persen
+        self.retriever.set_catalog(snapshot.catalog, snapshot.pajak_persen, background=background)
+        self.intent_router.rules.catalog = snapshot.catalog
+        self.toolbox.catalog = snapshot.catalog
 
     # ------------------------------------------------------------------ API publik
     def chat(self, message: str, session_id: Optional[str] = None, *,
@@ -240,6 +260,7 @@ class AssistantService:
         """`history` (dari `riwayat` backend) membuat layanan stateless; tanpa itu dipakai riwayat per `session_id`.
         `context` = `konteks` kontrak (antrean/kunjungan milik penanya), `now` = `waktu` permintaan."""
         start = time.perf_counter()
+        self.sync_menu()
         trace = ChatTrace()
         text = (message or "").strip()
         lang = gr.detect_language(text)
@@ -340,7 +361,8 @@ class AssistantService:
             return finish(tpl(reason), intent=intent, refused=True, reason=reason, tools=tools_used)
 
         # 5. LLM + guardrail output
-        ctx = gr.OutputContext(self.catalog, allowed_times)
+        ctx = gr.OutputContext(self.catalog, allowed_times,
+                               {self.pajak_persen} if self.pajak_persen else set())
         prompt_args = dict(question=text, lang=lang, context_blocks=[(h.ref, h.text) for h in hits],
                            realtime_blocks=realtime_blocks, history=history[-self.settings.session_max_turns:],
                            customer_block=customer_text, today=today_label(now))
@@ -551,6 +573,7 @@ class AssistantService:
 # --------------------------------------------------------------------------- factory
 def build_assistant(settings: Optional[Settings] = None, *, llm: Optional[LLMClient] = None,
                     live_client: Optional[LiveStatusClient] = None,
+                    menu_source: Optional[MenuSource] = None,
                     intent_client: Optional[RemoteIntentClient] = None) -> AssistantService:
     settings = settings or get_settings()
     llm = llm or get_llm_client(settings)
@@ -560,4 +583,9 @@ def build_assistant(settings: Optional[Settings] = None, *, llm: Optional[LLMCli
         intent_client = RemoteIntentClient(settings.intent_url, settings.intent_timeout_seconds)
     router = IntentRouter(RuleIntentRouter(catalog), intent_client, settings.intent_min_confidence)
     toolbox = Toolbox(live_client or LiveStatusClient.from_settings(settings), catalog)
-    return AssistantService(settings, llm, retriever, router, toolbox)
+    service = AssistantService(settings, llm, retriever, router, toolbox,
+                               menu_source=menu_source or MenuSource.from_settings(settings, catalog))
+    # Menu backend dimuat sekali saat start dengan index disinkronkan langsung (bukan di belakang), supaya pertanyaan
+    # pertama sudah memakai menu database. Backend mati -> tetap menu.csv, dicoba lagi setelah MENU_CACHE_SECONDS.
+    service.sync_menu(background=False)
+    return service

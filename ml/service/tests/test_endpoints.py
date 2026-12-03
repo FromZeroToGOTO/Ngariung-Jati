@@ -29,6 +29,8 @@ CONTOH = {
                      "kondisi_sekarang": {"jumlah_meja": 27, "kapasitas_total": 120,
                                           "rata_rata_lama_duduk_menit": 62, "rata_rata_orang_per_grup": 3.7}},
     "/ai/intent": {"text": "Masih ada meja kosong buat 4 orang?"},
+    "/ai/menu-review/analyze": {"review_id": 31, "nama_menu": "Bakakak Ayam Kampung", "rating": 5,
+                                "ulasan": "Ayamnya empuk, bumbunya meresap"},
     "/ai/assistant/chat": {"pesan": "Berapa harga bakakak?"},
     "/ai/survey/summary": {"dari": "2026-11-16", "sampai": "2026-11-22", "survei": [
         {"rating": 4, "rating_rasa": 5, "rating_waktu_tunggu": 2, "rating_pelayanan": 4,
@@ -45,6 +47,7 @@ SALAH = {
         {"tanggal": "2026-11-17", "jam": "25:00", "grup_datang": 14, "orang_datang": 52}]},
     "/ai/simulate": {**CONTOH["/ai/simulate"], "skenario": {"tambah_meja": -40}},
     "/ai/intent": {"text": ""},
+    "/ai/menu-review/analyze": {**CONTOH["/ai/menu-review/analyze"], "ulasan": ""},
     "/ai/assistant/chat": {"pesan": "x" * 501},
     "/ai/survey/summary": {"dari": "bukan-tanggal", "sampai": "2026-11-22", "survei": []},
 }

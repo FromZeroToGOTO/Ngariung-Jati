@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { api, getErrorMessage } from "../lib/api";
-import { MAKS_ORANG, rapikanNomorHp } from "../lib/antrean";
+import { MAKS_ORANG, rapikanNomorHp, saringNomorHp } from "../lib/antrean";
 import Dialog from "./Dialog";
 import Ikon from "./Ikon";
 import NomorTiket from "./NomorTiket";
@@ -152,8 +152,9 @@ export default function FormTambahAntrean({ onTutup, onBerhasil }) {
             type="tel"
             inputMode="tel"
             value={noHp}
-            onChange={(e) => setNoHp(e.target.value)}
-            placeholder="0812 3456 7890"
+            onChange={(e) => setNoHp(saringNomorHp(e.target.value))}
+            maxLength={16}
+            placeholder="081234567890"
             autoComplete="off"
             disabled={sedangKirim}
             aria-invalid={Boolean(galat.no_hp)}

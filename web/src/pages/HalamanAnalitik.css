@@ -1,0 +1,344 @@
+/* ================= Analitik (manager): upload CSV penjualan lama ================= */
+/* Daftar riwayat memakai gaya .daftar dan .baris dari dasbor antrean (HalamanAntrean.css) */
+
+.analitik {
+  display: grid;
+  gap: 28px;
+  align-items: start;
+}
+
+.analitik__kiri {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.analitik__lagi {
+  margin-top: 12px;
+}
+
+/* ---------- Kartu upload ---------- */
+.unggah-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.unggah-kartu__kepala,
+.hasil-unggah__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.unggah-kartu__kepala .tautan {
+  min-height: 32px;
+}
+
+.unggah-kartu__judul {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.unggah-kartu__panduan {
+  font-size: 14px;
+}
+
+.unggah-kartu__panduan summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--cokelat-teks);
+}
+
+.unggah-kartu__panduan[open] summary {
+  margin-bottom: 10px;
+}
+
+.unggah-kartu__panduan .teks-redup {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.unggah-kartu__kolom {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.unggah-kartu__kolom th,
+.unggah-kartu__kolom td {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--garis);
+}
+
+.unggah-kartu__kolom th {
+  width: 1%;
+  padding-right: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.unggah-kartu__kolom code {
+  padding: 1px 6px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--sp-terra-dark);
+  background: var(--naik);
+  border-radius: 4px;
+}
+
+/* Area pilih / seret berkas */
+.unggah {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--cokelat-teks);
+  background: var(--sp-field-bg);
+  border: 2px dashed var(--garis-kuat);
+  border-radius: var(--r-kartu);
+  transition:
+    background-color var(--cepat) var(--kurva),
+    border-color var(--cepat) var(--kurva);
+}
+
+.unggah:hover,
+.unggah--seret {
+  background: var(--oranye-latar);
+  border-color: var(--oranye);
+}
+
+.unggah:focus-within {
+  outline: 2px solid var(--oranye);
+  outline-offset: 2px;
+}
+
+.unggah svg {
+  margin-bottom: 4px;
+  color: var(--oranye);
+}
+
+.unggah--terisi {
+  border-style: solid;
+}
+
+.unggah__nama {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--cokelat-tua);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.unggah .teks-redup {
+  font-size: 13px;
+}
+
+.unggah__kemajuan {
+  height: 6px;
+  overflow: hidden;
+  background: var(--naik);
+  border-radius: 3px;
+}
+
+.unggah__kemajuan span {
+  display: block;
+  height: 100%;
+  background: var(--oranye);
+  transform-origin: left center;
+  transition: transform var(--sedang) linear;
+}
+
+.unggah__rincian {
+  margin-top: 6px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+/* ---------- Hasil upload ---------- */
+.hasil-unggah {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hasil-unggah__kepala .tombol--ikon {
+  margin: -8px -8px -8px 0;
+}
+
+.hasil-unggah__berkas {
+  margin-top: -10px;
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hasil-unggah__angka {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hasil-unggah__angka div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 10px 12px;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.hasil-unggah__angka dt {
+  font-size: 12px;
+  color: var(--cokelat-teks);
+}
+
+.hasil-unggah__angka dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hasil-unggah__angka--salah dd {
+  color: var(--merah);
+}
+
+.hasil-unggah__tanggal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  list-style: none;
+}
+
+.hasil-unggah__tanggal li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.hasil-unggah__tanggal svg {
+  margin-top: 3px;
+  color: var(--hijau-titik);
+}
+
+.hasil-unggah__perhatian {
+  color: var(--kuning-teks);
+}
+
+.hasil-unggah__perhatian svg {
+  color: var(--kuning-titik);
+}
+
+.hasil-unggah__daftar summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hasil-unggah__daftar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.hasil-unggah__daftar li span {
+  font-weight: 600;
+}
+
+.hasil-unggah__daftar .teks-redup {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+/* ---------- Riwayat ---------- */
+.baris.riwayat-unggah {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* ---------- Rincian per tanggal ---------- */
+.rincian-tanggal__bungkus {
+  overflow-x: auto;
+}
+
+.rincian-tanggal {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.rincian-tanggal th,
+.rincian-tanggal td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--garis);
+}
+
+.rincian-tanggal thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+}
+
+.rincian-tanggal tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rincian-tanggal .rincian-tanggal__angka {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rincian-tanggal__penjualan {
+  min-width: 180px;
+}
+
+.rincian-tanggal__nilai {
+  display: block;
+  font-weight: 500;
+}
+
+/* Batang tipis pembanding antartanggal (angkanya tetap tertulis di atasnya) */
+.rincian-tanggal__batang {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: var(--naik);
+  border-radius: 3px;
+}
+
+.rincian-tanggal__batang span {
+  display: block;
+  height: 100%;
+  background: var(--oranye);
+  border-radius: 0 3px 3px 0;
+  transform-origin: left center;
+}
+
+.rincian-tanggal tfoot th,
+.rincian-tanggal tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+@media (min-width: 1180px) {
+  .analitik {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}

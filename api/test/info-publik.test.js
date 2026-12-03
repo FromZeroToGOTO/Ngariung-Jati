@@ -60,11 +60,13 @@ test('info publik: bentuk sesuai kontrak, nilai dari pengaturan, boleh disimpan 
     'restoran.wa_outlet': '628111222333',
     'booking.min_jam_sebelum': 8,
     'booking.toleransi_telat_menit': 20,
+    'tagihan.pajak_persen': 11,
   });
   const res = await ambil();
   assert.match(res.headers['cache-control'], /public, max-age=60/);
   const d = res.body.data;
-  assert.deepEqual(Object.keys(d).sort(), ['alamat', 'booking', 'buka_sekarang', 'fasilitas', 'jam_buka', 'jam_tutup', 'nama', 'wa']);
+  assert.deepEqual(Object.keys(d).sort(), ['alamat', 'booking', 'buka_sekarang', 'fasilitas', 'jam_buka', 'jam_tutup', 'nama', 'pajak_persen', 'wa']);
+  assert.equal(d.pajak_persen, 11);
   assert.deepEqual(
     [d.nama, d.alamat, d.jam_buka, d.jam_tutup, d.wa],
     ['Warung Pengkolan Jati Cabang 2', 'Sawah Pojok, Naluk, Cimalaka, Sumedang', '00:00', '23:59', '628111222333'],

@@ -1,14 +1,16 @@
 import { useCallback, useId, useRef, useState } from "react";
 import { AngkaKartu, Kosong } from "../components/DasborStaf";
 import Dialog from "../components/Dialog";
+import DialogBatalPesanan, { namaMenuPesanan } from "../components/DialogBatalPesanan";
 import DialogKonfirmasi from "../components/DialogKonfirmasi";
+import DialogMenuMeja from "../components/DialogMenuMeja";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
 import { DialogBagiTagihan, DialogQris, DialogTunai, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
-import { api, getErrorMessage } from "../lib/api";
-import { LABEL_METODE, itemTertagih, namaBagian } from "../lib/tagihan";
+import { ambilSemuaHalaman, api, getErrorMessage } from "../lib/api";
+import { BATAS_LUNAS_LAMA_MENIT, LABEL_METODE, itemTertagih, menitSejakLunas, namaBagian } from "../lib/tagihan";
 import { hariIniWib } from "../lib/tanggal";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanKasir.css";
@@ -19,6 +21,8 @@ import "./HalamanKasir.css";
 //   dan meja yang sudah lunas: PATCH /sessions/:id/finish
 // - GET /bills?status=lunas&tanggal=hari ini (riwayat), GET /reports/daily (unduh Excel)
 // Real-time: tagihan:diminta (toast), tagihan:berubah, kunjungan:baru, kunjungan:selesai.
+
+const TAMPIL_LUNAS = 100; // riwayat lunas yang ditampilkan; sisanya "lihat laporan harian"
 
 const namaMeja = (k) => k.meja.map((m) => m.nomor).join(" + ");
 
@@ -101,28 +105,36 @@ function DialogLaporan({ onTutup, onSelesai }) {
 
 export default function HalamanKasir() {
   const { tampilkan } = useToast();
-  const [data, setData] = useState(null); // { belum, lunas, jumlahLunas, kunjungan }
+  const [data, setData] = useState(null); // { belum, lunas, jumlahLunas, diterimaHariIni, kunjungan }
   const [galat, setGalat] = useState("");
   const [bayar, setBayar] = useState(null); // { jenis: "tunai" | "qris", idTagihan, idBagian }
   const [bagi, setBagi] = useState(null); // { idKunjungan, meja, jumlahOrang, items, awal? }
   const [akanSelesai, setAkanSelesai] = useState(null); // kunjungan lunas yang akan diselesaikan
   const [sedang, setSedang] = useState(null); // "bagi-12": sedang mengambil pesanan meja itu
   const [bukaLaporan, setBukaLaporan] = useState(false);
+  // Hapus menu dari tagihan yang belum dibayar (1 Des): pilih menu di meja itu, lalu isi alasan
+  const [pilihMenu, setPilihMenu] = useState(null); // { idKunjungan, meja }
+  const [hapusMenu, setHapusMenu] = useState(null); // { pesanan, item }
   // Meja yang tagihannya sedang dibuat dari layar ini: kabar tagihan:diminta-nya tidak perlu jadi toast
   const buatanSendiri = useRef(new Set());
 
   const muat = useCallback(async () => {
     try {
-      const [rBelum, rLunas, rKunjungan] = await Promise.all([
+      // Belum lunas paling banyak satu per kunjungan aktif (jauh di bawah 100). Lunas hari ini bisa lebih dari 100
+      // saat ramai: rupiah diterima dijumlah dari SEMUA tagihan (dulu hanya 100 pertama, padahal jumlahnya dari
+      // meta.total), sedangkan daftarnya tetap 100 terbaru dan sisanya di laporan harian
+      const [rBelum, lunas, rKunjungan] = await Promise.all([
         api.get("/bills", { params: { status: "belum_lunas", limit: 100 } }),
-        api.get("/bills", { params: { status: "lunas", tanggal: hariIniWib(), limit: 100 } }),
+        ambilSemuaHalaman("/bills", { status: "lunas", tanggal: hariIniWib() }),
         api.get("/sessions/active"),
       ]);
       setData({
         belum: rBelum.data.data.items,
-        lunas: rLunas.data.data.items,
-        jumlahLunas: rLunas.data.data.meta.total,
+        lunas: lunas.items.slice(0, TAMPIL_LUNAS),
+        jumlahLunas: lunas.total,
+        diterimaHariIni: lunas.items.reduce((s, t) => s + t.total, 0),
         kunjungan: rKunjungan.data.data.items,
+        dimuat: Date.now(), // acuan "lunas X mnt lalu"; data dimuat ulang tiap 30 detik
       });
       setGalat("");
     } catch (error) {
@@ -138,7 +150,13 @@ export default function HalamanKasir() {
         if (!buatanSendiri.current.has(meja)) tampilkan(`Meja ${meja} minta tagihan · ${formatRupiah(isi.total)}`, "info");
         muatSebentarLagi();
       },
-      "tagihan:berubah": muatSebentarLagi,
+      "tagihan:berubah": (isi) => {
+        // Bagian kosong = tagihan dibuka ulang karena meja menambah pesanan: pindah ke daftar "belum ditagih"
+        if (isi.status === "belum_lunas" && isi.bagian.length === 0) {
+          tampilkan(`Meja ${isi.meja?.join(" + ") ?? ""} menambah pesanan · tagihan diminta lagi setelah disajikan`, "info");
+        }
+        muatSebentarLagi();
+      },
       "kunjungan:baru": muatSebentarLagi,
       "kunjungan:selesai": muatSebentarLagi,
     },
@@ -196,10 +214,18 @@ export default function HalamanKasir() {
     await muat();
   }
 
+  async function kirimHapusMenu(alasan, kembalikanStok) {
+    const { pesanan, item } = hapusMenu;
+    await api.patch(`/orders/${pesanan.id}/items/${item.id}/cancel`, { alasan_batal: alasan, kembalikan_stok: kembalikanStok });
+    tampilkan(`${namaMenuPesanan(item)} dihapus dari meja ${pesanan.meja.join(" + ")}. Tagihan diminta lagi.`);
+    setHapusMenu(null);
+    await muat();
+  }
+
   async function selesaikan(k) {
     try {
       await api.patch(`/sessions/${k.id}/finish`);
-      tampilkan(`Kunjungan meja ${namaMeja(k)} selesai, meja perlu dibersihkan`);
+      tampilkan(`Meja ${namaMeja(k)} sudah kosong`);
       setAkanSelesai(null);
     } catch (error) {
       tampilkan(getErrorMessage(error), "galat");
@@ -212,7 +238,7 @@ export default function HalamanKasir() {
   const belumDitagih = data?.kunjungan.filter((k) => k.status_tagihan === "belum_ada" && k.jumlah_pesanan > 0) ?? [];
   const siapSelesai = data?.kunjungan.filter((k) => k.status_tagihan === "lunas") ?? [];
   const sisaTotal = belum.reduce((s, t) => s + t.sisa, 0);
-  const diterimaHariIni = data?.lunas.reduce((s, t) => s + t.total, 0) ?? 0;
+  const diterimaHariIni = data?.diterimaHariIni ?? 0;
 
   // Dialog bayar memegang id: kalau bagian itu keburu dibayar di meja (QRIS pelanggan), dialognya tertutup sendiri
   const tagihanBayar = bayar && belum.find((t) => t.id === bayar.idTagihan);
@@ -281,22 +307,31 @@ export default function HalamanKasir() {
                   )}
                   kaki={
                     t.terbayar === 0 && (
-                      <button
-                        type="button"
-                        className="tautan kasir__ubah"
-                        disabled={sedang === `bagi-${t.dining_session_id}`}
-                        onClick={() =>
-                          void bukaBagi({
-                            idKunjungan: t.dining_session_id,
-                            meja: t.meja.join(" + "),
-                            jumlahOrang: data.kunjungan.find((k) => k.id === t.dining_session_id)?.jumlah_orang,
-                            awal: t,
-                          })
-                        }
-                      >
-                        {sedang === `bagi-${t.dining_session_id}` && <span className="spinner" aria-hidden="true" />}
-                        Ubah pembagian
-                      </button>
+                      <div className="kasir__tautan">
+                        <button
+                          type="button"
+                          className="tautan kasir__ubah"
+                          disabled={sedang === `bagi-${t.dining_session_id}`}
+                          onClick={() =>
+                            void bukaBagi({
+                              idKunjungan: t.dining_session_id,
+                              meja: t.meja.join(" + "),
+                              jumlahOrang: data.kunjungan.find((k) => k.id === t.dining_session_id)?.jumlah_orang,
+                              awal: t,
+                            })
+                          }
+                        >
+                          {sedang === `bagi-${t.dining_session_id}` && <span className="spinner" aria-hidden="true" />}
+                          Ubah pembagian
+                        </button>
+                        <button
+                          type="button"
+                          className="tautan kasir__ubah"
+                          onClick={() => setPilihMenu({ idKunjungan: t.dining_session_id, meja: t.meja.join(" + ") })}
+                        >
+                          Hapus menu
+                        </button>
+                      </div>
                     )
                   }
                 />
@@ -327,6 +362,13 @@ export default function HalamanKasir() {
                           {k.jumlah_orang} orang · {k.jumlah_pesanan} pesanan · duduk {k.durasi_menit} mnt
                         </p>
                         {menunggu && <p className="meja-kasir__tunggu angka">{k.pesanan_belum_disajikan} pesanan belum disajikan</p>}
+                        <button
+                          type="button"
+                          className="tautan kasir__ubah"
+                          onClick={() => setPilihMenu({ idKunjungan: k.id, meja: namaMeja(k) })}
+                        >
+                          Hapus menu
+                        </button>
                       </div>
                       <button
                         type="button"
@@ -350,23 +392,29 @@ export default function HalamanKasir() {
                 <h2 id="judul-siap-selesai">
                   Lunas, meja masih terisi <span className="bagian__hitung">{siapSelesai.length}</span>
                 </h2>
-                <p className="teks-redup">Selesaikan saat tamu pulang</p>
+                <p className="teks-redup">Kosongkan saat tamu pulang</p>
               </div>
               <ul className="daftar-kasir">
-                {siapSelesai.map((k) => (
-                  <li key={k.id} className="kartu meja-kasir meja-kasir--lunas">
-                    <div className="meja-kasir__isi">
-                      <p className="meja-kasir__nomor">{namaMeja(k)}</p>
-                      <p className="teks-redup angka">
-                        {k.jumlah_orang} orang · duduk {k.durasi_menit} mnt
-                      </p>
-                    </div>
-                    <button type="button" className="tombol tombol--garis" onClick={() => setAkanSelesai(k)}>
-                      <Ikon nama="centang" />
-                      Selesaikan
-                    </button>
-                  </li>
-                ))}
+                {siapSelesai.map((k) => {
+                  const menitLunas = menitSejakLunas(k.waktu_lunas, data.dimuat);
+                  const lama = menitLunas !== null && menitLunas >= BATAS_LUNAS_LAMA_MENIT;
+                  return (
+                    <li key={k.id} className={`kartu meja-kasir ${lama ? "meja-kasir--lunas-lama" : "meja-kasir--lunas"}`}>
+                      <div className="meja-kasir__isi">
+                        <p className="meja-kasir__nomor">{namaMeja(k)}</p>
+                        <p className="teks-redup angka">
+                          {k.jumlah_orang} orang · duduk {k.durasi_menit} mnt
+                          {menitLunas !== null && ` · lunas ${menitLunas} mnt lalu`}
+                        </p>
+                        {lama && <p className="meja-kasir__tunggu">Tamu sudah pulang? Tekan Kosongkan meja supaya meja bisa dipakai lagi</p>}
+                      </div>
+                      <button type="button" className="tombol tombol--garis" onClick={() => setAkanSelesai(k)}>
+                        <Ikon nama="centang" />
+                        Kosongkan meja
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -436,11 +484,32 @@ export default function HalamanKasir() {
 
       {akanSelesai && (
         <DialogKonfirmasi
-          judul={`Selesaikan kunjungan meja ${namaMeja(akanSelesai)}?`}
-          pesan="Tagihan sudah lunas. Meja ditandai perlu dibersihkan dan HP tamu tidak bisa memesan lagi."
-          labelSetuju="Selesaikan"
+          judul={`Kosongkan meja ${namaMeja(akanSelesai)}?`}
+          pesan="Tagihan sudah lunas. Meja langsung kosong dan bisa dipakai tamu berikutnya, dan HP tamu tidak bisa memesan lagi."
+          labelSetuju="Kosongkan meja"
           onSetuju={() => selesaikan(akanSelesai)}
           onTutup={() => setAkanSelesai(null)}
+        />
+      )}
+
+      {pilihMenu && (
+        <DialogMenuMeja
+          idKunjungan={pilihMenu.idKunjungan}
+          meja={pilihMenu.meja}
+          onPilih={(pesanan, item) => {
+            setPilihMenu(null);
+            setHapusMenu({ pesanan, item });
+          }}
+          onTutup={() => setPilihMenu(null)}
+        />
+      )}
+
+      {hapusMenu && (
+        <DialogBatalPesanan
+          meja={hapusMenu.pesanan.meja}
+          item={hapusMenu.item}
+          onKirim={kirimHapusMenu}
+          onTutup={() => setHapusMenu(null)}
         />
       )}
 

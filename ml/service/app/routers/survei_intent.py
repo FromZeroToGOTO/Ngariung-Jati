@@ -1,4 +1,4 @@
-"""Endpoint milik Daffa: analisis survei (sentimen + kategori) dan intent classifier.
+"""Endpoint milik Daffa: analisis survei (sentimen + kategori), sentimen ulasan menu, dan intent classifier.
 
 Analisis survei: LLM few-shot (app/survei_llm.py) bila LLM_PROVIDER=groq/gemini; bila mock, dummy kata kunci.
 Intent: LLM few-shot (app/intent_llm.py) bila LLM_PROVIDER=groq/gemini; bila mock, dummy kata kunci (data di data/intent/).
@@ -12,7 +12,8 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from .. import intent_llm, survei_llm
-from ..schemas import IntentItem, IntentRequest, IntentResponse, SurveyAnalyzeRequest, SurveyAnalyzeResponse
+from ..schemas import (IntentItem, IntentRequest, IntentResponse, MenuReviewAnalyzeRequest, MenuReviewAnalyzeResponse,
+                       SurveyAnalyzeRequest, SurveyAnalyzeResponse)
 
 router = APIRouter()
 logger = logging.getLogger("sumping.ai")
@@ -56,6 +57,25 @@ def survey_analyze(body: SurveyAnalyzeRequest) -> SurveyAnalyzeResponse:
             raise HTTPException(status_code=502, detail="Analisis survei gagal, coba lagi nanti") from e
         return SurveyAnalyzeResponse(sentimen=sentimen, kategori=kategori, skor_sentimen=skor, model_versi=versi)
     return _analisis_dummy(body.komentar)
+
+
+@router.post("/menu-review/analyze", response_model=MenuReviewAnalyzeResponse, tags=["Survei"],
+             summary="Sentimen teks ulasan satu menu (LLM few-shot survei; dummy bila LLM_PROVIDER=mock)",
+             responses={502: {"description": "LLM gagal atau jawabannya tidak valid; backend menandai ulasan gagal"}})
+def menu_review_analyze(body: MenuReviewAnalyzeRequest) -> MenuReviewAnalyzeResponse:
+    # Ulasan menu ditulis seperti komentar survei ("ayamnya empuk tapi kurang pedas"), jadi aturan sentimen dan prompt
+    # survei dipakai apa adanya (sudah diuji, macro-F1 sentimen 0,94). Kategori dari LLM dibuang: menunya sudah jelas.
+    if survei_llm.mode_llm_aktif():
+        from sumping_ai.llm import LLMError
+
+        try:
+            sentimen, _kategori, skor, versi = survei_llm.analisis_llm(survei_llm.klien_llm(), body.ulasan)
+        except (LLMError, survei_llm.HasilTidakValid) as e:
+            logger.warning("menu_review_analyze gagal review_id=%s: %s", body.review_id, str(e)[:200])
+            raise HTTPException(status_code=502, detail="Analisis ulasan menu gagal, coba lagi nanti") from e
+        return MenuReviewAnalyzeResponse(sentimen=sentimen, skor_sentimen=skor, model_versi=versi)
+    dummy = _analisis_dummy(body.ulasan)
+    return MenuReviewAnalyzeResponse(sentimen=dummy.sentimen, skor_sentimen=dummy.skor_sentimen, model_versi="dummy")
 
 
 def _analisis_dummy(komentar: str) -> SurveyAnalyzeResponse:

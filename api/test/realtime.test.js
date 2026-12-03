@@ -110,13 +110,13 @@ const jeda = (ms = 50) => new Promise((selesai) => setTimeout(selesai, ms));
 
 // ===== STAF =====
 
-test('setiap peran staf hanya menerima kabar dari room-nya sendiri', async (t) => {
+test('setiap peran staf hanya menerima kabar dari room-nya sendiri (waiters juga reception)', async (t) => {
   const tersambung = {};
   for (const peran of PERAN) tersambung[peran] = (await hp({ token: tiket[peran] })).socket;
   await jeda();
 
   const harapan = {
-    reception: ['penerima_tamu', 'manager'],
+    reception: ['penerima_tamu', 'waiters', 'manager'],
     waiters: ['waiters', 'manager'],
     kitchen: ['dapur', 'manager'],
     cashier: ['kasir', 'manager'],

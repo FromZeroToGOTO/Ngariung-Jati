@@ -5,9 +5,9 @@
  * Yang diuji:
  *   - hak akses per peran (401 / 403)
  *   - daftar kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tagihan
- *   - selesaikan kunjungan: ditolak kalau tagihan belum lunas, meja jadi perlu_dibersihkan dan lepas gabungan,
+ *   - selesaikan kunjungan: ditolak kalau tagihan belum lunas, meja langsung kosong dan lepas gabungan,
  *     antrean hadir_sebagian ikut ditutup, kabar real-time ke kasir dan penerima tamu
- *   - status meja hanya kosong <-> perlu_dibersihkan
+ *   - status meja hanya kosong <-> perlu_dibersihkan (tetap ada untuk meja lama yang masih perlu dibersihkan)
  *   - link QR meja memakai WEB_PUBLIC_URL tanpa membocorkan qr_token sebagai field
  *
  * Data uji: akun mk_*, meja MK*, menu "Uji MK", nomor HP 62899955..., semuanya dihapus di akhir.
@@ -55,6 +55,7 @@ const hapusDataUji = async () => {
   const idPesanan = db('orders').whereIn('dining_session_id', idKunjungan).select('id');
   await db('order_items').whereIn('order_id', idPesanan).del();
   await db('orders').whereIn('dining_session_id', idKunjungan).del();
+  await db('payments').whereIn('bill_id', db('bills').whereIn('dining_session_id', idKunjungan).select('id')).del();
   await db('bills').whereIn('dining_session_id', idKunjungan).del();
   await db('dining_sessions').whereIn('table_id', idMeja).del();
   await db('queue_entries').where('no_hp', 'like', `${PREFIX_HP}%`).del();
@@ -73,6 +74,7 @@ const kosongkan = async () => {
   const idPesanan = db('orders').whereIn('dining_session_id', idKunjungan).select('id');
   await db('order_items').whereIn('order_id', idPesanan).del();
   await db('orders').whereIn('dining_session_id', idKunjungan).del();
+  await db('payments').whereIn('bill_id', db('bills').whereIn('dining_session_id', idKunjungan).select('id')).del();
   await db('bills').whereIn('dining_session_id', idKunjungan).del();
   await db('dining_sessions').whereIn('table_id', idMeja).del();
   await db('queue_entries').where('no_hp', 'like', `${PREFIX_HP}%`).del();
@@ -159,15 +161,21 @@ const buatPesanan = async (idKunjungan, { batalPesanan = false, batalItem = fals
 let urutTagihan = 0;
 const buatTagihan = async (idKunjungan, status) => {
   urutTagihan += 1;
-  await db('bills').insert({
-    dining_session_id: idKunjungan,
-    nomor: `INV-20261128-${String(9000 + urutTagihan)}`,
-    total: 30000,
-    metode_split: 'tidak_dibagi',
-    jumlah_bagian: 1,
-    status,
-    ...(status === 'lunas' && { waktu_lunas: db.fn.now() }),
-  });
+  const [tagihan] = await db('bills')
+    .insert({
+      dining_session_id: idKunjungan,
+      nomor: `INV-20261128-${String(9000 + urutTagihan)}`,
+      total: 30000,
+      metode_split: 'tidak_dibagi',
+      jumlah_bagian: 1,
+      status,
+      ...(status === 'lunas' && { waktu_lunas: db.fn.now() }),
+    })
+    .returning('id');
+  // Tagihan belum lunas yang berlaku punya bagian aktif (tanpa bagian = dibuka ulang, dihitung belum ada tagihan)
+  if (status === 'belum_lunas') {
+    await db('payments').insert({ bill_id: tagihan.id, bagian_ke: 1, jumlah: 30000, kode_referensi: `SIM-QR-MKUJI${urutTagihan}` });
+  }
 };
 
 const statusMeja = async (nomor) => db('tables').where({ nomor }).first('status', 'gabung_dengan');
@@ -204,7 +212,6 @@ test('hak akses: tanpa login 401, peran yang tidak berhak 403', async () => {
   const kasus = [
     ['dapur', 'get', '/sessions/active'],
     ['dapur', 'patch', '/sessions/1/finish'],
-    ['waiters', 'patch', '/sessions/1/finish'],
     ['dapur', 'patch', `/tables/${meja.MK1.id}/status`, { status: 'kosong' }],
     ['kasir', 'patch', `/tables/${meja.MK1.id}/status`, { status: 'kosong' }],
     ['penerima_tamu', 'get', '/tables/qr'],
@@ -217,6 +224,8 @@ test('hak akses: tanpa login 401, peran yang tidak berhak 403', async () => {
   for (const peran of ['penerima_tamu', 'waiters', 'kasir', 'manager']) {
     assert.equal((await sebagai(peran).get('/sessions/active')).status, 200, peran);
   }
+  // Waiters boleh mengosongkan meja (30 Nov): lolos hak akses, lalu 404 karena kunjungannya tidak ada
+  assert.equal((await sebagai('waiters').patch('/sessions/999999999/finish')).status, 404);
 });
 
 // ------------------------------------------------------------------ GET /sessions/active
@@ -235,15 +244,23 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
 
   const [a, b] = await ambil();
   assert.deepEqual(Object.keys(a).sort(), [
+    'bisa_pesan',
     'durasi_menit',
     'id',
     'jumlah_orang',
     'jumlah_pesanan',
     'meja',
+    'panggil_pelayan',
     'pesanan_belum_disajikan',
+    'pin',
+    'pre_order_menunggu',
     'status_tagihan',
     'waktu_duduk',
+    'waktu_lunas',
   ]);
+  assert.match(a.pin, /^\d{4}$/, 'PIN meja untuk disampaikan staf ke tamu');
+  assert.equal(a.panggil_pelayan, null, 'tidak sedang memanggil pelayan');
+  assert.equal(a.pin, (await db('dining_sessions').where({ id: a.id }).first('pin')).pin);
   assert.equal(a.id, gabung, 'yang duduk lebih dulu di atas');
   assert.deepEqual(
     a.meja.map((m) => m.nomor),
@@ -254,6 +271,7 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
   assert.equal(a.pesanan_belum_disajikan, 1, 'pesanan diterima belum disajikan, pesanan batal tidak dihitung');
   assert.equal(a.durasi_menit, 0);
   assert.equal(a.status_tagihan, 'belum_ada');
+  assert.equal(a.waktu_lunas, null, 'belum lunas');
   assert.deepEqual(
     b.meja.map((m) => m.nomor),
     ['MK3'],
@@ -266,15 +284,18 @@ test('kunjungan aktif: meja utama dulu, pesanan batal tidak dihitung, status tag
     .update({ status: 'disajikan', waktu_dimasak: db.fn.now(), waktu_siap: db.fn.now(), waktu_disajikan: db.fn.now() });
   assert.equal((await ambil())[0].pesanan_belum_disajikan, 0, 'semua sudah disajikan: tagihan bisa dibuat');
 
+  assert.equal(a.bisa_pesan, true);
   await buatTagihan(gabung, 'belum_lunas');
   assert.equal((await ambil())[0].status_tagihan, 'belum_lunas');
+  assert.equal((await ambil())[0].bisa_pesan, true, 'belum ada yang dibayar: pesanan tambahan membuka ulang tagihan');
   await db('bills').where({ dining_session_id: gabung }).update({ status: 'lunas', waktu_lunas: db.fn.now() });
   assert.equal((await ambil())[0].status_tagihan, 'lunas');
+  assert.equal((await ambil())[0].bisa_pesan, false);
 });
 
 // ------------------------------------------------------------------ PATCH /sessions/:id/finish
 
-test('selesaikan kunjungan tanpa pesanan: meja perlu dibersihkan, tidak bisa diselesaikan dua kali', async () => {
+test('selesaikan kunjungan tanpa pesanan: meja langsung kosong, tidak bisa diselesaikan dua kali', async () => {
   const id = await dudukkan(['MK3'], 2);
   const res = await penerima.patch(`/sessions/${id}/finish`);
   assert.equal(res.status, 200, JSON.stringify(res.body));
@@ -282,7 +303,7 @@ test('selesaikan kunjungan tanpa pesanan: meja perlu dibersihkan, tidak bisa dis
   assert.equal(res.body.data.status, 'selesai');
   assert.ok(!Number.isNaN(Date.parse(res.body.data.waktu_selesai)));
   assert.deepEqual(res.body.data.meja, [{ id: meja.MK3.id, nomor: 'MK3' }]);
-  assert.deepEqual(await statusMeja('MK3'), { status: 'perlu_dibersihkan', gabung_dengan: null });
+  assert.deepEqual(await statusMeja('MK3'), { status: 'kosong', gabung_dengan: null });
 
   const lagi = await penerima.patch(`/sessions/${id}/finish`);
   assert.equal(lagi.status, 409);
@@ -311,7 +332,7 @@ test('selesaikan kunjungan: ditolak sampai tagihan lunas, lalu semua meja gabung
     ['MK1', 'MK2'],
   );
   for (const nomor of ['MK1', 'MK2']) {
-    assert.deepEqual(await statusMeja(nomor), { status: 'perlu_dibersihkan', gabung_dengan: null }, nomor);
+    assert.deepEqual(await statusMeja(nomor), { status: 'kosong', gabung_dengan: null }, nomor);
   }
 });
 
@@ -361,7 +382,7 @@ test('selesaikan kunjungan: kabar real-time ke kasir (kunjungan:selesai) dan pen
   );
   assert.ok(selesai.waktu_selesai);
   const mejaBaru = await kabarMeja;
-  assert.equal(mejaBaru.status, 'perlu_dibersihkan');
+  assert.equal(mejaBaru.status, 'kosong');
   assert.equal(mejaBaru.gabung_dengan, null);
   assert.equal('qr_token' in mejaBaru, false);
 });

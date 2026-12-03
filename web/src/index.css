@@ -538,6 +538,44 @@ button {
   padding: 0;
 }
 
+/* Isi tengah stepper yang bisa diketik: kotak angka + satuan ("12 orang") */
+.stepper__isi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--cokelat-tua);
+}
+
+/* Kotak angka yang bisa diketik (components/InputAngka.jsx). Selektor .stepper__isi menang dari .field input */
+.input-angka,
+.stepper__isi .input-angka {
+  width: 4.5rem;
+  height: 3.25rem;
+  padding: 0 0.5rem;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--cokelat-tua);
+  text-align: center;
+  background: #fff;
+  border: 1px solid #d9cbb8;
+  border-radius: 0.9rem;
+}
+
+.input-angka:focus {
+  border-color: var(--oranye);
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 1px;
+}
+
+.input-angka:disabled {
+  color: var(--teks-redup);
+  background: var(--naik);
+}
+
 /* ---------- Tag (chip Sumping.ai) & status sambungan ---------- */
 .tag {
   display: inline-flex;
@@ -555,6 +593,47 @@ button {
 .tag--aksen {
   color: var(--oranye-gelap);
   background: var(--oranye-latar);
+}
+
+/* Best seller (jempol): emas supaya beda dari "Andalan" */
+.tag--terlaris {
+  gap: 4px;
+  color: var(--sp-label);
+  background: #fbefd2;
+  box-shadow: inset 0 0 0 1px var(--sp-gold);
+}
+
+/* Status: selesai/berhasil, sudah tidak berlaku, dan perlu perhatian */
+.tag--hijau {
+  color: var(--hijau-teks);
+  background: var(--hijau-latar);
+}
+
+.tag--redup {
+  color: var(--teks-redup);
+  background: #f1ebe3;
+}
+
+.tag--merah {
+  color: var(--merah);
+  background: var(--merah-latar);
+}
+
+/* Kode booking (BK-7F3Q): huruf tegak berjarak supaya mudah dibacakan ke penerima tamu */
+.kode-booking {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--cokelat-tua);
+  white-space: nowrap;
+  background: var(--naik);
+  border: 1px dashed var(--garis-kuat);
+  border-radius: var(--r-tag);
 }
 
 .sambungan {
@@ -976,6 +1055,14 @@ button {
 @keyframes pudar-keluar {
   to {
     opacity: 0;
+  }
+}
+
+/* Masuk halaman pelanggan & login (KerangkaPelanggan.css, HalamanLogin.css) */
+@keyframes halaman-naik {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
   }
 }
 

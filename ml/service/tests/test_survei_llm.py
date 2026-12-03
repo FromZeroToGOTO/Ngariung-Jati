@@ -110,3 +110,38 @@ def test_dockerfile_menyalin_data_contoh_fewshot():
 
     isi = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text(encoding="utf-8")
     assert "COPY service/data" in isi
+
+
+# ---- Sentimen ulasan menu (POST /ai/menu-review/analyze): prompt survei yang sama, tanpa kategori ----
+ULASAN = {"review_id": 31, "nama_menu": "Bakakak Ayam Kampung", "rating": 5, "ulasan": "Empuk, tapi kurang pedas"}
+
+
+def kirim_ulasan(client, body=ULASAN):
+    return client.post("/ai/menu-review/analyze", json=body, headers=KUNCI)
+
+
+def test_ulasan_menu_memakai_llm_survei_tanpa_kategori(client, llm):
+    llm.responses.append({"sentimen": "campuran", "kategori": ["rasa_makanan"], "keyakinan": "tinggi"})
+    r = kirim_ulasan(client)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"sentimen": "campuran", "skor_sentimen": 0.9,
+                        "model_versi": f"llm-mock-mock-1-prompt-{survei_llm.VERSI_PROMPT}"}
+    # Yang dikirim ke LLM hanya teks ulasan, dengan prompt sistem survei
+    assert json.loads(llm.calls[-1]["prompt"].removeprefix("Komentar: ")) == ULASAN["ulasan"]
+    assert llm.calls[-1]["system"] == survei_llm.prompt_sistem()
+
+
+def test_ulasan_menu_llm_gagal_atau_tidak_valid_502(client, llm):
+    llm.responses.append(LLMError("kuota habis api-key-rahasia", provider="mock", retryable=False))
+    r = kirim_ulasan(client)
+    assert r.status_code == 502 and "rahasia" not in r.text
+    llm.responses.append({"sentimen": "netral", "kategori": ["rasa_makanan"]})
+    assert kirim_ulasan(client).status_code == 502
+
+
+def test_ulasan_menu_mode_mock_dummy_tidak_memakai_bintang(client):
+    satu = kirim_ulasan(client, {**ULASAN, "rating": 1}).json()
+    lima = kirim_ulasan(client, {**ULASAN, "rating": 5}).json()
+    assert satu == lima and satu["model_versi"] == "dummy"
+    assert satu["sentimen"] == "campuran"  # "empuk" (pujian) + "kurang" (keluhan)
+

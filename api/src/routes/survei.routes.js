@@ -40,7 +40,7 @@ const skemaDaftar = Joi.object({
 });
 
 /** Periode dari query. Bawaan 7 hari terakhir sampai hari ini (WIB); hanya `sampai` -> 7 hari sampai tanggal itu */
-const bacaPeriode = (q) => {
+export const bacaPeriode = (q) => {
   const sampai = q.sampai ?? hariIniWib();
   const dari = q.dari ?? mundur(sampai, 6);
   const rentang = (Date.parse(sampai) - Date.parse(dari)) / HARI_MS;

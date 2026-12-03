@@ -7,12 +7,15 @@
  *     Frontend cukup membaca field `bisa_dipesan`.
  *   - `tersedia = false` = habis sementara (dapur/waiters/manager). `aktif = false` = tidak dijual lagi (manager).
  *   - Pelanggan hanya melihat menu dan varian aktif. Menu habis TETAP dikirim (bisa_dipesan: false).
- *   - Dikelompokkan per kategori dengan urutan tetap, menu andalan di atas lalu urut nama.
+ *   - Dikelompokkan per kategori dengan urutan tetap: menu andalan di atas, lalu menu terlaris, lalu urut nama.
  *   - Perubahan ketersediaan dikabarkan lewat event menu:ketersediaan (room menu, waiters, kitchen).
+ *   - `terlaris` (best seller, 30 Nov): lihat bacaMenuTerlaris. `rating` = rata-rata bintang ulasan menu
+ *     ({ rata_rata, jumlah } atau null), dari ulasan yang tidak disembunyikan (ulasan-menu-dasar.js).
  */
 import { db } from '../db/knex.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, ROOM_MENU, ROOM_STAF } from '../realtime/socket.js';
+import { bacaRatingMenu } from './ulasan-menu-dasar.js';
 
 /** Urutan dan label kategori di menu pelanggan */
 export const KATEGORI = [
@@ -31,10 +34,68 @@ const amankanLike = (teks) => teks.replace(/[\\%_]/g, (c) => `\\${c}`);
 const varianBisaDipesan = (menu, varian) => menu.aktif && menu.tersedia && varian.aktif && varian.tersedia;
 
 /**
+ * Best seller per kategori (keputusan tim 30 Nov): berapa menu yang mendapat jempol di tiap kategori, dan menu awal
+ * yang dipakai selama penjualan kategori itu belum cukup. Makanan dari PIC (docs/info-pic.md no. 8), kategori lain
+ * dari tim.
+ */
+export const JUMLAH_TERLARIS = Object.freeze({ makanan: 4, sambel: 1, cemilan: 1, aneka_gorengan: 1, minuman: 3 });
+export const TERLARIS_AWAL = Object.freeze({
+  makanan: ['Bakakak Ayam Kampung', 'Nila Bakar', 'Cimplung', 'Ayam Goreng Bawang'],
+  sambel: ['Sambel Terasi'],
+  cemilan: ['Tahu Gejrot'],
+  aneka_gorengan: ['Bala-bala'],
+  minuman: ['Kelapa Murni', 'Teh Manis Panas', 'Es Jeruk Murni'],
+});
+export const HARI_TERLARIS = 30;
+/** Minimal pesanan yang memuat menu sebuah kategori (dalam HARI_TERLARIS hari) supaya peringkatnya dari penjualan */
+export const MIN_PESANAN_TERLARIS = 30;
+
+/**
+ * Id menu yang mendapat tanda `terlaris` (jempol best seller), dihitung PER KATEGORI:
+ * JUMLAH_TERLARIS[kategori] menu dengan porsi terjual terbanyak dalam HARI_TERLARIS hari terakhir, dari pesanan yang
+ * sudah masuk dapur (pre-order yang belum dikirim tidak dihitung) tanpa pesanan dan menu yang dibatalkan.
+ * Kategori yang pesanannya kurang dari MIN_PESANAN_TERLARIS memakai TERLARIS_AWAL[kategori].
+ */
+export const bacaMenuTerlaris = async () => {
+  const terjualSah = () =>
+    db('order_items as oi')
+      .join('orders as o', 'o.id', 'oi.order_id')
+      .join('menu_variants as v', 'v.id', 'oi.menu_variant_id')
+      .join('menu_items as m', 'm.id', 'v.menu_item_id')
+      .whereNot('o.status', 'dibatalkan')
+      .where('o.waktu_masuk_dapur', '>=', db.raw(`now() - make_interval(days => ${HARI_TERLARIS})`))
+      .where('oi.dibatalkan', false);
+
+  const [pesananPerKategori, terjual, menuAwal] = await Promise.all([
+    terjualSah().groupBy('m.kategori').select('m.kategori', db.raw('count(DISTINCT o.id)::int AS pesanan')),
+    terjualSah()
+      .groupBy('m.kategori', 'v.menu_item_id')
+      .orderBy([{ column: 'terjual', order: 'desc' }, { column: 'v.menu_item_id' }])
+      .select('m.kategori', 'v.menu_item_id', db.raw('sum(oi.jumlah)::int AS terjual')),
+    db('menu_items').whereIn('nama', Object.values(TERLARIS_AWAL).flat()).select('id', 'nama'),
+  ]);
+
+  const cukup = new Set(pesananPerKategori.filter((k) => k.pesanan >= MIN_PESANAN_TERLARIS).map((k) => k.kategori));
+  const idAwal = new Map(menuAwal.map((m) => [m.nama, m.id]));
+  const hasil = new Set();
+  for (const [kategori, jumlah] of Object.entries(JUMLAH_TERLARIS)) {
+    if (cukup.has(kategori)) {
+      terjual
+        .filter((t) => t.kategori === kategori)
+        .slice(0, jumlah)
+        .forEach((t) => hasil.add(t.menu_item_id));
+    } else {
+      for (const nama of TERLARIS_AWAL[kategori]) if (idAwal.has(nama)) hasil.add(idAwal.get(nama));
+    }
+  }
+  return hasil;
+};
+
+/**
  * Bentuk satu menu. `varian` = varian yang ikut ditampilkan (sudah tersaring aktif untuk pelanggan).
  * bisa_dipesan dan harga_mulai hanya menghitung varian aktif.
  */
-const bentukMenu = (menu, varian, untukStaf) => {
+const bentukMenu = (menu, varian, untukStaf, terlaris = new Set(), rating = new Map()) => {
   const varianAktif = varian.filter((v) => v.aktif);
   const harga = varianAktif.map((v) => v.harga);
   return {
@@ -45,6 +106,8 @@ const bentukMenu = (menu, varian, untukStaf) => {
     satuan: menu.satuan,
     tag: menu.tag,
     andalan: menu.andalan,
+    terlaris: terlaris.has(menu.id),
+    rating: rating.get(menu.id) ?? null,
     foto_url: menu.foto_url,
     tersedia: menu.tersedia,
     bisa_dipesan: menu.aktif && menu.tersedia && varianAktif.some((v) => varianBisaDipesan(menu, v)),
@@ -111,12 +174,19 @@ const bacaWaktuDiperbarui = async () => {
  */
 export const daftarMenu = async ({ kategori, cari, tag, aktif } = {}, { untukStaf = false } = {}) => {
   const semua = untukStaf && aktif === 'semua';
-  const [baris, diperbarui] = await Promise.all([bacaMenu({ kategori, cari, tag, semua }), bacaWaktuDiperbarui()]);
+  const [baris, diperbarui, terlaris, rating] = await Promise.all([
+    bacaMenu({ kategori, cari, tag, semua }),
+    bacaWaktuDiperbarui(),
+    bacaMenuTerlaris(),
+    bacaRatingMenu(),
+  ]);
 
   // Pelanggan tidak melihat menu tanpa varian aktif (tidak mungkin dipesan)
   const items = baris
     .filter(({ varian }) => semua || varian.length > 0)
-    .map(({ menu, varian }) => bentukMenu(menu, varian, untukStaf));
+    .map(({ menu, varian }) => bentukMenu(menu, varian, untukStaf, terlaris, rating))
+    // Andalan dulu, lalu terlaris. Sort JS stabil, jadi urutan nama dari database tetap terjaga di tiap kelompok.
+    .sort((a, b) => b.andalan - a.andalan || b.terlaris - a.terlaris);
 
   return {
     kategori: KATEGORI.map(({ kategori: kunci, label }) => ({
@@ -128,8 +198,8 @@ export const daftarMenu = async ({ kategori, cari, tag, aktif } = {}, { untukSta
   };
 };
 
-/** Kirim menu:ketersediaan untuk satu menu (bentuk sesuai kontrak "Daftar event") */
-const kabarkanKetersediaan = async (idMenu) => {
+/** Kirim menu:ketersediaan untuk satu menu (bentuk sesuai kontrak "Daftar event"). Dipakai juga stok.service.js */
+export const kabarkanKetersediaan = async (idMenu) => {
   const [baris] = await bacaMenu({ idMenu, semua: true });
   if (!baris) return;
   const menu = bentukMenu(baris.menu, baris.varian.filter((v) => v.aktif), false);
@@ -174,7 +244,8 @@ const ROOM_MENU_DIUBAH = [ROOM_MENU, ...Object.values(ROOM_STAF)];
 /** Data menu staf terbaru (bentuk sama dengan item GET /menu, termasuk ukuran yang tidak dijual) */
 const bacaMenuStaf = async (idMenu) => {
   const [baris] = await bacaMenu({ idMenu, semua: true });
-  return { ...bentukMenu(baris.menu, baris.varian, true), kategori: baris.menu.kategori };
+  const [terlaris, rating] = await Promise.all([bacaMenuTerlaris(), bacaRatingMenu()]);
+  return { ...bentukMenu(baris.menu, baris.varian, true, terlaris, rating), kategori: baris.menu.kategori };
 };
 
 /**

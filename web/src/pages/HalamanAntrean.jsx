@@ -20,9 +20,17 @@ const KAPASITAS_MEJA_TERBESAR = 6;
 const SOROT_BARU_MS = 1600;
 const SISA_HAMPIR_DETIK = 60;
 
+// Selalu WIB walau zona waktu perangkat salah setel, sama dengan aturan "hari ini" dan jam buka di backend
 function formatTanggalJam(tanggal) {
-  const hari = tanggal.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
-  const jam = tanggal.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+  const hari = tanggal.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const jam = tanggal
+    .toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })
+    .replace(":", ".");
   return `${hari}, ${jam}`;
 }
 
@@ -147,12 +155,8 @@ export default function HalamanAntrean() {
       <section className="ringkasan" aria-label="Ringkasan saat ini">
         <AngkaKartu label="Grup menunggu" nilai={antrean?.ringkasan.menunggu} sub={`${antrean?.ringkasan.total_orang_menunggu ?? 0} orang`} />
         <AngkaKartu label="Meja kosong" nilai={meja?.kosong} sub={`dari ${meja?.total ?? 0} meja`} />
-        <AngkaKartu
-          label="Perlu dibersihkan"
-          nilai={meja?.perlu_dibersihkan}
-          sub="meja"
-          perhatian={(meja?.perlu_dibersihkan ?? 0) > 0}
-        />
+        {/* Pengganti "Perlu dibersihkan": sejak 30 Nov meja langsung kosong setelah kunjungan selesai */}
+        <AngkaKartu label="Meja terisi" nilai={meja?.terisi} sub="sedang dipakai tamu" />
       </section>
 
       <div className="dasbor">
@@ -266,6 +270,7 @@ export default function HalamanAntrean() {
                         {lamaMenunggu(item.menunggu_menit)}
                       </span>
                       {item.sumber === "booking" && <span className="tag">booking</span>}
+                      {item.pre_order && <span className="tag tag--aksen">pre-order</span>}
                       {item.jumlah_orang > KAPASITAS_MEJA_TERBESAR && <span className="tag">gabung meja</span>}
                     </p>
                   </div>
@@ -300,8 +305,15 @@ export default function HalamanAntrean() {
           antrean={dialog.antrean}
           sebagian={dialog.sebagian}
           onTutup={() => setDialog(null)}
-          onSelesai={(namaMeja) => {
-            tampilkan(`${dialog.antrean.nomor} didudukkan di ${namaMeja}`);
+          onSelesai={(namaMeja, preOrder) => {
+            const nomor = dialog.antrean.nomor;
+            if (preOrder?.galat) {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order belum terkirim: ${preOrder.galat}`, "galat");
+            } else if (preOrder?.menunggu) {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order menunggu dikirim waiters`, "info");
+            } else {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}${preOrder?.terkirim ? ", pre-order masuk dapur" : ""}`);
+            }
             setDialog(null);
             void muat();
           }}
@@ -339,6 +351,7 @@ function KartuPanggil({ item, sisa, total, sibuk, onHadir, onSebagian, onTidakHa
           <p className="panggil__meta">
             <span className="angka">{item.jumlah_orang} orang</span>
             {item.sumber === "booking" && <span className="tag">booking</span>}
+            {item.pre_order && <span className="tag tag--aksen">pre-order</span>}
           </p>
         </div>
         <div className="panggil__waktu">

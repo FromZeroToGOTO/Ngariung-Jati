@@ -1,0 +1,153 @@
+/* Panduan porsi rombongan di landing page. Kerangka bagian (lp-*) dari pages/HalamanBeranda.css. */
+.porsi__isian {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 460px;
+  margin-top: 6px;
+}
+
+.porsi__label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Satu kartu seperti nota pesanan: jumlah besar di kiri, rincian dipisah garis putus-putus */
+.porsi__nota {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 24px;
+  background: #fff;
+  border: 1px solid var(--garis);
+  border-radius: var(--r-panel);
+}
+
+.porsi__untuk {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+}
+
+.porsi__utama {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 36px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.porsi__utama li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.porsi__jumlah {
+  font-family: var(--huruf-judul);
+  font-size: 3.5rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--oranye);
+}
+
+.porsi__nama {
+  font-family: var(--huruf-judul);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.porsi__nama small {
+  display: block;
+  font-family: var(--huruf);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--merah);
+}
+
+.porsi__cukup {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--cokelat-teks);
+}
+
+.porsi__harga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 18px 0 0;
+  padding-top: 18px;
+  font-size: 15px;
+  border-top: 1px dashed var(--garis-kuat);
+}
+
+.porsi__harga strong {
+  font-size: 1.35rem;
+}
+
+.porsi__lain {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--garis-kuat);
+}
+
+.porsi__lain > p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+
+.porsi__lain ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.porsi__lain li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  font-size: 15px;
+}
+
+.porsi__lain small {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--cokelat-teks);
+}
+
+.porsi__kosong {
+  margin: 14px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.porsi__catatan {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--cokelat-teks);
+}
+
+/* HP sangat sempit: 2 baris supaya tombol jumlah orang tetap cukup lebar untuk ditekan */
+@media (max-width: 359px) {
+  .porsi__isian .pilihan {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .porsi__nota {
+    padding: 36px 32px;
+  }
+}

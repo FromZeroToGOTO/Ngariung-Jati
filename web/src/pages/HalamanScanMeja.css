@@ -1,0 +1,20 @@
+/* PIN meja (HalamanScanMeja): kolom selebar kartu, angka besar dan berjarak supaya mudah diketik dan dicocokkan
+   dengan yang dibacakan pelayan */
+.pin-meja .field {
+  width: 100%;
+}
+
+.pin-meja .field input.pin-meja__isian {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+
+/* Petunjuk 4 titik pudar (bukan "0000" tebal yang tampak seperti PIN sudah terisi) */
+.pin-meja .field input.pin-meja__isian::placeholder {
+  font-weight: 400;
+  letter-spacing: 0.5em;
+  color: var(--garis-kuat);
+  opacity: 1;
+}
