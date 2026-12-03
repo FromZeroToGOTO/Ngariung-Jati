@@ -67,7 +67,8 @@ Semua dijalankan dari folder `ml/assistant/`.
 | --- | --- |
 | `python scripts/build_kb.py` | Bangun/perbarui index ChromaDB (idempoten). `--force` embed ulang; `--probe "pertanyaan"` menampilkan skor untuk kalibrasi ambang |
 | `uvicorn sumping_ai.api.app:app --reload --port 8001` | Jalankan API sendiri. Swagger di `http://127.0.0.1:8001/docs`. Port 8001 = `AI_SERVICE_URL` bawaan backend, jadi backend lokal bisa langsung memanggilnya |
-| `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`. Hasil di `reports/eval_<provider>_<model>.{md,json}` |
+| `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`, `--items` (mis. `data/eval/assistant_eval_tambahan.jsonl`, 12 butir topik KB baru), `--only Q045,T01`. Hasil di `reports/eval_<provider>_<model>.{md,json}` |
+| `python scripts/eval_intent_routing.py --set asisten\|tambahan\|daffa` | Jalur intent: router aturan vs classifier Daffa (`/ai/intent` di layanan yang menyala). `--offline` dari cache, `--server-log` untuk latensi/token sisi server. Hasil di `reports/intent_routing_<set>.md` |
 | `python scripts/compare_llm.py` | Bandingkan >= 2 model, tulis `reports/llm_comparison.md` dengan keputusan. `--models gemini:M groq:M`, `--reuse`, `--dry-run` |
 | `python scripts/scrape_gmaps_reviews.py --place-url "<URL>" --cabang cabang2` | Ambil ulasan satu kali jalan (lihat di bawah) |
 | `python scripts/import_owner_reviews.py --input <json> --cabang cabang2` | Impor ekspor ulasan pemilik Google Business Profile ke `data/reviews/raw/` (pengganti scraping saat tampilan terbatas) |

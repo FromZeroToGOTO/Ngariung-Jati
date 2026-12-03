@@ -4,6 +4,7 @@ Contoh:
     python scripts/run_eval.py --provider mock
     python scripts/run_eval.py --provider gemini --sleep 6        # jeda agar tidak melewati kuota free tier
     python scripts/run_eval.py --provider groq --model openai/gpt-oss-120b --judge
+    python scripts/run_eval.py --items data/eval/assistant_eval_tambahan.jsonl --out-dir reports/tambahan
 
 Hasil: reports/eval_<provider>_<model>.json dan .md
 """
@@ -29,6 +30,8 @@ def main() -> int:
     parser.add_argument("--tool-mode", choices=["planned", "llm"], help="bawaan: ASSISTANT_TOOL_MODE")
     parser.add_argument("--judge", action="store_true", help="tambahkan skor LLM-as-judge 1-5 (dilaporkan terpisah)")
     parser.add_argument("--judge-provider", choices=["gemini", "groq", "mock"], help="bawaan: sama dengan --provider")
+    parser.add_argument("--items", help="file JSONL lain (bawaan: data/eval/assistant_eval.jsonl)")
+    parser.add_argument("--only", help="hanya id ini, dipisah koma (mis. Q012,Q040)")
     parser.add_argument("--out-dir", help="bawaan: reports/")
     args = parser.parse_args()
 
@@ -36,7 +39,10 @@ def main() -> int:
     if args.tool_mode:
         settings = settings.with_overrides(assistant_tool_mode=args.tool_mode)
     provider = args.provider or settings.llm_provider
-    items = load_eval(settings.data_dir / "eval" / "assistant_eval.jsonl")
+    items = load_eval(args.items or settings.data_dir / "eval" / "assistant_eval.jsonl")
+    if args.only:
+        wanted = set(args.only.split(","))
+        items = [i for i in items if i["id"] in wanted]
     if args.category:
         items = [i for i in items if i["category"] in args.category]
     if args.limit:
