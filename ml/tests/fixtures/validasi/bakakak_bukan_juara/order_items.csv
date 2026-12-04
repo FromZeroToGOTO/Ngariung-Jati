@@ -1,0 +1,38 @@
+order_id,kode_menu,nama_menu,nama_varian,harga_satuan,jumlah,dibatalkan,alasan_batal,waktu_batal,waktu_disampaikan
+O001,M03,Bakakak Ayam Kampung,Sedang,120000,2,false,,,2026-08-01T11:27:00+07:00
+O001,M04,Nila Bakar,Sedang,50000,1,false,,,2026-08-01T11:27:00+07:00
+O001,M05,Nila Cobek,Sedang,50000,1,false,,,2026-08-01T11:27:00+07:00
+O001,M01,Nasi,Reguler,7000,4,false,,,2026-08-01T11:27:00+07:00
+O001,S01,Sambel Terasi,Reguler,6000,2,false,,,2026-08-01T11:27:00+07:00
+O001,M23,Karedok,Reguler,20000,1,false,,,2026-08-01T11:27:00+07:00
+O001,M11,Cobek Belut,Reguler,25000,1,false,,,2026-08-01T11:27:00+07:00
+O002,M03,Bakakak Ayam Kampung,Sedang,120000,2,false,,,2026-08-01T12:31:00+07:00
+O002,M04,Nila Bakar,Sedang,50000,3,false,,,2026-08-01T12:31:00+07:00
+O002,M01,Nasi,Reguler,7000,6,false,,,2026-08-01T12:31:00+07:00
+O002,S01,Sambel Terasi,Reguler,6000,2,false,,,2026-08-01T12:31:00+07:00
+O002,M23,Karedok,Reguler,20000,1,false,,,2026-08-01T12:31:00+07:00
+O002,M11,Cobek Belut,Reguler,25000,1,false,,,2026-08-01T12:31:00+07:00
+O003,M03,Bakakak Ayam Kampung,Sedang,120000,1,false,,,2026-08-17T17:23:00+07:00
+O003,M05,Nila Cobek,Sedang,50000,1,false,,,2026-08-17T17:23:00+07:00
+O003,M01,Nasi,Reguler,7000,2,false,,,2026-08-17T17:23:00+07:00
+O004,M03,Bakakak Ayam Kampung,Sedang,120000,2,false,,,2026-08-17T18:58:00+07:00
+O004,M04,Nila Bakar,Sedang,50000,2,false,,,2026-08-17T18:58:00+07:00
+O004,M01,Nasi,Reguler,7000,4,false,,,2026-08-17T18:58:00+07:00
+O004,S01,Sambel Terasi,Reguler,6000,1,false,,,2026-08-17T18:58:00+07:00
+O004,M23,Karedok,Reguler,20000,1,false,,,2026-08-17T18:58:00+07:00
+O004,M11,Cobek Belut,Reguler,25000,1,false,,,2026-08-17T18:58:00+07:00
+O005,M03,Bakakak Ayam Kampung,Sedang,120000,2,false,,,2026-08-25T12:29:00+07:00
+O005,M04,Nila Bakar,Sedang,50000,2,false,,,2026-08-25T12:29:00+07:00
+O005,M05,Nila Cobek,Sedang,50000,1,false,,,2026-08-25T12:29:00+07:00
+O005,M01,Nasi,Reguler,7000,6,false,,,2026-08-25T12:29:00+07:00
+O005,S01,Sambel Terasi,Reguler,6000,2,false,,,2026-08-25T12:29:00+07:00
+O005,M23,Karedok,Reguler,20000,1,false,,,2026-08-25T12:29:00+07:00
+O005,M11,Cobek Belut,Reguler,25000,1,false,,,2026-08-25T12:29:00+07:00
+O006,M03,Bakakak Ayam Kampung,Sedang,120000,1,false,,,2026-08-25T13:31:00+07:00
+O006,M04,Nila Bakar,Sedang,50000,2,false,,,2026-08-25T13:31:00+07:00
+O006,M01,Nasi,Reguler,7000,3,false,,,2026-08-25T13:31:00+07:00
+O006,S01,Sambel Terasi,Reguler,6000,1,false,,,2026-08-25T13:31:00+07:00
+O008,M04,Nila Bakar,Sedang,50000,1,false,,,2026-08-01T14:27:00+07:00
+O008,M01,Nasi,Reguler,7000,2,false,,,2026-08-01T14:27:00+07:00
+O009,M04,Nila Bakar,Sedang,50000,1,false,,,2026-08-01T16:27:00+07:00
+O009,M01,Nasi,Reguler,7000,2,false,,,2026-08-01T16:27:00+07:00

@@ -1,0 +1,3 @@
+queue_id,visit_id,visit_date,queue_number,queue_entry_timestamp,seating_timestamp,waiting_time_minutes,queue_status,day_type,hour,group_size,groups_ahead_at_entry,people_ahead_at_entry,tables_empty_at_entry,occupied_tables_at_entry
+Q000001,V000001,2026-08-01,1,2026-08-01T13:27:00+07:00,2026-08-01T13:32:00+07:00,5.0,duduk,weekend,13,5,0,0,12,15
+Q000002,V000003,2026-08-01,2,2026-08-01T12:33:00+07:00,2026-08-01T12:45:00+07:00,12.0,duduk,weekend,12,2,1,2,10,17

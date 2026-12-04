@@ -1,0 +1,41 @@
+{
+  "seed": 2026,
+  "jumlah_kunjungan": 12524,
+  "jumlah_pesanan": 12740,
+  "jumlah_item": 120068,
+  "rata_saji_menit": 20.61,
+  "rata_makan_menit": 18.3,
+  "lima_teratas": [
+    [
+      "Bakakak Ayam Kampung",
+      11770
+    ],
+    [
+      "Es Teh Manis",
+      9923
+    ],
+    [
+      "Nasi",
+      8605
+    ],
+    [
+      "Es Teh Tawar",
+      8029
+    ],
+    [
+      "Nila Bakar",
+      7191
+    ]
+  ],
+  "tanggal_merah": [
+    "2026-08-17",
+    "2026-08-25"
+  ],
+  "total_belanja": {
+    "median": 435500,
+    "maks": 1016500,
+    "di_atas_1_juta": 1
+  },
+  "rata_lama_duduk_data": 44.97,
+  "rata_lama_duduk_lama": 59.95
+}
