@@ -1,0 +1,324 @@
+{
+  "alasan": "selisih dua teratas 0.000037 di bawah 0.005; nilai protokol dipertahankan",
+  "aturan_keputusan": {
+    "ambang_seri": 0.005,
+    "ambang_turun": 0.02
+  },
+  "bobot_dipakai": {
+    "asosiasi": 0.5,
+    "kontekstual": 0.25,
+    "populer": 0.25
+  },
+  "lipatan_dipakai_memilih": [
+    1,
+    2,
+    3
+  ],
+  "nilai_protokol": {
+    "HR@5_rata_1_3": 0.7991957443533814,
+    "kuantil_ambang": 0.8,
+    "min_support": 0.005
+  },
+  "pemeriksaan_lipatan_4_5": {
+    "4": {
+      "protokol": {
+        "HR@5": 0.7776389756402249,
+        "ambang_dapur": 6.0,
+        "fraksi_di_atas": 0.2660836976889444,
+        "n_aturan": 9550,
+        "n_kasus": 1601
+      },
+      "terpilih": {
+        "HR@5": 0.7776389756402249,
+        "ambang_dapur": 6.0,
+        "fraksi_di_atas": 0.2660836976889444,
+        "n_aturan": 9550,
+        "n_kasus": 1601
+      }
+    },
+    "5": {
+      "protokol": {
+        "HR@5": 0.8035714285714286,
+        "ambang_dapur": 6.0,
+        "fraksi_di_atas": 0.2697704081632653,
+        "n_aturan": 9624,
+        "n_kasus": 1568
+      },
+      "terpilih": {
+        "HR@5": 0.8035714285714286,
+        "ambang_dapur": 6.0,
+        "fraksi_di_atas": 0.2697704081632653,
+        "n_aturan": 9624,
+        "n_kasus": 1568
+      }
+    }
+  },
+  "tabel": [
+    {
+      "HR@5_rata_1_3": 0.7988291570194215,
+      "kuantil_ambang": 0.7,
+      "min_support": 0.003,
+      "n_aturan_rata": 12407,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7910349373764007,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.3375082399472643,
+          "n_aturan": 12338,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8049844236760124,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.3775700934579439,
+          "n_aturan": 12546,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8004681100058514,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.38853130485664134,
+          "n_aturan": 12339,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7991951534765341,
+      "kuantil_ambang": 0.8,
+      "min_support": 0.003,
+      "n_aturan_rata": 12407,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7897165458141068,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.23862887277521425,
+          "n_aturan": 12338,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8062305295950156,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.28473520249221185,
+          "n_aturan": 12546,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8016383850204798,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.2896430661205383,
+          "n_aturan": 12339,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7994642575861383,
+      "kuantil_ambang": 0.9,
+      "min_support": 0.003,
+      "n_aturan_rata": 12407,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7916941331575478,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.11074489123269611,
+          "n_aturan": 12338,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8062305295950156,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.14018691588785046,
+          "n_aturan": 12546,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8004681100058514,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.13458162668227033,
+          "n_aturan": 12339,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7988423863803313,
+      "kuantil_ambang": 0.7,
+      "min_support": 0.005,
+      "n_aturan_rata": 9691,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7903757415952538,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.3375082399472643,
+          "n_aturan": 9738,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8068535825545171,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.3775700934579439,
+          "n_aturan": 9621,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.799297834991223,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.38853130485664134,
+          "n_aturan": 9716,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7991957443533814,
+      "kuantil_ambang": 0.8,
+      "min_support": 0.005,
+      "n_aturan_rata": 9691,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7890573500329597,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.23862887277521425,
+          "n_aturan": 9738,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8074766355140187,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.28473520249221185,
+          "n_aturan": 9621,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8010532475131656,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.2896430661205383,
+          "n_aturan": 9716,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7992324780518741,
+      "kuantil_ambang": 0.9,
+      "min_support": 0.005,
+      "n_aturan_rata": 9691,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7903757415952538,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.11074489123269611,
+          "n_aturan": 9738,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8068535825545171,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.14018691588785046,
+          "n_aturan": 9621,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8004681100058514,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.13458162668227033,
+          "n_aturan": 9716,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7996478466915419,
+      "kuantil_ambang": 0.7,
+      "min_support": 0.008,
+      "n_aturan_rata": 7347,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7903757415952538,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.3375082399472643,
+          "n_aturan": 7441,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8080996884735202,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.3775700934579439,
+          "n_aturan": 7288,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8004681100058514,
+          "ambang_dapur": 5.0,
+          "fraksi_di_atas": 0.38853130485664134,
+          "n_aturan": 7314,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.7996111129930491,
+      "kuantil_ambang": 0.8,
+      "min_support": 0.008,
+      "n_aturan_rata": 7347,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7890573500329597,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.23862887277521425,
+          "n_aturan": 7441,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8087227414330218,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.28473520249221185,
+          "n_aturan": 7288,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8010532475131656,
+          "ambang_dapur": 6.0,
+          "fraksi_di_atas": 0.2896430661205383,
+          "n_aturan": 7314,
+          "n_kasus": 1709
+        }
+      }
+    },
+    {
+      "HR@5_rata_1_3": 0.799414885403583,
+      "kuantil_ambang": 0.9,
+      "min_support": 0.008,
+      "n_aturan_rata": 7347,
+      "per_lipatan": {
+        "1": {
+          "HR@5": 0.7903757415952538,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.11074489123269611,
+          "n_aturan": 7441,
+          "n_kasus": 1517
+        },
+        "2": {
+          "HR@5": 0.8062305295950156,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.14018691588785046,
+          "n_aturan": 7288,
+          "n_kasus": 1605
+        },
+        "3": {
+          "HR@5": 0.8016383850204798,
+          "ambang_dapur": 8.0,
+          "fraksi_di_atas": 0.13458162668227033,
+          "n_aturan": 7314,
+          "n_kasus": 1709
+        }
+      }
+    }
+  ],
+  "terpilih": {
+    "kuantil_ambang": 0.8,
+    "min_support": 0.005
+  },
+  "total_detik": 864.5
+}

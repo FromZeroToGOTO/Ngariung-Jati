@@ -1,0 +1,129 @@
+{
+  "bobot_dipakai": {
+    "asosiasi": 0.5,
+    "kontekstual": 0.25,
+    "popularitas": 0.25
+  },
+  "per_lipatan": [
+    {
+      "HR@5_B1": 0.7785102175346078,
+      "HR@5_hibrida": 0.7890573500329597,
+      "P@5_hibrida": 0.2313777191825936,
+      "ambang_dapur": 6.0,
+      "beban_maks": 16,
+      "beban_p50": 3.0,
+      "detik": 26.0,
+      "fraksi_di_atas_ambang": 0.23862887277521425,
+      "lipatan": 1,
+      "n_aturan": 9738,
+      "n_kasus": 1517,
+      "selisih": 0.01054713249835193
+    },
+    {
+      "HR@5_B1": 0.795638629283489,
+      "HR@5_hibrida": 0.8074766355140187,
+      "P@5_hibrida": 0.23202492211837566,
+      "ambang_dapur": 6.0,
+      "beban_maks": 13,
+      "beban_p50": 3.0,
+      "detik": 25.9,
+      "fraksi_di_atas_ambang": 0.28473520249221185,
+      "lipatan": 2,
+      "n_aturan": 9621,
+      "n_kasus": 1605,
+      "selisih": 0.011838006230529663
+    },
+    {
+      "HR@5_B1": 0.7875950848449386,
+      "HR@5_hibrida": 0.8010532475131656,
+      "P@5_hibrida": 0.23241661790520307,
+      "ambang_dapur": 6.0,
+      "beban_maks": 15,
+      "beban_p50": 4.0,
+      "detik": 23.5,
+      "fraksi_di_atas_ambang": 0.2896430661205383,
+      "lipatan": 3,
+      "n_aturan": 9716,
+      "n_kasus": 1709,
+      "selisih": 0.01345816266822708
+    },
+    {
+      "HR@5_B1": 0.7745159275452842,
+      "HR@5_hibrida": 0.7776389756402249,
+      "P@5_hibrida": 0.220487195502807,
+      "ambang_dapur": 6.0,
+      "beban_maks": 12,
+      "beban_p50": 3.0,
+      "detik": 23.0,
+      "fraksi_di_atas_ambang": 0.2660836976889444,
+      "lipatan": 4,
+      "n_aturan": 9550,
+      "n_kasus": 1601,
+      "selisih": 0.0031230480949406836
+    },
+    {
+      "HR@5_B1": 0.7965561224489796,
+      "HR@5_hibrida": 0.8035714285714286,
+      "P@5_hibrida": 0.23150510204081198,
+      "ambang_dapur": 6.0,
+      "beban_maks": 16,
+      "beban_p50": 3.0,
+      "detik": 26.4,
+      "fraksi_di_atas_ambang": 0.2697704081632653,
+      "lipatan": 5,
+      "n_aturan": 9624,
+      "n_kasus": 1568,
+      "selisih": 0.00701530612244905
+    }
+  ],
+  "protokol": {
+    "blok_uji_hari": 15,
+    "bobot_awal_asosiasi": 0.5,
+    "bobot_awal_kontekstual": 0.25,
+    "bobot_awal_populer": 0.25,
+    "catatan_bobot": "0,2/0,4/0,2 tidak berjumlah 1; setelah normalisasi menjadi 0,25/0,50/0,25 dan bentuk itulah yang dipakai",
+    "catatan_libur": "2026-08-17 dan 2026-08-25 diperlakukan hari_biasa mengikuti sumber data",
+    "embargo_hari": 1,
+    "format_artefak": "joblib",
+    "frac_holdout": 0.15,
+    "gerbang": {
+      "HR@5_hibrida_lebih_tinggi_dari_baseline": true,
+      "bobot_final_tidak_lebih_buruk_dari_bobot_awal": true,
+      "keranjang_kosong_minimal_4_dari_5": true
+    },
+    "hari_dev": 102,
+    "holdout_hari": 18,
+    "holdout_hasil": "hasil/hasil_holdout.json",
+    "holdout_sudah_dibuka": "2026-12-05T01:06:07+07:00",
+    "jumlah_hari": 120,
+    "k": 5,
+    "kompresi_joblib": [
+      "lzma",
+      3
+    ],
+    "n_lipatan": 5,
+    "param": {
+      "kuantil_ambang": 0.8,
+      "max_len": 3,
+      "min_confidence": 0.1,
+      "min_support": 0.005
+    },
+    "seed": 42,
+    "sumber_data": "ml/data/sintetis",
+    "tanggal_dibekukan": "2026-12-05",
+    "versi": 1
+  },
+  "ringkasan": {
+    "CI95": [
+      0.005644491327560152,
+      0.012227894059173083
+    ],
+    "HR@5_B1_rata": 0.7865631963314599,
+    "HR@5_hibrida_rata": 0.7957595274543596,
+    "gerbang_lulus": true,
+    "lipatan_menang": 5,
+    "n_lipatan": 5,
+    "selisih": 0.009196331122899748
+  },
+  "total_detik": 126.1
+}

@@ -1,0 +1,41 @@
+{
+  "B1": {
+    "HR@5": 0.7867224255096706,
+    "NDCG@5": 0.4093535683403359,
+    "P@5": 0.22425509670673835,
+    "recall@5": null
+  },
+  "beban_p50": 3.0,
+  "catatan_B5": "B5 (regresi logistik) TIDAK dihitung pada holdout data baru. Pada data v1 holdout R5, B5 mencapai HR@5 0,777070 melawan hibrida 0,631768. Angka itu tidak sebanding dengan tabel di atas karena berasal dari 99 hari data lain dengan ambang dapur 13 dan 23.285 aturan.",
+  "detik": 4.0,
+  "dibuka_pada": "2026-12-05T01:06:07+0700",
+  "fraksi_di_atas_ambang": 0.2953476215368531,
+  "hari_holdout": [
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28"
+  ],
+  "hibrida": {
+    "HR@5": 0.792472556194459,
+    "NDCG@5": 0.41346803182846664,
+    "P@5": 0.22530057501306341,
+    "recall@5": null
+  },
+  "n_kasus": 1913,
+  "selisih": 0.005750130684788357
+}

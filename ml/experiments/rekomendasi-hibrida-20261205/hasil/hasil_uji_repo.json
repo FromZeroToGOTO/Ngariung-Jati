@@ -1,0 +1,131 @@
+{
+  "gerbang": {
+    "aturan_p1": {
+      "lulus": true,
+      "saran": [
+        "M03",
+        "M04",
+        "M23",
+        "M05",
+        "M11"
+      ]
+    },
+    "keranjang_kosong_beban_rendah": {
+      "favorit": [
+        "M03",
+        "M04",
+        "M05",
+        "M23"
+      ],
+      "favorit_terpenuhi": "4/5",
+      "saran": [
+        "M03",
+        "M01",
+        "M04",
+        "M23",
+        "M05"
+      ]
+    },
+    "keranjang_kosong_beban_tinggi": {
+      "favorit": [
+        "M03",
+        "M04",
+        "M05",
+        "M23"
+      ],
+      "favorit_terpenuhi": "4/5",
+      "saran": [
+        "M03",
+        "M01",
+        "M23",
+        "M04",
+        "M05"
+      ]
+    },
+    "tanpa_pandas": {
+      "lulus": true,
+      "saran": [
+        "M03",
+        "D02",
+        "D04",
+        "M04",
+        "D01"
+      ]
+    }
+  },
+  "kasus": {
+    "andalan": {
+      "alasan": [
+        "Sering dipesan bersama Bakakak Ayam Kampung",
+        "Sering dipesan bersama Bakakak Ayam Kampung",
+        "Sering dipesan bersama Bakakak Ayam Kampung",
+        "Sering dipesan bersama Bakakak Ayam Kampung",
+        "Sering dipesan bersama Bakakak Ayam Kampung"
+      ],
+      "model_versi": "sumping-hibrida-v2+78cbb036",
+      "saran": [
+        "D02",
+        "M01",
+        "D04",
+        "M04",
+        "M23"
+      ]
+    },
+    "dua_minuman_satu_makanan": {
+      "alasan": [
+        "Sering dipesan bersama Es Teh Manis, Es Teh Tawar",
+        "Sering dipesan bersama Es Teh Tawar",
+        "Sering dipesan bersama Es Teh Tawar",
+        "Sering dipesan bersama Es Teh Manis, Es Teh Tawar",
+        "Sering dipesan bersama Es Teh Tawar, Nasi"
+      ],
+      "model_versi": "sumping-hibrida-v2+78cbb036",
+      "saran": [
+        "M03",
+        "M04",
+        "M23",
+        "M05",
+        "M11"
+      ]
+    },
+    "kosong": {
+      "alasan": [
+        "Menu andalan warung",
+        "Nasi sering dipesan pelanggan",
+        "Nila Bakar sering dipesan pelanggan",
+        "Karedok sering dipesan pelanggan",
+        "Nila Cobek sering dipesan pelanggan"
+      ],
+      "model_versi": "sumping-hibrida-v2+78cbb036",
+      "saran": [
+        "M03",
+        "M01",
+        "M04",
+        "M23",
+        "M05"
+      ]
+    },
+    "satu_menu": {
+      "alasan": [
+        "Sering dipesan bersama Nasi",
+        "Sering dipesan bersama Nasi",
+        "Sering dipesan bersama Nasi",
+        "Sering dipesan bersama Nasi",
+        "Sering dipesan bersama Nasi"
+      ],
+      "model_versi": "sumping-hibrida-v2+78cbb036",
+      "saran": [
+        "M03",
+        "D02",
+        "D04",
+        "M04",
+        "D01"
+      ]
+    }
+  },
+  "latensi": {
+    "n": 500,
+    "p50_ms": 1.0562000006757444,
+    "p95_ms": 1.5113000008568633
+  }
+}

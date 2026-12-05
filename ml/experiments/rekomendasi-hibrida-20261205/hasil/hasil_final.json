@@ -1,0 +1,93 @@
+{
+  "artefak": {
+    "berkas": "hibrida_c1.joblib",
+    "deterministik": true,
+    "format": "joblib",
+    "komponen_kontekstual": [
+      "cepat_saji",
+      "preferensi",
+      "andalan",
+      "paket"
+    ],
+    "kompresi": "lzma",
+    "n_aturan": 9577,
+    "sha256": "05074f403d8ddc06d3733b83602aedc5d1763020454910e62a2ce77845e76df3",
+    "ukuran_byte": 296198
+  },
+  "bobot_final": {
+    "asosiasi": 0.5,
+    "kontekstual": 0.25,
+    "populer": 0.25
+  },
+  "detik": 19.0,
+  "holdout_hari": [
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28"
+  ],
+  "latih": {
+    "ambang_dapur": 6.0,
+    "fraksi_di_atas_ambang_latih": 0.2720051722545488,
+    "hari": 102,
+    "order": 10827,
+    "sebaran_maks": 16,
+    "sebaran_p50": 3.0
+  },
+  "param_final": {
+    "kuantil_ambang": 0.8,
+    "min_support": 0.005
+  },
+  "protokol": {
+    "blok_uji_hari": 15,
+    "bobot_awal_asosiasi": 0.5,
+    "bobot_awal_kontekstual": 0.25,
+    "bobot_awal_populer": 0.25,
+    "catatan_bobot": "0,2/0,4/0,2 tidak berjumlah 1; setelah normalisasi menjadi 0,25/0,50/0,25 dan bentuk itulah yang dipakai",
+    "catatan_libur": "2026-08-17 dan 2026-08-25 diperlakukan hari_biasa mengikuti sumber data",
+    "embargo_hari": 1,
+    "format_artefak": "joblib",
+    "frac_holdout": 0.15,
+    "gerbang": {
+      "HR@5_hibrida_lebih_tinggi_dari_baseline": true,
+      "bobot_final_tidak_lebih_buruk_dari_bobot_awal": true,
+      "keranjang_kosong_minimal_4_dari_5": true
+    },
+    "hari_dev": 102,
+    "holdout_hari": 18,
+    "holdout_hasil": "hasil/hasil_holdout.json",
+    "holdout_sudah_dibuka": "2026-12-05T01:06:07+07:00",
+    "jumlah_hari": 120,
+    "k": 5,
+    "kompresi_joblib": [
+      "lzma",
+      3
+    ],
+    "n_lipatan": 5,
+    "param": {
+      "kuantil_ambang": 0.8,
+      "max_len": 3,
+      "min_confidence": 0.1,
+      "min_support": 0.005
+    },
+    "seed": 42,
+    "sumber_data": "ml/data/sintetis",
+    "tanggal_dibekukan": "2026-12-05",
+    "versi": 1
+  },
+  "validasi_lulus": true
+}
