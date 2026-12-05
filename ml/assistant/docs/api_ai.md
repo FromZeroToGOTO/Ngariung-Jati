@@ -60,14 +60,14 @@ Response 200:
 ```json
 {"jawaban": "Antrean Anda nomor A037 ada di posisi ke-3, estimasi tunggu sekitar 20–35 menit.",
  "tindakan": [],
- "model_versi": "gemini:gemini-3.6-flash"}
+ "model_versi": "groq:openai/gpt-oss-120b"}
 ```
 
 | Field | Isi |
 | --- | --- |
 | `jawaban` | Teks untuk pelanggan, dalam bahasa penanya (Indonesia atau Inggris). Bila `riwayat` kosong, diawali salam Sunda |
 | `tindakan` | Maks. 2 tombol `{label, link}`. `link` hanya `/menu`, `/antrean/daftar`, `/booking`, atau `https://wa.me/628138935935`; label mengikuti bahasa jawaban |
-| `model_versi` | `<provider>:<model>` (mis. `gemini:gemini-3.6-flash`) bila dijawab LLM; `templat` bila dijawab aturan atau templat (penolakan, LLM gagal, backend gagal) |
+| `model_versi` | `<provider>:<model>` (mis. `groq:openai/gpt-oss-120b`, atau `gemini:gemini-3.5-flash-lite` bila dijawab cadangan) bila dijawab LLM; `templat` bila dijawab aturan atau templat (penolakan, LLM gagal, backend gagal) |
 
 Aturan `tindakan` (deterministik, bukan dari LLM):
 
@@ -127,13 +127,20 @@ Rincian cara kerja: `docs/ringkasan_survei.md`.
 
 Menggantikan `GET /ai/roy/health`.
 
+Contoh dengan konfigurasi produksi (`docker-compose.prod.yml`):
+
 ```json
 {"status": "ok", "app_name": "Sumping.ai", "version": "0.2.0",
- "llm": {"provider": "gemini", "model": "gemini-3.6-flash", "fallback": "groq", "api_key_set": true},
- "kb": {"indexed": true, "chunks": 72, "embed_model": "gemini-embedding-2"},
+ "llm": {"provider": "groq", "model": "openai/gpt-oss-120b", "fallback": "gemini", "api_key_set": true},
+ "kb": {"indexed": true, "chunks": 78, "embed_model": "gemini-embedding-2"},
  "live_status": {"mode": "http", "reachable": true},
- "intent": {"mode": "remote", "url_set": true}}
+ "intent": {"mode": "remote", "url_set": true},
+ "menu": {"mode": "http", "sumber": "backend", "jumlah_menu": 53, "pajak_persen": 10}}
 ```
+
+`menu.sumber`: `backend` (menu aktif dan harga dari `GET /public/menu`), `salinan_terakhir` (backend sedang tidak
+terjangkau, dipakai hasil terakhir yang berhasil), atau `menu_csv` (belum pernah berhasil, atau mode `csv` untuk tes
+dan evaluasi). `intent.mode` `rules` berarti `INTENT_URL` kosong.
 
 `status` menjadi `degraded` bila index kosong, backend live-status tidak terjangkau, atau API key provider utama belum diisi. Endpoint ini tidak memanggil LLM, tetapi dalam mode `http` memanggil live-status satu kali.
 
@@ -144,8 +151,9 @@ Menggantikan `GET /ai/roy/health`.
 | Tujuan | Panggilan | Pemilik |
 | --- | --- | --- |
 | Status real-time | `GET {BACKEND_BASE_URL}/api/v1/internal/live-status` dengan header `X-API-Key: {INTERNAL_API_KEY}` (kunci berbeda dari `AI_SERVICE_API_KEY`; nama lama `BACKEND_API_KEY` masih dibaca), timeout 3 detik. Path bisa diubah lewat `LIVE_STATUS_PATH` | Backend |
-| Intent | `POST {INTENT_URL}` body `{"text": "..."}` -> `{"intent": "...", "confidence": 0.9}`. Opsional; usulan, belum tercantum di `kontrak-api.md` | Daffa |
-| LLM | Gemini API, cadangan Groq API | — |
+| Menu dan pajak | `GET {BACKEND_BASE_URL}/api/v1/public/menu` (menu aktif + harga per varian) dan `GET /api/v1/public/info` (`pajak_persen`), cache `MENU_CACHE_SECONDS` (30 detik); gagal -> salinan terakhir, lalu `data/menu.csv`. Mode `MENU_SOURCE_MODE` mengikuti `LIVE_STATUS_MODE` | Backend |
+| Intent | `POST {INTENT_URL}` (kontrak no. 9) dengan header `X-API-Key: {AI_SERVICE_API_KEY}`, body `{"text": "..."}` -> `{"intents": [{"intent": "...", "confidence": 0.9}], "ambigu": false, "model_versi": "..."}`, batas `INTENT_TIMEOUT_SECONDS` (2 detik). 10 label dipetakan ke 5 jalur asisten (`docs/asisten_ai.md`); gagal, lambat, atau di luar kontrak -> router aturan. Kosongkan `INTENT_URL` untuk mematikannya | Daffa |
+| LLM | Groq API `openai/gpt-oss-120b` (utama), cadangan Gemini API `gemini-3.5-flash-lite` (`DECISIONS.md` no. 67); embedding `gemini-embedding-2` | — |
 
 Bentuk respons live-status (kontrak bagian J):
 
