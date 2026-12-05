@@ -126,7 +126,7 @@ def health():
             "survey_summary": "siap" if asisten_router else "belum_terpasang",
             "intent": llm,
             "crowd_forecast": crowd_status,
-            "simulate": "dummy",
+            "simulate": prediktif.simulasi_api.VERSI,
         },
         **({"masalah_konfigurasi": masalah} if masalah else {}),
         **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {}),

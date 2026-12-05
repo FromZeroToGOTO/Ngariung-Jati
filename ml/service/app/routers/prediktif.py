@@ -12,6 +12,7 @@ from fastapi import APIRouter
 from ..schemas import (CrowdForecastRequest, CrowdForecastResponse, PrediksiJam, RecommendRequest,
                        RecommendResponse, Rekomendasi, SimulateRequest, SimulateResponse, HasilSimulasi,
                        WaitTimeRequest, WaitTimeResponse)
+from ..simulasi import simulasi_api
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -141,17 +142,18 @@ def crowd_forecast(body: CrowdForecastRequest) -> CrowdForecastResponse:
 
 
 @router.post("/simulate", response_model=SimulateResponse, tags=["Model prediktif"],
-             summary="Simulasi 'bagaimana jika' (dummy, pemilik model: Devario)")
+             summary="Simulasi 'bagaimana jika' (pemilik model: Devario)")
 def simulate(body: SimulateRequest) -> SimulateResponse:
-    k, s = body.kondisi_sekarang, body.skenario
-    tunggu_awal, antre_awal = 28, 14  # angka contoh kondisi sekarang
-    rasio = (1 + s.kenaikan_pengunjung_persen / 100) * k.jumlah_meja / (k.jumlah_meja + s.tambah_meja)
-    tunggu_baru = max(round(tunggu_awal * rasio), 0)
-    antre_baru = max(round(antre_awal * rasio), 0)
-    selisih = tunggu_awal - tunggu_baru
-    arah = f"menurunkan rata-rata tunggu sekitar {selisih} menit" if selisih > 0 else \
-        f"menaikkan rata-rata tunggu sekitar {-selisih} menit" if selisih < 0 else "tidak mengubah rata-rata tunggu"
+    """Simulasi dari kondisi nyata yang dikirim backend, memakai mesin antrean kejadian.
+
+    Kondisi `sebelum` dihitung dari `kondisi_sekarang` yang dikirim backend, bukan dari
+    angka contoh. Skenario `sesudah` memakai populasi kedatangan yang sama, sehingga
+    selisihnya berasal dari meja tambahan dan kenaikan pengunjung, bukan dari undian.
+    """
+    hasil = simulasi_api.simulasi(body.model_dump(mode="json"))
     return SimulateResponse(
-        sebelum=HasilSimulasi(rata_rata_tunggu_menit=tunggu_awal, antrean_terpanjang=antre_awal),
-        sesudah=HasilSimulasi(rata_rata_tunggu_menit=tunggu_baru, antrean_terpanjang=antre_baru),
-        kesimpulan=f"Skenario ini {arah} (hasil dummy).", model_versi="dummy")
+        sebelum=HasilSimulasi(**hasil["sebelum"]),
+        sesudah=HasilSimulasi(**hasil["sesudah"]),
+        kesimpulan=hasil["kesimpulan"],
+        model_versi=hasil["model_versi"],
+    )
