@@ -12,16 +12,17 @@ Package Python `sumping_ai` untuk capstone Sumping.ai (Warung Pengkolan Jati Cab
 Kontrak API mengikuti [`docs/kontrak-api.md`](../../docs/kontrak-api.md) bagian "Kontrak layanan AI" dan "J. Asisten AI
 dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada di `docs/api_ai.md`.
 
-## Status saat ini (28 November 2026)
+## Status saat ini (5 Desember 2026)
 
 | Bagian | Status |
 | --- | --- |
-| Kode, 441 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
+| Kode, 531 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
 | Data menu final dari tim data | Selesai 28 Nov 2026: `data/menu.csv` versi tim data dengan dua penyesuaian lokal, KB dibangun ulang, eval menu dan english 29/29 (`DECISIONS.md` no. 70–71) |
 | Penyelarasan dengan kontrak tim dan data awal backend (field Indonesia, `riwayat`/`konteks`/`tindakan`/`model_versi`, live-status `/api/v1/internal/live-status`, harga per ukuran, jam buka dari backend) | Selesai, lihat `DECISIONS.md` no. 50–59 |
 | `build_kb.py`, server `uvicorn` (port 8001), endpoint, Swagger | Selesai, diuji dengan MockLLM |
-| Integrasi ujung ke ujung dengan backend (asisten) | Selesai 28 Nov 2026: backend punya `GET /api/v1/internal/live-status` (`INTERNAL_API_KEY`) dan `POST /api/v1/public/assistant/chat` (klien AI 10 detik, konteks `queue_token`/`session_token`, jawaban templat saat AI mati). `check_integration.py all` lolos dua arah (mode mock), dan widget "Tanya asisten" sudah ada di halaman pelanggan web. Di produksi `/api/v1/internal` diblokir Caddy; cek integrasi dari dalam container `ml`. Ringkasan survei (`GET /surveys/summary` di backend) belum, menunggu fitur survei minggu 3 |
-| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai dengan dua model Groq: `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% akurasi, ketepatan sumber 100%, refusal recall 100%, nol harga karangan; real-time 12/12 vs 11/12 (`DECISIONS.md` no. 67). Gemini belum dievaluasi penuh: free tier `gemini-3.8-flash` hanya 20 permintaan/hari |
+| Intent classifier Daffa (`POST /ai/intent`, kontrak no. 9) | Tersambung 4 Des (`DECISIONS.md` no. 79–82): jalur benar 99% pada set inti dan 92% (aturan 50%) pada topik baru. Menambah ±2.230 token per pertanyaan; lihat catatan kuota di `docs/skenario_demo.md` |
+| Integrasi ujung ke ujung dengan backend (asisten) | Selesai 28 Nov 2026: backend punya `GET /api/v1/internal/live-status` (`INTERNAL_API_KEY`) dan `POST /api/v1/public/assistant/chat` (klien AI 10 detik, konteks `queue_token`/`session_token`, jawaban templat saat AI mati). `check_integration.py all` lolos dua arah (mode mock), dan widget "Tanya asisten" sudah ada di halaman pelanggan web. Di produksi `/api/v1/internal` diblokir Caddy; cek integrasi dari dalam container `ml`. Ringkasan survei juga tersambung: `GET /api/v1/surveys/summary` (manager) di backend memanggil `POST /ai/survey/summary` (batas 15 detik). Belum: uji di server dengan model sungguhan |
+| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai. 24 Nov: dua model Groq, `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% (`DECISIONS.md` no. 67). **5 Des, konfigurasi produksi** (classifier Daffa diputar ulang dari cache + `gpt-oss-120b`, `reports/eval_classifier/`): 80 butir inti 100% (79/80 sebelum dua acuan set uji diperbaiki), ketepatan sumber 100%, refusal recall 100%, real-time 12/12, nol harga karangan, latensi p50/p95 2,6/3,7 detik; 12 butir topik baru 11/12 setelah tiga perbaikan (`DECISIONS.md` no. 83–85) |
 | Scraper ulasan | Dijalankan 24 Nov untuk Cabang 2 dan Cabang 1 (izin owner ada). Selector cocok, tetapi Google Maps memberi **tampilan terbatas** tanpa login: hanya 5 ulasan per cabang (tersimpan di `data/reviews/raw/`, tidak di-commit). Data lengkap lewat ekspor pemilik (`import_owner_reviews.py`) atau salin manual |
 | Ringkasan survei dan evaluasinya | Selesai. Evaluasi pada data demo: semua kriteria Project Plan 100% dengan templat maupun Groq (`reports/eval_ringkasan_*.md`) |
 | Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Memakai dataset klasifikasi survei Daffa** (210 ulasan uji asli). 4 Des 2026: validasi lolos (tanpa duplikat, kebocoran uji→latih, maupun sisa identitas), set uji dikunci hash (`data/reviews/labeling/survey_test_set.lock`), klasifikasi memakai LLM dengan IndoBERT dan TF-IDF sebagai pembanding. **Belum:** pemeriksaan dua pelabel (lembar 50 ulasan siap, menunggu diisi Roy) dan kappa. Rincian: `docs/dataset_ulasan.md`. Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/`, dan sudah lolos uji dengan 10 ulasan asli |
@@ -36,7 +37,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1            # Linux/macOS: source .venv/bin/activate
 pip install -e .                         # memasang sumping_ai + semua dependensi di requirements.txt
 copy .env.example .env                   # lalu isi API key; .env tidak boleh di-commit
-python -m pytest                         # 441 test, tanpa jaringan
+python -m pytest                         # 531 test, tanpa jaringan
 ```
 
 Di Windows, bila perintah `pytest` atau `uvicorn` diblokir kebijakan keamanan (Application Control), pakai bentuk `python -m pytest` dan `python -m uvicorn ...`.
@@ -67,7 +68,7 @@ Semua dijalankan dari folder `ml/assistant/`.
 | --- | --- |
 | `python scripts/build_kb.py` | Bangun/perbarui index ChromaDB (idempoten). `--force` embed ulang; `--probe "pertanyaan"` menampilkan skor untuk kalibrasi ambang |
 | `uvicorn sumping_ai.api.app:app --reload --port 8001` | Jalankan API sendiri. Swagger di `http://127.0.0.1:8001/docs`. Port 8001 = `AI_SERVICE_URL` bawaan backend, jadi backend lokal bisa langsung memanggilnya |
-| `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`, `--items` (mis. `data/eval/assistant_eval_tambahan.jsonl`, 12 butir topik KB baru), `--only Q045,T01`. Hasil di `reports/eval_<provider>_<model>.{md,json}` |
+| `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`, `--items` (mis. `data/eval/assistant_eval_tambahan.jsonl`, 12 butir topik KB baru), `--only Q045,T01`, `--intent-cache reports/intent_routing_labels_<set>.jsonl` (jalur produksi dengan classifier Daffa, jawabannya diputar ulang dari cache sehingga tidak memakai kuota classifier), `--out-dir`, `--rescore reports/.../eval_*.json` (nilai ulang jawaban tersimpan setelah acuan set uji diperbaiki, tanpa memanggil model; angka lama dicatat di laporan). Hasil di `reports/eval_<provider>_<model>.{md,json}` |
 | `python scripts/eval_intent_routing.py --set asisten\|tambahan\|daffa` | Jalur intent: router aturan vs classifier Daffa (`/ai/intent` di layanan yang menyala). `--offline` dari cache, `--server-log` untuk latensi/token sisi server. Hasil di `reports/intent_routing_<set>.md` |
 | `python scripts/compare_llm.py` | Bandingkan >= 2 model, tulis `reports/llm_comparison.md` dengan keputusan. `--models gemini:M groq:M`, `--reuse`, `--dry-run` |
 | `python scripts/scrape_gmaps_reviews.py --place-url "<URL>" --cabang cabang2` | Ambil ulasan satu kali jalan (lihat di bawah) |
@@ -83,6 +84,11 @@ Semua dijalankan dari folder `ml/assistant/`.
 | `python scripts/make_demo_reviews.py` | Data demo sintetis untuk menguji pipeline (bukan ulasan asli) |
 
 Skrip pipeline ulasan menerima `--demo` untuk bekerja di `data/reviews/demo/` dan `reports/demo/`.
+
+Pipeline ulasan (`process_reviews.py` sampai `lock_test_set.py`) masih memakai skema label lama (positif/netral/negatif
++ 5 kategori) dan kini hanya jalur demo/cadangan: data uji berlabel yang dipakai adalah dataset klasifikasi survei
+Daffa (skema kontrak: campuran + 8 kategori), yang divalidasi, dikunci, dan diperiksa dua pelabel lewat
+`survey_dataset.py` (`DECISIONS.md` no. 74).
 
 ## Cara mount router (untuk layanan induk)
 
@@ -173,31 +179,51 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
 
 ## Yang masih harus dikerjakan manusia
 
-1. (Opsional) **Evaluasi Gemini penuh** sebagai cadangan: setelah kuota harian reset (tengah malam waktu Pasifik, ±15.00 WIB) jalankan `LLM_PROVIDER=gemini python scripts/run_eval.py --provider gemini --model gemini-3.5-flash-lite`, lalu `python scripts/compare_llm.py --reuse --models groq:openai/gpt-oss-120b gemini:gemini-3.5-flash-lite groq:openai/gpt-oss-20b`.
-2. Atur `.env` layanan API sesuai `DECISIONS.md` no. 67 dan 69 (provider, model, dan batas tunggu yang muat dalam 10 detik backend).
-3. **Kumpulkan ulasan lengkap**: minta owner mengekspor ulasan Google Business Profile kedua cabang lalu impor dengan `import_owner_reviews.py`, atau salin manual ke template (scraping otomatis hanya mendapat 5 ulasan per cabang karena tampilan terbatas Google Maps).
-4. `process_reviews.py` -> `make_label_set.py` -> Roy dan Daffa mengisi label -> `check_agreement.py` -> selesaikan perbedaan di `overlap_resolved.csv` -> `lock_test_set.py` (akhir minggu 2, sebelum eksperimen klasifikasi).
-5. Periksa 53 baris `data/menu_descriptions.csv` bersama PIC, lalu ubah `perlu_dicek`.
-6. **Data menu (selesai 28 Nov 2026):** `data/menu.csv` sudah memakai versi Devario (`DECISIONS.md` no. 70). Sisa: Devario menyamakan dua penyesuaian lokal di file sumbernya (satuan `ekor` untuk Bakakak dan Nila; tag Cimplung tanpa bahan) agar penggantian berikutnya tidak menimpanya. Setiap kali `data/menu.csv` diganti, jalankan `python -m pytest` lalu `python scripts/build_kb.py`.
-7. **Integrasi dengan backend:** bagian asisten **selesai 28 Nov 2026** (live-status, chat, widget web). Sisa: (a) di server, isi `AI_SERVICE_API_KEY` dan `INTERNAL_API_KEY` (nilainya berbeda) di `.env.production`, set `LIVE_STATUS_MODE=http`, lalu uji dengan model sungguhan dari dalam container `ml`; (b) klien backend untuk `POST /ai/survey/summary` (batas 15 detik) dibuat bersama `GET /surveys/summary` saat fitur survei dikerjakan (minggu 3, Juanda).
-8. **Layanan induk** (Daffa): mount router di `ml/app/` dan isi `model.assistant` di `GET /health` dengan `assistant_model_status()`. Endpoint intent `POST /ai/intent` belum tercantum di `docs/kontrak-api.md`; bila dipakai, tambahkan ke kontrak lalu isi `INTENT_URL`.
-9. Sepakati draf kontrak bagian AI dengan Juanda sebelum dikunci (target 22–29 Nov), termasuk kolom "Pemilik" di tabel endpoint AI.
+1. **Pemeriksaan dua pelabel (Roy):** isi label di `ml/survei/data/label_pelabel_kedua.xlsx` (50 ulasan) secara
+   mandiri, tanpa melihat label Daffa. Lalu `pip install openpyxl` dan `python scripts/survey_dataset.py kappa`, dan
+   kirim angkanya ke Daffa untuk mengganti klaim "sepakat 50 dari 50" di `ml/survei/README.md` (`DECISIONS.md` no. 76).
+2. **Uji di server bersama Juanda:** isi `AI_SERVICE_API_KEY` dan `INTERNAL_API_KEY` (nilainya berbeda),
+   `GROQ_API_KEY`, dan `GEMINI_API_KEY` di `.env.production`. Setelah deploy, `GET /ai/assistant/health` harus
+   menunjukkan `menu.sumber = backend`; jalankan `python scripts/check_integration.py all` dari dalam container `ml`,
+   lalu coba satu pertanyaan tiap kategori lewat widget dengan model sungguhan.
+3. **Eval 80 butir dengan prompt akhir** (aturan no. 13 ditambahkan setelah run 5 Des): jalankan setelah kuota
+   harian Groq pulih dan jangan di hari demo: `python scripts/run_eval.py --provider groq --model openai/gpt-oss-120b
+   --intent-cache reports/intent_routing_labels_asisten.jsonl --sleep 10 --out-dir reports/eval_classifier`, lalu
+   perbarui angka di `docs/asisten_ai.md` dan `DECISIONS.md` bila berubah.
+4. **Kuota LLM saat demo:** putuskan bersama tim antara kunci Groq berbayar, prompt classifier yang dipangkas (Daffa),
+   atau `INTENT_URL=` kosong selama demo. Hitungannya ada di `docs/skenario_demo.md` bagian Persiapan.
+5. **Jawaban PIC** (bagian [Menunggu konfirmasi PIC](#menunggu-konfirmasi-pic)): setelah dijawab, perbarui
+   `data/menu_descriptions.csv` (`perlu_dicek`), `data/restaurant_info.md`, dan set uji bila perlu, lalu jalankan
+   `python -m pytest` dan `python scripts/build_kb.py`.
+6. **Data menu (Devario):** samakan dua penyesuaian lokal di file sumbernya (satuan `ekor` untuk Bakakak dan Nila; tag
+   Cimplung tanpa bahan) agar penggantian berikutnya tidak menimpanya. Setiap kali `data/menu.csv` diganti, jalankan
+   `python -m pytest` lalu `python scripts/build_kb.py`.
+7. (Opsional) **Ulasan lengkap Google Maps:** pipeline ulasan di folder ini kini hanya untuk demo dan cadangan
+   (`DECISIONS.md` no. 74). Bila tetap dibutuhkan, minta owner mengekspor ulasan Google Business Profile lalu impor
+   dengan `import_owner_reviews.py`.
 
 ## Menunggu konfirmasi PIC
 
-Asisten tidak mengarang hal-hal ini; jawabannya mengarahkan ke staf/WhatsApp sampai dikonfirmasi.
+Asisten tidak mengarang hal-hal ini; jawabannya mengarahkan ke staf/WhatsApp sampai dikonfirmasi. Daftar pertanyaan
+untuk PIC disiapkan 5 Des 2026.
 
-- **Jam buka**: 09:00–18:00 adalah keputusan tim yang disimpan di `settings` backend (bisa diubah manager). Asisten hanya menyebut jam yang dikirim live-status, bukan dari dokumen.
-- **Booking saat libur nasional.**
-- Aturan booking rinci (09:00–17:00, maks. 10 grup per hari, paling lambat 6 jam sebelumnya, paling jauh 14 hari): keputusan tim, belum dikonfirmasi PIC. Asisten tidak menyebut angkanya dan mengarahkan ke halaman Booking.
-- Kapasitas tiap meja dan maksimal orang untuk meja gabungan (seed backend memakai asumsi: 18 meja indoor 4 kursi, 3 saung 4 kursi, 6 saung 6 kursi).
-- Pajak/service charge (asisten tidak menyebutnya).
-- Toleransi waiting list 5 menit (sudah dipakai; skema database mencatat sumbernya interview PIC, tetapi belum ada konfirmasi tertulis di dokumen konteks).
-- Booking "hanya hari biasa": jawaban PIC no. 7 bertentangan dengan no. 9–10 (lihat `DECISIONS.md` no. 46).
+- **Deskripsi 53 menu** (`data/menu_descriptions.csv`, semua `perlu_dicek=true`).
 - Isi menu Cimplung, Garang Asem, dan Tahu Gejrot.
-- Tag `vegetarian` dari data menu (antara lain Tumis Kangkung, Tumis Genjer, Karedok, dan Pencok): resep seperti ini sering memakai terasi. Karena tag ikut masuk knowledge base, asisten bisa menyebut menu itu vegetarian bila ditanya.
+- Tag `vegetarian` dari data menu (antara lain Tumis Kangkung, Tumis Genjer, Karedok, dan Pencok): resep seperti ini
+  sering memakai terasi. Karena tag ikut masuk knowledge base, asisten bisa menyebut menu itu vegetarian bila ditanya.
+- Kapasitas tiap meja (seed backend memakai asumsi: 18 meja indoor 4 kursi, 3 saung 4 kursi, 6 saung 6 kursi).
+  Gabung meja sampai 30 orang sudah dijawab PIC.
+- Booking hanya Senin–Jumat dan bukan tanggal merah: keputusan tim karena jawaban PIC no. 7 dan 9–10 bertentangan
+  (`DECISIONS.md` no. 46, `docs/info-pic.md`). Aturan rinci (09:00–17:00, maks. 10 grup per hari, paling lambat 6 jam
+  sebelumnya, paling jauh 14 hari) juga keputusan tim; asisten tidak menyebut angkanya dan mengarahkan ke halaman Booking.
+- Toleransi waiting list 5 menit (sudah dipakai; skema database mencatat sumbernya interview PIC, tetapi belum ada
+  konfirmasi tertulis).
 
-Sudah terjawab: harga per ukuran Bakakak Ayam Kampung dan Nila (konfirmasi tim 22 Nov, sama dengan seed backend).
+Sudah terjawab: harga per ukuran Bakakak Ayam Kampung dan Nila (konfirmasi tim 22 Nov, sama dengan seed backend);
+jam buka 09.00–18.00, libur nasional tetap buka, gabung meja sampai 30 orang, terlaris Cimplung dan Ayam Goreng
+Bawang (jawaban PIC 30 Nov, `docs/info-pic.md`); pajak 10% di atas harga tanpa service charge (keputusan PIC 30 Nov,
+kontrak bagian tagihan). Asisten tetap menyebut jam buka dari live-status dan tarif pajak dari `GET /public/info`,
+karena keduanya bisa diubah manager.
 
 ## Dokumentasi
 
