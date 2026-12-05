@@ -4,6 +4,7 @@ Sumber: ml/data/sintetis/visits.csv. Yang diuji adalah sifat yang membuat kalibr
 dipercaya: jam berjumlah satu, hasil tidak berubah antar jalan, dan hanya kunjungan hadir
 yang dihitung.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from kalibrasi_simulasi import bangun_kalibrasi  # noqa: E402
+from kalibrasi_simulasi import _tanggal_merah, bangun_kalibrasi  # noqa: E402
 
 
 @pytest.fixture
@@ -47,8 +48,9 @@ def semua_hari(visits: pd.DataFrame) -> list[str]:
 def test_profil_jam_berjumlah_satu(contoh_visits):
     kal = bangun_kalibrasi(contoh_visits, semua_hari(contoh_visits), jeda=3.0, ulangan=7)
     for jenis in ("hari_biasa", "akhir_pekan"):
-        total = sum(kal["jenis_hari"][jenis]["profil_jam"].values())
-        assert abs(total - 1.0) < 1e-6
+        p = kal["jenis_hari"][jenis]["profil_jam"]
+        # Tiap jam dibulatkan 6 desimal, jadi jumlahnya bisa melenceng sampai n x 0,5e-6.
+        assert abs(sum(p.values()) - 1.0) < len(p) * 1e-6
 
 
 def test_dua_kali_jalan_hasil_identik(contoh_visits):
@@ -82,6 +84,47 @@ def test_kunci_wajib_ada(contoh_visits):
             assert kunci in kal["jenis_hari"][jenis]
 
 
-def test_tanggal_merah_kosong_karena_tidak_ada_bukti(contoh_visits):
+def test_tanggal_merah_default_kosong(contoh_visits):
+    """Tanpa argumen, tidak ada tanggal yang dikeluarkan; pemanggil yang menentukan daftarnya."""
     kal = bangun_kalibrasi(contoh_visits, semua_hari(contoh_visits), 3.0, 7)
     assert kal["tanggal_merah"] == []
+
+
+def test_hari_libur_dikeluarkan_dari_hitungan(contoh_visits):
+    """Libur diprediksi sebagai akhir pekan, jadi tidak boleh membentuk profil hari kerja.
+
+    Fixture punya 2 hari kerja (2026-08-03 berisi 4 grup, 2026-08-04 berisi 6 grup), jadi
+    tanpa pengecualian hari kerja bernilai (4 + 6) / 2 = 5,0. Kalau 2026-08-03 ditandai
+    libur, hari kerja tersisa 6,0 dengan satu hari teramati.
+    """
+    hari = semua_hari(contoh_visits)
+    tanpa = bangun_kalibrasi(contoh_visits, hari, 3.0, 7, tanggal_merah=[])
+    dengan = bangun_kalibrasi(contoh_visits, hari, 3.0, 7, tanggal_merah=["2026-08-03"])
+
+    assert tanpa["jenis_hari"]["hari_biasa"]["grup_per_hari"] == pytest.approx(5.0)
+    assert dengan["jenis_hari"]["hari_biasa"]["grup_per_hari"] == pytest.approx(6.0)
+    assert dengan["jenis_hari"]["hari_biasa"]["hari_teramati"] == 1
+    assert dengan["dibangkitkan_dari_hari"] == 3
+    assert tanpa["dibangkitkan_dari_hari"] == 4
+    # daftar tetap ditulis apa adanya, sebagai catatan keputusan
+    assert dengan["tanggal_merah"] == ["2026-08-03"]
+
+
+def test_kalender_libur_dibaca_dari_berkas_repo():
+    """Daftar diambil dari kalender bersama, bukan ditulis ulang di skrip."""
+    akar = Path(__file__).resolve().parents[2]
+    berkas = akar / "shared" / "data" / "libur-nasional.json"
+    assert berkas.is_file(), "kalender libur bersama harus ada di repo"
+
+    daftar = _tanggal_merah(akar)
+    isi = json.loads(berkas.read_text(encoding="utf-8"))
+    assert len(daftar) == len(isi["dates"])
+    assert daftar == sorted(daftar)
+    assert "2026-08-17" in daftar
+    # kalender memuat lebih dari satu tahun; skrip tidak boleh memotongnya sendiri
+    assert any(t.startswith("2027") for t in daftar)
+
+
+def test_kalender_hilang_tidak_meledak(tmp_path):
+    """Repo tanpa kalender tetap bisa membangun kalibrasi, hanya tanpa penanganan libur."""
+    assert _tanggal_merah(tmp_path) == []

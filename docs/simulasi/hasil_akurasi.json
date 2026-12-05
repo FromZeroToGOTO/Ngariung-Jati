@@ -1,7 +1,7 @@
 {
   "protokol": "kalibrasi 80% hari pertama; jeda bersih meja dan jumlah ulangan dipilih dari data latih pada satu grid; diuji sekali pada 20% hari terakhir",
   "sumber": "ml/data/sintetis/visits.csv, attendance_status=attended",
-  "hari_latih": 96,
+  "hari_latih": 94,
   "hari_uji": 24,
   "jeda_bersih_meja_menit": 0.0,
   "ulangan": 5,
@@ -17,7 +17,7 @@
       "simulasi_semua_grup": 0.18,
       "nyata_semua_grup": 0.29,
       "galat_menit": -0.11,
-      "mae_menit": 0.3,
+      "mae_menit": 0.29,
       "simpangan_harian_menit": 0.4
     },
     "akhir_pekan": {

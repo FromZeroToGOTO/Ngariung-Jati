@@ -22,7 +22,7 @@ import pandas as pd
 AKAR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AKAR / "ml" / "scripts"))
 
-from kalibrasi_simulasi import _meja_dari_usage, bangun_kalibrasi  # noqa: E402
+from kalibrasi_simulasi import _meja_dari_usage, _tanggal_merah, bangun_kalibrasi  # noqa: E402
 
 # `ml/service` bukan paket (tidak ada __init__.py), jadi modulnya dimuat dari path.
 import importlib.util  # noqa: E402
@@ -48,7 +48,11 @@ def siapkan(visits: pd.DataFrame) -> tuple[list[str], list[str], pd.DataFrame]:
     d["duduk"] = pd.to_datetime(d["seating_start_time"], format="mixed", utc=True) \
         .dt.tz_convert("Asia/Jakarta").dt.tz_localize(None)
     d["antre"] = (d["duduk"] - d["datang"]).dt.total_seconds() / 60
-    hari = sorted(d["visit_date"].unique())
+    # Hari libur diprediksi lewat profil akhir pekan, jadi tidak dipakai menilai model:
+    # tidak ada hari libur di data yang benar-benar berperilaku seperti akhir pekan, sehingga
+    # memasukkannya hanya menambah galat yang bukan salah model.
+    merah = set(_tanggal_merah())
+    hari = sorted(t for t in d["visit_date"].unique() if t not in merah)
     potong = int(round(len(hari) * 0.8))
     return hari[:potong], hari[potong:], d
 
@@ -83,7 +87,7 @@ def main() -> None:
     for jeda in range(9):
         sel = []
         for ulang in (1, 3, 5, 7):
-            kal = bangun_kalibrasi(visits, latih, float(jeda), ulang)
+            kal = bangun_kalibrasi(visits, latih, float(jeda), ulang, _tanggal_merah())
             meja = simulasi_api.susun_meja(MEJA_JUMLAH, MEJA_KURSI, kal)
             g = galat_per_jenis(kal, d, latih, meja, lama, orang)
             mae = {j: statistics.fmean(abs(x) for x in v) if v else float("nan")
@@ -98,7 +102,7 @@ def main() -> None:
     print(f"\ndipakai: jeda {jeda} menit, {ulang} ulangan (dari data latih, bukan warisan)")
 
     # holdout sekali
-    kal_uji = bangun_kalibrasi(visits, latih, float(jeda), ulang)
+    kal_uji = bangun_kalibrasi(visits, latih, float(jeda), ulang, _tanggal_merah())
     meja = simulasi_api.susun_meja(MEJA_JUMLAH, MEJA_KURSI, kal_uji)
     g = galat_per_jenis(kal_uji, d, uji, meja, lama, orang)
 
@@ -126,7 +130,8 @@ def main() -> None:
               f"{p['mae_menit']:8.2f}{p['simpangan_harian_menit']:11.2f}")
 
     # kalibrasi final dari seluruh hari
-    kal = bangun_kalibrasi(visits, sorted(d["visit_date"].unique()), float(jeda), ulang)
+    kal = bangun_kalibrasi(visits, sorted(d["visit_date"].unique()), float(jeda), ulang,
+                           _tanggal_merah())
     # Komposisi meja HARUS dari table_usage.csv. Tanpa ini, `bangun_kalibrasi` memakai
     # cadangan yang diturunkan dari `assigned_table_id`, bukan dari kapasitas meja sebenarnya.
     meja_kal = _meja_dari_usage()

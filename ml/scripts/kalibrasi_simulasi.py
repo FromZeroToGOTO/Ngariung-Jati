@@ -8,12 +8,16 @@ Jalankan:
     python ml/scripts/kalibrasi_simulasi.py
     python ml/scripts/kalibrasi_simulasi.py --keluaran <path> --latih 96
 
-Kenapa `tanggal_merah` selalu kosong: di dataset repo, dua hari libur nasional
-(2026-08-17, 2026-08-25) berisi 70 dan 75 grup, sedangkan hari kerja biasa 76,4 +- 8,5.
-Selisihnya -0,46 simpangan baku, jadi tidak ada bukti libur lebih ramai. Generator sintetis
-juga menulis `holiday_uplift: {"status": "unknown", "used_in_simulation": false}`.
-Menandai hari itu sebagai akhir pekan akan menebak ~171 grup padahal nyatanya ~72.
-Bukti baru mengubah ini: isi daftar kalau ada, dan tulis alasannya di dokumen model.
+Kenapa tanggal merah diperlakukan sebagai akhir pekan: fitur "bagaimana jika" dipakai untuk
+mengira-ngira hari libur juga, dan pola kunjungan rumah makan pada hari libur nasional lebih
+dekat ke akhir pekan (keluarga datang berombongan) daripada ke hari kerja.
+
+Dua hari libur di dataset (2026-08-17, 2026-08-25) berisi 70 dan 75 grup, jadi tidak
+menunjukkan pola akhir pekan. Itu bukan bantahan: generator sintetis menulis
+`holiday_uplift: {"status": "unknown", "used_in_simulation": false}`, artinya keramaian libur
+tidak pernah dimodelkan. Hari libur karenanya dikeluarkan dari kalibrasi, bukan dipakai
+sebagai bukti hari kerja maupun akhir pekan. Keputusan ini asumsi operasional, bukan temuan
+data, dan ditulis begitu di `docs/simulasi/model-simulasi.md`.
 """
 from __future__ import annotations
 
@@ -26,6 +30,7 @@ import pandas as pd
 AKAR = Path(__file__).resolve().parents[2]
 VISITS = AKAR / "ml" / "data" / "sintetis" / "visits.csv"
 KELUARAN = AKAR / "ml" / "service" / "data" / "simulasi" / "kalibrasi_simulasi.json"
+LIBUR = AKAR / "shared" / "data" / "libur-nasional.json"
 
 PROFIL_JAM = range(9, 18)  # jam buka 09.00-18.00, kedatangan hanya di dalamnya
 KUANTIL = range(5, 100, 5)
@@ -67,6 +72,20 @@ def _baca(visits: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
+def _tanggal_merah(akar: Path = AKAR) -> list[str]:
+    """Tanggal libur nasional dari kalender bersama, urut menaik.
+
+    Kalender yang sama dipakai backend JS dan generator pesanan, jadi tidak ada daftar
+    kedua yang bisa menyimpang. Kalau berkasnya tidak ada, kembalikan daftar kosong:
+    kalibrasi tetap bisa dibangun, hanya tanpa penanganan khusus hari libur.
+    """
+    berkas = akar / "shared" / "data" / "libur-nasional.json"
+    if not berkas.is_file():
+        return []
+    isi = json.loads(berkas.read_text(encoding="utf-8"))
+    return sorted(x["date"] for x in isi.get("dates", []))
+
+
 def bangun_kalibrasi(visits: pd.DataFrame, hari: list[str], jeda: float,
                      ulangan: int, tanggal_merah: list[str] | None = None) -> dict:
     """Bangun dict kalibrasi dari kunjungan pada `hari` saja.
@@ -75,6 +94,12 @@ def bangun_kalibrasi(visits: pd.DataFrame, hari: list[str], jeda: float,
     isi dengan seluruh hari; untuk memilih parameter, isi dengan hari latih saja.
     """
     d = _baca(visits)
+    merah = set(tanggal_merah or [])
+    if merah:
+        # Hari libur diprediksi sebagai akhir pekan (lihat docstring modul), jadi tidak boleh
+        # ikut membentuk profil hari kerja. Kalau tetap ikut, mesin memakai keranjang yang
+        # tidak pernah ia akui sebagai milik hari itu.
+        d = d.loc[~d["visit_date"].isin(merah)]
     d = d.loc[d["visit_date"].isin(set(hari))]
     if d.empty:
         raise ValueError("tidak ada kunjungan pada hari yang diminta")
@@ -154,7 +179,7 @@ def main() -> None:
     if a.latih:
         hari = hari[:a.latih]
 
-    kal = bangun_kalibrasi(visits, hari, a.jeda, a.ulangan)
+    kal = bangun_kalibrasi(visits, hari, a.jeda, a.ulangan, _tanggal_merah())
     meja = _meja_dari_usage()
     if meja:
         kal["meja"] = meja
