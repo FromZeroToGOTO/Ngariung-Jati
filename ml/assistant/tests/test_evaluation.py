@@ -55,6 +55,8 @@ def test_eval_prices_match_menu(items, catalog):
     ("num:12", "12 rombongan menunggu", True), ("time:*", "buka pukul 10.00", True), ("time:*", "tunggu 15 menit", False),
     ("split bill|bagi tagihan", "Bisa Split Bill dari meja", True), ("cimalaka", "di Cimalaka,   Sumedang", True),
     ("kemangi", "sambal dengan daun surawung", False),
+    ("pre-order", "bisa pre\u2011order dari HP", True), ("3-4|3\u20134", "cukup untuk 3\u20114 orang", True),
+    ("pre-order", "bisa preorder dari HP", False),
 ])
 def test_fact_matching(fact, answer, expected):
     assert fact_present(fact, answer) is expected

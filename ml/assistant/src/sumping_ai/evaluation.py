@@ -47,8 +47,12 @@ def load_eval(path: Path) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- pencocokan fakta
+# Tanda hubung tipografis dianggap "-": gpt-oss sering menulis U+2011 (non-breaking hyphen) di "pre-order".
+_DASHES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2212": "-", "\u00ad": None})
+
+
 def _normalize(text: str) -> str:
-    return " ".join(text.lower().split())
+    return " ".join(text.lower().translate(_DASHES).split())
 
 
 def _single_fact_present(fact: str, answer: str, norm: str) -> bool:
