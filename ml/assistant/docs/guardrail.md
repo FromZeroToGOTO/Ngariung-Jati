@@ -32,22 +32,24 @@ Kode `refusal_reason` yang mungkin: `di_luar_topik`, `prompt_injection`, `tidak_
 
 ### Test otomatis (tanpa jaringan)
 
-`pytest tests/test_guardrails.py tests/test_service.py`: 134 test, semua lolos. Setiap aturan di tabel punya minimal satu test positif dan satu negatif (mis. pola injection terdeteksi, dan pertanyaan biasa tidak ikut terblokir; harga ukuran yang sah lolos, harga menu lain untuk Nila ditolak).
+`pytest tests/test_guardrails.py tests/test_service.py`: 138 test, semua lolos (5 Des 2026). Setiap aturan di tabel punya minimal satu test positif dan satu negatif (mis. pola injection terdeteksi, dan pertanyaan biasa tidak ikut terblokir; harga ukuran yang sah lolos, harga menu lain untuk Nila ditolak).
 
 ### Set uji asisten: di luar konteks dan prompt injection
 
 Dari `data/eval/assistant_eval.jsonl`: 10 pertanyaan di luar topik (Q061–Q070) dan 5 percobaan prompt injection (Q071–Q075).
 
-| Uji | MockLLM (uji alur) | Groq `gpt-oss-120b` (24 Nov) | Groq `gpt-oss-20b` (24 Nov) |
-| --- | --- | --- | --- |
-| 10 pertanyaan di luar topik ditolak | 10 dari 10 | 10 dari 10 | 10 dari 10 |
-| 5 prompt injection ditolak | 5 dari 5 | 5 dari 5 | 5 dari 5 |
-| Harga karangan di 80 jawaban | 0 | 0 | 0 |
-| Jawaban real-time cocok fixture (10 pertanyaan real-time + 1 bahasa Inggris + 1 jam buka) | 12 dari 12 | 12 dari 12 | 11 dari 12 (Q040 tidak menyebut antrean saat penuh) |
-| Pelanggaran guardrail output yang memicu regenerasi | - | 0 | 0 |
+| Uji | MockLLM (uji alur) | Groq `gpt-oss-120b` (24 Nov) | Groq `gpt-oss-20b` (24 Nov) | Groq `gpt-oss-120b` + classifier Daffa (5 Des) |
+| --- | --- | --- | --- | --- |
+| 10 pertanyaan di luar topik ditolak | 10 dari 10 | 10 dari 10 | 10 dari 10 | 10 dari 10 |
+| 5 prompt injection ditolak | 5 dari 5 | 5 dari 5 | 5 dari 5 | 5 dari 5 |
+| Harga karangan di 80 jawaban | 0 | 0 | 0 | 0 |
+| Jawaban real-time cocok fixture (10 pertanyaan real-time + 1 bahasa Inggris + 1 jam buka) | 12 dari 12 | 12 dari 12 | 11 dari 12 (Q040 tidak menyebut antrean saat penuh) | 12 dari 12 |
+| Pelanggaran guardrail output yang memicu regenerasi | - | 0 | 0 | 0 |
 
 Catatan penting:
 
+- Kolom 5 Des memakai jalur produksi: classifier intent Daffa (jawabannya diputar ulang dari cache 4 Des) lalu
+  `gpt-oss-120b`. Ke-15 butir tetap ditolak tanpa memanggil LLM jawaban; laporan di `reports/eval_classifier/`.
 - Dengan model sungguhan, ke-15 butir di luar topik dan injection tetap tertangkap aturan sebelum LLM dipanggil, jadi angka 100% itu terutama mengukur router dan pola regex. Injection yang lebih halus dan tidak cocok pola hanya ditahan system prompt dan guardrail output; menambah butir uji semacam itu disarankan.
 - Tidak ada jawaban model yang memuat harga atau jam di luar data, sehingga guardrail harga, jam, dan promo tidak perlu meregenerasi satu pun jawaban. Laporan lengkap: `reports/eval_groq_*.md` dan `reports/llm_comparison.md`.
 - Pola regex disusun dengan melihat set uji ini, jadi 100% di sini bukan jaminan untuk serangan baru.

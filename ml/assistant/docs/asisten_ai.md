@@ -15,11 +15,11 @@ Web app (React) -> Backend Express POST /api/v1/public/assistant/chat
                         |- intent               (assistant/intent.py -> INTENT_URL Daffa / aturan)
                         |- retriever            (kb/: ChromaDB + pencocokan leksikal)
                         |- tools                (assistant/tools.py) --GET /api/v1/internal/live-status--> Backend
-                        |- LLMClient            (llm/client.py: Gemini -> cadangan Groq)
+                        |- LLMClient            (llm/client.py: Groq -> cadangan Gemini)
                         '- guardrail output     (harga, jam, promo, bocor prompt, data pribadi)
 ```
 
-Backend adalah satu-satunya pemanggil layanan AI. Asisten memanggil balik backend hanya untuk live-status, dengan kunci `INTERNAL_API_KEY`.
+Backend adalah satu-satunya pemanggil layanan AI. Asisten memanggil balik backend untuk live-status (kunci `INTERNAL_API_KEY`) serta menu aktif dan tarif pajak dari endpoint publik `GET /api/v1/public/menu` dan `/public/info` (`DECISIONS.md` no. 73).
 
 ## Knowledge base
 
@@ -183,4 +183,38 @@ Riwayat perbaikan selama evaluasi:
 
 MockLLM tetap 80/80 (`reports/eval_mock_mock-1.md`); angka itu hanya mengukur router, retrieval, tool, dan guardrail.
 
-Belum diukur: Gemini sebagai model penuh (3.5 Flash-Lite baru 5 butir, semua benar) dan pertanyaan pelanggan sungguhan di luar set uji.
+### Hasil dengan konfigurasi produksi (5 Desember 2026)
+
+Jalur produksi: classifier intent Daffa lalu model jawaban. Jawaban classifier diputar ulang dari cache 4 Des
+(`run_eval.py --intent-cache`) sehingga hanya token jawaban yang terpakai (`DECISIONS.md` no. 83). Embedding
+`gemini-embedding-2`, live-status dari fixture, jeda 10 detik antarpertanyaan supaya tidak menunggu batas laju.
+Laporan di `reports/eval_classifier/`.
+
+| Set dan model | Akurasi | Ketepatan sumber | Refusal recall (15) | Real-time cocok | Harga karangan | Latensi LLM p50 / p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 80 butir inti, Groq `gpt-oss-120b` | 100% (80/80)* | 100% | 100% | 12/12 | 0 | 2,6 / 3,7 detik |
+| 12 butir topik baru, Groq, sebelum perbaikan | 66,7% (8/12) | 100% | - | - | 0 | 2,3 / 3,9 detik |
+| 12 butir topik baru, Groq, sesudah perbaikan | 91,7% (11/12) | 100% | - | - | 0 | 2,4 / 3,6 detik |
+| 9 butir inti yang konteksnya berubah karena perbaikan, Groq | 100% (9/9) | 100% | - | - | 0 | 2,3 / 3,2 detik |
+
+\* 79/80 dan sumber 98,4% sebelum dua acuan set uji diperbaiki: Q046 kini menerima "hari kerja" dan Q029 menerima
+topik `memanggil-pelayan`. Kedua jawaban model sudah benar; skor dihitung ulang dengan `run_eval.py --rescore` dari
+jawaban tersimpan, dan angka lamanya tercatat di laporan (`DECISIONS.md` no. 84). Di produksi latensi classifier
+(p50 0,76 / p95 1,29 detik) ditambahkan ke angka latensi di atas.
+
+Perbaikan dari set topik baru (`DECISIONS.md` no. 85):
+1. **Bug penyematan topik:** topik wajib label classifier menggeser habis chunk hasil retrieval bila retrieval
+   menemukan sedikit chunk (T03 "sudah dimasak tapi mau cancel" kehilangan topik pembatalan). Sisa slot kini dihitung
+   sampai `RETRIEVAL_TOP_K`.
+2. **Keluhan:** aturan prompt no. 13 meminta permintaan maaf singkat dan arahan ke pelayan sesuai data, bukan
+   penolakan, tanpa menjanjikan penggantian. Label `status_pesanan` kini juga menyematkan topik "Memanggil pelayan".
+3. **Pencocok fakta:** tanda hubung tipografis (U+2011 yang sering ditulis gpt-oss, mis. "pre‑order") dianggap "-".
+
+Sisa kegagalan T01: jawaban pre-order benar, tetapi tidak menyebut bahwa pesanan baru dikirim ke dapur setelah duduk
+(di putaran pertama disebut). Acuannya tidak dilonggarkan.
+
+Classifier memilih `status_antrean_meja` untuk Q045 ("Rombongan saya belum lengkap, boleh masuk dulu?"), sehingga ada
+satu panggilan live-status yang tidak perlu; jawabannya tetap benar.
+
+Belum diukur: 80 butir inti dengan Groq memakai prompt akhir (aturan no. 13 ditambahkan setelah run 80 butir;
+diulang setelah kuota harian pulih) dan pertanyaan pelanggan sungguhan di luar set uji.
