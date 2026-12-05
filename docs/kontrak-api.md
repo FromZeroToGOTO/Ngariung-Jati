@@ -2225,5 +2225,5 @@ Setiap perubahan dari pengecek berkala juga mengirim event real-time.
 | ~~Pajak / service charge~~ | ✅ diputuskan 30 Nov: pajak 10% di atas harga, tanpa service charge (migration `011`) | `tagihan.pajak_persen` di `settings` |
 | Batas `dapur.batas_terlambat_menit` (sekarang 45, asumsi) | PIC | Hanya nilai di `settings` |
 | `booking.maks_hari_ke_depan` (sekarang 14, usulan) | PIC | Hanya nilai di `settings` |
-| Booking di hari libur nasional (sekarang ditolak) dan tanggal libur 2027 yang masih perkiraan | PIC, SKB 2027 | Hanya `api/src/config/libur-nasional.js` |
+| Booking di hari libur nasional (sekarang ditolak) dan tanggal libur 2027 yang masih perkiraan | PIC, SKB 2027 | `shared/data/libur-nasional.json`, dibaca API dan simulator; tanggal perkiraan ditandai `certainty: "estimated"`; cuti bersama tidak otomatis termasuk |
 | Pemilik endpoint AI (tabel di atas) | Tim AI | Koreksi kolom "Pemilik" |

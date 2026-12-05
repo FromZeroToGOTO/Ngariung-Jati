@@ -1,0 +1,5 @@
+bill_id,visit_id,nomor,total,metode_split,jumlah_bagian,status,waktu_dibuat,waktu_lunas
+B001,V001,1,425000,tidak_dibagi,1,lunas,2026-08-01T11:30:00+07:00,2026-08-01T11:35:00+07:00
+B002,V002,2,489000,tidak_dibagi,1,lunas,2026-08-01T12:35:00+07:00,2026-08-01T12:40:00+07:00
+B005,V005,5,489000,tidak_dibagi,1,lunas,2026-08-25T12:33:00+07:00,2026-08-25T12:38:00+07:00
+B006,V006,6,247000,tidak_dibagi,1,lunas,2026-08-25T13:35:00+07:00,2026-08-25T13:40:00+07:00

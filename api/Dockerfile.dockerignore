@@ -1,0 +1,10 @@
+**
+!api/
+!api/package.json
+!api/package-lock.json
+!api/knexfile.js
+!api/src/
+!api/src/**
+!shared/
+!shared/data/
+!shared/data/libur-nasional.json

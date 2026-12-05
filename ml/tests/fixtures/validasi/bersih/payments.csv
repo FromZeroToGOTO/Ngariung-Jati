@@ -1,0 +1,7 @@
+payment_id,bill_id,bagian_ke,jumlah,metode,lokasi,simulasi,status,waktu_bayar
+P001,B001,1,425000,qris_simulasi,meja,true,berhasil,2026-08-01T11:35:00+07:00
+P002,B002,1,489000,tunai_kasir,kasir,true,berhasil,2026-08-01T12:40:00+07:00
+P003,B003,1,184000,qris_simulasi,meja,true,berhasil,2026-08-17T17:32:00+07:00
+P004,B004,1,419000,tunai_kasir,kasir,true,berhasil,2026-08-17T19:07:00+07:00
+P005,B005,1,489000,qris_simulasi,meja,true,berhasil,2026-08-25T12:38:00+07:00
+P006,B006,1,247000,qris_simulasi,kasir,true,berhasil,2026-08-25T13:40:00+07:00

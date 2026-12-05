@@ -37,7 +37,9 @@ services:
     <<: *log
 
   api:
-    build: ./api
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     restart: unless-stopped
     depends_on:
       db:

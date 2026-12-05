@@ -110,13 +110,27 @@ def _status_asisten() -> str:
 def health():
     # Selalu 200 (dipakai healthcheck container); masalah konfigurasi dilaporkan di isi jawaban
     masalah = _masalah_konfigurasi()
-    llm = _status_llm(masalah)  # survei dan intent memakai LLM bila bukan mock
-    return {"status": "terbatas" if masalah else "ok",
-            "model": {"wait_time": "dummy", "recommend": "dummy", "assistant": _status_asisten(),
-                      "survey": llm, "survey_summary": "siap" if asisten_router else "belum_terpasang",
-                      "intent": llm, "crowd_forecast": "dummy", "simulate": "dummy"},
-            **({"masalah_konfigurasi": masalah} if masalah else {}),
-            **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {})}
+    llm = _status_llm(masalah)
+
+    # Status bundle model dari implementasi Data Science Rayhan
+    wait_status = "rayhan-wait-v1" if prediktif.WAIT_BUNDLE is not None else "cadangan-rumus"
+    crowd_status = "rayhan-crowd-v1" if prediktif.CROWD_BUNDLE is not None else "cadangan-riwayat"
+
+    return {
+        "status": "terbatas" if masalah else "ok",
+        "model": {
+            "wait_time": wait_status,
+            "recommend": "dummy",
+            "assistant": _status_asisten(),
+            "survey": llm,
+            "survey_summary": "siap" if asisten_router else "belum_terpasang",
+            "intent": llm,
+            "crowd_forecast": crowd_status,
+            "simulate": "dummy",
+        },
+        **({"masalah_konfigurasi": masalah} if masalah else {}),
+        **({"catatan": _ASISTEN_ERROR} if _ASISTEN_ERROR else {}),
+    }
 
 
 ai.include_router(prediktif.router)

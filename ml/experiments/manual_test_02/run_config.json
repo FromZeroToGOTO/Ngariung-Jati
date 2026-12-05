@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "parameters": {
+    "seed": {
+      "value": 2026,
+      "provenance": "scenario_assumption",
+      "note": "Seed reused from the existing schema v4 test fixture."
+    },
+    "weekday_visitors": {
+      "value": 300,
+      "provenance": "PIC_estimate",
+      "note": "PIC estimate for expected weekday visitors; not historical data."
+    },
+    "weekend_visitors": {
+      "value": 700,
+      "provenance": "PIC_estimate",
+      "note": "PIC estimate for expected weekend visitors; not historical data."
+    },
+    "group_size_probabilities": {
+      "value": [
+        {
+          "size": 20,
+          "probability": 1.0
+        }
+      ],
+      "provenance": "scenario_assumption",
+      "note": "Deterministic test-only size fixture to exercise explicit group-size configuration and single-table incompatibility above six guests; not a PIC frequency or actual group-size distribution."
+    },
+    "meal_duration_minutes": {
+      "value": 20,
+      "provenance": "scenario_assumption",
+      "note": "Fixed scenario value reused from the existing schema v4 test fixture; not a measured PIC value."
+    },
+    "seating_to_meal_start_delay_minutes": {
+      "value": 3,
+      "provenance": "scenario_assumption",
+      "note": "Fixed scenario value reused from the existing schema v4 test fixture; no PIC estimate exists."
+    },
+    "cleaning_duration_minutes": {
+      "value": 10,
+      "provenance": "scenario_assumption",
+      "note": "Fixed scenario value reused from the existing schema v4 test fixture; not a measured PIC value."
+    },
+    "post_meal_cleaning_delay_minutes": {
+      "value": 2,
+      "provenance": "scenario_assumption",
+      "note": "Fixed scenario value reused from the existing schema v4 test fixture; no PIC estimate exists."
+    },
+    "food_preparation_duration_minutes": {
+      "value": null,
+      "provenance": "unknown",
+      "note": "Measurement boundaries remain unknown; do not activate or generate timestamps."
+    }
+  }
+}

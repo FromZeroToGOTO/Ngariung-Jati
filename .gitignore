@@ -22,7 +22,6 @@ npm-debug.log*
 
 # Model & data besar (simpan di luar repo / Git LFS)
 ml/models/*.pkl
-ml/models/*.joblib
 ml/models/*.bin
 
 # OS / editor
