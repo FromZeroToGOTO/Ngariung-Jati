@@ -5,7 +5,8 @@ import pytest
 
 from sumping_ai.evaluation import (CATEGORY_COUNTS, REFUSAL_CATEGORIES, aggregate, choose_models, estimate_cost,
                                    evaluate_provider, fact_present, load_eval, load_intent_cache, meets_targets,
-                                   percentile, render_comparison, render_report, replay_intent_client, write_reports)
+                                   percentile, render_comparison, render_report, replay_intent_client, rescore_report,
+                                   rescore_results, write_reports)
 from sumping_ai.kb.build_index import build_chunks
 
 
@@ -146,6 +147,42 @@ def test_eval_with_replayed_classifier_uses_its_route_and_says_so(settings, tmp_
     assert results[0]["intent"] == "cara_pesan_bayar"
     assert meta["intent"] == "classifier diputar ulang dari uji (ditemukan di cache 1, tidak ada 0)"
     assert "- Intent: classifier diputar ulang dari uji" in render_report(meta, summary, results)
+
+
+# --------------------------------------------------------------------------- nilai ulang dari jawaban tersimpan
+NEVER_SAID = "kalimat yang tidak pernah ada"
+
+
+def test_rescore_applies_the_current_eval_set_to_the_stored_answers(mock_run, items):
+    _, _, results = mock_run
+    assert rescore_results(results, items) == results  # set uji sama: hasil sama persis
+
+    by_item = {i["id"]: i for i in items}
+    row = next(r for r in results if r["correct"] and r["source_ok"] and by_item[r["id"]]["expected_sources"]
+               and not by_item[r["id"]]["needs_tool"])
+    stricter = {**by_item[row["id"]], "expected_facts": by_item[row["id"]]["expected_facts"] + [NEVER_SAID],
+                "expected_sources": ["bukan-sumbernya"]}
+    new = rescore_results([row], [stricter])[0]
+    assert not new["correct"] and new["missing_facts"] == [NEVER_SAID] and new["source_ok"] is False
+    kept = ("answer", "sources", "tools_used", "latency_ms", "input_tokens", "output_tokens", "provider")
+    assert {k: new[k] for k in kept} == {k: row[k] for k in kept}  # model tidak dipanggil lagi
+    with pytest.raises(ValueError, match=row["id"]):
+        rescore_results([row], [])
+
+
+def test_rescored_report_names_the_changed_items_and_the_old_numbers(mock_run, items):
+    meta, summary, results = mock_run
+    row = next(r for r in results if r["correct"])
+    stricter = [{**i, "expected_facts": i["expected_facts"] + [NEVER_SAID]} if i["id"] == row["id"] else i
+                for i in items]
+    new_meta, new_summary, _ = rescore_report({"meta": meta, "summary": summary, "results": results}, stricter,
+                                              items_label="`uji.jsonl`")
+    assert new_summary["n"] == 80 and new_summary["accuracy"] < summary["accuracy"]
+    assert new_meta["timestamp"] == meta["timestamp"]  # waktu run asli tetap
+    note = new_meta["rescored_note"]
+    assert f"Butir yang hasilnya berubah: {row['id']}." in note and "`uji.jsonl`" in note
+    assert f"Sebelum dinilai ulang: akurasi {summary['accuracy'] * 100:.1f}%" in note
+    assert f"> {note}" in render_report(new_meta, new_summary, [])
 
 
 # --------------------------------------------------------------------------- perbandingan model

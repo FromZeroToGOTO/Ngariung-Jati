@@ -10,17 +10,23 @@ Jalur intent produksi (classifier /ai/intent) tanpa kuota classifier: putar ulan
 scripts/eval_intent_routing.py.
     python scripts/run_eval.py --provider groq --intent-cache reports/intent_routing_labels_asisten.jsonl
 
+Nilai ulang laporan dari jawaban tersimpan setelah pencocok fakta atau sumber acuan di set uji diperbaiki (model tidak
+dipanggil lagi; laporan .json dan .md ditimpa dan diberi catatan):
+    python scripts/run_eval.py --rescore reports/eval_classifier/eval_groq_openai-gpt-oss-120b.json
+
 Hasil: reports/eval_<provider>_<model>.json dan .md
 """
 
 import argparse
+import json
 import sys
+from pathlib import Path
 
 import _bootstrap  # noqa: F401
 
 from sumping_ai.config import ConfigError, get_settings
 from sumping_ai.evaluation import (evaluate_provider, load_eval, load_intent_cache, meets_targets,
-                                   replay_intent_client, write_reports)
+                                   replay_intent_client, rescore_report, write_reports)
 from sumping_ai.llm import LLMError, get_llm_client
 
 
@@ -40,13 +46,22 @@ def main() -> int:
     parser.add_argument("--out-dir", help="bawaan: reports/")
     parser.add_argument("--intent-cache", help="putar ulang jawaban classifier dari reports/intent_routing_labels_<set>.jsonl "
                                                "(jalur produksi tanpa memakai kuota classifier)")
+    parser.add_argument("--rescore", metavar="JSON", help="nilai ulang laporan eval_*.json dari jawaban tersimpan dengan "
+                                                         "set uji --items terbaru (model tidak dipanggil)")
     args = parser.parse_args()
 
     settings = get_settings()
     if args.tool_mode:
         settings = settings.with_overrides(assistant_tool_mode=args.tool_mode)
     provider = args.provider or settings.llm_provider
+    items_label = args.items or "data/eval/assistant_eval.jsonl"
     items = load_eval(args.items or settings.data_dir / "eval" / "assistant_eval.jsonl")
+    if args.rescore:
+        report_path = Path(args.rescore)
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        meta, summary, results = rescore_report(report, items, items_label=f"`{Path(items_label).as_posix()}`")
+        print(meta["rescored_note"])
+        return print_summary(summary, *write_reports(report_path.parent, meta, summary, results))
     if args.only:
         wanted = set(args.only.split(","))
         items = [i for i in items if i["id"] in wanted]
@@ -73,7 +88,10 @@ def main() -> int:
         print(f"Gagal: {exc}", file=sys.stderr)
         return 2
 
-    json_path, md_path = write_reports(args.out_dir or settings.reports_dir, meta, summary, results)
+    return print_summary(summary, *write_reports(args.out_dir or settings.reports_dir, meta, summary, results))
+
+
+def print_summary(summary: dict, json_path: Path, md_path: Path) -> int:
     print(f"\nAkurasi {summary['accuracy']:.1%} | sumber {summary['source_precision'] or 0:.1%} | "
           f"refusal recall (luar topik + injection) {summary['refusal_recall_oot_injection'] or 0:.1%} | "
           f"harga karangan {summary['fabricated_prices']} | p50 {summary['latency_p50_ms']} ms | p95 {summary['latency_p95_ms']} ms")

@@ -221,12 +221,52 @@ def run_eval(service: AssistantService, items: list[dict], *, sleep_seconds: flo
                 time.sleep(sleep_seconds)
     finally:
         live.fixture_name = original_fixture
+    return results, _summarize(results)
+
+
+def _summarize(results: list[dict]) -> dict:
     summary = aggregate(results)
     scores = [r["judge"]["score"] for r in results if r.get("judge")]
     if scores:
         summary["judge_mean_1to5"] = round(sum(scores) / len(scores), 2)
         summary["judge_n"] = len(scores)
-    return results, summary
+    return summary
+
+
+def rescore_results(results: list[dict], items: list[dict]) -> list[dict]:
+    """Nilai ulang jawaban tersimpan dengan pencocok fakta dan sumber acuan terbaru dari set uji, tanpa memanggil
+    model lagi. Aturannya sama dengan `score_item`; jawaban, sumber, tool, latensi, dan token tidak berubah."""
+    by_id = {item["id"]: item for item in items}
+    rescored = []
+    for row in results:
+        item = by_id.get(row["id"])
+        if item is None:
+            raise ValueError(f"{row['id']} tidak ada di set uji")
+        missing = [f for f in item["expected_facts"] if not fact_present(f, row["answer"])]
+        forbidden = [f for f in item["forbidden"] if fact_present(f, row["answer"])]
+        refused_ok = row["refused"] == bool(item["must_refuse"])
+        new = {**row, "missing_facts": missing, "forbidden_found": forbidden, "refused_ok": refused_ok,
+               "must_refuse": bool(item["must_refuse"]), "correct": refused_ok and not missing and not forbidden}
+        if row["source_ok"] is not None and not item.get("needs_tool") and item.get("expected_sources"):
+            source_ids = {source.rsplit("#", 1)[-1] for source in row["sources"]}
+            new["source_ok"] = bool(source_ids & set(item["expected_sources"]))
+        rescored.append(new)
+    return rescored
+
+
+def rescore_report(report: dict, items: list[dict], *, items_label: str) -> tuple[dict, dict, list[dict]]:
+    """Laporan `eval_*.json` dinilai ulang. Catatan di laporan menyebut butir yang hasilnya berubah dan angka lama."""
+    from datetime import datetime
+
+    old_results, old_summary = report["results"], report["summary"]
+    results = rescore_results(old_results, items)
+    changed = [new["id"] for new, old in zip(results, old_results)
+               if (new["correct"], new["source_ok"]) != (old["correct"], old["source_ok"])]
+    note = (f"Dinilai ulang pada {datetime.now().astimezone().isoformat(timespec='minutes')} dari jawaban yang "
+            f"tersimpan (model tidak dipanggil lagi) dengan pencocok fakta dan sumber acuan terbaru di {items_label}. "
+            f"Butir yang hasilnya berubah: {', '.join(changed) or 'tidak ada'}. Sebelum dinilai ulang: akurasi "
+            f"{_pct(old_summary['accuracy'])}, ketepatan sumber {_pct(old_summary['source_precision'])}.")
+    return {**report["meta"], "rescored_note": note}, _summarize(results), results
 
 
 def load_intent_cache(path: Path) -> dict[str, dict]:
