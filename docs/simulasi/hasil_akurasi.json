@@ -1,31 +1,32 @@
 {
   "protokol": "kalibrasi 80% hari pertama; jeda bersih meja dan jumlah ulangan dipilih dari data latih pada satu grid; diuji sekali pada 20% hari terakhir",
-  "hari_latih": 99,
-  "hari_uji": 25,
-  "jeda_bersih_meja_menit": 3.0,
-  "ulangan": 7,
+  "sumber": "ml/data/sintetis/visits.csv, attendance_status=attended",
+  "hari_latih": 96,
+  "hari_uji": 24,
+  "jeda_bersih_meja_menit": 0.0,
+  "ulangan": 5,
   "kondisi": {
     "jumlah_meja": 27,
     "kapasitas_total": 120,
-    "rata_lama_duduk": 59.7,
-    "rata_orang_per_grup": 3.94
+    "rata_lama_duduk": 45.0,
+    "rata_orang_per_grup": 3.98
   },
   "per_jenis_hari": {
     "hari_biasa": {
-      "hari_uji": 19,
-      "simulasi_semua_grup": 2.39,
-      "nyata_semua_grup": 2.46,
-      "galat_menit": -0.07,
-      "mae_menit": 2.67,
-      "simpangan_harian_menit": 3.31
+      "hari_uji": 17,
+      "simulasi_semua_grup": 0.18,
+      "nyata_semua_grup": 0.29,
+      "galat_menit": -0.11,
+      "mae_menit": 0.3,
+      "simpangan_harian_menit": 0.4
     },
     "akhir_pekan": {
-      "hari_uji": 6,
-      "simulasi_semua_grup": 21.99,
-      "nyata_semua_grup": 19.15,
-      "galat_menit": 2.84,
-      "mae_menit": 5.96,
-      "simpangan_harian_menit": 6.21
+      "hari_uji": 7,
+      "simulasi_semua_grup": 12.66,
+      "nyata_semua_grup": 17.5,
+      "galat_menit": -4.84,
+      "mae_menit": 9.49,
+      "simpangan_harian_menit": 11.17
     }
   }
 }
