@@ -58,10 +58,18 @@ def muat_kalibrasi(berkas: Path | str | None = None) -> dict:
 
 
 def jenis_hari(tanggal, kal: dict) -> str:
-    """'akhir_pekan' untuk Sabtu-Minggu dan tanggal merah, selain itu 'hari_biasa'.
+    """'akhir_pekan' untuk Sabtu-Minggu dan tanggal merah, 'hari_biasa' untuk selain itu.
 
-    Batasnya Sabtu-Minggu, bukan Jumat, karena itulah yang dipakai data kalibrasi
-    (generator: `tgl.weekday() >= 5`). Jumat libur tetap ditandai lewat tanggal_merah.
+    Batas Sabtu-Minggu, bukan Jumat, karena itulah yang dipakai data kalibrasi
+    (generator: `tgl.weekday() >= 5`).
+
+    Tanggal merah nasional ikut dihitung sebagai akhir pekan. Dasarnya keputusan operasional,
+    bukan temuan data: fitur "bagaimana jika" dipakai untuk mengira-ngira hari libur juga, dan
+    pada hari libur rumah makan cenderung dipenuhi keluarga yang datang berombongan seperti
+    akhir pekan. Dataset sintetis tidak bisa menguatkan atau membantah ini karena generatornya
+    menulis `holiday_uplift: {"status": "unknown", "used_in_simulation": false}` — keramaian
+    libur tidak pernah dimodelkan. Karena itu hari libur juga dikeluarkan dari hitungan profil
+    di `ml/scripts/kalibrasi_simulasi.py`; keduanya harus berubah bersamaan.
     """
     if isinstance(tanggal, str):
         from datetime import date
