@@ -35,7 +35,8 @@ api ──► db:5432 (PostgreSQL)      api ──► ml:8001 (layanan AI)      
 ## Deploy pertama kali
 
 ```bash
-# 1. Ambil kode (deploy key sudah dipasang)
+# 1. Ambil kode (deploy key sudah dipasang). Git LFS wajib: model ml/models/*.joblib disimpan di LFS
+sudo apt-get install -y git-lfs && git lfs install
 git clone git@github.com:FromZeroToGOTO/Ngariung-Jati.git sumping && cd sumping
 
 # 2. Isi rahasia server
@@ -98,8 +99,14 @@ mengosongkan server demo. Seed ditolak saat `NODE_ENV=production`, karena itu di
 ```bash
 cd sumping
 git pull
+git lfs pull   # model ml/models/*.joblib; tanpa ini image berisi pointer LFS dan model memakai cadangan
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 ```
+
+Cek model data science setelah memperbarui: perintah baris "Konfigurasi AI" di tabel cek di atas harus menulis
+`crowd_forecast: rayhan-crowd-v1`. Bila tertulis `cadangan-riwayat`, file LFS belum ter-pull. `wait_time` memang
+masih `cadangan-rumus`: model estimasi tunggu belum disalin ke image sampai hasilnya diperbaiki (lihat
+`ml/service/Dockerfile`).
 
 Data tetap aman: database, sertifikat HTTPS, dan index asisten AI disimpan di volume Docker
 (`db-data`, `caddy-data`, `ml-storage`). Migration baru otomatis dijalankan saat `api` menyala.

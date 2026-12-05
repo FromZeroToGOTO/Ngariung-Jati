@@ -25,6 +25,11 @@ RUN pip install -r ./service/requirements.txt
 COPY service/app ./service/app
 # Contoh few-shot (data/survei, data/intent) dibaca saat runtime oleh survei_llm.py dan intent_llm.py
 COPY service/data ./service/data
+# Model prediksi kepadatan (Git LFS), dibaca prediktif.py dari /app/models. Bila yang ter-checkout hanya
+# pointer LFS, model gagal dimuat dan endpoint memakai cadangan riwayat.
+# wait_time.joblib sengaja belum disalin: estimasinya belum masuk akal (tidak naik seiring jumlah grup di
+# depan, meja kosong justru memperlama), jadi /ai/wait-time tetap memakai cadangan rumus sampai model diperbaiki.
+COPY models/crowd_forecast.joblib ./models/
 
 WORKDIR /app/service
 EXPOSE 8001
