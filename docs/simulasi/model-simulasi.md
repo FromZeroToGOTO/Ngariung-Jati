@@ -1,6 +1,6 @@
 # Model Simulasi "Bagaimana Jika"
 
-> Mesin: `antrean-kejadian-v1` · Dipakai `POST /ai/simulate` · Kalibrasi: 120 hari `ml/data/sintetis/visits.csv`
+> Mesin: `antrean-kejadian-v1` · Dipakai `POST /ai/simulate` · Kalibrasi: 118 hari `ml/data/sintetis/visits.csv`
 > Pemilik endpoint menurut kontrak: Devario · Rujukan yang mengikat: [`kontrak-api.md` bagian K nomor 7](../kontrak-api.md)
 
 Dokumen ini menjelaskan cara kerja mesin simulasi, dari mana angkanya, dan batas yang perlu
@@ -64,8 +64,8 @@ permintaan, bukan `hash()` bawaan Python yang berubah tiap proses.
 | Hal | Nilai |
 |---|---|
 | Sumber | `ml/data/sintetis/visits.csv`, kolom `attendance_status = attended` |
-| Baris dipakai | 12.524 kunjungan hadir, 120 hari, 1 Agustus sampai 28 November 2026 |
-| Berkas keluaran | `ml/service/data/simulasi/kalibrasi_simulasi.json`, 2.189 byte |
+| Baris dipakai | 12.524 kunjungan hadir, 118 hari setelah hari libur dikeluarkan, 1 Agustus sampai 28 November 2026 |
+| Berkas keluaran | `ml/service/data/simulasi/kalibrasi_simulasi.json`, 2.836 byte |
 | Isi | profil jam, sebaran ukuran grup, 19 kuantil lama duduk, komposisi meja, dua parameter pilihan |
 | Butuh pandas | hanya saat kalibrasi dibangkitkan, tidak saat melayani |
 | Pembangkit | `ml/scripts/kalibrasi_simulasi.py` dan `ml/scripts/pilih_parameter_simulasi.py` |
@@ -78,15 +78,16 @@ Profil yang keluar dari data:
 
 | Jenis hari | Grup per hari | Rata lama duduk | Rata orang per grup | Puncak kedatangan |
 |---|---|---|---|---|
-| hari biasa | 76,34 | 45,0 menit | 3,97 | 14.00 (18,7%) |
+| hari biasa | 76,43 | 45,0 menit | 3,97 | 14.00 (18,9%) |
 | akhir pekan | 172,43 | 45,0 menit | 4,00 | 13.00 (19,2%) |
 
 ## 5. Protokol validasi
 
 Protokol ditetapkan sebelum holdout dihitung:
 
-- 80% hari pertama untuk kalibrasi (96 hari, sampai 4 November 2026), 20% terakhir untuk uji
-  (24 hari, 5–28 November 2026).
+- 80% hari pertama untuk kalibrasi (94 hari, sampai 4 November 2026), 20% terakhir untuk uji
+  (24 hari, 5–28 November 2026). Hari libur nasional dikeluarkan dari keduanya, karena libur
+  diprediksi lewat profil akhir pekan dan tidak ada hari libur di data yang berperilaku begitu.
 - Dua parameter bebas dipilih pada satu grid di data latih saja: `jeda_bersih_meja_menit` 0–8
   dan `ulangan` 1, 3, 5, 7. Skornya rata-rata MAE hari biasa dan akhir pekan.
 - Terpilih **jeda 0 menit dan 5 ulangan**.
@@ -105,7 +106,7 @@ simulasi dan kenyataan.
 
 | Jenis hari | Hari uji | Simulasi | Nyata | Galat | MAE | Simpangan harian data |
 |---|---|---|---|---|---|---|
-| hari biasa | 17 | 0,18 | 0,29 | −0,11 | 0,30 | 0,40 |
+| hari biasa | 17 | 0,18 | 0,29 | −0,11 | 0,29 | 0,40 |
 | akhir pekan | 7 | 12,66 | 17,50 | −4,84 | 9,49 | 11,17 |
 
 Kolom terakhir adalah simpangan baku nilai harian di hari uji. Itu pembanding yang dipakai:
@@ -176,11 +177,18 @@ Baris kedua menunjukkan batas data, bukan kesalahan hitung: 34,1% grup berukuran
   besar tidak berlaku.
 - **Lama duduk 45 menit adalah sifat dataset.** Generator memakai `service_duration_minutes`
   30–60 dengan rata-rata 45. Angka ini bukan hasil pengukuran restoran.
-- **Tanggal libur nasional tidak diperlakukan khusus.** Di data, 2026-08-17 berisi 70 grup dan
-  2026-08-25 berisi 75 grup, sedangkan hari kerja biasa 76,4 ± 8,5 grup. Selisihnya −0,46
-  simpangan baku, jadi tidak ada bukti libur lebih ramai. Generator sintetis juga menulis
-  `holiday_uplift: unknown`. Libur baru akan diperlakukan sebagai hari biasa sampai ada data
-  yang menunjukkan sebaliknya.
+- **Tanggal libur nasional diperlakukan sebagai akhir pekan.** Dasarnya keputusan operasional,
+  bukan temuan data: fitur ini dipakai untuk mengira-ngira hari libur juga, dan pola kunjungan
+  rumah makan pada libur nasional lebih dekat ke akhir pekan karena keluarga datang berombongan.
+  Dataset sintetis tidak bisa menguatkan atau membantah ini: di data, 2026-08-17 berisi 70 grup
+  dan 2026-08-25 berisi 75 grup seperti hari kerja, tetapi generatornya menulis
+  `holiday_uplift: unknown` sehingga keramaian libur tidak pernah dimodelkan. Karena itu dua
+  hari itu dikeluarkan dari hitungan profil, dan prediksinya memakai profil akhir pekan.
+  Konsekuensinya: ramalan untuk hari libur cenderung **melebih-lebihkan**, karena profil akhir
+  pekan berisi 172 grup/hari sedangkan hari libur di data hanya 70–75 grup. Kalau nanti restoran
+  punya data libur sungguhan, bangun profil `hari_libur` tersendiri dan ganti pemetaan ini.
+- **Belum ada hari libur di data uji**, jadi perilaku ini tidak terverifikasi oleh holdout.
+  Angka akurasi di bagian 6 berlaku untuk hari kerja dan akhir pekan, bukan untuk hari libur.
 - **Akhir pekan hanya 7 hari uji** dengan galat −4,84 menit. Angka itu dipakai apa adanya.
 - **`antrean_terpanjang` dihitung dalam grup, bukan orang.**
 - **Meja tambahan dianggap berkapasitas 4.** Kontrak `Skenario` hanya punya `tambah_meja`.
@@ -205,10 +213,15 @@ python ml/scripts/pilih_parameter_simulasi.py
 
 Skrip itu memilih parameter pada data latih, menghitung holdout sekali, lalu menulis
 `ml/service/data/simulasi/kalibrasi_simulasi.json` dan `docs/simulasi/hasil_akurasi.json`.
-Kalau hanya ingin membangkitkan kalibrasi tanpa memilih parameter:
+Pakai ini, bukan `kalibrasi_simulasi.py` langsung: default CLI pembangkit masih jeda 3 menit
+dan 7 ulangan, sedangkan parameter terpilih jeda 0 dan 5, jadi perintah itu menghasilkan
+berkas yang berbeda dari yang dipakai model.
+
+Kalau hanya ingin membangkitkan kalibrasi tanpa memilih parameter, sebutkan parameternya:
 
 ```bash
-python ml/scripts/kalibrasi_simulasi.py --keluaran ml/service/data/simulasi/kalibrasi_simulasi.json
+python ml/scripts/kalibrasi_simulasi.py --jeda 0 --ulangan 5 \
+  --keluaran ml/service/data/simulasi/kalibrasi_simulasi.json
 ```
 
 Setelah kedua berkas diperbarui, bangkitkan ulang tabel skenario supaya angkanya tidak
