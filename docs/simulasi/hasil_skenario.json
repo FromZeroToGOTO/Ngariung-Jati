@@ -1,71 +1,71 @@
 {
-  "Selasa 24 Nov 2026 (hari biasa)": {
+  "Selasa 24 November 2026 (hari biasa)": {
     "tanggal": "2026-11-24",
     "skenario": [
       {
         "skenario": "sekarang",
-        "menit": 4,
-        "antrean_grup": 12,
-        "kesimpulan": "Skenario ini tidak mengubah rata-rata tunggu, dari 4 menjadi 4 menit, dengan antrean terpanjang 12 menjadi 12 grup."
+        "menit": 0,
+        "antrean_grup": 2,
+        "kesimpulan": "Kondisi sekarang: rata-rata tunggu 0 menit."
       },
       {
         "skenario": "+3 meja kapasitas 4",
-        "menit": 4,
-        "antrean_grup": 12,
-        "kesimpulan": "Skenario ini tidak mengubah rata-rata tunggu, dari 4 menjadi 4 menit, dengan antrean terpanjang 12 menjadi 12 grup. Meja berkapasitas 6 untuk skenario sama: 0 menit, karena sebagian grup butuh meja besar."
+        "menit": 0,
+        "antrean_grup": 1,
+        "kesimpulan": "Skenario ini tidak mengubah rata-rata tunggu, dari 0 menjadi 0 menit, dengan antrean terpanjang 2 menjadi 1 grup."
+      },
+      {
+        "skenario": "pengunjung +20%",
+        "menit": 1,
+        "antrean_grup": 6,
+        "kesimpulan": "Skenario ini menaikkan rata-rata tunggu 1 menit, dari 0 menjadi 1 menit, dengan antrean terpanjang 2 menjadi 6 grup."
+      },
+      {
+        "skenario": "+3 meja kap 4, pengunjung +20%",
+        "menit": 0,
+        "antrean_grup": 3,
+        "kesimpulan": "Skenario ini tidak mengubah rata-rata tunggu, dari 0 menjadi 0 menit, dengan antrean terpanjang 2 menjadi 3 grup."
       },
       {
         "skenario": "+3 meja kapasitas 6 (di luar kontrak)",
         "menit": 0,
-        "antrean_grup": 2,
+        "antrean_grup": 0,
         "kesimpulan": "dihitung langsung, bukan lewat kontrak"
-      },
-      {
-        "skenario": "pengunjung +20%",
-        "menit": 7,
-        "antrean_grup": 17,
-        "kesimpulan": "Skenario ini menambah rata-rata tunggu 3 menit, dari 4 menjadi 7 menit, dengan antrean terpanjang 12 menjadi 17 grup."
-      },
-      {
-        "skenario": "+3 meja kap 4, pengunjung +20%",
-        "menit": 6,
-        "antrean_grup": 15,
-        "kesimpulan": "Skenario ini menambah rata-rata tunggu 2 menit, dari 4 menjadi 6 menit, dengan antrean terpanjang 12 menjadi 15 grup. Meja berkapasitas 6 untuk skenario sama: 1 menit, karena sebagian grup butuh meja besar."
       }
     ]
   },
-  "Sabtu 28 Nov 2026 (akhir pekan)": {
+  "Sabtu 28 November 2026 (akhir pekan)": {
     "tanggal": "2026-11-28",
     "skenario": [
       {
         "skenario": "sekarang",
-        "menit": 26,
-        "antrean_grup": 87,
-        "kesimpulan": "Skenario ini tidak mengubah rata-rata tunggu, dari 26 menjadi 26 menit, dengan antrean terpanjang 87 menjadi 87 grup."
+        "menit": 15,
+        "antrean_grup": 50,
+        "kesimpulan": "Kondisi sekarang: rata-rata tunggu 15 menit."
       },
       {
         "skenario": "+3 meja kapasitas 4",
-        "menit": 21,
-        "antrean_grup": 66,
-        "kesimpulan": "Skenario ini memangkas rata-rata tunggu 5 menit, dari 26 menjadi 21 menit, dengan antrean terpanjang 87 menjadi 66 grup. Meja berkapasitas 6 untuk skenario sama: 10 menit, karena sebagian grup butuh meja besar."
-      },
-      {
-        "skenario": "+3 meja kapasitas 6 (di luar kontrak)",
-        "menit": 10,
-        "antrean_grup": 68,
-        "kesimpulan": "dihitung langsung, bukan lewat kontrak"
+        "menit": 8,
+        "antrean_grup": 39,
+        "kesimpulan": "Skenario ini menurunkan rata-rata tunggu 7 menit, dari 15 menjadi 8 menit, dengan antrean terpanjang 50 menjadi 39 grup."
       },
       {
         "skenario": "pengunjung +20%",
-        "menit": 42,
-        "antrean_grup": 137,
-        "kesimpulan": "Skenario ini menambah rata-rata tunggu 16 menit, dari 26 menjadi 42 menit, dengan antrean terpanjang 87 menjadi 137 grup."
+        "menit": 22,
+        "antrean_grup": 77,
+        "kesimpulan": "Skenario ini menaikkan rata-rata tunggu 7 menit, dari 15 menjadi 22 menit, dengan antrean terpanjang 50 menjadi 77 grup."
       },
       {
         "skenario": "+3 meja kap 4, pengunjung +20%",
-        "menit": 32,
-        "antrean_grup": 109,
-        "kesimpulan": "Skenario ini menambah rata-rata tunggu 6 menit, dari 26 menjadi 32 menit, dengan antrean terpanjang 87 menjadi 109 grup. Meja berkapasitas 6 untuk skenario sama: 22 menit, karena sebagian grup butuh meja besar."
+        "menit": 13,
+        "antrean_grup": 62,
+        "kesimpulan": "Skenario ini menurunkan rata-rata tunggu 2 menit, dari 15 menjadi 13 menit, dengan antrean terpanjang 50 menjadi 62 grup."
+      },
+      {
+        "skenario": "+3 meja kapasitas 6 (di luar kontrak)",
+        "menit": 0,
+        "antrean_grup": 9,
+        "kesimpulan": "dihitung langsung, bukan lewat kontrak"
       }
     ]
   }
