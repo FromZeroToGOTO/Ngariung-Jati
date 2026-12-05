@@ -1,0 +1,6 @@
+# Data turunan dari ml/data/sintetis, dibuat ulang oleh skrip/adaptasi_data.py.
+# Tidak di-commit karena 3,5 MB dan seluruh isinya sudah ada di repo sebagai
+# sumber mentah. Lihat README bagian Cara Menjalankan Ulang.
+data/
+__pycache__/
+*.pyc

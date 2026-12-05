@@ -1,0 +1,37 @@
+{
+  "versi": 1,
+  "tanggal_dibekukan": "2026-12-05",
+  "sumber_data": "ml/data/sintetis",
+  "jumlah_hari": 120,
+  "frac_holdout": 0.15,
+  "holdout_hari": 18,
+  "hari_dev": 102,
+  "n_lipatan": 5,
+  "blok_uji_hari": 15,
+  "embargo_hari": 1,
+  "seed": 42,
+  "k": 5,
+  "format_artefak": "joblib",
+  "kompresi_joblib": [
+    "lzma",
+    3
+  ],
+  "param": {
+    "min_support": 0.005,
+    "min_confidence": 0.1,
+    "max_len": 3,
+    "kuantil_ambang": 0.8
+  },
+  "bobot_awal_populer": 0.25,
+  "bobot_awal_asosiasi": 0.5,
+  "bobot_awal_kontekstual": 0.25,
+  "gerbang": {
+    "HR@5_hibrida_lebih_tinggi_dari_baseline": true,
+    "keranjang_kosong_minimal_4_dari_5": true,
+    "bobot_final_tidak_lebih_buruk_dari_bobot_awal": true
+  },
+  "catatan_libur": "2026-08-17 dan 2026-08-25 diperlakukan hari_biasa mengikuti sumber data",
+  "catatan_bobot": "0,2/0,4/0,2 tidak berjumlah 1; setelah normalisasi menjadi 0,25/0,50/0,25 dan bentuk itulah yang dipakai",
+  "holdout_sudah_dibuka": "2026-12-05T01:06:07+07:00",
+  "holdout_hasil": "hasil/hasil_holdout.json"
+}
