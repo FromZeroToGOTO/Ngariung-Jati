@@ -40,7 +40,9 @@ belum siap, pakai Swagger layanan AI (`/docs`) atau `python scripts/check_integr
 | 15 | Dashboard manager: ringkasan mingguan | Ringkasan survei | Narasi singkat, hal yang dipuji, dan paling banyak tiga keluhan teratas yang semuanya ada di data |
 
 Bila jawaban LLM lambat atau kuota habis, asisten tetap menjawab dari templat (`model_versi: templat`) untuk status
-real-time dan harga; jelaskan ini sebagai mekanisme cadangan, bukan error.
+real-time dan harga; jelaskan ini sebagai mekanisme cadangan, bukan error. Cadangan Gemini lebih lambat dari Groq
+(sekitar sepertiga jawabannya lewat dari 6 detik saat diukur 5 Des), jadi bila Groq gagal, jawaban templat akan lebih
+sering muncul.
 
 ## Pertanyaan masukan untuk PIC dan staf (catat sebagai issue)
 

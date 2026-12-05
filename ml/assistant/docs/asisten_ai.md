@@ -196,6 +196,8 @@ Laporan di `reports/eval_classifier/`.
 | 12 butir topik baru, Groq, sebelum perbaikan | 66,7% (8/12) | 100% | - | - | 0 | 2,3 / 3,9 detik |
 | 12 butir topik baru, Groq, sesudah perbaikan | 91,7% (11/12) | 100% | - | - | 0 | 2,4 / 3,6 detik |
 | 9 butir inti yang konteksnya berubah karena perbaikan, Groq | 100% (9/9) | 100% | - | - | 0 | 2,3 / 3,2 detik |
+| 80 butir inti, Gemini `gemini-3.5-flash-lite` (cadangan), prompt akhir | 98,8% (79/80) | 100% | 100% | 11/12 | 0 | 5,2 / 12,0 detik |
+| 12 butir topik baru, Gemini, prompt akhir | 100% (12/12) | 100% | - | - | 0 | 3,8 / 15,1 detik |
 
 \* 79/80 dan sumber 98,4% sebelum dua acuan set uji diperbaiki: Q046 kini menerima "hari kerja" dan Q029 menerima
 topik `memanggil-pelayan`. Kedua jawaban model sudah benar; skor dihitung ulang dengan `run_eval.py --rescore` dari
@@ -216,5 +218,11 @@ Sisa kegagalan T01: jawaban pre-order benar, tetapi tidak menyebut bahwa pesanan
 Classifier memilih `status_antrean_meja` untuk Q045 ("Rombongan saya belum lengkap, boleh masuk dulu?"), sehingga ada
 satu panggilan live-status yang tidak perlu; jawabannya tetap benar.
 
+Gemini sebagai cadangan (`DECISIONS.md` no. 87, jeda 6 detik): mutunya setara Groq, dan run ini sudah memakai prompt
+akhir. Satu-satunya kegagalan, Q036 "Ada meja untuk 6 orang sekarang?", menyebut angka yang benar dengan kalimat yang
+membingungkan ("kosong 0 dari yang tersedia"); acuannya tidak dilonggarkan. Yang membatasi adalah latensi: 26 dari 76
+jawaban butuh lebih dari 6 detik, batas `LLM_TIMEOUT_SECONDS` di produksi (eval lokal memakai 20 detik), jadi saat
+Groq gagal sebagian jawaban cadangan akan jatuh ke templat.
+
 Belum diukur: 80 butir inti dengan Groq memakai prompt akhir (aturan no. 13 ditambahkan setelah run 80 butir;
-diulang setelah kuota harian pulih) dan pertanyaan pelanggan sungguhan di luar set uji.
+diulang setelah kuota harian pulih), latensi Gemini dari server, dan pertanyaan pelanggan sungguhan di luar set uji.
