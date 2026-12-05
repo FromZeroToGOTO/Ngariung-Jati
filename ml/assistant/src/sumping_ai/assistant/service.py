@@ -42,7 +42,7 @@ INTENT_DEFAULT_TOPICS = {"cara_pesan_bayar": ["cara-memesan", "pembayaran"]}
 LABEL_DEFAULT_TOPICS = {
     "keluhan": ["memanggil-pelayan", "survei-dan-ulasan-menu"],
     "booking": ["booking"],
-    "status_pesanan": ["cara-memesan", "menghapus-atau-membatalkan-pesanan"],
+    "status_pesanan": ["memanggil-pelayan", "cara-memesan", "menghapus-atau-membatalkan-pesanan"],
 }
 # Pertanyaan info outlet yang jawabannya ada di data real-time (jam buka hari ini, booking hari ini).
 _HOURS_RE = re.compile(

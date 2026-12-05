@@ -437,6 +437,11 @@ def test_pinned_label_topics_keep_the_chunks_retrieval_found(home):
     assert len(trace.retrieved) <= service.settings.retrieval_top_k
 
 
+def test_remote_order_status_label_brings_the_call_waiter_topic(home):
+    _, trace = _remote_service(home, "status_pesanan").chat_detailed("pesanan saya dari tadi belum datang", "s1")
+    assert trace.retrieved[0] == "restaurant_info.md#memanggil-pelayan"
+
+
 def test_remote_booking_label_brings_the_booking_topic(home):
     response, trace = _remote_service(home, "booking").chat_detailed("bisa reservasi buat sabtu?", "s1")
     assert (response.intent, trace.retrieved[0]) == ("info_outlet", "restaurant_info.md#booking")
