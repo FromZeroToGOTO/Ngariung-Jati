@@ -32,7 +32,7 @@ from generate_pesanan import (  # noqa: E402
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "pesanan_kecil"
 FOLDER_RAYHAN = REPO / "ml" / "data" / "sintetis"
 PATH_MENU = REPO / "ml" / "assistant" / "data" / "menu.csv"
-PATH_LIBUR = Path("api/src/config/libur-nasional.js")
+PATH_LIBUR = REPO / "shared" / "data" / "libur-nasional.json"
 T0 = datetime(2026, 8, 1, 12, 0, tzinfo=timezone(timedelta(hours=7)))
 
 
@@ -101,9 +101,9 @@ def test_baca_libur_nasional_dari_repo():
     assert libur["2026-08-25"] == "Maulid Nabi Muhammad SAW"
 
 
-def test_node_tidak_ada_melempar_pesan_jelas():
-    with pytest.raises(RuntimeError, match="Node"):
-        baca_libur_nasional(Path("berkas/tidak/ada.js"))
+def test_berkas_libur_tidak_ada_melempar_pesan_jelas():
+    with pytest.raises(RuntimeError, match="libur"):
+        baca_libur_nasional(Path("berkas/tidak/ada.json"))
 
 
 def test_tanggal_merah_rayhan_tertandai():

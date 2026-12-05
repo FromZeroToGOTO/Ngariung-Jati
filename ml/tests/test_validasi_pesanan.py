@@ -245,21 +245,21 @@ def test_frekuensi_hanya_kategori_makanan():
 # Sumber menu dan libur nasional
 # ---------------------------------------------------------------------------
 def test_libur_nasional_dibaca_dari_berkas_repo():
-    """Daftar libur tidak disalin: bila berkas belum ada di branch ini, dipakai versi main."""
+    """Daftar libur tidak disalin: dibaca dari kalender bersama shared/data/libur-nasional.json."""
     libur = vp.baca_libur_nasional(vp.LIBUR_BAKU)
     assert libur.get("2026-08-17") == "Hari Kemerdekaan Republik Indonesia"
     assert libur.get("2026-08-25") == "Maulid Nabi Muhammad SAW"
 
 
 def test_fixture_tidak_menyalin_daftar_libur():
-    """Fixture wajib memakai libur-nasional.js repo, bukan salinannya sendiri."""
+    """Fixture wajib memakai kalender libur repo, bukan salinannya sendiri."""
     salinan = sorted(p for p in FIXTURE.rglob("libur*"))
     assert salinan == [], f"fixture tidak boleh menyalin daftar libur: {salinan}"
 
 
 def test_libur_nasional_berkas_hilang_melempar_pesan_jelas(tmp_path):
     with pytest.raises(RuntimeError, match="libur"):
-        vp.baca_libur_nasional(tmp_path / "tidak-ada.js")
+        vp.baca_libur_nasional(tmp_path / "tidak-ada.json")
 
 
 def test_aturan_13_memakai_ringkasan_bila_ada(tmp_path):

@@ -5,8 +5,8 @@ Masukan (dibaca saja, tidak pernah diubah):
 * ``ml/data/sintetis/visits.csv``, ``queue.csv``, ``table_usage.csv``,
   ``hourly_summary.csv``.
 * ``ml/assistant/data/menu.csv`` sebagai satu-satunya sumber menu.
-* ``api/src/config/libur-nasional.js`` dibaca lewat Node saat dijalankan,
-  jadi daftar tanggal merah tidak pernah disalin ke dalam berkas ini.
+* ``shared/data/libur-nasional.json``, kalender bersama yang juga dibaca API
+  dan simulator, jadi daftar tanggal merah tidak pernah disalin ke dalam berkas ini.
 
 Keluaran (di ``ml/data/sintetis/pesanan/``): ``orders.csv``,
 ``order_items.csv``, ``bills.csv``, ``payments.csv``, dan
@@ -25,7 +25,6 @@ import json
 import math
 import random
 import statistics
-import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -41,7 +40,7 @@ AKAR_REPO = Path(__file__).resolve().parents[2]
 FOLDER_DATA = AKAR_REPO / "ml" / "data" / "sintetis"
 FOLDER_KELUARAN = FOLDER_DATA / "pesanan"
 PATH_MENU = AKAR_REPO / "ml" / "assistant" / "data" / "menu.csv"
-PATH_LIBUR = AKAR_REPO / "api" / "src" / "config" / "libur-nasional.js"
+PATH_LIBUR = AKAR_REPO / "shared" / "data" / "libur-nasional.json"
 
 ZONA_WAKTU = timezone(timedelta(hours=7))  # [REPO] semua TIMESTAMPTZ +07:00
 FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S%z"
@@ -50,17 +49,6 @@ FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S%z"
 
 STATUS_HADIR = "attended"  # [RAIHAN] hanya kunjungan yang benar-benar duduk
 JAM_SIBUK_ATAS_MEDIAN = True  # [DEV] keputusan 4: jam sibuk = di atas median hari itu
-
-# --- Tugas 1b: tanggal merah -----------------------------------------------
-
-CADANGAN_GIT_LIBUR = ("main", "origin/main")  # [DEV] berkas belum ada di branch ini
-SKRIP_NODE_LIBUR = """
-const fs = require('node:fs');
-const sumber = fs.readFileSync(0, 'utf8');
-const tanpa_export = sumber.replace(/^export\\s+/gm, '');
-const jalankan = new Function(tanpa_export + '\\n;return LIBUR_NASIONAL;');
-process.stdout.write(JSON.stringify(jalankan()));
-"""
 
 # --- Tugas 2: waktu saji dari komponen PIC ---------------------------------
 
@@ -262,64 +250,13 @@ def baca_jam_sibuk(path: Path) -> dict[str, set[int]]:
     return hasil
 
 
-def _jalankan_node_libur(sumber_js: str) -> dict[str, str]:
-    try:
-        proses = subprocess.run(
-            ["node", "-e", SKRIP_NODE_LIBUR],
-            input=sumber_js,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-    except FileNotFoundError as galat:  # pragma: no cover - node terpasang di mesin ini
-        raise RuntimeError(f"Node tidak ditemukan di PATH: {galat}") from galat
-    if proses.returncode != 0:
-        raise RuntimeError(f"Node gagal membaca daftar libur nasional: {proses.stderr.strip()}")
-    return json.loads(proses.stdout)
-
-
-def _sumber_libur_dari_git(path_js: Path) -> str | None:
-    path_js = Path(path_js)
-    try:
-        relatif = path_js.resolve().relative_to(AKAR_REPO).as_posix()
-    except ValueError:
-        relatif = path_js.as_posix()
-    for ref in CADANGAN_GIT_LIBUR:
-        proses = subprocess.run(
-            ["git", "show", f"{ref}:{relatif}"],
-            cwd=str(AKAR_REPO),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        if proses.returncode == 0 and proses.stdout.strip():
-            return proses.stdout
-    return None
-
-
-_CACHE_LIBUR: dict[str, str] | None = None
-
-
-def baca_libur_nasional(path_js: Path = PATH_LIBUR) -> dict[str, str]:
-    """Tanggal merah dari ``api/src/config/libur-nasional.js``, dibaca lewat Node."""
-    global _CACHE_LIBUR
-    path_js = Path(path_js)
-    if _CACHE_LIBUR is not None and path_js == PATH_LIBUR:
-        return dict(_CACHE_LIBUR)
-
-    sumber = path_js.read_text(encoding="utf-8") if path_js.exists() else None
-    if sumber is None:
-        sumber = _sumber_libur_dari_git(path_js)
-    if sumber is None:
-        raise RuntimeError(
-            f"Node tidak bisa membaca daftar libur nasional dari {path_js}: "
-            "berkas tidak ditemukan, baik di disk maupun di git."
-        )
-
-    libur = _jalankan_node_libur(sumber)
-    if path_js == PATH_LIBUR:
-        _CACHE_LIBUR = dict(libur)
-    return libur
+def baca_libur_nasional(path: Path = PATH_LIBUR) -> dict[str, str]:
+    """Tanggal merah dari kalender bersama ``shared/data/libur-nasional.json``."""
+    path = Path(path)
+    if not path.exists():
+        raise RuntimeError(f"daftar libur nasional tidak ditemukan: {path}")
+    kalender = json.loads(path.read_text(encoding="utf-8"))
+    return {baris["date"]: baris["name"] for baris in kalender["dates"]}
 
 
 def baca_kunjungan(folder: Path) -> list[dict]:

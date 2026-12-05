@@ -14,7 +14,7 @@ Keluaran: satu baris ``LULUS`` atau ``GAGAL`` per aturan, lalu ringkasan
 ``N lulus, M gagal``. Kode keluar 1 bila ada aturan yang gagal.
 
 Sumber yang dipakai bila tidak diberikan lewat argumen: ``visits.csv``,
-``menu.csv``, dan ``libur-nasional.js`` di dalam folder yang divalidasi lebih
+``menu.csv``, dan ``libur-nasional.json`` di dalam folder yang divalidasi lebih
 dulu, lalu berkas bawaan repo.
 """
 from __future__ import annotations
@@ -24,7 +24,6 @@ import csv
 import json
 import math
 import re
-import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -38,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDER_BAKU = ROOT / "ml" / "data" / "sintetis" / "pesanan"  # [REPO]
 KUNJUNGAN_BAKU = ROOT / "ml" / "data" / "sintetis" / "visits.csv"  # [RAIHAN]
 MENU_BAKU = ROOT / "ml" / "assistant" / "data" / "menu.csv"  # [MENU]
-LIBUR_BAKU = ROOT / "api" / "src" / "config" / "libur-nasional.js"  # [REPO]
+LIBUR_BAKU = ROOT / "shared" / "data" / "libur-nasional.json"  # [REPO] kalender bersama API dan simulator
 
 ZONA_WAKTU = timezone(timedelta(hours=7))  # [REPO] +07:00
 
@@ -99,7 +98,6 @@ RENTANG_HARGA_SATUAN = (1, 1_000_000)  # [REPO]
 
 # Aturan 13 dan 14.
 POLA_KODE_MENU = re.compile(r"^[A-Z]\d{2}$")  # [MENU] M01..M25, S01..S03, C01..C02, G01..G04, D01..D19
-POLA_TANGGAL_LIBUR = re.compile(r"'(\d{4}-\d{2}-\d{2})'\s*:\s*'([^']*)'")  # [REPO] bentuk libur-nasional.js
 NAMA_BERKAS_RINGKASAN = "ringkasan_pesanan.json"  # [REPO]
 
 ZONA_TANPA_OFFSET = ZONA_WAKTU
@@ -202,36 +200,19 @@ def baca_kunjungan(path: Path) -> dict[str, dict]:
 
 
 def baca_libur_nasional(path: Path) -> dict[str, str]:
-    """Baca daftar libur nasional dari ``libur-nasional.js``.
+    """Baca daftar libur nasional dari kalender bersama ``libur-nasional.json``.
 
-    Berkas dibaca apa adanya lalu dicocokkan dengan pola pasangan
-    ``'YYYY-MM-DD': 'Nama'``, jadi daftar libur tidak disalin ke skrip ini.
-    Bila berkas belum ada di branch ini, dipakai versi dari ``main``.
+    Kalender yang sama dibaca API dan simulator, jadi daftar libur tidak
+    disalin ke skrip ini.
     """
     path = Path(path)
-    teks: str | None = None
-    if path.exists():
-        teks = path.read_text(encoding="utf-8")
-    else:
-        try:
-            relatif = path.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            relatif = None
-        if relatif:
-            hasil = subprocess.run(
-                ["git", "-C", str(ROOT), "show", f"main:{relatif}"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if hasil.returncode == 0:
-                teks = hasil.stdout
-    if teks is None:
+    if not path.exists():
         raise RuntimeError(
             f"daftar libur nasional tidak terbaca: {path}. "
-            "Berkas ini ada di branch main (api/src/config/libur-nasional.js)."
+            "Kalender bersama ada di shared/data/libur-nasional.json."
         )
-    return dict(POLA_TANGGAL_LIBUR.findall(teks))
+    kalender = json.loads(path.read_text(encoding="utf-8"))
+    return {baris["date"]: baris["name"] for baris in kalender["dates"]}
 
 
 def baca_waktu(teks: str | None) -> datetime | None:
@@ -296,7 +277,7 @@ class Bahan:
 
         self.path_kunjungan = _pilih(kunjungan, self.folder / "visits.csv", KUNJUNGAN_BAKU)
         self.path_menu = _pilih(menu, self.folder / "menu.csv", MENU_BAKU)
-        self.path_libur = _pilih(libur, self.folder / "libur-nasional.js", LIBUR_BAKU)
+        self.path_libur = _pilih(libur, self.folder / "libur-nasional.json", LIBUR_BAKU)
         self.path_ringkasan = _pilih(None, self.folder / NAMA_BERKAS_RINGKASAN, None)
 
         self.kunjungan = baca_kunjungan(self.path_kunjungan)
@@ -785,7 +766,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--menu", type=Path, default=None,
                         help="menu.csv assistant (bawaan: di folder, lalu ml/assistant/data/menu.csv)")
     parser.add_argument("--libur", type=Path, default=None,
-                        help="libur-nasional.js (bawaan: di folder, lalu api/src/config/libur-nasional.js)")
+                        help="libur-nasional.json (bawaan: di folder, lalu shared/data/libur-nasional.json)")
     argumen = parser.parse_args(argv)
 
     try:
