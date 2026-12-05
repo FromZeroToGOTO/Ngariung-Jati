@@ -337,10 +337,13 @@ class AssistantService:
             hits = hits[:2]  # jawaban status bertumpu pada data real-time; dokumen hanya pelengkap
         elif intent_result.label in LABEL_DEFAULT_TOPICS:
             # Label Daffa lebih spesifik dari kata-kata penanya: keluhan selalu membawa topik "Memanggil pelayan",
-            # booking membawa topik Booking. Sisa slot diisi hasil retrieval.
+            # booking membawa topik Booking. Sisa slot sampai RETRIEVAL_TOP_K diisi hasil retrieval. Dulu sisa slot
+            # dihitung dari jumlah hasil retrieval, sehingga chunk yang ditemukan (mis. cara membatalkan pesanan untuk
+            # "sudah dimasak tapi mau cancel") tergeser habis oleh topik wajib.
             pinned = self.retriever.topics(LABEL_DEFAULT_TOPICS[intent_result.label])
             refs = {h.ref for h in pinned}
-            hits = pinned + [h for h in hits if h.ref not in refs][:max(0, len(hits) - len(pinned))]
+            room = max(0, self.settings.retrieval_top_k - len(pinned))
+            hits = pinned + [h for h in hits if h.ref not in refs][:room]
         elif not hits and intent in INTENT_DEFAULT_TOPICS:
             hits = self.retriever.topics(INTENT_DEFAULT_TOPICS[intent])
         trace.retrieved = [h.ref for h in hits]

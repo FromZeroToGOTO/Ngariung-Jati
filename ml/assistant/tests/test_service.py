@@ -427,6 +427,16 @@ def test_remote_complaint_is_answered_through_the_order_route(home):
                                   "restaurant_info.md#survei-dan-ulasan-menu"]  # selalu disertakan
 
 
+def test_pinned_label_topics_keep_the_chunks_retrieval_found(home):
+    """Eval 5 Des (T03): topik wajib label ditaruh di depan tanpa membuang chunk yang ditemukan retrieval."""
+    service = _remote_service(home, "keluhan")
+    _, trace = service.chat_detailed("ayamnya sudah dimasak, mau batalkan pesanan gimana?", "s1")
+    assert trace.retrieved[:2] == ["restaurant_info.md#memanggil-pelayan",
+                                  "restaurant_info.md#survei-dan-ulasan-menu"]
+    assert "restaurant_info.md#menghapus-atau-membatalkan-pesanan" in trace.retrieved
+    assert len(trace.retrieved) <= service.settings.retrieval_top_k
+
+
 def test_remote_booking_label_brings_the_booking_topic(home):
     response, trace = _remote_service(home, "booking").chat_detailed("bisa reservasi buat sabtu?", "s1")
     assert (response.intent, trace.retrieved[0]) == ("info_outlet", "restaurant_info.md#booking")
