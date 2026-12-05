@@ -6,6 +6,10 @@ Contoh:
     python scripts/run_eval.py --provider groq --model openai/gpt-oss-120b --judge
     python scripts/run_eval.py --items data/eval/assistant_eval_tambahan.jsonl --out-dir reports/tambahan
 
+Jalur intent produksi (classifier /ai/intent) tanpa kuota classifier: putar ulang jawaban yang disimpan
+scripts/eval_intent_routing.py.
+    python scripts/run_eval.py --provider groq --intent-cache reports/intent_routing_labels_asisten.jsonl
+
 Hasil: reports/eval_<provider>_<model>.json dan .md
 """
 
@@ -15,7 +19,8 @@ import sys
 import _bootstrap  # noqa: F401
 
 from sumping_ai.config import ConfigError, get_settings
-from sumping_ai.evaluation import evaluate_provider, load_eval, meets_targets, write_reports
+from sumping_ai.evaluation import (evaluate_provider, load_eval, load_intent_cache, meets_targets,
+                                   replay_intent_client, write_reports)
 from sumping_ai.llm import LLMError, get_llm_client
 
 
@@ -33,6 +38,8 @@ def main() -> int:
     parser.add_argument("--items", help="file JSONL lain (bawaan: data/eval/assistant_eval.jsonl)")
     parser.add_argument("--only", help="hanya id ini, dipisah koma (mis. Q012,Q040)")
     parser.add_argument("--out-dir", help="bawaan: reports/")
+    parser.add_argument("--intent-cache", help="putar ulang jawaban classifier dari reports/intent_routing_labels_<set>.jsonl "
+                                               "(jalur produksi tanpa memakai kuota classifier)")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -52,10 +59,16 @@ def main() -> int:
         mark = "OK " if row["correct"] else "GAGAL"
         print(f"[{done:>2}/{total}] {mark} {row['id']} {row['category']:<24} {row['latency_ms']:>6} ms  {row['provider']}")
 
+    intent_client = intent_note = None
+    if args.intent_cache:
+        intent_client = replay_intent_client(load_intent_cache(args.intent_cache))
+        intent_note = f"classifier diputar ulang dari {args.intent_cache}"
+
     try:
         judge = get_llm_client(settings, provider=args.judge_provider or provider, use_cache=False) if args.judge else None
         meta, summary, results = evaluate_provider(settings, provider, args.model, items, use_cache=args.use_cache,
-                                                   sleep_seconds=args.sleep, judge_llm=judge, progress=progress)
+                                                   sleep_seconds=args.sleep, judge_llm=judge, progress=progress,
+                                                   intent_client=intent_client, intent_note=intent_note)
     except (ConfigError, LLMError) as exc:
         print(f"Gagal: {exc}", file=sys.stderr)
         return 2

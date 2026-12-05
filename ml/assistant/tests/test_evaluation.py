@@ -1,10 +1,11 @@
+import json
 from collections import Counter
 
 import pytest
 
 from sumping_ai.evaluation import (CATEGORY_COUNTS, REFUSAL_CATEGORIES, aggregate, choose_models, estimate_cost,
-                                   evaluate_provider, fact_present, load_eval, meets_targets, percentile,
-                                   render_comparison, render_report, write_reports)
+                                   evaluate_provider, fact_present, load_eval, load_intent_cache, meets_targets,
+                                   percentile, render_comparison, render_report, replay_intent_client, write_reports)
 from sumping_ai.kb.build_index import build_chunks
 
 
@@ -105,6 +106,46 @@ def test_reports_are_written_and_mock_is_labelled(mock_run, tmp_path):
     text = render_report(meta, summary, results)
     assert "bukan hasil model sungguhan" in text and "Akurasi per kategori" in text and "Latensi p50 / p95" in text
     assert set(meets_targets(summary)) and "prompt_injection" in text
+    assert meta["intent"] == "router aturan" and "- Intent: router aturan" in text
+
+
+# --------------------------------------------------------------------------- jalur classifier diputar ulang
+def _write_intent_cache(path, rows):
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    return path
+
+
+def test_replayed_classifier_answers_follow_the_production_client_contract(tmp_path):
+    ok = {"intents": [{"intent": "cara_pesan_bayar", "confidence": 1.4}], "ambigu": False, "model_versi": "uji"}
+    cache = _write_intent_cache(tmp_path / "labels.jsonl", [
+        {"id": "A", "question": "Bisa hapus pesanan sendiri?", "answer": ok},
+        {"id": "B", "question": "Pertanyaan yang classifier-nya gagal", "answer": {"error": "kuota habis"}},
+        {"id": "C", "question": "Label di luar kontrak", "answer": {"intents": [{"intent": "cuaca", "confidence": 0.9}],
+                                                                   "ambigu": False}},
+    ])
+    client = replay_intent_client(load_intent_cache(cache))
+    remote = client.classify("Bisa hapus pesanan sendiri?")
+    assert remote.intents == [("cara_pesan_bayar", 1.0)] and remote.ambiguous is False  # dijepit seperti produksi
+    assert client.classify("Pertanyaan yang classifier-nya gagal") is None
+    assert client.classify("Label di luar kontrak") is None
+    assert client.classify("Tidak pernah ditanyakan ke classifier") is None
+    assert client.replay_stats == {"hit": 3, "miss": 1}
+
+
+def test_eval_with_replayed_classifier_uses_its_route_and_says_so(settings, tmp_path):
+    item = next(i for i in load_eval(settings.data_dir / "eval" / "assistant_eval_tambahan.jsonl") if i["id"] == "T02")
+    answer = {"intents": [{"intent": "cara_pesan_bayar", "confidence": 0.9}], "ambigu": False, "model_versi": "uji"}
+    cache = _write_intent_cache(tmp_path / "labels.jsonl", [{"id": "T02", "question": item["question"], "answer": answer}])
+
+    _, _, rules_only = evaluate_provider(settings, "mock", None, [item])
+    assert rules_only[0]["intent"] == "menu_harga"  # router aturan saja salah jalur pada butir ini
+
+    client = replay_intent_client(load_intent_cache(cache))
+    meta, summary, results = evaluate_provider(settings, "mock", None, [item], intent_client=client,
+                                               intent_note="classifier diputar ulang dari uji")
+    assert results[0]["intent"] == "cara_pesan_bayar"
+    assert meta["intent"] == "classifier diputar ulang dari uji (ditemukan di cache 1, tidak ada 0)"
+    assert "- Intent: classifier diputar ulang dari uji" in render_report(meta, summary, results)
 
 
 # --------------------------------------------------------------------------- perbandingan model

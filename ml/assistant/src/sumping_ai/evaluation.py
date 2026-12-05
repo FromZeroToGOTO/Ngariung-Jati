@@ -229,9 +229,51 @@ def run_eval(service: AssistantService, items: list[dict], *, sleep_seconds: flo
     return results, summary
 
 
+def load_intent_cache(path: Path) -> dict[str, dict]:
+    """Jawaban classifier yang disimpan `scripts/eval_intent_routing.py` (`reports/intent_routing_labels_<set>.jsonl`):
+    pertanyaan -> isi jawaban `/ai/intent`. Baris gagal (tanpa `intents`) ikut dimuat dan diputar ulang apa adanya,
+    sehingga asisten memakai router aturan seperti saat classifier gagal."""
+    answers: dict[str, dict] = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            answers[row["question"][:500]] = row["answer"]  # klien memotong teks di 500 karakter
+    return answers
+
+
+def replay_intent_client(answers: dict[str, dict]):
+    """`RemoteIntentClient` produksi dengan transport tiruan yang memutar ulang jawaban classifier dari cache.
+
+    Parsing, batas kontrak, dan penjaga `IntentRouter` sama persis dengan produksi; hanya panggilan HTTP ke
+    `/ai/intent` yang diganti, sehingga evaluasi ujung ke ujung tidak memakai kuota classifier (±2.230 token per
+    pertanyaan). Pertanyaan yang tidak ada di cache dijawab 503: asisten memakai router aturan, seperti saat classifier
+    mati. `replay_stats` mencatat jumlah yang ditemukan dan tidak ditemukan di cache."""
+    import httpx
+
+    from .assistant.intent import RemoteIntentClient
+
+    stats = {"hit": 0, "miss": 0}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        body = answers.get(json.loads(request.content)["text"])
+        stats["hit" if body is not None else "miss"] += 1
+        if body is None:
+            return httpx.Response(503, json={"detail": "tidak ada di cache"})
+        return httpx.Response(200, json=body)
+
+    client = RemoteIntentClient("http://intent-cache.local/ai/intent",
+                                http_client=httpx.Client(transport=httpx.MockTransport(handle)))
+    client.replay_stats = stats
+    return client
+
+
 def evaluate_provider(settings, provider: str, model: Optional[str], items: list[dict], *, use_cache: bool = False,
-                      sleep_seconds: float = 0.0, judge_llm=None, progress=None) -> tuple[dict, dict, list[dict]]:
-    """Bangun asisten untuk satu provider/model lalu jalankan set uji. Mengembalikan (meta, ringkasan, hasil)."""
+                      sleep_seconds: float = 0.0, judge_llm=None, progress=None, intent_client=None,
+                      intent_note: Optional[str] = None) -> tuple[dict, dict, list[dict]]:
+    """Bangun asisten untuk satu provider/model lalu jalankan set uji. Mengembalikan (meta, ringkasan, hasil).
+
+    `intent_client` (mis. `replay_intent_client(...)`) menggantikan klien `/ai/intent`; tanpa itu dipakai `INTENT_URL`
+    dari pengaturan, atau router aturan bila kosong. `intent_note` menjelaskan sumbernya di laporan."""
     from datetime import datetime
 
     from .assistant.service import build_assistant
@@ -244,12 +286,20 @@ def evaluate_provider(settings, provider: str, model: Optional[str], items: list
         overrides["llm_rpm"] = 0  # LLM tiruan lokal: pembatas laju dari .env tidak perlu
     settings = settings.with_overrides(**overrides)
     llm = get_llm_client(settings, provider=provider, model=model, use_cache=use_cache)
-    service = build_assistant(settings, llm=llm, live_client=LiveStatusClient.from_settings(settings))
+    service = build_assistant(settings, llm=llm, live_client=LiveStatusClient.from_settings(settings),
+                              intent_client=intent_client)
     results, summary = run_eval(service, items, sleep_seconds=sleep_seconds, judge_llm=judge_llm, progress=progress)
+    if service.intent_router.mode == "remote":
+        intent = intent_note or f"classifier {settings.intent_url}"
+        stats = getattr(intent_client, "replay_stats", None)
+        if stats:
+            intent += f" (ditemukan di cache {stats['hit']}, tidak ada {stats['miss']})"
+    else:
+        intent = "router aturan"
     meta = {"provider": provider, "model": llm.model_name, "embed_model": llm.embed_model_name,
             "fallback": llm.fallback.name if llm.fallback else None, "tool_mode": settings.assistant_tool_mode,
-            "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"), "use_cache": use_cache,
-            "n_items": len(items)}
+            "intent": intent, "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "use_cache": use_cache, "n_items": len(items)}
     return meta, summary, results
 
 
@@ -417,6 +467,7 @@ def render_report(meta: dict, summary: dict, results: list[dict]) -> str:
         lines += [f"> {meta['rescored_note']}", ""]
     lines += [f"- Waktu: {meta['timestamp']}", f"- Jumlah pertanyaan: {summary['n']}",
               f"- Mode tool: {meta.get('tool_mode', '-')}; embedding: {meta.get('embed_model', '-')}",
+              *([f"- Intent: {meta['intent']}"] if meta.get("intent") else []),
               f"- Dijawab oleh: {summary['answered_by']}", "",
               "## Ringkasan metrik", "", "| Metrik | Nilai | Target |", "| --- | --- | --- |",
               f"| Akurasi (semua fakta muncul, tanpa yang terlarang, tolak/jawab benar) | {_pct(summary['accuracy'])} | >= 85% |",
