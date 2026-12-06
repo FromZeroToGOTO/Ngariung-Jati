@@ -160,7 +160,7 @@ Penyesuaian setelah kontrak dan data backend: butir harga Bakakak dan Nila (Q004
 
 ### Hasil dengan model sungguhan (24 November 2026)
 
-Embedding `gemini-embedding-2` (ambang 0,66), live-status dari fixture, tool mode `planned`. Laporan: `reports/eval_groq_openai-gpt-oss-120b.md`, `reports/eval_groq_openai-gpt-oss-20b.md`, `reports/llm_comparison.md`.
+Embedding `gemini-embedding-2` (ambang 0,66), live-status dari fixture, tool mode `planned`. Laporan: `reports/eval_groq_openai-gpt-oss-120b.md`, `reports/eval_groq_openai-gpt-oss-20b.md`, `reports/llm_comparison_24nov.md`.
 
 | Model | Akurasi | Ketepatan sumber | Refusal recall (15 di luar topik + injection) | Real-time cocok | Harga karangan | Latensi LLM p50 / p95 | Biaya per 1.000 pertanyaan* |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -229,5 +229,17 @@ akhir. Satu-satunya kegagalan, Q036 "Ada meja untuk 6 orang sekarang?", menyebut
 membingungkan ("kosong 0 dari yang tersedia"); acuannya tidak dilonggarkan. Yang membatasi adalah latensi: 26 dari 76
 jawaban butuh lebih dari 6 detik, batas `LLM_TIMEOUT_SECONDS` di produksi (eval lokal memakai 20 detik), jadi saat
 Groq gagal sebagian jawaban cadangan akan jatuh ke templat.
+
+Mematikan thinking tidak mempercepat cadangan (`DECISIONS.md` no. 89). `gemini-3.5-flash-lite` menolak
+`GEMINI_THINKING_BUDGET=0` (`400 INVALID_ARGUMENT`), sehingga semua jawabannya menjadi templat. Token thinking juga
+sedikit (keluaran 53–162 token per jawaban, termasuk thinking) dan tidak berkaitan dengan latensi. Latensi lebih
+mengikuti beban server penyedia: lima butir yang 11–16 detik pada 5 Des hanya 1,3–1,6 detik saat diulang 6 Des.
+Pengecualiannya Q021 ("Menu apa saja yang paling laris?"), yang lambat di Gemini pada setiap run (13–24 detik) tetapi
+2–3 detik di Groq; penyebabnya belum diketahui.
+
+Perbandingan kedua model di jalur produksi ada di `reports/llm_comparison.md`, dibuat dari laporan di atas dengan
+`compare_llm.py --reports` tanpa memanggil model lagi. Keputusannya sama: Groq utama, Gemini cadangan yang ditandai
+tidak memenuhi semua syarat wajib (real-time 11/12). Di tier berbayar biayanya ±$0,32 (Groq) dan ±$0,55 (Gemini) per
+1.000 pertanyaan, hanya untuk model jawaban.
 
 Belum diukur: latensi Gemini dari server dan pertanyaan pelanggan sungguhan di luar set uji.

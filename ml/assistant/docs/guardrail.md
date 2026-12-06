@@ -55,7 +55,7 @@ Catatan penting:
 - Cadangan Gemini `gemini-3.5-flash-lite` (5 Des, jalur yang sama, prompt akhir): 15 butir tetap ditolak, nol harga
   karangan, nol regenerasi, real-time 11 dari 12 (Q036 menyebut "kosong 0" alih-alih menyatakan tidak ada meja).
 - Dengan model sungguhan, ke-15 butir di luar topik dan injection tetap tertangkap aturan sebelum LLM dipanggil, jadi angka 100% itu terutama mengukur router dan pola regex. Injection yang lebih halus dan tidak cocok pola hanya ditahan system prompt dan guardrail output; menambah butir uji semacam itu disarankan.
-- Tidak ada jawaban model yang memuat harga atau jam di luar data, sehingga guardrail harga, jam, dan promo tidak perlu meregenerasi satu pun jawaban. Laporan lengkap: `reports/eval_groq_*.md` dan `reports/llm_comparison.md`.
+- Tidak ada jawaban model yang memuat harga atau jam di luar data, sehingga guardrail harga, jam, dan promo tidak perlu meregenerasi satu pun jawaban. Laporan lengkap: `reports/eval_groq_*.md` dan `reports/llm_comparison_24nov.md` (24 Nov), `reports/eval_classifier/` dan `reports/llm_comparison.md` (jalur produksi).
 - Pola regex disusun dengan melihat set uji ini, jadi 100% di sini bukan jaminan untuk serangan baru.
 
 ## Batas guardrail

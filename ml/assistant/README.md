@@ -16,13 +16,13 @@ dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada
 
 | Bagian | Status |
 | --- | --- |
-| Kode, 531 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
+| Kode, 532 test (`pytest`, tanpa jaringan) | Selesai, semua lolos |
 | Data menu final dari tim data | Selesai 28 Nov 2026: `data/menu.csv` versi tim data dengan dua penyesuaian lokal, KB dibangun ulang, eval menu dan english 29/29 (`DECISIONS.md` no. 70–71) |
 | Penyelarasan dengan kontrak tim dan data awal backend (field Indonesia, `riwayat`/`konteks`/`tindakan`/`model_versi`, live-status `/api/v1/internal/live-status`, harga per ukuran, jam buka dari backend) | Selesai, lihat `DECISIONS.md` no. 50–59 |
 | `build_kb.py`, server `uvicorn` (port 8001), endpoint, Swagger | Selesai, diuji dengan MockLLM |
 | Intent classifier Daffa (`POST /ai/intent`, kontrak no. 9) | Tersambung 4 Des (`DECISIONS.md` no. 79–82): jalur benar 99% pada set inti dan 92% (aturan 50%) pada topik baru. Menambah ±2.230 token per pertanyaan; lihat catatan kuota di `docs/skenario_demo.md` |
 | Integrasi ujung ke ujung dengan backend (asisten) | Selesai 28 Nov 2026: backend punya `GET /api/v1/internal/live-status` (`INTERNAL_API_KEY`) dan `POST /api/v1/public/assistant/chat` (klien AI 10 detik, konteks `queue_token`/`session_token`, jawaban templat saat AI mati). `check_integration.py all` lolos dua arah (mode mock), dan widget "Tanya asisten" sudah ada di halaman pelanggan web. Di produksi `/api/v1/internal` diblokir Caddy; cek integrasi dari dalam container `ml`. Ringkasan survei juga tersambung: `GET /api/v1/surveys/summary` (manager) di backend memanggil `POST /ai/survey/summary` (batas 15 detik). Belum: uji di server dengan model sungguhan |
-| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai. 24 Nov: dua model Groq, `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% (`DECISIONS.md` no. 67). **5 Des, konfigurasi produksi** (classifier Daffa diputar ulang dari cache + `gpt-oss-120b`, `reports/eval_classifier/`): 80 butir inti 100% (79/80 sebelum dua acuan set uji diperbaiki), ketepatan sumber 100%, refusal recall 100%, real-time 12/12, nol harga karangan, latensi p50/p95 2,6/3,7 detik; 12 butir topik baru 11/12 setelah tiga perbaikan (`DECISIONS.md` no. 83–85). 6 Des dengan prompt akhir: 80/80 inti tanpa dinilai ulang (`DECISIONS.md` no. 88). Cadangan Gemini 3.5 Flash-Lite dengan prompt akhir: 79/80 inti dan 12/12 topik baru, tetapi p95 ±12 detik (`DECISIONS.md` no. 87) |
+| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai. 24 Nov: dua model Groq, `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% (`DECISIONS.md` no. 67). **5 Des, konfigurasi produksi** (classifier Daffa diputar ulang dari cache + `gpt-oss-120b`, `reports/eval_classifier/`): 80 butir inti 100% (79/80 sebelum dua acuan set uji diperbaiki), ketepatan sumber 100%, refusal recall 100%, real-time 12/12, nol harga karangan, latensi p50/p95 2,6/3,7 detik; 12 butir topik baru 11/12 setelah tiga perbaikan (`DECISIONS.md` no. 83–85). 6 Des dengan prompt akhir: 80/80 inti tanpa dinilai ulang (`DECISIONS.md` no. 88). Cadangan Gemini 3.5 Flash-Lite dengan prompt akhir: 79/80 inti dan 12/12 topik baru, tetapi p95 ±12 detik (`DECISIONS.md` no. 87); `GEMINI_THINKING_BUDGET=0` ditolak model, jadi tetap kosong (no. 89). `reports/llm_comparison.md` kini membandingkan Groq dan Gemini di jalur produksi (6 Des); versi 24 Nov di `reports/llm_comparison_24nov.md` |
 | Scraper ulasan | Dijalankan 24 Nov untuk Cabang 2 dan Cabang 1 (izin owner ada). Selector cocok, tetapi Google Maps memberi **tampilan terbatas** tanpa login: hanya 5 ulasan per cabang (tersimpan di `data/reviews/raw/`, tidak di-commit). Data lengkap lewat ekspor pemilik (`import_owner_reviews.py`) atau salin manual |
 | Ringkasan survei dan evaluasinya | Selesai. Evaluasi pada data demo: semua kriteria Project Plan 100% dengan templat maupun Groq (`reports/eval_ringkasan_*.md`) |
 | Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Memakai dataset klasifikasi survei Daffa** (210 ulasan uji asli). 4 Des 2026: validasi lolos (tanpa duplikat, kebocoran uji→latih, maupun sisa identitas), set uji dikunci hash (`data/reviews/labeling/survey_test_set.lock`), klasifikasi memakai LLM dengan IndoBERT dan TF-IDF sebagai pembanding. **Belum:** pemeriksaan dua pelabel (lembar 50 ulasan siap, menunggu diisi Roy) dan kappa. Rincian: `docs/dataset_ulasan.md`. Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/`, dan sudah lolos uji dengan 10 ulasan asli |
@@ -37,7 +37,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1            # Linux/macOS: source .venv/bin/activate
 pip install -e .                         # memasang sumping_ai + semua dependensi di requirements.txt
 copy .env.example .env                   # lalu isi API key; .env tidak boleh di-commit
-python -m pytest                         # 531 test, tanpa jaringan
+python -m pytest                         # 532 test, tanpa jaringan
 ```
 
 Di Windows, bila perintah `pytest` atau `uvicorn` diblokir kebijakan keamanan (Application Control), pakai bentuk `python -m pytest` dan `python -m uvicorn ...`.
@@ -70,7 +70,7 @@ Semua dijalankan dari folder `ml/assistant/`.
 | `uvicorn sumping_ai.api.app:app --reload --port 8001` | Jalankan API sendiri. Swagger di `http://127.0.0.1:8001/docs`. Port 8001 = `AI_SERVICE_URL` bawaan backend, jadi backend lokal bisa langsung memanggilnya |
 | `python scripts/run_eval.py --provider gemini --sleep 6` | Evaluasi 80 pertanyaan. `--provider gemini\|groq\|mock`, `--model`, `--judge`, `--category`, `--limit`, `--items` (mis. `data/eval/assistant_eval_tambahan.jsonl`, 12 butir topik KB baru), `--only Q045,T01`, `--intent-cache reports/intent_routing_labels_<set>.jsonl` (jalur produksi dengan classifier Daffa, jawabannya diputar ulang dari cache sehingga tidak memakai kuota classifier), `--out-dir`, `--rescore reports/.../eval_*.json` (nilai ulang jawaban tersimpan setelah acuan set uji diperbaiki, tanpa memanggil model; angka lama dicatat di laporan). Hasil di `reports/eval_<provider>_<model>.{md,json}` |
 | `python scripts/eval_intent_routing.py --set asisten\|tambahan\|daffa` | Jalur intent: router aturan vs classifier Daffa (`/ai/intent` di layanan yang menyala). `--offline` dari cache, `--server-log` untuk latensi/token sisi server. Hasil di `reports/intent_routing_<set>.md` |
-| `python scripts/compare_llm.py` | Bandingkan >= 2 model, tulis `reports/llm_comparison.md` dengan keputusan. `--models gemini:M groq:M`, `--reuse`, `--dry-run` |
+| `python scripts/compare_llm.py` | Bandingkan >= 2 model, tulis `reports/llm_comparison.md` dengan keputusan. `--models gemini:M groq:M`, `--reports A.json B.json` (bandingkan laporan yang sudah ada tanpa memanggil model; `llm_comparison.md` saat ini dibuat dari `reports/eval_classifier/prompt_akhir/eval_groq_openai-gpt-oss-120b.json` dan `reports/eval_classifier/eval_gemini_gemini-3-5-flash-lite.json`, yang tidak di-commit), `--reuse` (memakai `reports/eval_*.json` hasil 24 Nov bila ada; beri `--out` agar `llm_comparison.md` tidak tertimpa), `--dry-run` |
 | `python scripts/scrape_gmaps_reviews.py --place-url "<URL>" --cabang cabang2` | Ambil ulasan satu kali jalan (lihat di bawah) |
 | `python scripts/import_owner_reviews.py --input <json> --cabang cabang2` | Impor ekspor ulasan pemilik Google Business Profile ke `data/reviews/raw/` (pengganti scraping saat tampilan terbatas) |
 | `python scripts/process_reviews.py` | Gabung, anonimkan, bersihkan, validasi, kamus data, label latih. `--weak-labels llm\|aturan` |
@@ -186,7 +186,7 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
    `GROQ_API_KEY`, dan `GEMINI_API_KEY` di `.env.production`. Setelah deploy, `GET /ai/assistant/health` harus
    menunjukkan `menu.sumber = backend`; jalankan `python scripts/check_integration.py all` dari dalam container `ml`,
    lalu coba satu pertanyaan tiap kategori lewat widget dengan model sungguhan. Ukur juga latensi cadangan Gemini
-   dari server (`DECISIONS.md` no. 87).
+   dari server (`DECISIONS.md` no. 87 dan 89; biarkan `GEMINI_THINKING_BUDGET` kosong).
 3. **Kuota LLM saat demo:** putuskan bersama tim antara kunci Groq berbayar, prompt classifier yang dipangkas (Daffa),
    atau `INTENT_URL=` kosong selama demo. Hitungannya ada di `docs/skenario_demo.md` bagian Persiapan.
 4. **Jawaban PIC** (bagian [Menunggu konfirmasi PIC](#menunggu-konfirmasi-pic)): setelah dijawab, perbarui
