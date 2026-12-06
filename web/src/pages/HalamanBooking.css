@@ -87,3 +87,14 @@
     font-size: 56px;
   }
 }
+
+/* ---------- Cek booking (/booking/cek, revisi 7 Des) ---------- */
+.cek-booking {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cek-booking__bawah {
+  text-align: center;
+}

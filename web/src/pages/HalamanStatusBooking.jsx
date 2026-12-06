@@ -123,7 +123,8 @@ export default function HalamanStatusBooking() {
         <p className="booking-berhasil muncul" role="status">
           <Ikon nama="centang" />
           <span>
-            Booking tercatat. Simpan kodenya; halaman ini bisa dibuka lagi lewat halaman Booking di HP ini.
+            Booking tercatat. Simpan kode booking ini (catat atau screenshot): kamu bisa membuka booking ini lagi kapan
+            saja lewat menu Cek booking di beranda, dengan kode dan nomor HP-mu.
           </span>
         </p>
       )}
@@ -207,7 +208,10 @@ function IsiBooking({ data }) {
               booking batal otomatis
             </span>
           </p>
-          <p className="teks-redup">Saat tiba, tunjukkan kode booking ini ke penerima tamu.</p>
+          <p className="teks-redup">
+            Saat tiba, tunjukkan kode booking ini ke penerima tamu. Simpan kodenya: dengan kode dan nomor HP-mu, booking
+            ini bisa dibuka lagi lewat menu <Link to="/booking/cek">Cek booking</Link> di beranda.
+          </p>
           {data.catatan && (
             <p className="booking-catatan">
               <span className="teks-redup">Catatan: </span>

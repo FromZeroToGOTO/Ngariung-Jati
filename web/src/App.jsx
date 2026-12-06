@@ -15,6 +15,7 @@ const HalamanBeranda = lazyHalaman(() => import("./pages/HalamanBeranda"));
 const HalamanBooking = lazyHalaman(() => import("./pages/HalamanBooking"));
 const HalamanBookingStaf = lazyHalaman(() => import("./pages/HalamanBookingStaf"));
 const HalamanCatatPesanan = lazyHalaman(() => import("./pages/HalamanCatatPesanan"));
+const HalamanCekBooking = lazyHalaman(() => import("./pages/HalamanCekBooking"));
 const HalamanDaftarAntrean = lazyHalaman(() => import("./pages/HalamanDaftarAntrean"));
 const HalamanDapur = lazyHalaman(() => import("./pages/HalamanDapur"));
 const HalamanDasborManager = lazyHalaman(() => import("./pages/HalamanDasborManager"));
@@ -63,6 +64,7 @@ export default function App() {
                 <Route path="/antrean/:token" element={<HalamanStatusAntrean />} />
                 <Route path="/antrean/:token/pesan" element={<HalamanPreOrder />} />
                 <Route path="/booking" element={<HalamanBooking />} />
+                <Route path="/booking/cek" element={<HalamanCekBooking />} />
                 <Route path="/booking/:token" element={<HalamanStatusBooking />} />
                 <Route path="/menu" element={<HalamanMenu />} />
                 {/* QR di meja -> /m/:qrToken -> /kunjungan/:token (pesan, pantau pesanan) */}

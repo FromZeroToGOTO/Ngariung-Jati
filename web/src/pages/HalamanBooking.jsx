@@ -120,6 +120,9 @@ export default function HalamanBooking() {
           Mau datang sekarang? <Link className="tautan" to="/antrean">Daftar waiting list</Link>
         </p>
       )}
+      <p className="booking-lain teks-redup">
+        Sudah booking? <Link className="tautan" to="/booking/cek">Cek booking pakai kode</Link>
+      </p>
     </KerangkaPelanggan>
   );
 }

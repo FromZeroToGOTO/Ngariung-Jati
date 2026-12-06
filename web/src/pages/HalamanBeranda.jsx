@@ -390,6 +390,11 @@ export default function HalamanBeranda() {
                   <Ikon nama="kalender" ukuran={18} />
                   Booking tempat
                 </Link>
+                {/* Pelanggan tidak login: link booking yang hilang dibuka lagi dengan kode + nomor HP (revisi 7 Des) */}
+                <Link className="lp-tombol lp-tombol--kaca" to="/booking/cek">
+                  <Ikon nama="cari" ukuran={18} />
+                  Cek booking
+                </Link>
               </div>
             </div>
             {info && (
