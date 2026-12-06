@@ -445,3 +445,85 @@
     margin-bottom: 24px;
   }
 }
+
+/* ---------- Pengingat booking (revisi 7 Des) ---------- */
+/* Tombol nyala/mati di menu samping: emas saat menyala, titik kecil di ikon supaya terlihat walau menu dikecilkan */
+.samping__pengingat--nyala {
+  color: var(--krem-teks);
+}
+
+.samping__pengingat--nyala svg {
+  color: var(--sp-gold);
+}
+
+.samping__pengingat--nyala::after {
+  position: absolute;
+  top: 10px;
+  left: 26px;
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--hijau-titik);
+  border: 2px solid var(--cokelat-tua);
+  border-radius: 50%;
+}
+
+/* Kartu pengingat di kanan atas (notifikasi biasa ada di kanan bawah), tetap tampil sampai ditutup */
+.pengingat-booking {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  left: 12px;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.pengingat-booking__kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  pointer-events: auto;
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: var(--r-kartu);
+  box-shadow: var(--bayang-melayang);
+  animation: masuk var(--sedang) var(--kurva) both;
+}
+
+.pengingat-booking__judul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--oranye-gelap);
+}
+
+.pengingat-booking__isi {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pengingat-booking__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pengingat-booking__aksi .tombol {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 640px) {
+  .pengingat-booking {
+    top: 20px;
+    right: 24px;
+    left: auto;
+    width: 360px;
+  }
+}

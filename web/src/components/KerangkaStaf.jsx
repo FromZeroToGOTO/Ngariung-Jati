@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { NAMA_PERAN, NAVIGASI_PER_PERAN } from "../lib/peran";
+import { usePengingatBooking } from "../lib/usePengingatBooking";
 import { useStokPeringatan } from "../lib/useStokPeringatan";
 import Ikon from "./Ikon";
 import LogoSumping from "./LogoSumping";
@@ -57,6 +58,8 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
   const namaPeran = NAMA_PERAN[user?.peran];
   // Angka merah di menu "Stok" (kritis + habis) dan notifikasi stok untuk dapur dan manager
   const stokPeringatan = useStokPeringatan();
+  // Pengingat booking 30 menit sebelumnya (penerima tamu, waiters, manager): bunyi hanya kalau dinyalakan
+  const pengingat = usePengingatBooking();
 
   // Judul tab mengikuti halaman dan peran, mis. "Pesanan · Waiters", supaya beberapa tab mudah dibedakan
   useEffect(() => {
@@ -190,6 +193,18 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
               </span>
             </p>
           )}
+          {pengingat.tersedia && (
+            <button
+              type="button"
+              className={"samping__item samping__pengingat" + (pengingat.nyala ? " samping__pengingat--nyala" : "")}
+              onClick={pengingat.ubahNyala}
+              aria-pressed={pengingat.nyala}
+              title="Bunyi dan kartu pengingat 30 menit sebelum jam booking, hanya di perangkat ini"
+            >
+              <Ikon nama="lonceng" ukuran={20} />
+              <span className="samping__label">Pengingat booking: {pengingat.nyala ? "Nyala" : "Mati"}</span>
+            </button>
+          )}
           <button type="button" className="samping__item" onClick={logout}>
             <Ikon nama="keluar" ukuran={20} />
             <span className="samping__label">Keluar</span>
@@ -217,6 +232,33 @@ export default function KerangkaStaf({ judul, keterangan, aksi, children }) {
         </div>
         {children}
       </main>
+
+      {pengingat.daftar.length > 0 && (
+        <section className="pengingat-booking" aria-label="Pengingat booking" aria-live="polite">
+          {pengingat.daftar.map((p) => (
+            <article key={p.id} className="pengingat-booking__kartu">
+              <p className="pengingat-booking__judul">
+                <Ikon nama="lonceng" ukuran={18} />
+                Booking {p.menit_lagi} menit lagi
+              </p>
+              <p className="pengingat-booking__isi">
+                <strong>{p.nama}</strong> · {p.jumlah_orang} orang · jam <span className="angka">{p.jam.replace(":", ".")}</span>
+                <br />
+                <span className="teks-redup">{p.kode}</span>
+              </p>
+              <div className="pengingat-booking__aksi">
+                <a className="tombol tombol--utama" href={p.link_wa} target="_blank" rel="noopener noreferrer">
+                  <Ikon nama="pesan" ukuran={18} />
+                  Chat WhatsApp
+                </a>
+                <button type="button" className="tombol tombol--garis" onClick={() => pengingat.tutup(p.id)}>
+                  Tutup
+                </button>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
