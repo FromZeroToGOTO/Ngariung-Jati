@@ -4,6 +4,7 @@ import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import Ikon from "../components/Ikon";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { FOTO_SAUNG } from "../data/foto";
+import { fotoMenu } from "../data/fotoMenu";
 import { MENU_FAVORIT } from "../data/menuFavorit";
 import { api, getErrorMessage } from "../lib/api";
 import { STATUS_AKTIF, formatJamWib, formatRupiah, hapusTokenAntrean } from "../lib/antrean";
@@ -460,7 +461,17 @@ function MenuFavorit() {
       <ol className="menu-favorit__daftar">
         {MENU_FAVORIT.map((menu, i) => (
           <li key={menu.nama}>
-            <span className="menu-favorit__urut angka">{i + 1}</span>
+            {/* Foto menu (revisi 7 Des) supaya tamu langsung punya gambaran; nomor urut menempel di pojoknya */}
+            <span className="menu-favorit__foto">
+              {fotoMenu(menu) ? (
+                <img src={fotoMenu(menu)} alt="" width={400} height={400} loading="lazy" decoding="async" />
+              ) : (
+                <span className="menu-favorit__huruf" aria-hidden="true">
+                  {menu.nama.charAt(0)}
+                </span>
+              )}
+              <span className="menu-favorit__urut angka">{i + 1}</span>
+            </span>
             <div>
               <p className="menu-favorit__nama">{menu.nama}</p>
               <p className="teks-redup">{menu.keterangan}</p>
