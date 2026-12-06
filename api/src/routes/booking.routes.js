@@ -5,6 +5,7 @@
  *   GET   /api/v1/public/bookings/dates                pilihan tanggal, hari ini sampai batas paling jauh
  *   GET   /api/v1/public/bookings/slots?tanggal=       jam yang masih bisa dipilih pada satu tanggal
  *   POST  /api/v1/public/bookings                      booking baru (5 kali / 10 menit per perangkat)
+ *   POST  /api/v1/public/bookings/cek                  cari link booking dengan kode + nomor HP (10 kali / 10 menit)
  *   GET   /api/v1/public/bookings/:token               lihat booking
  *   PATCH /api/v1/public/bookings/:token/cancel        batalkan booking
  *
@@ -26,6 +27,7 @@ import {
   batalkanBookingPublik,
   batalkanBookingStaf,
   buatBooking,
+  cariBookingDenganKode,
   daftarBookingStaf,
   daftarTanggal,
   lihatBookingPublik,
@@ -64,6 +66,29 @@ const skemaStatus = Joi.object({ status: Joi.string().valid('dibatalkan').requir
 // Batas dihitung SETELAH validasi: salah ketik nomor HP tidak menghabiskan jatah 5 kali
 const batasBooking = batasPermintaan({ nama: 'booking_publik', maks: 5, jendelaMs: 10 * 60 * 1000 });
 
+/**
+ * Cek booking dengan kode + nomor HP (revisi 7 Des). Kode boleh ditulis huruf kecil atau tanpa "BK-" ("a7k2" ->
+ * "BK-A7K2"). Dibatasi 10 kali per 10 menit per perangkat supaya kode tidak bisa ditebak beramai-ramai.
+ */
+const skemaCekBooking = Joi.object({
+  kode: Joi.string()
+    .trim()
+    .max(20)
+    .custom((nilai, helpers) => {
+      const rapi = nilai.toUpperCase().replace(/\s+/g, '').replace(/^BK-?/, '');
+      return /^[A-Z0-9]{4}$/.test(rapi) ? `BK-${rapi}` : helpers.error('any.invalid');
+    })
+    .required()
+    .messages({ 'any.invalid': 'Kode booking tidak valid, contoh BK-A7K2' }),
+  no_hp: skemaNomorHp.required(),
+});
+const batasCekBooking = batasPermintaan({
+  nama: 'cek_booking',
+  maks: 10,
+  jendelaMs: 10 * 60 * 1000,
+  pesan: 'Terlalu banyak percobaan, tunggu beberapa menit',
+});
+
 // ----- Pelanggan -----
 
 export const bookingPublikRoutes = Router();
@@ -79,6 +104,11 @@ bookingPublikRoutes.get('/slots', validate({ query: skemaSlot }), async (req, re
 
 bookingPublikRoutes.post('/', validate({ body: skemaBooking }), batasBooking, async (req, res) => {
   res.status(201).json({ status: 'success', data: await buatBooking(req.body) });
+});
+
+// Didaftarkan sebelum /:token (beda metode, tetapi tetap dijaga urutannya)
+bookingPublikRoutes.post('/cek', validate({ body: skemaCekBooking }), batasCekBooking, async (req, res) => {
+  res.status(200).json({ status: 'success', data: await cariBookingDenganKode(req.body) });
 });
 
 bookingPublikRoutes.get('/:token', validate({ params: skemaToken }), async (req, res) => {

@@ -271,6 +271,20 @@ export const lihatBookingPublik = async (token) => {
   return bentukPublik(booking, await bacaAturan());
 };
 
+/**
+ * POST /public/bookings/cek (revisi tim 7 Des): pelanggan yang kehilangan link bookingnya (riwayat terhapus, ganti
+ * HP) menemukannya lagi dengan KODE + NOMOR HP saat booking. Kode saja terlalu pendek untuk dijadikan kunci (bisa
+ * ditebak), jadi keduanya harus cocok; salah satu salah -> pesan yang sama, supaya tidak bisa dipakai menebak kode
+ * yang ada. Semua status dikembalikan (aktif, hadir, batal), karena halaman statusnya sudah menjelaskan masing-masing.
+ */
+export const PESAN_CEK_BOOKING_GAGAL = 'Kode booking atau nomor HP tidak cocok';
+
+export const cariBookingDenganKode = async ({ kode, no_hp: noHp }) => {
+  const booking = await db('bookings').where({ kode, no_hp: noHp }).first('token');
+  if (!booking) throw HttpError.notFound(PESAN_CEK_BOOKING_GAGAL);
+  return { token: booking.token, link_booking: `/booking/${booking.token}` };
+};
+
 /** PATCH /public/bookings/:token/cancel: pelanggan membatalkan bookingnya sendiri (kuota kembali) */
 export const batalkanBookingPublik = async (token) => {
   const booking = await cariDenganToken(token);

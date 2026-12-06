@@ -133,6 +133,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /auth/login` | 5 kali gagal dalam 15 menit |
 | `POST /public/queue` | 5 kali dalam 10 menit per **nomor HP** + 50 kali dalam 10 menit per perangkat (IP). Pelanggan yang memakai Wi-Fi restoran yang sama tidak saling menolak |
 | `POST /public/bookings` | 5 kali dalam 10 menit per perangkat |
+| `POST /public/bookings/cek` | 10 kali dalam 10 menit per perangkat (dihitung setelah validasi) |
 | `POST /public/tables/:qr_token/access` | 5 percobaan PIN dalam 10 menit per perangkat (IP) per meja + 20 percobaan dalam 10 menit per meja (menahan tebak-tebakan PIN dari banyak perangkat) |
 | `POST /public/tables/:qr_token/orders` | 5 pesanan dalam 5 menit per kunjungan. Hanya permintaan dengan `session_token` yang sah yang dihitung, jadi orang luar tidak bisa mengunci meja |
 | `POST /public/sessions/:token/bill` | 10 kali per menit per kunjungan (minta + atur ulang pembagian) |
@@ -181,6 +182,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | D | `GET /public/bookings/dates` | 🌐 | T | 3 |
 | D | `GET /public/bookings/slots` | 🌐 | T | 3 |
 | D | `POST /public/bookings` | 🌐 | T | 3 |
+| D | `POST /public/bookings/cek` | 🌐 | T | 4 |
 | D | `GET /public/bookings/:token` | 🌐 | T | 3 |
 | D | `PATCH /public/bookings/:token/cancel` | 🌐 | T | 3 |
 | D | `GET /bookings` | P W M | T | 3 |
@@ -702,6 +704,17 @@ kuota). Kode booking: `BK-` + 4 huruf/angka tanpa 0/O, 1/I/L, dan U (mudah diuca
 
 Bentuk sama dengan jawaban 201 tanpa `token`/`link_booking`: nomor HP disamarkan, `tanggal` dan `jam` dalam WIB,
 `batas_hadir` = jam booking + toleransi, `bisa_dibatalkan` = status masih `aktif`. **404** `Booking tidak ditemukan`.
+
+### `POST /public/bookings/cek`
+
+Revisi 7 Des: pelanggan yang kehilangan link bookingnya (riwayat terhapus, ganti HP) menemukannya lagi dari menu
+"Cek booking" di beranda. Body: `{ "kode": "BK-A7K2", "no_hp": "081234567890" }`. `kode` boleh huruf kecil atau
+tanpa `BK-`; `no_hp` = nomor saat booking, format sama dengan saat booking. Keduanya harus cocok (kode saja terlalu
+pendek untuk dijadikan kunci). Semua status dikembalikan.
+
+**200** `{ "token": "…", "link_booking": "/booking/…" }` (frontend membuka halaman status booking).
+**404** `Kode booking atau nomor HP tidak cocok` (pesan sama untuk kode salah maupun nomor salah). **400** format
+salah. **429** `Terlalu banyak percobaan, tunggu beberapa menit`.
 
 ### `PATCH /public/bookings/:token/cancel`
 

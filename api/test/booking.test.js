@@ -510,6 +510,47 @@ test('GET /public/bookings/:token dan batal: bentuk data, 404, 409 kalau sudah t
 
 // ===== Staf =====
 
+test('cek booking dengan kode + nomor HP (revisi 7 Des): link kembali, salah satu salah -> 404 yang sama, batas 10', async () => {
+  const cek = (body) => request(app).post('/api/v1/public/bookings/cek').send(body);
+  const hp = hpBaru();
+  const baru = await publik.post(dataBooking({ no_hp: hp }));
+  assert.equal(baru.status, 201);
+  const { kode, token } = baru.body.data;
+
+  // Cocok: kode boleh huruf kecil atau tanpa "BK-", nomor HP boleh 08.../+62...
+  for (const [k, h] of [
+    [kode, hp],
+    [kode.toLowerCase(), `+62${hp.slice(1)}`],
+    [kode.slice(3), hp],
+  ]) {
+    const res = await cek({ kode: k, no_hp: h });
+    assert.equal(res.status, 200, `${k} ${h}: ${JSON.stringify(res.body)}`);
+    assert.deepEqual(res.body.data, { token, link_booking: `/booking/${token}` });
+  }
+
+  // Nomor HP lain atau kode lain: pesan sama, tidak membocorkan bahwa kodenya ada
+  const salahHp = await cek({ kode, no_hp: hpBaru() });
+  const salahKode = await cek({ kode: 'BK-2222', no_hp: hp });
+  for (const res of [salahHp, salahKode]) {
+    assert.equal(res.status, 404);
+    assert.equal(res.body.message, 'Kode booking atau nomor HP tidak cocok');
+  }
+
+  // Booking yang sudah dibatalkan tetap bisa dicek (halaman statusnya menjelaskan)
+  await publik.patch(`/${token}/cancel`);
+  assert.equal((await cek({ kode, no_hp: hp })).status, 200);
+
+  // Validasi
+  assert.equal((await cek({ kode: 'BK-12', no_hp: hp })).status, 400);
+  assert.equal((await cek({ kode, no_hp: '123' })).status, 400);
+  assert.equal((await cek({ kode })).status, 400);
+
+  // Batas: 10 percobaan (setelah validasi) per 10 menit per perangkat; 4 sudah terpakai di atas + 2 salah + 1 batal
+  const kode429 = [];
+  for (let i = 0; i < 6; i += 1) kode429.push((await cek({ kode: 'BK-3333', no_hp: hp })).status);
+  assert.deepEqual(kode429.slice(-2), [429, 429], kode429.join(','));
+});
+
 test('akses staf: tanpa login 401, dapur 403, penerima tamu, waiters, dan manager boleh', async () => {
   assert.equal((await request(app).get('/api/v1/bookings')).status, 401);
   assert.equal((await sebagai('dapur').get('/bookings')).status, 403);
