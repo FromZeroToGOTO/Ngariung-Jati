@@ -81,7 +81,14 @@ export default function HalamanScanMeja() {
 
   const judul = tidakDikenal ? "QR tidak dikenali" : "Selamat datang";
   return (
-    <KerangkaPelanggan label={data ? `Meja ${data.meja.nomor}` : "Meja"} judul={judul} foto={FOTO_SAUNG} tengah>
+    <KerangkaPelanggan
+      label={data ? `Meja ${data.meja.nomor}` : "Meja"}
+      judul={judul}
+      foto={FOTO_SAUNG}
+      tengah
+      kembali="/"
+      kembaliRiwayat={false}
+    >
       {/* Data kosong juga saat sedang berpindah ke halaman kunjungan (HP ini sudah membuka kunjungannya) */}
       {!data && !tidakDikenal && !galat ? (
         <p className="memeriksa" role="status">

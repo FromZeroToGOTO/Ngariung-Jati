@@ -124,7 +124,13 @@ export default function HalamanStatusAntrean() {
 
   if (tidakDitemukan) {
     return (
-      <KerangkaPelanggan label="Status antrean" judul="Pantau giliranmu" foto={FOTO_SAUNG}>
+      <KerangkaPelanggan
+        label="Status antrean"
+        judul="Pantau giliranmu"
+        foto={FOTO_SAUNG}
+        kembali="/"
+        kembaliRiwayat={false}
+      >
         <div className="kartu pelanggan-kosong">
           <p className="pelanggan-kosong__judul">Antrean tidak ditemukan</p>
           <p className="teks-redup">Tautan mungkin salah atau antrean sudah dihapus</p>
@@ -138,7 +144,13 @@ export default function HalamanStatusAntrean() {
 
   if (!data) {
     return (
-      <KerangkaPelanggan label="Status antrean" judul="Pantau giliranmu" foto={FOTO_SAUNG}>
+      <KerangkaPelanggan
+        label="Status antrean"
+        judul="Pantau giliranmu"
+        foto={FOTO_SAUNG}
+        kembali="/"
+        kembaliRiwayat={false}
+      >
         {galat ? (
           <p className="pesan-error" role="alert">
             <Ikon nama="peringatan" />
@@ -160,7 +172,7 @@ export default function HalamanStatusAntrean() {
   const bisaBatal = ["menunggu", "dipanggil"].includes(data.status);
 
   return (
-    <KerangkaPelanggan
+    <KerangkaPelanggan kembali="/" kembaliRiwayat={false}
       label="Status antrean"
       judul="Pantau giliranmu"
       foto={FOTO_SAUNG}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import fotoWarung from "../assets/foto/login-warung.webp";
 import fotoWarungKecil from "../assets/foto/login-warung-768.webp";
 import Ikon from "../components/Ikon";
@@ -124,6 +124,12 @@ export default function HalamanLogin() {
       <main className="masuk__sisi">
         {/* Form terbuka tanpa kartu: logo dan garis pemisah, judul besar, kolom setinggi 60px */}
         <div className="masuk__wadah">
+          {/* Pelanggan yang tidak sengaja masuk ke sini (tautan "Masuk sebagai staf") bisa kembali ke beranda */}
+          <Link className="masuk__kembali" to="/">
+            <Ikon nama="kiri" ukuran={18} />
+            Kembali ke beranda
+          </Link>
+
           <div className="masuk__merek-form">
             <LogoSumping varian="gelap" ukuran="besar" />
           </div>

@@ -518,6 +518,49 @@
   }
 }
 
+/* Tautan kembali ke beranda di atas formulir */
+.masuk__kembali {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 16px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  text-decoration: none;
+  border: 1px solid var(--garis-kuat);
+  border-radius: 999px;
+  transition:
+    border-color var(--cepat) var(--kurva),
+    color var(--cepat) var(--kurva),
+    transform var(--cepat) var(--kurva);
+}
+
+.masuk__kembali:hover {
+  color: var(--cokelat-tua);
+  border-color: var(--oranye);
+}
+
+.masuk__kembali svg {
+  transition: transform var(--cepat) var(--kurva);
+}
+
+.masuk__kembali:hover svg {
+  transform: translateX(-2px);
+}
+
+.masuk__kembali:active {
+  transform: scale(0.95);
+}
+
+.masuk__kembali:focus-visible {
+  outline: 2px solid var(--sp-gold);
+  outline-offset: 2px;
+}
+
 /* ---------- Masuk halaman: foto memudar, formulir naik pelan (lihat KerangkaPelanggan.css) ---------- */
 .masuk__hero {
   animation: pudar 0.5s var(--kurva) backwards;

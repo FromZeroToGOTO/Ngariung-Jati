@@ -162,7 +162,13 @@ export default function HalamanPreOrder() {
 
   if (tidakDitemukan) {
     return (
-      <KerangkaPelanggan label="Pre-order" judul="Pesan sambil menunggu" foto={FOTO_SAUNG}>
+      <KerangkaPelanggan
+        label="Pre-order"
+        judul="Pesan sambil menunggu"
+        foto={FOTO_SAUNG}
+        kembali={`/antrean/${token}`}
+        kembaliRiwayat={false}
+      >
         <div className="kartu pelanggan-kosong">
           <p className="pelanggan-kosong__judul">Antrean tidak ditemukan</p>
           <p className="teks-redup">Tautan mungkin salah atau antrean sudah dihapus</p>
@@ -175,7 +181,14 @@ export default function HalamanPreOrder() {
   }
 
   return (
-    <KerangkaPelanggan label="Pre-order" judul="Pesan sambil menunggu" foto={FOTO_SAUNG} konteksAsisten={{ queue_token: token }}>
+    <KerangkaPelanggan
+      label="Pre-order"
+      judul="Pesan sambil menunggu"
+      foto={FOTO_SAUNG}
+      konteksAsisten={{ queue_token: token }}
+      kembali={`/antrean/${token}`}
+      kembaliRiwayat={false}
+    >
       <section className="kartu pre-order-info" aria-live="polite">
         {antrean ? <NomorTiket nomor={antrean.nomor} /> : <span className="kerangka-muat" style={{ width: 68, height: 32 }} />}
         <div>

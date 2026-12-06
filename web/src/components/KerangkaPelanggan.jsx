@@ -14,6 +14,8 @@ import "./KerangkaPelanggan.css";
  * `asisten` menampilkan tombol "Tanya asisten" (bawaan aktif); `konteksAsisten` = { queue_token?, session_token? }.
  * `kembali` = alamat cadangan tombol "Kembali" (mis. "/"). Datang dari halaman lain di aplikasi -> kembali ke halaman
  * itu (sama dengan tombol back HP); dibuka langsung (scan QR, link) -> ke alamat cadangan. Tanpa prop: tanpa tombol.
+ * `kembaliRiwayat={false}` = selalu ke alamat `kembali`, tanpa melihat riwayat. Untuk halaman status yang dibuka
+ * setelah mengisi formulir (riwayat sebelumnya = formulir itu, jadi "Kembali" tidak boleh membukanya lagi).
  */
 export default function KerangkaPelanggan({
   label,
@@ -24,12 +26,15 @@ export default function KerangkaPelanggan({
   asisten = true,
   konteksAsisten,
   kembali,
+  kembaliRiwayat = true,
   children,
 }) {
   const navigate = useNavigate();
   const lokasi = useLocation();
   // key "default" = halaman pertama yang dibuka di tab ini, jadi tidak ada halaman aplikasi sebelumnya
-  const keSebelumnya = () => (lokasi.key !== "default" ? navigate(-1) : navigate(kembali, { replace: true }));
+  const dibukaLangsung = lokasi.key === "default";
+  const keSebelumnya = () =>
+    kembaliRiwayat && !dibukaLangsung ? navigate(-1) : navigate(kembali, { replace: dibukaLangsung });
 
   // Judul tab mengikuti halaman, mis. "Menu · Sumping.ai" (label lebih singkat dari judul besar)
   const judulTab = label ?? judul;

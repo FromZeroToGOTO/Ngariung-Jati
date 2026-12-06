@@ -72,7 +72,13 @@ export default function HalamanStatusBooking() {
 
   if (tidakDitemukan) {
     return (
-      <KerangkaPelanggan label="Booking tempat" judul="Booking kamu" foto={FOTO_SAUNG}>
+      <KerangkaPelanggan
+        label="Booking tempat"
+        judul="Booking kamu"
+        foto={FOTO_SAUNG}
+        kembali="/"
+        kembaliRiwayat={false}
+      >
         <div className="kartu pelanggan-kosong">
           <p className="pelanggan-kosong__judul">Booking tidak ditemukan</p>
           <p className="teks-redup">Tautan mungkin salah atau tidak lengkap</p>
@@ -86,7 +92,13 @@ export default function HalamanStatusBooking() {
 
   if (!data) {
     return (
-      <KerangkaPelanggan label="Booking tempat" judul="Booking kamu" foto={FOTO_SAUNG}>
+      <KerangkaPelanggan
+        label="Booking tempat"
+        judul="Booking kamu"
+        foto={FOTO_SAUNG}
+        kembali="/"
+        kembaliRiwayat={false}
+      >
         {galat ? (
           <p className="pesan-error" role="alert">
             <Ikon nama="peringatan" />
@@ -106,7 +118,7 @@ export default function HalamanStatusBooking() {
   }
 
   return (
-    <KerangkaPelanggan label="Booking tempat" judul="Booking kamu" foto={FOTO_SAUNG}>
+    <KerangkaPelanggan kembali="/" kembaliRiwayat={false} label="Booking tempat" judul="Booking kamu" foto={FOTO_SAUNG}>
       {state?.baru && data.status === "aktif" && (
         <p className="booking-berhasil muncul" role="status">
           <Ikon nama="centang" />

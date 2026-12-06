@@ -388,7 +388,7 @@ export default function HalamanKunjungan() {
 
   if (tidakDitemukan) {
     return (
-      <KerangkaPelanggan label="Meja" judul="Pesan dari meja" foto={FOTO_SAUNG}>
+      <KerangkaPelanggan kembali="/" kembaliRiwayat={false} label="Meja" judul="Pesan dari meja" foto={FOTO_SAUNG}>
         <div className="kartu pelanggan-kosong">
           <p className="pelanggan-kosong__judul">Kunjungan tidak ditemukan</p>
           <p className="teks-redup">Tautan mungkin salah. Scan QR di meja untuk membuka pesanan mejamu.</p>
@@ -405,7 +405,7 @@ export default function HalamanKunjungan() {
   const bagianQris = tagihan?.bagian.find((b) => b.id === idBayarQris && b.status === "menunggu");
 
   return (
-    <KerangkaPelanggan
+    <KerangkaPelanggan kembali="/" kembaliRiwayat={false}
       label={sesi ? `Meja ${sesi.meja.join(" + ")} · ${sesi.jumlah_orang} orang` : "Meja"}
       judul="Pesan dari meja"
       foto={FOTO_SAUNG}
