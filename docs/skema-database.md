@@ -408,7 +408,7 @@ dan status belum `siap_saji` → kartu pesanan merah.
 | `nama_menu` | VARCHAR(100) | ✅ | **Salinan** saat dipesan |
 | `nama_varian` | VARCHAR(50) | ✅ | **Salinan** saat dipesan |
 | `harga_satuan` | INTEGER | ✅ | **Salinan harga saat dipesan**, `> 0` |
-| `jumlah` | INTEGER | ✅ | 1–50 |
+| `jumlah` | INTEGER | ✅ | 1–999 (migration 014, sebelumnya 1–50) |
 | `catatan` | TEXT | — | Maks 200 karakter, misalnya "tidak pedas" |
 | `dibatalkan` | BOOLEAN | ✅ | Bawaan `false`. **Batal per menu**, misalnya belut baru saja habis |
 | `alasan_batal` | TEXT | — | 3–200 karakter. Terisi **jika dan hanya jika** `dibatalkan = true` |

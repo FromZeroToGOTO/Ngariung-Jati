@@ -955,9 +955,9 @@ PIN salah memakai **403**, bukan 401, karena 401 di frontend berarti sesi staf b
 
 | Field | Aturan |
 |---|---|
-| `items` | Wajib, 1–30 baris |
+| `items` | Wajib, 1–200 baris (revisi 7 Des: rombongan besar boleh memesan semua menu sekaligus) |
 | `items[].menu_variant_id` | Wajib |
-| `items[].jumlah` | Wajib, 1–50 |
+| `items[].jumlah` | Wajib, 1–999 |
 | `items[].catatan`, `catatan` | Opsional, maks 200 karakter |
 | `session_token` | Wajib untuk memesan: token kunjungan dari `POST .../access` (PIN). Harus sama dengan kunjungan aktif meja ini |
 

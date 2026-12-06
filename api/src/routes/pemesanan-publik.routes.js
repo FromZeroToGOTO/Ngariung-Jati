@@ -38,18 +38,26 @@ const skemaPin = Joi.object({
 });
 const catatan = Joi.string().trim().max(200).allow('', null);
 
-/** Isi pesanan, dipakai juga POST /orders (waiters) */
+/**
+ * Batas satu pesanan (revisi tim 7 Des): rombongan besar boleh memesan semua menu sekaligus dengan porsi sebanyak
+ * yang dibutuhkan. Tetap dibatasi supaya satu kiriman tidak bisa membebani server; 999 = CHECK di order_items
+ * (migration 014).
+ */
+export const MAKS_BARIS_PESANAN = 200;
+export const MAKS_PORSI_PER_MENU = 999;
+
+/** Isi pesanan, dipakai juga POST /orders (waiters) dan pre-order dari waiting list */
 export const skemaIsiPesanan = Joi.object({
   items: Joi.array()
     .items(
       Joi.object({
         menu_variant_id: Joi.number().integer().positive().required(),
-        jumlah: Joi.number().integer().min(1).max(50).required(),
+        jumlah: Joi.number().integer().min(1).max(MAKS_PORSI_PER_MENU).required(),
         catatan,
       }),
     )
     .min(1)
-    .max(30)
+    .max(MAKS_BARIS_PESANAN)
     .required(),
   catatan,
 });
@@ -279,7 +287,7 @@ rekomendasiRoutes.post(
   validate({
     body: Joi.object({
       jumlah_orang: Joi.number().integer().min(1).max(30),
-      keranjang: Joi.array().items(Joi.number().integer().positive()).max(30).default([]),
+      keranjang: Joi.array().items(Joi.number().integer().positive()).max(MAKS_BARIS_PESANAN).default([]),
       preferensi: Joi.array().items(Joi.string().trim().max(30)).max(10).default([]),
       budget_per_orang: Joi.number().integer().min(0).max(10_000_000),
     }),

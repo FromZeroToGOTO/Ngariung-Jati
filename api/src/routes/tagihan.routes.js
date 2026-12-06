@@ -29,10 +29,11 @@ export const skemaBagiTagihan = Joi.object({
       .items(
         Joi.object({
           nama_pembayar: Joi.string().trim().max(100).allow('', null),
+          // Sama dengan batas pesanan (revisi 7 Des): 999 porsi per menu; satu tagihan bisa berisi banyak pesanan
           items: Joi.array()
-            .items(Joi.object({ order_item_id: id, jumlah: Joi.number().integer().min(1).max(50).required() }))
+            .items(Joi.object({ order_item_id: id, jumlah: Joi.number().integer().min(1).max(999).required() }))
             .min(1)
-            .max(100)
+            .max(1000)
             .required(),
         }),
       )

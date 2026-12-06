@@ -357,8 +357,8 @@ test('pesan dari QR: validasi isi pesanan', async () => {
     [{}, 'items'],
     [{ items: [] }, 'items'],
     [{ items: [itemAyam(0)] }, 'items.0.jumlah'],
-    [{ items: [itemAyam(51)] }, 'items.0.jumlah'],
-    [{ items: Array.from({ length: 31 }, () => itemAyam(1)) }, 'items'],
+    [{ items: [itemAyam(1000)] }, 'items.0.jumlah'],
+    [{ items: Array.from({ length: 201 }, () => itemAyam(1)) }, 'items'],
     [{ items: [itemAyam(1, { catatan: 'x'.repeat(201) })] }, 'items.0.catatan'],
     [{ items: [{ jumlah: 1 }] }, 'items.0.menu_variant_id'],
   ];
@@ -370,6 +370,18 @@ test('pesan dari QR: validasi isi pesanan', async () => {
   const tidakAda = await pesan('PS1', { items: [{ menu_variant_id: 999999999, jumlah: 1 }] });
   assert.equal(tidakAda.status, 400);
   assert.deepEqual(tidakAda.body.errors, [{ field: 'items[0].menu_variant_id', message: 'Menu tidak ditemukan' }]);
+});
+
+test('pesan dari QR: rombongan besar boleh memesan lebih dari 30 baris dan 50 porsi (revisi 7 Des)', async () => {
+  await bukaMeja(['PS1']);
+  // Dulu dibatasi 30 baris dan 50 porsi per menu; sekarang 200 baris dan 999 porsi (CHECK migration 014)
+  const items = Array.from({ length: 40 }, (_, i) => itemAyam(1, { catatan: `bungkus ${i + 1}` }));
+  items[0] = itemAyam(999);
+  const res = await pesan('PS1', { items });
+  assert.equal(res.status, 201, JSON.stringify(res.body).slice(0, 200));
+  const tersimpan = await db('order_items').where({ order_id: res.body.data.id }).orderBy('id').select('jumlah');
+  assert.equal(tersimpan.length, 40);
+  assert.equal(tersimpan[0].jumlah, 999);
 });
 
 test('pesan dari QR: meja belum dibuka, tagihan lunas, kunjungan selesai -> 409', async () => {
