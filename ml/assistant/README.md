@@ -25,7 +25,7 @@ dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada
 | Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai. 24 Nov: dua model Groq, `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% (`DECISIONS.md` no. 67). **5 Des, konfigurasi produksi** (classifier Daffa diputar ulang dari cache + `gpt-oss-120b`, `reports/eval_classifier/`): 80 butir inti 100% (79/80 sebelum dua acuan set uji diperbaiki), ketepatan sumber 100%, refusal recall 100%, real-time 12/12, nol harga karangan, latensi p50/p95 2,6/3,7 detik; 12 butir topik baru 11/12 setelah tiga perbaikan (`DECISIONS.md` no. 83–85). 6 Des dengan prompt akhir: 80/80 inti tanpa dinilai ulang (`DECISIONS.md` no. 88). Cadangan Gemini 3.5 Flash-Lite dengan prompt akhir: 79/80 inti dan 12/12 topik baru, tetapi p95 ±12 detik (`DECISIONS.md` no. 87); `GEMINI_THINKING_BUDGET=0` ditolak model, jadi tetap kosong (no. 89). `reports/llm_comparison.md` kini membandingkan Groq dan Gemini di jalur produksi (6 Des); versi 24 Nov di `reports/llm_comparison_24nov.md` |
 | Scraper ulasan | Dijalankan 24 Nov untuk Cabang 2 dan Cabang 1 (izin owner ada). Selector cocok, tetapi Google Maps memberi **tampilan terbatas** tanpa login: hanya 5 ulasan per cabang (tersimpan di `data/reviews/raw/`, tidak di-commit). Data lengkap lewat ekspor pemilik (`import_owner_reviews.py`) atau salin manual |
 | Ringkasan survei dan evaluasinya | Selesai. Evaluasi pada data demo: semua kriteria Project Plan 100% dengan templat maupun Groq (`reports/eval_ringkasan_*.md`) |
-| Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Memakai dataset klasifikasi survei Daffa** (210 ulasan uji asli). 4 Des 2026: validasi lolos (tanpa duplikat, kebocoran uji→latih, maupun sisa identitas), set uji dikunci hash (`data/reviews/labeling/survey_test_set.lock`), klasifikasi memakai LLM dengan IndoBERT dan TF-IDF sebagai pembanding. **Belum:** pemeriksaan dua pelabel (lembar 50 ulasan siap, menunggu diisi Roy) dan kappa. Rincian: `docs/dataset_ulasan.md`. Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/`, dan sudah lolos uji dengan 10 ulasan asli |
+| Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Memakai dataset klasifikasi survei Daffa** (210 ulasan uji asli). 4 Des 2026: validasi lolos (tanpa duplikat, kebocoran uji→latih, maupun sisa identitas), set uji dikunci hash (`data/reviews/labeling/survey_test_set.lock`), klasifikasi memakai LLM dengan IndoBERT dan TF-IDF sebagai pembanding. 6 Des: pemeriksaan dua pelabel pada 50 ulasan, kappa `label_3kelas` 0,877, `label` 0,960, kategori 0,947–1,000 (`reports/survey_label_agreement.md`); 9 perbedaan di 8 ulasan menunggu keputusan bersama Daffa. Rincian: `docs/dataset_ulasan.md`. Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/`, dan sudah lolos uji dengan 10 ulasan asli |
 
 Langkah yang tersisa ada di bagian [Yang masih harus dikerjakan manusia](#yang-masih-harus-dikerjakan-manusia).
 
@@ -77,7 +77,7 @@ Semua dijalankan dari folder `ml/assistant/`.
 | `python scripts/make_label_set.py` | 300 ulasan bertingkat -> `label_roy.csv`, `label_daffa.csv` (50 overlap) |
 | `python scripts/check_agreement.py` | Cohen's kappa -> `reports/label_agreement.md` |
 | `python scripts/lock_test_set.py` | Gabung label final dan kunci dengan hash. `--verify` untuk memeriksa |
-| `python scripts/survey_dataset.py validasi \| kunci [--verify] \| siapkan-label \| kappa` | Dataset klasifikasi survei Daffa (`ml/survei/data/dataset_uji_latih_v4.xlsx`, butuh `openpyxl`): validasi + laporan, kunci hash set uji, lembar 50 ulasan untuk pelabel kedua, dan Cohen's kappa. Teks ulasan hanya ditulis ke `ml/survei/data/` (di-gitignore) |
+| `python scripts/survey_dataset.py validasi \| kunci [--verify] \| siapkan-label \| kappa [--label <xlsx>]` | Dataset klasifikasi survei Daffa (`ml/survei/data/dataset_uji_latih_v4.xlsx`, butuh `openpyxl`): validasi + laporan, kunci hash set uji, lembar 50 ulasan untuk pelabel kedua, dan Cohen's kappa (`--label` = lembar yang sudah diisi). Teks ulasan hanya ditulis ke `ml/survei/data/` (di-gitignore) |
 | `python scripts/weekly_summary.py --dari 2026-12-07 --input <csv>` | Ringkasan survei dari CSV (kolom kontrak atau CSV klasifikasi lama). Keluaran = jawaban `POST /ai/survey/summary` + `statistik` |
 | `python scripts/eval_summary.py --provider gemini` | Evaluasi ringkasan survei pada minggu dengan respons terbanyak + satu minggu kosong (rencana uji Project Plan). `--no-llm`, `--input`, `--max-weeks`. Hasil di `reports/eval_ringkasan_<penulis>.{md,json}` |
 | `python scripts/check_integration.py all` | Cek integrasi dua arah sesuai kontrak: `live-status` (layanan AI -> backend, `INTERNAL_API_KEY`) dan `ai` (backend -> layanan AI, `AI_SERVICE_API_KEY`). Pesan gagal menyebut penyebabnya (endpoint belum ada, kunci salah, bentuk data) |
@@ -179,9 +179,12 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
 
 ## Yang masih harus dikerjakan manusia
 
-1. **Pemeriksaan dua pelabel (Roy):** isi label di `ml/survei/data/label_pelabel_kedua.xlsx` (50 ulasan) secara
-   mandiri, tanpa melihat label Daffa. Lalu `pip install openpyxl` dan `python scripts/survey_dataset.py kappa`, dan
-   kirim angkanya ke Daffa untuk mengganti klaim "sepakat 50 dari 50" di `ml/survei/README.md` (`DECISIONS.md` no. 76).
+1. **Perbedaan dua pelabel (Roy dan Daffa):** kappa sudah dihitung 6 Des (`DECISIONS.md` no. 90). Putuskan 9
+   perbedaan di 8 ulasan (`ml/survei/data/overlap_beda.csv`; alasan Roy di kolom `catatan` lembar
+   `label_pelabel_kedua_real.xlsx`) dari teks dan Panduan saja, tanpa melihat prediksi model. Bila ada label
+   yang diubah: catat di Log_Perubahan, `python scripts/survey_dataset.py kunci --force --note "<alasan>"`,
+   lalu hitung ulang skor model. Minta Daffa mengganti klaim "sepakat 50 dari 50" di `ml/survei/README.md`
+   dengan angka kappa (`DECISIONS.md` no. 76).
 2. **Uji di server bersama Juanda:** isi `AI_SERVICE_API_KEY` dan `INTERNAL_API_KEY` (nilainya berbeda),
    `GROQ_API_KEY`, dan `GEMINI_API_KEY` di `.env.production`. Setelah deploy, `GET /ai/assistant/health` harus
    menunjukkan `menu.sumber = backend`; jalankan `python scripts/check_integration.py all` dari dalam container `ml`,
