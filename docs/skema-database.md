@@ -222,6 +222,7 @@ Fitur tambahan. Menggantikan booking manual lewat WhatsApp.
 | `dibuat_oleh` | BIGINT → `users.id` | — | Kosong = booking online oleh pelanggan |
 | `waktu_hadir` | TIMESTAMPTZ | — | Wajib saat `hadir` |
 | `waktu_batal` | TIMESTAMPTZ | — | Wajib saat `batal_otomatis` / `dibatalkan` |
+| `waktu_diingatkan` | TIMESTAMPTZ | — | Kapan pengingat 30 menit sebelum jam booking dikirim ke staf (migration 015). Kosong = belum diingatkan |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Status:**

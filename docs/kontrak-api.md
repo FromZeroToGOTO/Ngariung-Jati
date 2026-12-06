@@ -1990,6 +1990,7 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `antrean:berubah` | reception | Daftar, dipanggil, batal panggil, duduk, hadir sebagian, dilewati, batal; pelanggan menyimpan/membatalkan pre-order | `{ aksi, antrean, urutan }`. `aksi` = `daftar` · `dipanggil` · `batal_panggil` · `duduk` · `hadir_sebagian` · `dilewati` · `batal` · `pre_order` · `pre_order_batal`. `antrean.posisi` terisi kalau masih menunggu (lainnya `null`); `urutan` = `[{ id, posisi }]` posisi terbaru SEMUA yang menunggu, untuk memperbarui setiap baris tanpa muat ulang |
 | `antrean:status` | antrean (masing-masing) | Status/posisi berubah | `{ status, posisi, antrean_di_depan, estimasi_min, estimasi_max, batas_datang }` |
 | `booking:berubah` | reception | Baru, dibatalkan, batal otomatis, hadir | `{ aksi, booking: { id, kode, status } }` (halaman booking mengambil ulang `GET /bookings`) |
+| `booking:pengingat` | reception (penerima tamu, waiters, manager) | Booking `aktif` mulai dalam 30 menit (pengecek berkala, sekali per booking) | `{ id, kode, nama, no_hp, jumlah_orang, waktu_booking, jam, menit_lagi, link_wa }`. Layar staf hanya berbunyi kalau "Pengingat booking" dinyalakan di perangkat itu; `link_wa` = chat ke tamu dengan pesan pengingat |
 | `menu:ketersediaan` | menu, waiters, kitchen | Habis / ada lagi | `{ menu_item_id, tersedia, bisa_dipesan, varian: [{ id, tersedia, bisa_dipesan }] }` |
 | `stok:berubah` | reception, waiters, kitchen, cashier, manager | Stok porsi berubah (pesanan, batal, tambah/kurangi/habiskan, aktifkan) | `{ items: [ baris GET /stock ] }` |
 | `stok:peringatan` | kitchen, manager | Stok turun menyentuh ≤ 5 (`kritis`) atau 0 (`habis`), sekali per lewat batas | baris `GET /stock` + `peringatan: "kritis" \| "habis"` |
@@ -2208,6 +2209,7 @@ Tugas kecil yang berjalan di dalam server backend (bukan endpoint).
 | Lewati antrean | Tiap 30 detik | `dipanggil` > `antrean.toleransi_panggil_menit` → `dilewati` (+ pre-order ikut batal) |
 | Tutup antrean kemarin | Tiap 5 menit | Antrean **hari sebelumnya** yang masih aktif: `menunggu` → `batal`, `dipanggil` → `dilewati`, `hadir_sebagian` → `duduk` (+ pre-order ikut batal). Supaya nomor HP-nya bisa daftar lagi hari ini |
 | Batal booking | Tiap 1 menit | `aktif` dan lewat jam booking + `booking.toleransi_telat_menit` → `batal_otomatis` |
+| Pengingat booking | Tiap 1 menit | `aktif`, mulai dalam 30 menit, dan `waktu_diingatkan` kosong → event `booking:pengingat`, lalu `waktu_diingatkan` diisi (sekali per booking). Revisi 7 Des |
 | Analisis survei ulang | Tiap 10 menit | (`gagal`, atau `menunggu` lebih dari 2 menit karena server sempat mati) dan `percobaan_analisis < 3` → kirim ulang ke AI |
 | Analisis ulasan menu ulang | Tiap 10 menit | Aturan sama dengan survei, untuk `menu_reviews` |
 

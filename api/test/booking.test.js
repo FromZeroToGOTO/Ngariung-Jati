@@ -29,7 +29,7 @@ const { PENGATURAN } = await import('../src/db/seeds/02_settings.js');
 const { resetBatasPermintaan } = await import('../src/middlewares/batas-permintaan.js');
 const { namaLiburNasional, TAHUN_TERAKHIR_LIBUR } = await import('../src/config/libur-nasional.js');
 const aturan = await import('../src/services/aturan-booking.js');
-const { buatBooking, batalkanBookingTerlambat } = await import('../src/services/booking.service.js');
+const { buatBooking, batalkanBookingTerlambat, ingatkanBookingDekat } = await import('../src/services/booking.service.js');
 
 const app = createApp();
 const tiket = {};
@@ -617,6 +617,43 @@ test('pengecek: aktif yang lewat toleransi -> batal_otomatis, yang belum lewat t
   assert.equal(t.status, 'batal_otomatis');
   assert.ok(t.waktu_batal);
   assert.equal((await db('bookings').where({ id: belum.id }).first()).status, 'aktif');
+});
+
+test('pengingat booking (revisi 7 Des): sekali per booking, hanya yang aktif dan mulai <= 30 menit lagi', async () => {
+  const lagi = (n) => db.raw(`now() + make_interval(mins => ${n})`);
+  const dekat = await sisipkanBooking({ waktu_booking: lagi(20), nama: 'Bapak Andi', jumlah_orang: 8 });
+  const jauh = await sisipkanBooking({ waktu_booking: lagi(90) });
+  const batal = await sisipkanBooking({ waktu_booking: lagi(15), status: 'dibatalkan', waktu_batal: db.fn.now() });
+  const lewat = await sisipkanBooking({ waktu_booking: lagi(-5) });
+
+  // Waiters dan manager ikut menerima (room reception); dapur tidak
+  const waiters = await sambungStaf('waiters');
+  const dapur = await sambungStaf('dapur');
+  const kabarWaiters = tungguEvent(waiters, 'booking:pengingat', (isi) => isi.id === dekat.id);
+  let dapurDapat = false;
+  dapur.on('booking:pengingat', () => {
+    dapurDapat = true;
+  });
+
+  const pertama = await ingatkanBookingDekat();
+  assert.deepEqual(
+    pertama.map((b) => b.id).filter((id) => [dekat.id, jauh.id, batal.id, lewat.id].includes(id)),
+    [dekat.id],
+  );
+  const isi = await kabarWaiters;
+  assert.equal(isi.nama, 'Bapak Andi');
+  assert.equal(isi.jumlah_orang, 8);
+  assert.ok(isi.menit_lagi >= 19 && isi.menit_lagi <= 21, `menit_lagi ${isi.menit_lagi}`);
+  assert.match(isi.jam, /^\d{2}:\d{2}$/);
+  assert.ok(isi.link_wa.startsWith(`https://wa.me/${dekat.no_hp}?text=`));
+  assert.ok((await db('bookings').where({ id: dekat.id }).first()).waktu_diingatkan);
+
+  // Putaran berikutnya tidak mengingatkan lagi
+  const kedua = await ingatkanBookingDekat();
+  assert.ok(!kedua.some((b) => b.id === dekat.id));
+
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(dapurDapat, false, 'dapur tidak menerima pengingat booking');
 });
 
 test('datang: dudukkan booking hari ini -> 201, booking hadir', async () => {

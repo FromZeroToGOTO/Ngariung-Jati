@@ -361,6 +361,47 @@ export const batalkanBookingStaf = async (id) => {
  * Pengecek berkala (tiap 1 menit): `aktif` yang lewat jam booking + booking.toleransi_telat_menit ->
  * `batal_otomatis`. Mengembalikan booking yang dibatalkan (untuk tes).
  */
+/** Pengingat dikirim saat jam booking tinggal sebanyak ini (revisi tim 7 Des) */
+export const MENIT_PENGINGAT_BOOKING = 30;
+
+/**
+ * Pengecek berkala (tiap 1 menit): booking `aktif` yang mulai dalam MENIT_PENGINGAT_BOOKING menit dan belum
+ * diingatkan -> `booking:pengingat` ke room reception (penerima tamu, waiters, manager), sekali per booking
+ * (`waktu_diingatkan`, migration 015). Layar staf hanya berbunyi kalau "Pengingat booking" dinyalakan di perangkat
+ * itu. Booking yang dicatat staf kurang dari 30 menit sebelumnya ikut diingatkan di putaran berikutnya.
+ * Mengembalikan booking yang diingatkan (untuk tes).
+ */
+export const ingatkanBookingDekat = async ({ sekarang = new Date() } = {}) => {
+  const batas = new Date(sekarang.getTime() + MENIT_PENGINGAT_BOOKING * 60_000);
+  const diingatkan = await db('bookings')
+    .where({ status: 'aktif' })
+    .whereNull('waktu_diingatkan')
+    .where('waktu_booking', '>', sekarang)
+    .where('waktu_booking', '<=', batas)
+    .update({ waktu_diingatkan: sekarang })
+    .returning('*');
+
+  for (const b of diingatkan) {
+    const jam = jamWib(b.waktu_booking);
+    emitTo(ROOM_STAF.penerima_tamu, 'booking:pengingat', {
+      id: b.id,
+      kode: b.kode,
+      nama: b.nama,
+      no_hp: b.no_hp,
+      jumlah_orang: b.jumlah_orang,
+      waktu_booking: b.waktu_booking,
+      jam,
+      menit_lagi: Math.max(1, Math.round((new Date(b.waktu_booking).getTime() - sekarang.getTime()) / 60_000)),
+      link_wa: linkWa(
+        b.no_hp,
+        `Halo ${b.nama}, kami dari Warung Pengkolan Jati 2 mengingatkan booking ${b.kode} untuk ${b.jumlah_orang} orang ` +
+          `hari ini pukul ${jam.replace(':', '.')} WIB. Sampai jumpa!`,
+      ),
+    });
+  }
+  return diingatkan;
+};
+
 export const batalkanBookingTerlambat = async ({ sekarang = new Date() } = {}) => {
   const atur = await bacaAturan();
   const batasBooking = new Date(sekarang.getTime() - atur['booking.toleransi_telat_menit'] * 60_000);
