@@ -3,10 +3,10 @@ from collections import Counter
 
 import pytest
 
-from sumping_ai.evaluation import (CATEGORY_COUNTS, REFUSAL_CATEGORIES, aggregate, choose_models, estimate_cost,
-                                   evaluate_provider, fact_present, load_eval, load_intent_cache, meets_targets,
-                                   percentile, render_comparison, render_report, replay_intent_client, rescore_report,
-                                   rescore_results, write_reports)
+from sumping_ai.evaluation import (CATEGORY_COUNTS, REFUSAL_CATEGORIES, aggregate, choose_models,
+                                   comparison_rows_from_reports, estimate_cost, evaluate_provider, fact_present,
+                                   load_eval, load_intent_cache, meets_targets, percentile, render_comparison,
+                                   render_report, replay_intent_client, rescore_report, rescore_results, write_reports)
 from sumping_ai.kb.build_index import build_chunks
 
 
@@ -242,3 +242,31 @@ def test_realtime_mismatch_blocks_primary_choice_and_fallback_is_flagged():
     text = render_comparison([exact, sloppy], "2026-11-24")
     assert "Model utama: groq / oss-120b" in text and "tidak memenuhi semua syarat wajib" in text
     assert "provider yang sama" in text and "4. " in text and "5. " in text
+    assert "Run yang dibandingkan" not in text  # baris tanpa waktu run dan file asal: tabel run tidak dibuat
+
+
+def _save_report(path, row):
+    path.write_text(json.dumps({"meta": row["meta"], "summary": row["summary"], "results": []}), encoding="utf-8")
+    return path
+
+
+def test_comparison_from_saved_reports_names_each_run_without_calling_a_model(tmp_path):
+    groq = fake_row("groq", "openai/gpt-oss-120b", 1.0)
+    gemini = fake_row("gemini", "gemini-3.5-flash-lite", 0.9875)
+    groq["meta"].update(timestamp="2026-12-06T12:45:58+07:00", intent="classifier diputar ulang dari cache uji")
+    gemini["meta"].update(timestamp="2026-12-05T11:32:09+07:00", intent="classifier diputar ulang dari cache uji")
+    paths = [_save_report(tmp_path / "eval_groq.json", groq), _save_report(tmp_path / "eval_gemini.json", gemini)]
+    pricing = {"openai/gpt-oss-120b": {"input_per_1m": 0.15, "output_per_1m": 0.60}}
+
+    rows = comparison_rows_from_reports(paths, pricing)
+    assert rows[0]["cost"]["total_usd"] == pytest.approx(40000 / 1e6 * 0.15 + 6000 / 1e6 * 0.60)
+    assert rows[1]["cost"] is None and rows[0]["source"].endswith("eval_groq.json")
+    text = render_comparison(rows, "2026-12-06")
+    assert "## Run yang dibandingkan" in text and "| groq / openai/gpt-oss-120b | 2026-12-06T12:45:58+07:00" in text
+    assert "eval_groq.md`" in text and "eval_groq.json" not in text  # yang dirujuk laporan .md yang di-commit
+    assert "hanya untuk model jawaban" in text and "hari berbeda" in text
+    assert "Model utama: groq / openai/gpt-oss-120b" in text
+
+    short = {**gemini, "summary": {**gemini["summary"], "n": 12}}
+    with pytest.raises(ValueError, match="jumlah butir"):
+        comparison_rows_from_reports([paths[0], _save_report(tmp_path / "eval_pendek.json", short)], pricing)

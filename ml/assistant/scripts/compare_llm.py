@@ -6,6 +6,11 @@ Contoh:
     python scripts/compare_llm.py --reuse                           # pakai reports/eval_*.json yang sudah ada
     python scripts/compare_llm.py --dry-run                         # uji alur dengan MockLLM (bukan hasil sungguhan)
 
+Laporan yang sudah ada di folder lain (mis. jalur produksi di reports/eval_classifier/) dibandingkan dengan --reports;
+model tidak dipanggil. --reuse hanya membaca reports/eval_*.json di folder utama (hasil 24 Nov).
+    python scripts/compare_llm.py --reports reports/eval_classifier/prompt_akhir/eval_groq_openai-gpt-oss-120b.json \
+        reports/eval_classifier/eval_gemini_gemini-3-5-flash-lite.json
+
 Biaya dihitung dari token terpakai x harga di config/pricing.yaml (diisi manual dari halaman harga resmi).
 """
 
@@ -13,14 +18,15 @@ import argparse
 import json
 import sys
 from datetime import datetime
+from pathlib import Path
 
 import yaml
 
 import _bootstrap  # noqa: F401
 
 from sumping_ai.config import ConfigError, get_settings
-from sumping_ai.evaluation import (estimate_cost, evaluate_provider, load_eval, render_comparison, report_stem,
-                                   write_reports)
+from sumping_ai.evaluation import (comparison_rows_from_reports, estimate_cost, evaluate_provider, load_eval,
+                                   render_comparison, report_stem, write_reports)
 from sumping_ai.llm import LLMError
 
 
@@ -41,17 +47,33 @@ def main() -> int:
     parser.add_argument("--sleep", type=float, default=0.0, help="jeda detik antarpertanyaan (kuota free tier)")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--out", help="bawaan: reports/llm_comparison.md")
+    parser.add_argument("--reports", nargs="+", metavar="JSON",
+                        help="bandingkan laporan eval_*.json yang sudah ada (mis. dari reports/eval_classifier/), "
+                             "tanpa memanggil model")
     args = parser.parse_args()
 
     settings = get_settings()
+    pricing = (yaml.safe_load(settings.pricing_path.read_text(encoding="utf-8")) or {}).get("models", {}) \
+        if settings.pricing_path.exists() else {}
+    if args.reports:
+        try:
+            rows = comparison_rows_from_reports(args.reports, pricing)
+        except (OSError, KeyError, ValueError) as exc:
+            print(f"Gagal membaca laporan: {exc}", file=sys.stderr)
+            return 2
+        if len(rows) < 2:
+            print("Perlu minimal dua laporan untuk dibandingkan.", file=sys.stderr)
+            return 2
+        for row in rows:
+            print(f"{row['meta']['provider']}:{row['meta']['model']}: memakai {row['source']}")
+        return write_comparison(rows, args.out, settings)
+
     specs = ["mock:mock-1"] if args.dry_run else (args.models or default_models(settings))
     if not args.dry_run and len(specs) < 2:
         print("Perlu minimal dua model. Isi GEMINI_API_KEY + GEMINI_MODEL dan GROQ_API_KEY + GROQ_MODEL di .env, "
               "atau beri --models PROVIDER:MODEL PROVIDER:MODEL. Untuk menguji skrip saja: --dry-run.", file=sys.stderr)
         return 2
 
-    pricing = (yaml.safe_load(settings.pricing_path.read_text(encoding="utf-8")) or {}).get("models", {}) \
-        if settings.pricing_path.exists() else {}
     items = load_eval(settings.data_dir / "eval" / "assistant_eval.jsonl")
     if args.limit:
         items = items[:args.limit]
@@ -78,8 +100,11 @@ def main() -> int:
                 return 2
             write_reports(settings.reports_dir, meta, summary, results)
         rows.append({"meta": meta, "summary": summary, "cost": estimate_cost(summary, pricing.get(meta["model"]))})
+    return write_comparison(rows, args.out, settings)
 
-    out = settings.reports_dir / "llm_comparison.md" if not args.out else __import__("pathlib").Path(args.out)
+
+def write_comparison(rows: list[dict], out_arg, settings) -> int:
+    out = Path(out_arg) if out_arg else settings.reports_dir / "llm_comparison.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_comparison(rows, datetime.now().astimezone().isoformat(timespec="seconds")), encoding="utf-8")
     print(f"Laporan perbandingan: {out}")

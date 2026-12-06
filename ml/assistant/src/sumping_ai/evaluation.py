@@ -374,6 +374,21 @@ def estimate_cost(summary: dict, price: Optional[dict]) -> Optional[dict]:
             "verified": bool(price.get("diperiksa_manual"))}
 
 
+def comparison_rows_from_reports(paths: Iterable, pricing: dict) -> list[dict]:
+    """Baris perbandingan dari laporan `eval_*.json` yang sudah ada (model tidak dipanggil lagi), mis. hasil di
+    `reports/eval_classifier/`. Semua laporan harus berasal dari set uji dengan jumlah butir yang sama."""
+    rows = []
+    for path in paths:
+        saved = json.loads(Path(path).read_text(encoding="utf-8"))
+        meta, summary = saved["meta"], saved["summary"]
+        rows.append({"meta": meta, "summary": summary, "cost": estimate_cost(summary, pricing.get(meta["model"])),
+                     "source": Path(path).as_posix()})
+    sizes = sorted({row["summary"]["n"] for row in rows})
+    if len(sizes) > 1:
+        raise ValueError(f"jumlah butir laporan berbeda ({sizes}); bandingkan hasil dari set uji yang sama")
+    return rows
+
+
 def choose_models(rows: list[dict]) -> dict:
     """Pilih model utama dan cadangan. `rows` = [{"meta", "summary", "cost"}].
 
@@ -442,6 +457,20 @@ def render_comparison(rows: list[dict], generated_at: str) -> str:
     if any(r.get("cost") and not r["cost"]["verified"] for r in rows):
         lines.append("- **Harga di `config/pricing.yaml` belum diperiksa ulang secara manual** (`diperiksa_manual: false`); "
                      "cocokkan dengan halaman harga resmi sebelum angka biaya dikutip di laporan.")
+    if any(r["meta"].get("timestamp") or r.get("source") for r in rows):
+        lines += ["", "## Run yang dibandingkan", "", "| Model | Waktu run | Intent | Laporan per butir |",
+                  "| --- | --- | --- | --- |"]
+        for row in rows:
+            m = row["meta"]
+            report = f"`{Path(row['source']).with_suffix('.md').as_posix()}`" if row.get("source") else "-"
+            lines.append(f"| {m['provider']} / {m['model']} | {m.get('timestamp', '-')} | {m.get('intent') or '-'} | "
+                         f"{report} |")
+        if any("diputar ulang" in (r["meta"].get("intent") or "") for r in rows):
+            lines += ["", "Jawaban classifier intent diputar ulang dari cache, jadi token dan biaya di tabel atas hanya "
+                          "untuk model jawaban; panggilan classifier di produksi belum termasuk."]
+        if len({r["meta"]["timestamp"][:10] for r in rows if r["meta"].get("timestamp")}) > 1:
+            lines += ["", "Run dilakukan pada hari berbeda, jadi sebagian selisih latensi bisa berasal dari beban server "
+                          "penyedia saat itu."]
     lines += ["", "## Akurasi per kategori", ""]
     cats = sorted({cat for r in rows for cat in r["summary"]["per_category"]})
     lines.append("| Kategori | " + " | ".join(f"{r['meta']['provider']} / {r['meta']['model']}" for r in rows) + " |")
