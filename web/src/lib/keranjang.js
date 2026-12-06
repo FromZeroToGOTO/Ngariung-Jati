@@ -2,8 +2,9 @@
 // Disimpan di sessionStorage per kunjungan: tetap ada saat halaman dimuat ulang, hilang saat tab ditutup.
 // Satu baris = satu ukuran menu + catatan. Ukuran sama dengan catatan sama digabung.
 
-export const MAKS_BARIS = 30; // kontrak: items 1-30
-export const MAKS_JUMLAH = 50; // kontrak: jumlah 1-50
+// Revisi tim 7 Des: rombongan besar boleh memesan semua menu sekaligus, porsi sebanyak yang dibutuhkan
+export const MAKS_BARIS = 200; // kontrak: items 1-200
+export const MAKS_JUMLAH = 999; // kontrak: jumlah 1-999
 
 const kunciSimpan = (token) => `sumping_keranjang_${token}`;
 export const kunciBaris = (idVarian, catatan = "") => `${idVarian}|${catatan.trim()}`;
