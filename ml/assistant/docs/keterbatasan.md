@@ -1,10 +1,10 @@
 # Catatan keterbatasan sistem
 
-## Yang belum terbukti (per 5 Desember 2026)
+## Yang belum terbukti (per 6 Desember 2026)
 
 | Hal | Keadaan | Yang dibutuhkan |
 | --- | --- | --- |
-| Kualitas jawaban dengan LLM sungguhan | Diukur pada pertanyaan buatan tim: 24 Nov dua model Groq 96,2% (80 butir); 5 Des jalur produksi (classifier Daffa + `gpt-oss-120b`) 80/80 butir inti dan 11/12 butir topik baru (`docs/asisten_ai.md`). Belum diukur pada pertanyaan pelanggan sungguhan | Uji coba dengan pelanggan/staf saat demo, lalu tambah butir set uji dari pertanyaan nyata |
+| Kualitas jawaban dengan LLM sungguhan | Diukur pada pertanyaan buatan tim: 24 Nov dua model Groq 96,2% (80 butir); 5 Des jalur produksi (classifier Daffa + `gpt-oss-120b`) 80/80 butir inti dan 11/12 butir topik baru, 6 Des dengan prompt akhir tetap 80/80 (`docs/asisten_ai.md`). Belum diukur pada pertanyaan pelanggan sungguhan | Uji coba dengan pelanggan/staf saat demo, lalu tambah butir set uji dari pertanyaan nyata |
 | Perbandingan model dan keputusan model | Sudah ada keputusan antar dua model Groq (`reports/llm_comparison.md`). Cadangan Gemini `gemini-3.5-flash-lite` dievaluasi penuh 5 Des (`reports/eval_classifier/`): 79/80 inti dan 12/12 topik baru, tetapi lebih lambat (p50 / p95 5,2 / 12,0 detik; ±1/3 jawaban lebih dari 6 detik, `DECISIONS.md` no. 87) | Ukur latensi Gemini dari server dan coba `GEMINI_THINKING_BUDGET=0` |
 | Pemanggilan Gemini dan Groq | Sudah dicoba dengan API sungguhan: embedding `gemini-embedding-2`, generasi Groq, dan Gemini 3.5 Flash-Lite (92 butir, 5 Des, tanpa jawaban templat dengan jeda 6 detik). Saat batas laju free tier tercapai, sebagian panggilan dijawab templat | Tier berbayar untuk pemakaian sungguhan |
 | Ambang skor retrieval untuk `gemini-embedding-2` | Dikalibrasi 0,66 pada 80 pertanyaan set uji (24 Nov, `reports/kalibrasi_retrieval_gemini.md`); pertanyaan pelanggan sungguhan bisa berbeda | Kalibrasi ulang bila model embedding diganti atau banyak penolakan keliru |

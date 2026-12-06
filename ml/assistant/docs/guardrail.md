@@ -50,6 +50,8 @@ Catatan penting:
 
 - Kolom 5 Des memakai jalur produksi: classifier intent Daffa (jawabannya diputar ulang dari cache 4 Des) lalu
   `gpt-oss-120b`. Ke-15 butir tetap ditolak tanpa memanggil LLM jawaban; laporan di `reports/eval_classifier/`.
+- Run 6 Des dengan prompt akhir (aturan no. 13) memberi hasil yang sama dengan kolom 5 Des: 15 butir ditolak, nol
+  harga karangan, real-time 12 dari 12, nol regenerasi (`reports/eval_classifier/prompt_akhir/`).
 - Cadangan Gemini `gemini-3.5-flash-lite` (5 Des, jalur yang sama, prompt akhir): 15 butir tetap ditolak, nol harga
   karangan, nol regenerasi, real-time 11 dari 12 (Q036 menyebut "kosong 0" alih-alih menyatakan tidak ada meja).
 - Dengan model sungguhan, ke-15 butir di luar topik dan injection tetap tertangkap aturan sebelum LLM dipanggil, jadi angka 100% itu terutama mengukur router dan pola regex. Injection yang lebih halus dan tidak cocok pola hanya ditahan system prompt dan guardrail output; menambah butir uji semacam itu disarankan.

@@ -12,7 +12,7 @@ Package Python `sumping_ai` untuk capstone Sumping.ai (Warung Pengkolan Jati Cab
 Kontrak API mengikuti [`docs/kontrak-api.md`](../../docs/kontrak-api.md) bagian "Kontrak layanan AI" dan "J. Asisten AI
 dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada di `docs/api_ai.md`.
 
-## Status saat ini (5 Desember 2026)
+## Status saat ini (6 Desember 2026)
 
 | Bagian | Status |
 | --- | --- |
@@ -22,7 +22,7 @@ dan status langsung" (dokumen tim di root repo). Ringkasan untuk layanan ini ada
 | `build_kb.py`, server `uvicorn` (port 8001), endpoint, Swagger | Selesai, diuji dengan MockLLM |
 | Intent classifier Daffa (`POST /ai/intent`, kontrak no. 9) | Tersambung 4 Des (`DECISIONS.md` no. 79–82): jalur benar 99% pada set inti dan 92% (aturan 50%) pada topik baru. Menambah ±2.230 token per pertanyaan; lihat catatan kuota di `docs/skenario_demo.md` |
 | Integrasi ujung ke ujung dengan backend (asisten) | Selesai 28 Nov 2026: backend punya `GET /api/v1/internal/live-status` (`INTERNAL_API_KEY`) dan `POST /api/v1/public/assistant/chat` (klien AI 10 detik, konteks `queue_token`/`session_token`, jawaban templat saat AI mati). `check_integration.py all` lolos dua arah (mode mock), dan widget "Tanya asisten" sudah ada di halaman pelanggan web. Di produksi `/api/v1/internal` diblokir Caddy; cek integrasi dari dalam container `ml`. Ringkasan survei juga tersambung: `GET /api/v1/surveys/summary` (manager) di backend memanggil `POST /ai/survey/summary` (batas 15 detik). Belum: uji di server dengan model sungguhan |
-| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai. 24 Nov: dua model Groq, `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% (`DECISIONS.md` no. 67). **5 Des, konfigurasi produksi** (classifier Daffa diputar ulang dari cache + `gpt-oss-120b`, `reports/eval_classifier/`): 80 butir inti 100% (79/80 sebelum dua acuan set uji diperbaiki), ketepatan sumber 100%, refusal recall 100%, real-time 12/12, nol harga karangan, latensi p50/p95 2,6/3,7 detik; 12 butir topik baru 11/12 setelah tiga perbaikan (`DECISIONS.md` no. 83–85). Cadangan Gemini 3.5 Flash-Lite dengan prompt akhir: 79/80 inti dan 12/12 topik baru, tetapi p95 ±12 detik (`DECISIONS.md` no. 87) |
+| Eval dengan **model sungguhan** dan `reports/llm_comparison.md` | Selesai. 24 Nov: dua model Groq, `gpt-oss-120b` (utama) dan `gpt-oss-20b`, masing-masing 96,2% (`DECISIONS.md` no. 67). **5 Des, konfigurasi produksi** (classifier Daffa diputar ulang dari cache + `gpt-oss-120b`, `reports/eval_classifier/`): 80 butir inti 100% (79/80 sebelum dua acuan set uji diperbaiki), ketepatan sumber 100%, refusal recall 100%, real-time 12/12, nol harga karangan, latensi p50/p95 2,6/3,7 detik; 12 butir topik baru 11/12 setelah tiga perbaikan (`DECISIONS.md` no. 83–85). 6 Des dengan prompt akhir: 80/80 inti tanpa dinilai ulang (`DECISIONS.md` no. 88). Cadangan Gemini 3.5 Flash-Lite dengan prompt akhir: 79/80 inti dan 12/12 topik baru, tetapi p95 ±12 detik (`DECISIONS.md` no. 87) |
 | Scraper ulasan | Dijalankan 24 Nov untuk Cabang 2 dan Cabang 1 (izin owner ada). Selector cocok, tetapi Google Maps memberi **tampilan terbatas** tanpa login: hanya 5 ulasan per cabang (tersimpan di `data/reviews/raw/`, tidak di-commit). Data lengkap lewat ekspor pemilik (`import_owner_reviews.py`) atau salin manual |
 | Ringkasan survei dan evaluasinya | Selesai. Evaluasi pada data demo: semua kriteria Project Plan 100% dengan templat maupun Groq (`reports/eval_ringkasan_*.md`) |
 | Data ulasan bersih, 300 baris pelabelan, kappa, set uji terkunci | **Memakai dataset klasifikasi survei Daffa** (210 ulasan uji asli). 4 Des 2026: validasi lolos (tanpa duplikat, kebocoran uji→latih, maupun sisa identitas), set uji dikunci hash (`data/reviews/labeling/survey_test_set.lock`), klasifikasi memakai LLM dengan IndoBERT dan TF-IDF sebagai pembanding. **Belum:** pemeriksaan dua pelabel (lembar 50 ulasan siap, menunggu diisi Roy) dan kappa. Rincian: `docs/dataset_ulasan.md`. Pipeline dibuktikan dengan data demo sintetis di `data/reviews/demo/` dan `reports/demo/`, dan sudah lolos uji dengan 10 ulasan asli |
@@ -187,19 +187,15 @@ Gejala: "tab_ulasan_tidak_ditemukan", "kartu_ulasan_tidak_ditemukan", jumlah ula
    menunjukkan `menu.sumber = backend`; jalankan `python scripts/check_integration.py all` dari dalam container `ml`,
    lalu coba satu pertanyaan tiap kategori lewat widget dengan model sungguhan. Ukur juga latensi cadangan Gemini
    dari server (`DECISIONS.md` no. 87).
-3. **Eval 80 butir dengan prompt akhir** (aturan no. 13 ditambahkan setelah run 5 Des): jalankan setelah kuota
-   harian Groq pulih dan jangan di hari demo: `python scripts/run_eval.py --provider groq --model openai/gpt-oss-120b
-   --intent-cache reports/intent_routing_labels_asisten.jsonl --sleep 10 --out-dir reports/eval_classifier`, lalu
-   perbarui angka di `docs/asisten_ai.md` dan `DECISIONS.md` bila berubah.
-4. **Kuota LLM saat demo:** putuskan bersama tim antara kunci Groq berbayar, prompt classifier yang dipangkas (Daffa),
+3. **Kuota LLM saat demo:** putuskan bersama tim antara kunci Groq berbayar, prompt classifier yang dipangkas (Daffa),
    atau `INTENT_URL=` kosong selama demo. Hitungannya ada di `docs/skenario_demo.md` bagian Persiapan.
-5. **Jawaban PIC** (bagian [Menunggu konfirmasi PIC](#menunggu-konfirmasi-pic)): setelah dijawab, perbarui
+4. **Jawaban PIC** (bagian [Menunggu konfirmasi PIC](#menunggu-konfirmasi-pic)): setelah dijawab, perbarui
    `data/menu_descriptions.csv` (`perlu_dicek`), `data/restaurant_info.md`, dan set uji bila perlu, lalu jalankan
    `python -m pytest` dan `python scripts/build_kb.py`.
-6. **Data menu (Devario):** samakan dua penyesuaian lokal di file sumbernya (satuan `ekor` untuk Bakakak dan Nila; tag
+5. **Data menu (Devario):** samakan dua penyesuaian lokal di file sumbernya (satuan `ekor` untuk Bakakak dan Nila; tag
    Cimplung tanpa bahan) agar penggantian berikutnya tidak menimpanya. Setiap kali `data/menu.csv` diganti, jalankan
    `python -m pytest` lalu `python scripts/build_kb.py`.
-7. (Opsional) **Ulasan lengkap Google Maps:** pipeline ulasan di folder ini kini hanya untuk demo dan cadangan
+6. (Opsional) **Ulasan lengkap Google Maps:** pipeline ulasan di folder ini kini hanya untuk demo dan cadangan
    (`DECISIONS.md` no. 74). Bila tetap dibutuhkan, minta owner mengekspor ulasan Google Business Profile lalu impor
    dengan `import_owner_reviews.py`.
 

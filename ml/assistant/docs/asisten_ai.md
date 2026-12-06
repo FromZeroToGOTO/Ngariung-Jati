@@ -183,7 +183,7 @@ Riwayat perbaikan selama evaluasi:
 
 MockLLM tetap 80/80 (`reports/eval_mock_mock-1.md`); angka itu hanya mengukur router, retrieval, tool, dan guardrail.
 
-### Hasil dengan konfigurasi produksi (5 Desember 2026)
+### Hasil dengan konfigurasi produksi (5–6 Desember 2026)
 
 Jalur produksi: classifier intent Daffa lalu model jawaban. Jawaban classifier diputar ulang dari cache 4 Des
 (`run_eval.py --intent-cache`) sehingga hanya token jawaban yang terpakai (`DECISIONS.md` no. 83). Embedding
@@ -193,6 +193,7 @@ Laporan di `reports/eval_classifier/`.
 | Set dan model | Akurasi | Ketepatan sumber | Refusal recall (15) | Real-time cocok | Harga karangan | Latensi LLM p50 / p95 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 80 butir inti, Groq `gpt-oss-120b` | 100% (80/80)* | 100% | 100% | 12/12 | 0 | 2,6 / 3,7 detik |
+| 80 butir inti, Groq, prompt akhir (6 Des) | 100% (80/80) | 100% | 100% | 12/12 | 0 | 1,8 / 2,8 detik |
 | 12 butir topik baru, Groq, sebelum perbaikan | 66,7% (8/12) | 100% | - | - | 0 | 2,3 / 3,9 detik |
 | 12 butir topik baru, Groq, sesudah perbaikan | 91,7% (11/12) | 100% | - | - | 0 | 2,4 / 3,6 detik |
 | 9 butir inti yang konteksnya berubah karena perbaikan, Groq | 100% (9/9) | 100% | - | - | 0 | 2,3 / 3,2 detik |
@@ -203,6 +204,11 @@ Laporan di `reports/eval_classifier/`.
 topik `memanggil-pelayan`. Kedua jawaban model sudah benar; skor dihitung ulang dengan `run_eval.py --rescore` dari
 jawaban tersimpan, dan angka lamanya tercatat di laporan (`DECISIONS.md` no. 84). Di produksi latensi classifier
 (p50 0,76 / p95 1,29 detik) ditambahkan ke angka latensi di atas.
+
+Run 6 Des dengan prompt akhir (`DECISIONS.md` no. 88, `reports/eval_classifier/prompt_akhir/`) tidak perlu dinilai
+ulang, dan dibanding run 5 Des tidak ada butir yang berubah status benar, sumber, tolak, tool, atau intent. Jadi
+aturan no. 13 tidak mengganggu jawaban di luar keluhan. Latensinya lebih rendah kemungkinan karena beban server Groq;
+angka 5 Des tetap dipakai sebagai patokan.
 
 Perbaikan dari set topik baru (`DECISIONS.md` no. 85):
 1. **Bug penyematan topik:** topik wajib label classifier menggeser habis chunk hasil retrieval bila retrieval
@@ -224,5 +230,4 @@ membingungkan ("kosong 0 dari yang tersedia"); acuannya tidak dilonggarkan. Yang
 jawaban butuh lebih dari 6 detik, batas `LLM_TIMEOUT_SECONDS` di produksi (eval lokal memakai 20 detik), jadi saat
 Groq gagal sebagian jawaban cadangan akan jatuh ke templat.
 
-Belum diukur: 80 butir inti dengan Groq memakai prompt akhir (aturan no. 13 ditambahkan setelah run 80 butir;
-diulang setelah kuota harian pulih), latensi Gemini dari server, dan pertanyaan pelanggan sungguhan di luar set uji.
+Belum diukur: latensi Gemini dari server dan pertanyaan pelanggan sungguhan di luar set uji.
