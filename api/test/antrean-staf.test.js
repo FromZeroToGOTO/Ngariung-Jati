@@ -416,6 +416,47 @@ test('gabung meja: meja tambahan menunjuk meja utama; beda area ditolak', async 
   assert.equal(items.find((m) => m.id === meja.UJ01).dining_session_id, res.body.data.id);
 });
 
+test('gabung meja lebih dari 4 (revisi 7 Des): saran dan pilihan manual sampai 10 meja, 11 ditolak', async () => {
+  // 6 meja indoor 4 kursi tambahan, hanya untuk tes ini: indoor jadi 9 meja (34 kursi)
+  const tambahan = await db('tables')
+    .insert(
+      Array.from({ length: 6 }, (_, i) => ({
+        nomor: `UJ2${i}`,
+        area: 'indoor',
+        kapasitas: 4,
+        qr_token: `ujqrtambah${String(i).padStart(8, '0')}`,
+      })),
+    )
+    .returning(['id', 'nomor']);
+  const idTambahan = tambahan.map((m) => m.id);
+  try {
+    // Saran: rombongan 20 di indoor butuh 5 meja (6 + 4 + 4 + 4 + 4), dulu ditolak karena maks 4
+    const saran = (await penerima.get('/tables/suggest?jumlah_orang=20&area=indoor')).body.data;
+    assert.equal(saran.tipe, 'gabung_meja');
+    assert.equal(saran.meja.length, 5);
+    assert.ok(saran.total_kursi >= 20);
+    // Rombongan kecil tetap satu meja: batas baru tidak mengubah saran yang ada
+    assert.equal((await penerima.get('/tables/suggest?jumlah_orang=3')).body.data.tipe, 'satu_meja');
+
+    // Pilihan manual 6 meja (bukan saran) diterima; meja pertama = meja utama
+    const enam = [meja.UJ01, ...idTambahan.slice(0, 5)];
+    const res = await dudukkan({ table_ids: enam, jumlah_orang: 20 });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.meja.length, 6);
+    const anak = await db('tables').whereIn('id', enam.slice(1)).pluck('gabung_dengan');
+    assert.ok(anak.every((g) => g === meja.UJ01));
+
+    const sebelas = [meja.UJ02, meja.UJ03, ...idTambahan, 999998, 999997, 999996];
+    const tolak = await dudukkan({ table_ids: sebelas, jumlah_orang: 20 });
+    assert.equal(tolak.status, 400);
+    assert.ok(tolak.body.errors.some((e) => e.field === 'table_ids'));
+  } finally {
+    await db('dining_sessions').whereIn('table_id', [meja.UJ01, ...idTambahan]).del();
+    await db('tables').whereIn('id', idTambahan).update({ gabung_dengan: null, status: 'kosong' });
+    await db('tables').whereIn('id', idTambahan).del();
+  }
+});
+
 test('mendudukkan ditolak: meja terisi, antrean belum dipanggil, meja tidak ada, antrean+booking bersamaan', async () => {
   const a = (await tambah({ jumlah_orang: 2 })).body.data;
   const b = (await tambah({ jumlah_orang: 2 })).body.data;

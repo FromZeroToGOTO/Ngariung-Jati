@@ -3,8 +3,8 @@
  *
  * Saran meja (docs/skema-database.md bagian 2), hanya meja `aktif` dan `kosong`:
  *   1. satu meja TERKECIL yang muat (kapasitas >= jumlah orang)
- *   2. tidak ada -> gabung meja di AREA YANG SAMA dengan jumlah meja PALING SEDIKIT (maks 4, sesuai
- *      POST /sessions), kalau sama banyak pilih yang sisa kursinya paling sedikit
+ *   2. tidak ada -> gabung meja di AREA YANG SAMA dengan jumlah meja PALING SEDIKIT (maks MAKS_MEJA_GABUNG, sama
+ *      dengan POST /sessions), kalau sama banyak pilih yang sisa kursinya paling sedikit
  *   3. tetap tidak muat -> waiting list
  * Ini HANYA saran; penerima tamu boleh memilih meja lain.
  */
@@ -13,7 +13,12 @@ import { env } from '../config/env.js';
 import { HttpError } from '../utils/http-error.js';
 import { emitTo, ROOM_STAF } from '../realtime/socket.js';
 
-const MAKS_MEJA_GABUNG = 4;
+/**
+ * Batas meja dalam satu kunjungan (gabung meja). Revisi tim 7 Des: dinaikkan dari 4 ke 10, supaya rombongan besar
+ * di indoor (meja 4 kursi) tetap muat: 30 orang = 8 meja. Saran tetap memilih meja PALING SEDIKIT, jadi rombongan
+ * kecil tidak terpengaruh; penerima tamu / waiters boleh memilih sendiri sampai batas ini.
+ */
+export const MAKS_MEJA_GABUNG = 10;
 
 /** Penerima event meja:berubah (kontrak "Daftar event") */
 export const ROOM_MEJA = [ROOM_STAF.penerima_tamu, ROOM_STAF.waiters];
@@ -50,7 +55,7 @@ export const daftarMeja = async ({ area, status } = {}) => {
 
 const ringkas = ({ id, nomor, kapasitas, area }) => ({ id, nomor, kapasitas, area });
 
-/** Gabungan meja terbaik di satu area (atau null kalau tidak muat dengan maks 4 meja) */
+/** Gabungan meja terbaik di satu area (atau null kalau tidak muat dengan maks MAKS_MEJA_GABUNG meja) */
 const gabunganTerbaik = (mejaArea, jumlahOrang) => {
   const besarDulu = [...mejaArea].sort((a, b) => b.kapasitas - a.kapasitas || a.nomor.localeCompare(b.nomor));
   const pilih = [];

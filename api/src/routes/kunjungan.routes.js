@@ -11,6 +11,7 @@ import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
 import { daftarKunjunganAktif, dudukkanPelanggan, selesaikanKunjungan } from '../services/kunjungan.service.js';
+import { MAKS_MEJA_GABUNG } from '../services/meja.service.js';
 import { buatTagihan } from '../services/tagihan.service.js';
 import { tandaiPanggilanDitangani } from '../services/panggil-pelayan.service.js';
 import { skemaBagiTagihan } from './tagihan.routes.js';
@@ -19,7 +20,8 @@ const router = Router();
 
 const skemaDudukkan = Joi.object({
   // Meja pertama = meja utama
-  table_ids: Joi.array().items(Joi.number().integer().positive()).min(1).max(4).unique().required(),
+  // Gabung meja sampai MAKS_MEJA_GABUNG (revisi 7 Des: dari 4 ke 10), meja pertama = meja utama
+  table_ids: Joi.array().items(Joi.number().integer().positive()).min(1).max(MAKS_MEJA_GABUNG).unique().required(),
   jumlah_orang: Joi.number().integer().min(1).max(30).required(),
   queue_entry_id: Joi.number().integer().positive(),
   booking_id: Joi.number().integer().positive(),

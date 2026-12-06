@@ -356,7 +356,7 @@ Mendudukkan pelanggan (memulai kunjungan).
 
 | Field | Aturan |
 |---|---|
-| `table_ids` | Wajib, 1–4 meja. Meja pertama = meja utama |
+| `table_ids` | Wajib, 1–10 meja (revisi 7 Des, sebelumnya 1–4), di area yang sama. Meja pertama = meja utama |
 | `jumlah_orang` | Wajib, 1–30 |
 | `queue_entry_id` | Opsional, dari waiting list (status harus `dipanggil`) |
 | `booking_id` | Opsional, dari booking (status harus `aktif`). Tidak boleh bersamaan dengan `queue_entry_id` |
