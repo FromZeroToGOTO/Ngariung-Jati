@@ -6,7 +6,7 @@ import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/Kat
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
 import { AksiMenu, DaftarPesanan, DialogHapusMenu, DialogKeranjang, DialogUkuran } from "../components/Pemesanan";
 import { FormSurvei, FormUlasanMenu, TerimaKasihSurvei, TerimaKasihUlasanMenu } from "../components/Survei";
-import { DialogBagiTagihan, DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
+import { DialogQris, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { FOTO_SAUNG } from "../data/foto";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
@@ -25,7 +25,6 @@ import {
 import { terapkanKetersediaan } from "../lib/menu";
 import { buatSoketPelanggan } from "../lib/socket";
 import { usePajakPersen } from "../lib/pajak";
-import { itemTertagih } from "../lib/tagihan";
 import "./HalamanKunjungan.css";
 
 // Halaman meja pelanggan (/kunjungan/:token), dibuka dari QR meja (FR-QR-01..07).
@@ -63,8 +62,11 @@ function LangkahPesan() {
   );
 }
 
-/** Tab Tagihan: minta tagihan + cara bagi, bayar per bagian dengan QRIS simulasi, lalu survei setelah lunas */
-function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimUlasanMenu, ulasanMenuTerkirim }) {
+/**
+ * Tab Tagihan: minta tagihan (langsung sekali bayar, revisi tim 7 Des: satu orang menalangi, tanpa bagi rata atau
+ * per menu), bayar dengan QRIS simulasi, lalu survei setelah lunas
+ */
+function PanelTagihan({ sesi, tagihan, onMinta, sedangMinta, onBayar, onKirimSurvei, onKirimUlasanMenu, ulasanMenuTerkirim }) {
   const pajakPersen = usePajakPersen();
   if (sesi === null) {
     return (
@@ -77,7 +79,6 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimU
 
   if (tagihan) {
     const lunas = tagihan.status === "lunas";
-    const bisaUbah = !lunas && tagihan.terbayar === 0 && sesi.status === "aktif";
     return (
       <div className="panel-tagihan">
         {lunas && (
@@ -108,11 +109,6 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimU
                 <p className="teks-redup">
                   Mau bayar tunai? Datang ke kasir dan sebutkan meja <span className="angka">{tagihan.meja.join(" + ")}</span>.
                 </p>
-                {bisaUbah && (
-                  <button type="button" className="tautan" onClick={onMinta}>
-                    Ubah cara bagi
-                  </button>
-                )}
               </div>
             )
           }
@@ -133,11 +129,15 @@ function PanelTagihan({ sesi, tagihan, onMinta, onBayar, onKirimSurvei, onKirimU
           <strong className="angka">{formatRupiah(sesi.total_sementara)}</strong>
         </p>
         {pajakPersen > 0 && <p className="teks-redup angka">Belum termasuk pajak {pajakPersen}%, ditambahkan di tagihan.</p>}
-        <p className="teks-redup">
-          Bayar sekaligus, bagi rata, atau per menu. Setiap orang bisa membayar bagiannya sendiri dengan QRIS dari HP masing-masing.
-        </p>
-        <button type="button" className="tombol tombol--utama tombol--besar tombol--penuh" onClick={onMinta}>
-          Minta tagihan
+        <p className="teks-redup">Tagihan dibayar sekaligus, dengan QRIS dari HP ini atau tunai di kasir.</p>
+        <button
+          type="button"
+          className="tombol tombol--utama tombol--besar tombol--penuh"
+          onClick={onMinta}
+          disabled={sedangMinta}
+        >
+          {sedangMinta && <span className="spinner" aria-hidden="true" />}
+          {sedangMinta ? "Membuat tagihan" : "Minta tagihan"}
         </button>
         <p className="teks-redup minta-tagihan__catatan">Pembayaran di aplikasi ini simulasi untuk demo, tanpa uang sungguhan.</p>
       </div>
@@ -169,7 +169,7 @@ export default function HalamanKunjungan() {
   const [pilihUkuran, setPilihUkuran] = useState(null);
   const [kirim, setKirim] = useState({ sedang: false, galat: null, habis: new Set() });
   const [tagihan, setTagihan] = useState(null);
-  const [bukaBagi, setBukaBagi] = useState(false);
+  const [sedangMinta, setSedangMinta] = useState(false);
   // Disimpan id-nya saja: kalau bagian itu keburu dibayar dari HP lain / kasir, dialognya tertutup sendiri
   const [idBayarQris, setIdBayarQris] = useState(null);
   const [memanggil, setMemanggil] = useState(false);
@@ -304,18 +304,20 @@ export default function HalamanKunjungan() {
     }
   }
 
-  async function mintaTagihan(body) {
-    const sudahAda = Boolean(tagihan);
+  /** Minta tagihan: langsung sekali bayar (revisi tim 7 Des), tanpa memilih cara bagi */
+  async function mintaTagihan() {
+    setSedangMinta(true);
     try {
-      await api.post(`/public/sessions/${token}/bill`, body);
+      await api.post(`/public/sessions/${token}/bill`, { metode_split: "tidak_dibagi" });
+      tampilkan("Tagihan dibuat. Bayar dengan QRIS di sini atau di kasir");
+      await muatSesi();
     } catch (error) {
-      // Mis. pesanan baru ditambahkan pelayan atau tagihan sudah dibayar sebagian: data diambil ulang
+      // Mis. pesanan baru ditambahkan pelayan atau tagihan sudah dibayar: data diambil ulang
       if (error.response?.status === 409) void muatSesi();
-      throw error;
+      tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      setSedangMinta(false);
     }
-    setBukaBagi(false);
-    tampilkan(sudahAda ? "Pembagian tagihan diperbarui" : "Tagihan dibuat. Bayar dengan QRIS di sini atau di kasir");
-    await muatSesi();
   }
 
   async function konfirmasiQris(bagian) {
@@ -516,7 +518,8 @@ export default function HalamanKunjungan() {
           <PanelTagihan
             sesi={sesi}
             tagihan={tagihan}
-            onMinta={() => setBukaBagi(true)}
+            onMinta={() => void mintaTagihan()}
+            sedangMinta={sedangMinta}
             onBayar={(b) => setIdBayarQris(b.id)}
             onKirimSurvei={kirimSurvei}
             onKirimUlasanMenu={kirimUlasanMenu}
@@ -627,17 +630,6 @@ export default function HalamanKunjungan() {
           }}
           onKirim={() => void kirimPesanan()}
           onTutup={() => setBukaKeranjang(false)}
-        />
-      )}
-
-      {bukaBagi && sesi && (
-        <DialogBagiTagihan
-          judul={tagihan ? "Ubah cara bagi" : "Minta tagihan"}
-          items={itemTertagih(sesi.pesanan)}
-          jumlahOrang={sesi.jumlah_orang}
-          awal={tagihan ?? undefined}
-          onKirim={mintaTagihan}
-          onTutup={() => setBukaBagi(false)}
         />
       )}
 

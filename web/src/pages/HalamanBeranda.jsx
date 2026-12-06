@@ -47,7 +47,7 @@ const LANGKAH = [
   },
   {
     judul: "Pantau, lalu bayar",
-    isi: "Lihat pesananmu dimasak sampai disajikan. Minta tagihan, bagi rata atau per menu, lalu bayar dengan QRIS atau di kasir.",
+    isi: "Lihat pesananmu dimasak sampai disajikan. Minta tagihan, lalu bayar sekaligus dengan QRIS atau di kasir.",
   },
 ];
 

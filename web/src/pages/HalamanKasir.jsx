@@ -6,11 +6,11 @@ import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import DialogMenuMeja from "../components/DialogMenuMeja";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
-import { DialogBagiTagihan, DialogQris, DialogTunai, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
+import { DialogQris, DialogTunai, TampilanTagihan, TandaSimulasi } from "../components/Tagihan";
 import { useToast } from "../context/ToastContext";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { ambilSemuaHalaman, api, getErrorMessage } from "../lib/api";
-import { BATAS_LUNAS_LAMA_MENIT, LABEL_METODE, itemTertagih, menitSejakLunas, namaBagian } from "../lib/tagihan";
+import { BATAS_LUNAS_LAMA_MENIT, LABEL_METODE, menitSejakLunas, namaBagian } from "../lib/tagihan";
 import { hariIniWib } from "../lib/tanggal";
 import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanKasir.css";
@@ -108,9 +108,8 @@ export default function HalamanKasir() {
   const [data, setData] = useState(null); // { belum, lunas, jumlahLunas, diterimaHariIni, kunjungan }
   const [galat, setGalat] = useState("");
   const [bayar, setBayar] = useState(null); // { jenis: "tunai" | "qris", idTagihan, idBagian }
-  const [bagi, setBagi] = useState(null); // { idKunjungan, meja, jumlahOrang, items, awal? }
   const [akanSelesai, setAkanSelesai] = useState(null); // kunjungan lunas yang akan diselesaikan
-  const [sedang, setSedang] = useState(null); // "bagi-12": sedang mengambil pesanan meja itu
+  const [sedang, setSedang] = useState(null); // "bagi-12": sedang membuat tagihan meja itu
   const [bukaLaporan, setBukaLaporan] = useState(false);
   // Hapus menu dari tagihan yang belum dibayar (1 Des): pilih menu di meja itu, lalu isi alasan
   const [pilihMenu, setPilihMenu] = useState(null); // { idKunjungan, meja }
@@ -163,36 +162,21 @@ export default function HalamanKasir() {
     () => void muat(),
   );
 
-  /** Buka dialog cara bagi: menu yang ditagih diambil dari pesanan meja itu */
-  async function bukaBagi({ idKunjungan, meja, jumlahOrang, awal }) {
+  /** Buat tagihan meja: langsung sekali bayar (revisi tim 7 Des: satu orang menalangi, tanpa bagi rata / per menu) */
+  async function buatTagihan({ idKunjungan, meja }) {
     setSedang(`bagi-${idKunjungan}`);
+    buatanSendiri.current.add(meja);
     try {
-      const { data: jawaban } = await api.get("/orders", { params: { dining_session_id: idKunjungan, limit: 100 } });
-      // GET /orders terbaru di atas; dibalik supaya urutannya sama dengan urutan memesan
-      const items = itemTertagih([...jawaban.data.items].reverse());
-      if (items.length === 0) tampilkan(`Meja ${meja} belum punya pesanan untuk ditagih`, "galat");
-      else setBagi({ idKunjungan, meja, jumlahOrang, items, awal });
+      await api.post(`/sessions/${idKunjungan}/bill`, { metode_split: "tidak_dibagi" });
+      tampilkan(`Tagihan meja ${meja} dibuat`);
+      await muat();
     } catch (error) {
+      if (error.response?.status === 409) void muat();
       tampilkan(getErrorMessage(error), "galat");
     } finally {
       setSedang(null);
-    }
-  }
-
-  async function kirimBagi(body) {
-    const { idKunjungan, meja, awal } = bagi;
-    buatanSendiri.current.add(meja);
-    try {
-      await api.post(`/sessions/${idKunjungan}/bill`, body);
-    } catch (error) {
-      if (error.response?.status === 409) void muat();
-      throw error;
-    } finally {
       setTimeout(() => buatanSendiri.current.delete(meja), 3000);
     }
-    setBagi(null);
-    tampilkan(awal ? `Pembagian tagihan meja ${meja} diperbarui` : `Tagihan meja ${meja} dibuat`);
-    await muat();
   }
 
   async function terimaBayar(tagihan, bagian, body) {
@@ -311,22 +295,6 @@ export default function HalamanKasir() {
                         <button
                           type="button"
                           className="tautan kasir__ubah"
-                          disabled={sedang === `bagi-${t.dining_session_id}`}
-                          onClick={() =>
-                            void bukaBagi({
-                              idKunjungan: t.dining_session_id,
-                              meja: t.meja.join(" + "),
-                              jumlahOrang: data.kunjungan.find((k) => k.id === t.dining_session_id)?.jumlah_orang,
-                              awal: t,
-                            })
-                          }
-                        >
-                          {sedang === `bagi-${t.dining_session_id}` && <span className="spinner" aria-hidden="true" />}
-                          Ubah pembagian
-                        </button>
-                        <button
-                          type="button"
-                          className="tautan kasir__ubah"
                           onClick={() => setPilihMenu({ idKunjungan: t.dining_session_id, meja: t.meja.join(" + ") })}
                         >
                           Hapus menu
@@ -374,7 +342,7 @@ export default function HalamanKasir() {
                         type="button"
                         className="tombol tombol--utama"
                         disabled={menunggu || sedang === `bagi-${k.id}`}
-                        onClick={() => void bukaBagi({ idKunjungan: k.id, meja: namaMeja(k), jumlahOrang: k.jumlah_orang })}
+                        onClick={() => void buatTagihan({ idKunjungan: k.id, meja: namaMeja(k) })}
                       >
                         {sedang === `bagi-${k.id}` && <span className="spinner" aria-hidden="true" />}
                         Buat tagihan
@@ -468,17 +436,6 @@ export default function HalamanKasir() {
           labelKonfirmasi="Pembayaran QRIS diterima (simulasi)"
           onKonfirmasi={() => terimaBayar(tagihanBayar, bagianBayar, { metode: "qris_simulasi" })}
           onTutup={() => setBayar(null)}
-        />
-      )}
-
-      {bagi && (
-        <DialogBagiTagihan
-          judul={bagi.awal ? `Ubah pembagian meja ${bagi.meja}` : `Tagihan meja ${bagi.meja}`}
-          items={bagi.items}
-          jumlahOrang={bagi.jumlahOrang}
-          awal={bagi.awal}
-          onKirim={kirimBagi}
-          onTutup={() => setBagi(null)}
         />
       )}
 
