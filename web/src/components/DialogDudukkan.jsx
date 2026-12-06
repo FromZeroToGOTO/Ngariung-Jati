@@ -6,7 +6,8 @@ import Ikon from "./Ikon";
 import InputAngka from "./InputAngka";
 import "./DialogDudukkan.css";
 
-const MAKS_MEJA = 4; // POST /sessions: 1-4 meja, meja pertama = meja utama
+// POST /sessions: 1-10 meja (revisi 7 Des, dulu 4), meja pertama = meja utama. Saran tetap boleh diganti manual
+const MAKS_MEJA = 10;
 
 const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1) : "Lainnya");
 
