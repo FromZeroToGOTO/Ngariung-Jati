@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Kosong } from "../components/DasborStaf";
 import DialogBatalPesanan, { namaMenuPesanan } from "../components/DialogBatalPesanan";
-import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import Ikon from "../components/Ikon";
 import KerangkaStaf from "../components/KerangkaStaf";
 import { useToast } from "../context/ToastContext";
@@ -14,7 +13,8 @@ import "./HalamanWaiters.css";
 
 // Layar waiters (HP): GET /orders?status=siap_saji, GET /orders?status=pre_order, GET /orders/cancelled-items,
 // GET /sessions/active.
-// Tab Antar: pre-order tamu yang sudah duduk (kirim ke dapur: POST /orders/:id/confirm), pesanan siap diantar
+// Tab Antar: pre-order tamu yang sudah duduk (revisi 7 Des: tamu mengirim sendiri dari HP; waiters hanya kirim / batal
+// atas persetujuan tamu, wajib centang "Sudah disetujui tamu" -> tamu_setuju: true), pesanan siap diantar
 // (PATCH status disajikan), dan menu batal yang wajib disampaikan ke meja.
 // Tab Meja: kunjungan aktif -> catat pesanan untuk tamu yang perlu dibantu (/waiters/pesan/:id).
 // Tab Antar juga menampilkan meja yang memanggil pelayan (GET /sessions/active, panggil_pelayan), paling lama di atas;
@@ -35,7 +35,7 @@ export default function HalamanWaiters() {
   const [kunjungan, setKunjungan] = useState(null);
   const [riwayat, setRiwayat] = useState(null); // riwayat panggil pelayan hari ini
   const [batalPreOrder, setBatalPreOrder] = useState(null);
-  const [habisPreOrder, setHabisPreOrder] = useState(null); // { pesanan, habis: [{ message, order_item_id }] }
+  const [disetujui, setDisetujui] = useState(() => new Set()); // id pre-order yang sudah dicentang "Sudah disetujui tamu"
   const [galat, setGalat] = useState("");
   const [tab, setTab] = useState("antar");
   const [sedang, setSedang] = useState(null); // "saji-12" atau "info-103"
@@ -85,6 +85,8 @@ export default function HalamanWaiters() {
       },
       "pesanan:status": muatSebentarLagi,
       "pesanan:baru": muatSebentarLagi,
+      // Tamu mengirim / membatalkan pre-order dari HP: kartunya hilang dari daftar
+      "pre_order:berubah": muatSebentarLagi,
       "kunjungan:baru": muatSebentarLagi,
       "kunjungan:selesai": muatSebentarLagi,
       "pelayan:dipanggil": (isi) => {
@@ -125,40 +127,33 @@ export default function HalamanWaiters() {
     }
   }
 
-  /** Kirim pre-order ke dapur. Ada menu yang habis -> tawarkan batalkan menu itu lalu kirim sisanya */
+  const ubahSetuju = (id, setuju) =>
+    setDisetujui((lama) => {
+      const baru = new Set(lama);
+      if (setuju) baru.add(id);
+      else baru.delete(id);
+      return baru;
+    });
+
+  /**
+   * Kirim pre-order ke dapur atas permintaan tamu (tamu tanpa HP), setelah dicentang "Sudah disetujui tamu".
+   * Waiters tidak bisa mengubah isinya: menu yang habis -> tamu yang mengubah pesanannya dari HP
+   */
   async function kirimPreOrder(p) {
     setSedang(`po-${p.id}`);
     try {
-      await api.post(`/orders/${p.id}/confirm`);
+      await api.post(`/orders/${p.id}/confirm`, { tamu_setuju: true });
       tampilkan(`Pre-order meja ${p.meja.join(" + ")} masuk dapur`);
     } catch (error) {
       const errors = error.response?.data?.errors;
       const habis = Array.isArray(errors) ? errors.filter((e) => e.order_item_id) : [];
-      if (habis.length > 0) setHabisPreOrder({ pesanan: p, habis });
-      else tampilkan(getErrorMessage(error), "galat");
+      if (habis.length > 0) {
+        tampilkan(`${habis.map((h) => h.message).join(", ")}. Minta tamu mengubah pesanannya dari HP`, "galat");
+      } else tampilkan(getErrorMessage(error), "galat");
     } finally {
+      ubahSetuju(p.id, false);
       await muat();
       setSedang(null);
-    }
-  }
-
-  async function batalkanHabisLaluKirim({ pesanan, habis }) {
-    try {
-      for (const h of habis) {
-        await api.patch(`/orders/${pesanan.id}/items/${h.order_item_id}/cancel`, { alasan_batal: "Habis" });
-      }
-      const sisa = pesanan.items.filter((i) => !i.dibatalkan).length - habis.length;
-      if (sisa > 0) {
-        await api.post(`/orders/${pesanan.id}/confirm`);
-        tampilkan(`Pre-order meja ${pesanan.meja.join(" + ")} masuk dapur tanpa menu yang habis`);
-      } else {
-        tampilkan("Semua menu pre-order habis, pre-order dibatalkan", "info");
-      }
-    } catch (error) {
-      tampilkan(getErrorMessage(error), "galat");
-    } finally {
-      setHabisPreOrder(null);
-      await muat();
     }
   }
 
@@ -248,9 +243,9 @@ export default function HalamanWaiters() {
             <section aria-labelledby="judul-pre-order">
               <div className="bagian__kepala">
                 <h2 id="judul-pre-order">
-                  Pre-order perlu dikirim <span className="bagian__hitung">{preOrder.length}</span>
+                  Pre-order menunggu tamu <span className="bagian__hitung">{preOrder.length}</span>
                 </h2>
-                <p className="teks-redup">Tamu dari waiting list sudah duduk</p>
+                <p className="teks-redup">Tamu mengirim sendiri dari HP setelah scan meja. Bantu hanya kalau tamu memintanya</p>
               </div>
               <div className="waiters__tumpuk">
                 {preOrder.map((p) => (
@@ -276,17 +271,31 @@ export default function HalamanWaiters() {
                     </ul>
                     {p.catatan && <p className="kartu-pre-order__catatan">Catatan: {p.catatan}</p>}
                     <p className="kartu-pre-order__total angka">Total {formatRupiah(p.total)}</p>
+                    {/* Keputusan di tangan tamu: kirim / batal dari sini hanya setelah tamu menyetujui */}
+                    <label className="kartu-pre-order__setuju">
+                      <input
+                        type="checkbox"
+                        checked={disetujui.has(p.id)}
+                        onChange={(e) => ubahSetuju(p.id, e.target.checked)}
+                      />
+                      Sudah disetujui tamu
+                    </label>
                     <div className="kartu-pre-order__aksi">
                       <button
                         type="button"
                         className="tombol tombol--utama tombol--besar"
-                        disabled={sedang === `po-${p.id}`}
+                        disabled={!disetujui.has(p.id) || sedang === `po-${p.id}`}
                         onClick={() => void kirimPreOrder(p)}
                       >
                         {sedang === `po-${p.id}` ? <span className="spinner" aria-hidden="true" /> : <Ikon nama="kirim" />}
                         Kirim ke dapur
                       </button>
-                      <button type="button" className="tombol tombol--garis tombol--besar" onClick={() => setBatalPreOrder(p)}>
+                      <button
+                        type="button"
+                        className="tombol tombol--garis tombol--besar"
+                        disabled={!disetujui.has(p.id)}
+                        onClick={() => setBatalPreOrder(p)}
+                      >
                         Batalkan
                       </button>
                     </div>
@@ -445,7 +454,8 @@ export default function HalamanWaiters() {
           pakaiStok={false}
           onTutup={() => setBatalPreOrder(null)}
           onKirim={async (alasan) => {
-            await api.patch(`/orders/${batalPreOrder.id}/cancel`, { alasan_batal: alasan });
+            await api.patch(`/orders/${batalPreOrder.id}/cancel`, { alasan_batal: alasan, tamu_setuju: true });
+            ubahSetuju(batalPreOrder.id, false);
             tampilkan(`Pre-order meja ${batalPreOrder.meja.join(" + ")} dibatalkan`);
             setBatalPreOrder(null);
             await muat();
@@ -453,15 +463,6 @@ export default function HalamanWaiters() {
         />
       )}
 
-      {habisPreOrder && (
-        <DialogKonfirmasi
-          judul="Ada menu pre-order yang habis"
-          pesan={`${habisPreOrder.habis.map((h) => h.message).join(", ")}. Beri tahu tamu, lalu batalkan menu itu dan kirim sisanya ke dapur?`}
-          labelSetuju="Batalkan yang habis, kirim sisanya"
-          onSetuju={() => batalkanHabisLaluKirim(habisPreOrder)}
-          onTutup={() => setHabisPreOrder(null)}
-        />
-      )}
     </KerangkaStaf>
   );
 }

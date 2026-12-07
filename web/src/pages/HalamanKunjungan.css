@@ -184,3 +184,62 @@
   font-size: 13px;
   text-align: center;
 }
+
+/* ---------- Pre-order di meja (revisi 7 Des): tamu mengirim, mengubah, atau membatalkan sendiri ---------- */
+.pre-order-meja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: rgba(168, 78, 28, 0.35);
+  background: var(--oranye-latar);
+}
+
+.pre-order-meja__kepala {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pre-order-meja__kepala > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--oranye);
+}
+
+.pre-order-meja__daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  background: var(--krem-kartu);
+  border-radius: var(--r-kontrol);
+}
+
+.pre-order-meja__daftar li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+}
+
+.pre-order-meja__daftar small {
+  display: block;
+  font-size: 12px;
+}
+
+.pre-order-meja__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pre-order-meja__aksi .tombol {
+  flex: 1 1 160px;
+}
+
+.pre-order-meja__batal {
+  align-self: center;
+  color: var(--merah);
+}

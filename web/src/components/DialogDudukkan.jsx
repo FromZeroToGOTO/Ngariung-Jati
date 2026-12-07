@@ -20,10 +20,10 @@ const labelArea = (area) => (area ? area.charAt(0).toUpperCase() + area.slice(1)
  * - `booking` diisi: tamu booking yang datang dan mejanya ada (booking_id ikut dikirim, booking jadi hadir).
  * - keduanya kosong: tamu langsung duduk tanpa antrean (walk-in, aturan BR-01: ada meja kosong -> langsung duduk).
  *   `mejaAwal` = meja yang diketuk di denah; dipilih lebih dulu menggantikan saran (sekali saat dibuka).
- * Antrean dengan pre-order: pilihan "kirim pre-order ke dapur" (bawaan aktif) -> POST /orders/:id/confirm
- * setelah duduk. Gagal (mis. menu habis) tidak membatalkan duduknya; waiters bisa mengirim dari halamannya.
- * onSelesai(namaMeja, preOrder) dipanggil setelah berhasil, mis. "M05 + M06". preOrder = null (tidak ada),
- * { terkirim: true }, { galat: "pesan" }, atau { menunggu: true } (belum dikirim).
+ * Antrean dengan pre-order (revisi 7 Des): TIDAK dikirim ke dapur saat mendudukkan. Dialog hanya memberi tahu;
+ * tamu yang mengirim dari HP setelah scan QR meja + PIN (boleh mengubah isinya dulu), atau waiters atas persetujuan tamu.
+ * onSelesai(namaMeja, preOrder) dipanggil setelah berhasil, mis. "M05 + M06". preOrder = null (tidak ada) atau
+ * { menunggu: true, jumlah_item } (menunggu dikirim tamu).
  * Setelah duduk, dialog menampilkan PIN meja (K3) untuk disampaikan ke tamu; onSelesai dipanggil saat ditutup.
  */
 export default function DialogDudukkan({ antrean = null, booking = null, mejaAwal = null, sebagian = false, onTutup, onSelesai }) {
@@ -39,7 +39,6 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
   const [dipilih, setDipilih] = useState([]);
   const [galat, setGalat] = useState("");
   const [sedangKirim, setSedangKirim] = useState(false);
-  const [kirimPreOrder, setKirimPreOrder] = useState(true);
   const [hasil, setHasil] = useState(null); // { pin, namaMeja, infoPreOrder } setelah tamu duduk
   const mejaAwalBelumDipakai = useRef(Boolean(mejaAwal));
 
@@ -110,18 +109,8 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
       return;
     }
 
-    // Tamu sudah duduk. Pre-order dikirim kalau dipilih; gagal tidak membatalkan duduknya
-    let infoPreOrder = null;
-    if (preOrder && antrean?.pre_order && kirimPreOrder) {
-      try {
-        await api.post(`/orders/${preOrder.id}/confirm`);
-        infoPreOrder = { terkirim: true };
-      } catch (error) {
-        infoPreOrder = { galat: getErrorMessage(error) };
-      }
-    } else if (preOrder) {
-      infoPreOrder = { menunggu: true };
-    }
+    // Tamu sudah duduk. Pre-order tidak dikirim di sini: tamu mengirimnya sendiri dari HP setelah scan meja
+    const infoPreOrder = preOrder ? { menunggu: true, jumlah_item: preOrder.jumlah_item } : null;
     // Tampilkan PIN dulu supaya sempat dibacakan ke tamu; onSelesai saat dialog ditutup
     setHasil({ pin, namaMeja, infoPreOrder });
   }
@@ -149,6 +138,17 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
             Sampaikan PIN ini ke tamu. Setelah scan QR di meja, tamu memasukkan PIN untuk memesan dari HP. PIN juga tampil
             di kartu meja dan di halaman waiters.
           </p>
+          {hasil.infoPreOrder && (
+            <p className="dudukkan__pre-order">
+              <Ikon nama="info" ukuran={20} />
+              <span>
+                <strong>Tamu punya pre-order {hasil.infoPreOrder.jumlah_item} item</strong>
+                <small>
+                  Minta tamu scan QR meja: pre-order-nya muncul di HP, bisa diubah atau ditambah, lalu dikirim sendiri ke dapur.
+                </small>
+              </span>
+            </p>
+          )}
         </div>
       </Dialog>
     );
@@ -242,15 +242,16 @@ export default function DialogDudukkan({ antrean = null, booking = null, mejaAwa
       </div>
 
       {antrean?.pre_order && (
-        <label className="dudukkan__pre-order">
-          <input type="checkbox" checked={kirimPreOrder} onChange={(e) => setKirimPreOrder(e.target.checked)} />
+        <p className="dudukkan__pre-order">
+          <Ikon nama="info" ukuran={20} />
           <span>
-            <strong>Kirim pre-order ke dapur setelah duduk</strong>
+            <strong>Tamu punya pre-order</strong>
             <small className="angka">
-              {antrean.pre_order.jumlah_item} item · {formatRupiah(antrean.pre_order.total)} · dipesan tamu saat antre
+              {antrean.pre_order.jumlah_item} item · {formatRupiah(antrean.pre_order.total)} · dikirim tamu dari HP setelah scan
+              meja (bisa diubah dulu)
             </small>
           </span>
-        </label>
+        </p>
       )}
 
       {saran && (

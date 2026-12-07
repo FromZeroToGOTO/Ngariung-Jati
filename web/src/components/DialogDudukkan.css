@@ -14,24 +14,23 @@
   width: 3.5rem;
 }
 
-/* Antrean dengan pre-order: kirim ke dapur sekalian saat duduk */
+/* Antrean dengan pre-order (revisi 7 Des): info saja, tamu yang mengirim ke dapur dari HP setelah scan meja */
 .dudukkan__pre-order {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  margin: 0;
   padding: 12px 14px;
-  cursor: pointer;
+  text-align: left;
   background: var(--oranye-latar);
   border: 1px solid rgba(168, 78, 28, 0.25);
   border-radius: var(--r-kontrol);
 }
 
-.dudukkan__pre-order input {
+.dudukkan__pre-order svg {
   flex: none;
-  width: 20px;
-  height: 20px;
   margin-top: 1px;
-  accent-color: var(--sp-terra);
+  color: var(--sp-terra);
 }
 
 .dudukkan__pre-order span {

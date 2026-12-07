@@ -138,6 +138,26 @@
   font-weight: 600;
 }
 
+/* Revisi 7 Des: kirim / batal pre-order dari layar waiters hanya setelah tamu menyetujui */
+.kartu-pre-order__setuju {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--naik);
+  border-radius: var(--r-kontrol);
+}
+
+.kartu-pre-order__setuju input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sp-terra);
+}
+
 .kartu-pre-order__aksi {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Kosong } from "../components/DasborStaf";
+import DialogKonfirmasi from "../components/DialogKonfirmasi";
 import Ikon from "../components/Ikon";
 import { AlatMenu, DaftarMenu, ItemMenu, useSaringMenu } from "../components/KatalogMenu";
 import KerangkaPelanggan from "../components/KerangkaPelanggan";
@@ -16,6 +17,7 @@ import {
   ambilQrMeja,
   isiPesanan,
   jumlahItem,
+  kunciBaris,
   simpanKeranjang,
   tambahKeKeranjang,
   totalKeranjang,
@@ -36,6 +38,25 @@ import "./HalamanKunjungan.css";
 // "Event = kabar, REST = sumber kebenaran": setiap kabar kunjungan, data diambil ulang; ditambah cadangan 30 detik.
 
 const AMBIL_ULANG_MS = 30_000;
+
+// Keranjang sedang berisi pre-order yang diubah tamu (revisi 7 Des): disimpan per kunjungan di HP ini, supaya
+// setelah halaman dimuat ulang keranjang tetap dikirim sebagai pre-order, bukan pesanan baru yang dobel
+const kunciModePreOrder = (token) => `sumping_mode_pre_order_${token}`;
+const bacaModePreOrder = (token) => {
+  try {
+    return sessionStorage.getItem(kunciModePreOrder(token)) === "1";
+  } catch {
+    return false;
+  }
+};
+const simpanModePreOrder = (token, nyala) => {
+  try {
+    if (nyala) sessionStorage.setItem(kunciModePreOrder(token), "1");
+    else sessionStorage.removeItem(kunciModePreOrder(token));
+  } catch {
+    // Penyimpanan diblokir: mode tetap berlaku sampai halaman ditutup
+  }
+};
 
 function LangkahPesan() {
   return (
@@ -153,6 +174,71 @@ function PanelTagihan({ sesi, tagihan, onMinta, sedangMinta, onBayar, onKirimSur
   );
 }
 
+/**
+ * Pre-order dari waiting list yang belum dikirim ke dapur (revisi tim 7 Des): tamu melihatnya lagi di meja, lalu
+ * mengirim apa adanya, mengubah / menambah lewat keranjang, atau membatalkan. HP yang belum scan QR + PIN hanya melihat.
+ */
+function KartuPreOrderMeja({ preOrder, bisaKirim, modeUbah, sedang, onKirim, onUbah, onBatal, onLihatKeranjang }) {
+  const items = preOrder.items.filter((i) => !i.dibatalkan);
+  const jumlah = items.reduce((s, i) => s + i.jumlah, 0);
+  return (
+    <section className="kartu pre-order-meja" aria-labelledby="judul-pre-order-meja">
+      <div className="pre-order-meja__kepala">
+        <Ikon nama="jam" />
+        <div>
+          <p id="judul-pre-order-meja" className="info-kunjungan__judul">
+            Pre-order kamu saat antre
+          </p>
+          <p className="teks-redup angka">
+            {jumlah} item · {formatRupiah(preOrder.total)} · belum dikirim ke dapur
+          </p>
+        </div>
+      </div>
+      <ul className="pre-order-meja__daftar">
+        {items.map((i) => (
+          <li key={i.id}>
+            <span className="angka">{i.jumlah}×</span>
+            <span>
+              {i.nama_menu}
+              {i.nama_varian && i.nama_varian !== "Reguler" && ` (${i.nama_varian})`}
+              {i.catatan && <small className="teks-redup">{i.catatan}</small>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {preOrder.catatan && <p className="teks-redup">Catatan: {preOrder.catatan}</p>}
+
+      {!bisaKirim ? (
+        <p className="teks-redup">Scan QR di meja lalu masukkan PIN dari pelayan untuk mengirim pre-order ini.</p>
+      ) : modeUbah ? (
+        <div className="pre-order-meja__aksi">
+          <p className="teks-redup">Pre-order ada di keranjang. Ubah atau tambah menu, lalu kirim dari keranjang.</p>
+          <button type="button" className="tombol tombol--utama" onClick={onLihatKeranjang}>
+            Lihat keranjang
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="teks-redup">Mau tambah atau ubah dulu? Kalau sudah pas, langsung kirim ke dapur.</p>
+          <div className="pre-order-meja__aksi">
+            <button type="button" className="tombol tombol--utama" onClick={onKirim} disabled={sedang !== null}>
+              {sedang === "kirim" ? <span className="spinner" aria-hidden="true" /> : <Ikon nama="kirim" />}
+              Kirim ke dapur
+            </button>
+            <button type="button" className="tombol tombol--garis" onClick={onUbah} disabled={sedang !== null}>
+              <Ikon nama="pensil" />
+              Ubah atau tambah
+            </button>
+          </div>
+          <button type="button" className="tautan pre-order-meja__batal" onClick={onBatal} disabled={sedang !== null}>
+            Batalkan pre-order
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function HalamanKunjungan() {
   const { token } = useParams();
   const pajakPersen = usePajakPersen();
@@ -175,6 +261,16 @@ export default function HalamanKunjungan() {
   const [memanggil, setMemanggil] = useState(false);
   const [hapusMenu, setHapusMenu] = useState(null); // { pesanan, item }: menu yang akan dihapus pelanggan
   const [ulasanMenuTerkirim, setUlasanMenuTerkirim] = useState(false);
+  const [modePreOrder, setModePreOrder] = useState(() => bacaModePreOrder(token));
+  // Salinan untuk muatSesi (dipanggil dari soket / pewaktu, jadi membaca nilai terbaru lewat ref)
+  const refModePreOrder = useRef(modePreOrder);
+  const [sedangPreOrder, setSedangPreOrder] = useState(null); // "kirim" | "batal" saat menunggu jawaban server
+  const [konfirmasiBatalPreOrder, setKonfirmasiBatalPreOrder] = useState(false);
+  const aturModePreOrder = (nyala) => {
+    refModePreOrder.current = nyala;
+    setModePreOrder(nyala);
+    simpanModePreOrder(token, nyala);
+  };
   const jedaMuat = useRef(null);
   const saring = useSaringMenu(menu);
 
@@ -195,11 +291,21 @@ export default function HalamanKunjungan() {
       setSesi(data.data);
       setTagihan(tagihanBaru);
       setGalat("");
+      // Tamu sedang mengubah pre-order, tetapi pre-order itu sudah dikirim / dibatalkan (mis. oleh waiters atas
+      // persetujuan tamu, atau dari HP lain di meja): keranjangnya dikosongkan supaya tidak terkirim dua kali
+      if (refModePreOrder.current && !data.data.pre_order) {
+        refModePreOrder.current = false;
+        setModePreOrder(false);
+        simpanModePreOrder(token, false);
+        setKeranjang([]);
+        setBukaKeranjang(false);
+        tampilkan("Pre-order sudah diproses, keranjang dikosongkan", "info");
+      }
     } catch (error) {
       if (error.response?.status === 404) setTidakDitemukan(true);
       else setGalat(getErrorMessage(error));
     }
-  }, [token]);
+  }, [token, tampilkan]);
 
   const muatMenu = useCallback(async () => {
     try {
@@ -229,6 +335,7 @@ export default function HalamanKunjungan() {
       "tagihan:berubah",
       "pelayan:dipanggil",
       "pelayan:ditangani",
+      "pre_order:berubah",
     ]) {
       socket.on(nama, muatSebentarLagi);
     }
@@ -254,6 +361,7 @@ export default function HalamanKunjungan() {
     simpanKeranjang(token, keranjang);
   }, [token, keranjang]);
 
+
   const bisaPesan = Boolean(sesi?.bisa_pesan && qrToken);
   const tampilBilah = bisaPesan && keranjang.length > 0;
 
@@ -271,16 +379,22 @@ export default function HalamanKunjungan() {
   async function kirimPesanan() {
     setKirim((k) => ({ ...k, sedang: true, galat: null }));
     try {
-      await api.post(`/public/tables/${encodeURIComponent(qrToken)}/orders`, {
-        ...isiPesanan(keranjang, catatan),
-        session_token: token,
-      });
+      if (modePreOrder) {
+        // Pre-order yang diubah / ditambah tamu di keranjang: isinya mengganti pre-order lalu dikirim ke dapur
+        await api.post(`/public/sessions/${token}/pre-order/send`, isiPesanan(keranjang, catatan));
+      } else {
+        await api.post(`/public/tables/${encodeURIComponent(qrToken)}/orders`, {
+          ...isiPesanan(keranjang, catatan),
+          session_token: token,
+        });
+      }
       setKeranjang([]);
       setCatatan("");
       setBukaKeranjang(false);
       setKirim({ sedang: false, galat: null, habis: new Set() });
       setTab("pesanan");
-      tampilkan("Pesanan masuk ke dapur");
+      tampilkan(modePreOrder ? "Pre-order masuk ke dapur" : "Pesanan masuk ke dapur");
+      aturModePreOrder(false);
       await muatSesi();
     } catch (error) {
       const jawaban = error.response?.data;
@@ -301,6 +415,82 @@ export default function HalamanKunjungan() {
         void muatMenu();
         void muatSesi();
       }
+    }
+  }
+
+  // ----- Pre-order dari waiting list (revisi tim 7 Des): tamu yang memutuskan, dari HP setelah scan meja + PIN -----
+
+  /** Masukkan isi pre-order ke keranjang supaya tamu bisa mengubah jumlah, menghapus, atau menambah menu */
+  function ubahPreOrder() {
+    const po = sesi?.pre_order;
+    if (!po) return;
+    const semuaMenu = menu?.kategori.flatMap((k) => k.items) ?? [];
+    setKeranjang((lama) =>
+      po.items
+        .filter((i) => !i.dibatalkan)
+        .reduce((baris, i) => {
+          const m = semuaMenu.find((x) => x.varian.some((v) => v.id === i.menu_variant_id));
+          const v = m?.varian.find((x) => x.id === i.menu_variant_id);
+          if (m && v) return tambahKeKeranjang(baris, { menu: m, varian: v, jumlah: i.jumlah, catatan: i.catatan ?? "" });
+          // Menu sudah tidak ada di daftar (mis. dinonaktifkan): tetap tampil, backend menolaknya saat dikirim
+          return [
+            ...baris,
+            {
+              kunci: kunciBaris(i.menu_variant_id, i.catatan ?? ""),
+              menu_item_id: null,
+              menu_variant_id: i.menu_variant_id,
+              nama_menu: i.nama_menu,
+              nama_varian: i.nama_varian,
+              banyak_ukuran: true,
+              harga: i.harga_satuan,
+              jumlah: i.jumlah,
+              catatan: (i.catatan ?? "").trim(),
+            },
+          ];
+        }, lama),
+    );
+    if (po.catatan) setCatatan(po.catatan);
+    aturModePreOrder(true);
+    setKirim({ sedang: false, galat: null, habis: new Set() });
+    setTab("menu");
+    setBukaKeranjang(true);
+  }
+
+  /** Kirim pre-order apa adanya ke dapur */
+  async function kirimPreOrderLangsung() {
+    setSedangPreOrder("kirim");
+    try {
+      await api.post(`/public/sessions/${token}/pre-order/send`, {});
+      tampilkan("Pre-order masuk ke dapur");
+      setTab("pesanan");
+      await muatSesi();
+    } catch (error) {
+      const habis = error.response?.status === 409 && Array.isArray(error.response?.data?.errors);
+      tampilkan(habis ? `${getErrorMessage(error)}. Tekan "Ubah atau tambah" untuk menggantinya` : getErrorMessage(error), "galat");
+      if (error.response?.status === 409) {
+        void muatMenu();
+        void muatSesi();
+      }
+    } finally {
+      setSedangPreOrder(null);
+    }
+  }
+
+  async function batalkanPreOrder() {
+    setSedangPreOrder("batal");
+    try {
+      await api.post(`/public/sessions/${token}/pre-order/cancel`, {});
+      tampilkan("Pre-order dibatalkan");
+      if (modePreOrder) {
+        setKeranjang([]);
+        aturModePreOrder(false);
+      }
+      await muatSesi();
+    } catch (error) {
+      tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      setSedangPreOrder(null);
+      setKonfirmasiBatalPreOrder(false);
     }
   }
 
@@ -499,6 +689,19 @@ export default function HalamanKunjungan() {
         </div>
       )}
 
+      {aktif && sesi.pre_order && (
+        <KartuPreOrderMeja
+          preOrder={sesi.pre_order}
+          bisaKirim={bisaPesan}
+          modeUbah={modePreOrder}
+          sedang={sedangPreOrder}
+          onKirim={() => void kirimPreOrderLangsung()}
+          onUbah={ubahPreOrder}
+          onBatal={() => setKonfirmasiBatalPreOrder(true)}
+          onLihatKeranjang={() => setBukaKeranjang(true)}
+        />
+      )}
+
       <div className="tab-kunjungan" role="tablist" aria-label="Menu, pesanan, dan tagihan">
         <button type="button" role="tab" aria-selected={tab === "menu"} onClick={() => setTab("menu")}>
           Menu
@@ -550,12 +753,6 @@ export default function HalamanKunjungan() {
             </p>
           ) : (
             <>
-              {sesi.pre_order_menunggu && (
-                <div className="kartu info-kunjungan">
-                  <Ikon nama="jam" />
-                  <p>Pre-order kamu dari waiting list sedang menunggu dikirim pelayan ke dapur.</p>
-                </div>
-              )}
               <DaftarPesanan
                 pesanan={sesi.pesanan}
                 onHapusItem={bisaPesan ? (pesanan, item) => setHapusMenu({ pesanan, item }) : undefined}
@@ -630,6 +827,21 @@ export default function HalamanKunjungan() {
           }}
           onKirim={() => void kirimPesanan()}
           onTutup={() => setBukaKeranjang(false)}
+          {...(modePreOrder && {
+            labelKirim: "Kirim pre-order ke dapur",
+            keteranganKirim: "pre-order dan tambahannya dikirim bersama",
+          })}
+        />
+      )}
+
+      {konfirmasiBatalPreOrder && (
+        <DialogKonfirmasi
+          judul="Batalkan pre-order?"
+          pesan="Menu yang kamu pesan saat antre tidak akan dikirim ke dapur. Kamu tetap bisa memesan menu lain dari tab Menu."
+          labelSetuju="Batalkan pre-order"
+          bahaya
+          onSetuju={batalkanPreOrder}
+          onTutup={() => setKonfirmasiBatalPreOrder(false)}
         />
       )}
 

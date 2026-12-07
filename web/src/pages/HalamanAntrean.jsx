@@ -307,12 +307,10 @@ export default function HalamanAntrean() {
           onTutup={() => setDialog(null)}
           onSelesai={(namaMeja, preOrder) => {
             const nomor = dialog.antrean.nomor;
-            if (preOrder?.galat) {
-              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order belum terkirim: ${preOrder.galat}`, "galat");
-            } else if (preOrder?.menunggu) {
-              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order menunggu dikirim waiters`, "info");
+            if (preOrder?.menunggu) {
+              tampilkan(`${nomor} didudukkan di ${namaMeja}. Pre-order dikirim tamu dari HP setelah scan meja`, "info");
             } else {
-              tampilkan(`${nomor} didudukkan di ${namaMeja}${preOrder?.terkirim ? ", pre-order masuk dapur" : ""}`);
+              tampilkan(`${nomor} didudukkan di ${namaMeja}`);
             }
             setDialog(null);
             void muat();
