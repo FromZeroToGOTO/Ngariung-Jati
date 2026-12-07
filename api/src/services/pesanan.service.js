@@ -26,7 +26,7 @@ import { kabarkanStok, kembalikanStokBatal, kunciUkuranMenu, kurangiStokPesanan 
 import { bacaMejaKunjungan, bacaNomorMejaKunjungan } from './kunjungan.service.js';
 import { bacaPanggilanTerbuka } from './panggilan-terbuka.js';
 import { bacaMenuBisaDiulas } from './ulasan-menu-dasar.js';
-import { adaPreOrderMenunggu } from './pre-order-antrean.js';
+import { bacaPreOrderMenunggu } from './pre-order-antrean.js';
 import { bacaPengaturan } from './settings.service.js';
 
 export const PESAN_MEJA_BELUM_DIBUKA = 'Meja belum dibuka. Silakan hubungi pelayan.';
@@ -314,13 +314,14 @@ export const lihatKunjunganPublik = async (token) => {
   const kunjungan = await db('dining_sessions').where({ token }).first();
   if (!kunjungan) throw HttpError.notFound('Kunjungan tidak ditemukan');
 
-  const [mejaPeta, pesanan, tagihan, survei, preOrderMenunggu] = await Promise.all([
+  const [mejaPeta, pesanan, tagihan, survei, preOrder] = await Promise.all([
     bacaNomorMejaKunjungan([kunjungan.id]),
     db('orders').where({ dining_session_id: kunjungan.id }).whereNot('status', 'pre_order').orderBy('id'),
     bacaTagihanKunjungan(db, kunjungan.id),
     db('surveys').where({ dining_session_id: kunjungan.id }).first('id'),
-    adaPreOrderMenunggu(kunjungan.queue_entry_id),
+    bacaPreOrderMenunggu(kunjungan.queue_entry_id),
   ]);
+  const preOrderMenunggu = Boolean(preOrder);
   const isi = pesanan.length
     ? await db('order_items')
         .whereIn(
@@ -379,6 +380,9 @@ export const lihatKunjunganPublik = async (token) => {
     // Pre-order dari waiting list yang belum dikirim ke dapur juga harus selesai dulu sebelum tagihan dibuat
     bisa_minta_tagihan: aktif && !tagihanBerlaku && totalSementara > 0 && semuaSelesai && !preOrderMenunggu,
     pre_order_menunggu: preOrderMenunggu,
+    // Revisi 7 Des: isi pre-order yang belum dikirim + permintaan waiters, supaya tamu bisa mengirim / mengubah /
+    // membatalkan sendiri dari HP (null kalau tidak ada)
+    pre_order: aktif ? preOrder : null,
     bisa_survei:
       tagihan?.status === 'lunas' && !survei && Date.now() - new Date(tagihan.waktu_lunas).getTime() <= BATAS_SURVEI_MS,
     // Supaya HP bisa menampilkan "terima kasih" (bukan formulir) saat halaman dibuka lagi
@@ -588,6 +592,10 @@ export const batalkanItemPesanan = async (idPesanan, idItem, alasan, user, { kem
     const item = await trx('order_items').where({ id: idItem, order_id: idPesanan }).forUpdate().first();
     if (!item) throw HttpError.notFound('Menu tidak ditemukan di pesanan ini');
     if (item.dibatalkan) throw HttpError.conflict('Menu ini sudah dibatalkan');
+    // Revisi tim 7 Des: isi pre-order yang belum dikirim hanya diubah tamu sendiri (lewat HP saat mengirimnya)
+    if (pesanan.status === 'pre_order' && user.peran !== 'pelanggan') {
+      throw HttpError.conflict('Isi pre-order hanya bisa diubah tamu dari HP-nya');
+    }
     const tagihanDibukaUlang = await periksaBolehBatal(trx, pesanan, user);
 
     const sekarang = trx.fn.now();
@@ -681,6 +689,7 @@ export const batalkanItemOlehPelanggan = async (token, idPesanan, idItem, alasan
 export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan, tanggal, sumber, page, limit }) => {
   const dasar = db('orders as o')
     .leftJoin('users as u', 'u.id', 'o.dicatat_oleh')
+    .leftJoin('users as up', 'up.id', 'o.permintaan_oleh')
     .modify((q) => {
       if (status) q.where('o.status', status);
       if (idKunjungan) q.where('o.dining_session_id', idKunjungan);
@@ -696,7 +705,7 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
     })
     .limit(limit)
     .offset((page - 1) * limit)
-    .select('o.*', 'u.nama as nama_pencatat');
+    .select('o.*', 'u.nama as nama_pencatat', 'up.nama as nama_peminta');
 
   const idAntrean = [...new Set(pesanan.map((p) => p.queue_entry_id).filter(Boolean))];
   const [isi, antrean, kunjunganAntrean] = await Promise.all([
@@ -749,6 +758,13 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
         waktu_siap: p.waktu_siap,
         waktu_disajikan: p.waktu_disajikan,
         ...(p.status === 'dibatalkan' && { alasan_batal: p.alasan_batal, dibatalkan_peran: p.dibatalkan_peran }),
+        // Pre-order (revisi 7 Des): permintaan waiters yang menunggu jawaban tamu, dan cara tamu menyetujui
+        ...(p.sumber === 'pre_order' && {
+          permintaan: p.permintaan
+            ? { aksi: p.permintaan, alasan: p.permintaan_alasan, nama_staf: p.nama_peminta ?? null, waktu: p.permintaan_waktu }
+            : null,
+          persetujuan: p.persetujuan,
+        }),
         items,
         total: p.status === 'dibatalkan' ? 0 : items.filter((i) => !i.dibatalkan).reduce((s, i) => s + i.subtotal, 0),
       };

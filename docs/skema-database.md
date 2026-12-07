@@ -368,6 +368,9 @@ Satu baris = satu kali kirim pesanan ke dapur. Satu kunjungan bisa punya beberap
 | `alasan_batal` | TEXT | — | 3–200 karakter. Wajib saat `dibatalkan`, **termasuk pembatalan otomatis oleh sistem** (contoh "Semua menu dibatalkan", "Antrean dilewati", "Diganti pelanggan") |
 | `dibatalkan_oleh` | BIGINT → `users.id` | — | Kosong kalau dibatalkan sistem |
 | `dibatalkan_peran` | TEXT | — | Migration 012 (1 Des): peran saat membatalkan, `pelanggan` / `penerima_tamu` / `waiters` / `dapur` / `kasir` / `manager` / `sistem`. Hanya boleh terisi kalau `status = 'dibatalkan'`. Dipakai untuk tanda "dihapus oleh …" di tagihan |
+| `dikirim_oleh`, `dikirim_peran` | BIGINT FK → `users.id`, TEXT | — | Migration 016 (7 Des): siapa yang mengirim pre-order ke dapur. Tamu dari HP: `dikirim_oleh` kosong, peran `pelanggan` |
+| `persetujuan` | TEXT | — | Migration 016: cara tamu menyetujui kirim / batal pre-order: `tamu_sendiri` / `hp_tamu` / `konfirmasi_staf` |
+| `permintaan`, `permintaan_alasan`, `permintaan_oleh`, `permintaan_waktu` | TEXT, VARCHAR(200), BIGINT FK, TIMESTAMPTZ | — | Migration 016: permintaan waiters (`kirim` / `batal`) yang menunggu jawaban tamu di HP. Hanya selama `status = 'pre_order'`; `batal` wajib beralasan |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 \* `CHECK`: minimal salah satu dari `dining_session_id` atau `queue_entry_id` terisi. Semua aturan di tabel ini dijaga `CHECK`.

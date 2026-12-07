@@ -8,7 +8,12 @@
  *   GET   /api/v1/orders                               waiters, dapur, kasir, manager (dibagi per halaman)
  *   GET   /api/v1/orders/cancelled-items               waiters, manager ("Perlu disampaikan")
  *   PATCH /api/v1/orders/:id/items/:itemId/informed    waiters, manager (sudah memberi tahu meja)
- *   POST  /api/v1/orders/:id/confirm                   penerima tamu, waiters, manager: pre-order ke dapur setelah duduk
+ *   POST  /api/v1/orders/:id/confirm                   penerima tamu, waiters, manager: pre-order ke dapur atas
+ *                                                      permintaan tamu tanpa HP, wajib { tamu_setuju: true }
+ *   POST  /api/v1/orders/:id/request-approval          penerima tamu, waiters, manager: minta tamu menyetujui kirim /
+ *                                                      batal pre-order di HP-nya (revisi 7 Des)
+ * Pre-order (revisi 7 Des): keputusan di tangan tamu. Staf tidak bisa mengubah isinya (hapus per menu ditolak) dan
+ * membatalkannya hanya dengan { tamu_setuju: true } atau lewat persetujuan di HP tamu.
  */
 import { Router } from 'express';
 import Joi from 'joi';
@@ -24,7 +29,9 @@ import {
   tandaiDisampaikan,
   ubahStatusPesanan,
 } from '../services/pesanan.service.js';
-import { konfirmasiPreOrder } from '../services/pre-order.service.js';
+import { db } from '../db/knex.js';
+import { HttpError } from '../utils/http-error.js';
+import { batalkanPreOrder, konfirmasiPreOrder, mintaPersetujuanPreOrder } from '../services/pre-order.service.js';
 import { skemaTanggal } from '../utils/tanggal.js';
 import { skemaIsiPesanan } from './pemesanan-publik.routes.js';
 
@@ -43,7 +50,28 @@ const skemaAlasan = Joi.object({
     }),
   // Stok porsi kembali (bawaan). false kalau makanannya tidak bisa diberikan ke tamu lain (mis. sudah tersentuh)
   kembalikan_stok: Joi.boolean().default(true),
+  // Pre-order (revisi 7 Des): staf membatalkan hanya kalau tamu sudah setuju
+  tamu_setuju: Joi.boolean().default(false),
 });
+
+/** Staf menyatakan tamu sudah melihat dan menyetujui (pre-order tanpa HP tamu, revisi 7 Des) */
+const skemaTamuSetuju = Joi.object({
+  tamu_setuju: Joi.boolean()
+    .valid(true)
+    .required()
+    .messages({ 'any.only': 'Pastikan tamu sudah setuju', 'any.required': 'Pastikan tamu sudah setuju' }),
+});
+
+const skemaPermintaan = Joi.object({
+  aksi: Joi.string().valid('kirim', 'batal').required(),
+  alasan: Joi.when('aksi', {
+    is: 'batal',
+    then: Joi.string().trim().min(3).max(200).required(),
+    otherwise: Joi.forbidden(),
+  }),
+});
+
+const PESAN_BUTUH_PERSETUJUAN = 'Pembatalan pre-order butuh persetujuan tamu';
 
 export const dapurRoutes = Router();
 
@@ -123,7 +151,15 @@ pesananRoutes.patch(
   aksesStaf('waiters', 'dapur', 'kasir'),
   validate({ params: Joi.object({ id }), body: skemaAlasan }),
   async (req, res) => {
-    const { alasan_batal: alasan, kembalikan_stok: kembalikanStok } = req.body;
+    const { alasan_batal: alasan, kembalikan_stok: kembalikanStok, tamu_setuju: tamuSetuju } = req.body;
+    // Pre-order yang belum dikirim: keputusan tamu. Staf hanya membatalkan kalau tamu sudah setuju (tercatat)
+    const lama = await db('orders').where({ id: req.params.id }).first('status');
+    if (lama?.status === 'pre_order') {
+      if (!tamuSetuju) throw HttpError.conflict(PESAN_BUTUH_PERSETUJUAN);
+      const hasil = await batalkanPreOrder({ id: req.params.id, pelaku: req.user, persetujuan: 'konfirmasi_staf', alasan });
+      res.status(200).json({ status: 'success', data: hasil });
+      return;
+    }
     res.status(200).json({ status: 'success', data: await batalkanPesanan(req.params.id, alasan, req.user, { kembalikanStok }) });
   },
 );
@@ -131,9 +167,18 @@ pesananRoutes.patch(
 pesananRoutes.post(
   '/:id/confirm',
   aksesStaf('penerima_tamu', 'waiters'),
-  validate({ params: Joi.object({ id }) }),
+  validate({ params: Joi.object({ id }), body: skemaTamuSetuju }),
   async (req, res) => {
     res.status(200).json({ status: 'success', data: await konfirmasiPreOrder(req.params.id, req.user) });
+  },
+);
+
+pesananRoutes.post(
+  '/:id/request-approval',
+  aksesStaf('penerima_tamu', 'waiters'),
+  validate({ params: Joi.object({ id }), body: skemaPermintaan }),
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await mintaPersetujuanPreOrder(req.params.id, req.body, req.user) });
   },
 );
 

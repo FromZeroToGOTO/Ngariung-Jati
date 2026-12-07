@@ -8,6 +8,10 @@
  *   PATCH /api/v1/public/sessions/:token/orders/:id/items/:itemId/cancel  pelanggan menghapus menu yang belum dimasak
  *        (10 kali / 10 menit per kunjungan)
  *   POST /api/v1/public/sessions/:token/menu-reviews ulasan menu yang dipesan, setelah lunas (10 kali / 10 menit)
+ *   POST /api/v1/public/sessions/:token/pre-order/send     tamu mengirim pre-order-nya ke dapur, boleh dengan isi baru
+ *   POST /api/v1/public/sessions/:token/pre-order/cancel   tamu membatalkan pre-order-nya
+ *   POST /api/v1/public/sessions/:token/pre-order/respond  tamu menjawab permintaan waiters { setuju }
+ *        (ketiganya revisi 7 Des, bersama 10 kali / 10 menit per kunjungan)
  *   POST /api/v1/public/recommendations           saran menu untuk keranjang (20 kali / menit per perangkat)
  */
 import { Router } from 'express';
@@ -27,6 +31,7 @@ import { rekomendasiMenu } from '../services/rekomendasi.service.js';
 import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
 import { panggilPelayan } from '../services/panggil-pelayan.service.js';
+import { batalkanPreOrderTamu, jawabPermintaanPreOrder, kirimPreOrderTamu } from '../services/pre-order.service.js';
 import { kirimUlasanMenu } from '../services/ulasan-menu.service.js';
 import { skemaSurvei } from './survei.routes.js';
 import { skemaBagiTagihan } from './tagihan.routes.js';
@@ -245,6 +250,45 @@ kunjunganPublikRoutes.post('/:token/call-waiter', validate({ params: skemaToken 
   const { panggil_pelayan: waktu, baru } = await panggilPelayan(req.params.token);
   res.status(baru ? 201 : 200).json({ status: 'success', data: { panggil_pelayan: waktu } });
 });
+
+// ----- Pre-order di meja (revisi 7 Des): keputusan di tangan tamu -----
+
+// Kirim, batal, dan jawab permintaan berbagi jatah per kunjungan, supaya HP yang terus menekan tidak membanjiri dapur
+const batasPreOrderMeja = hanyaTokenSah(
+  batasPermintaan({
+    nama: 'pre_order_meja',
+    maks: 10,
+    jendelaMs: SEPULUH_MENIT,
+    pesan: 'Terlalu sering, tunggu sebentar',
+    kunci: (req) => req.params.token,
+  }),
+  'token',
+);
+// Kirim: tanpa isi = pre-order apa adanya; dengan isi = diganti dulu (tamu mengubah di keranjang meja)
+const skemaKirimPreOrder = skemaIsiPesanan.fork(['items'], (s) => s.optional());
+const skemaJawabPreOrder = Joi.object({ setuju: Joi.boolean().required() });
+
+kunjunganPublikRoutes.post(
+  '/:token/pre-order/send',
+  validate({ params: skemaToken, body: skemaKirimPreOrder }),
+  batasPreOrderMeja,
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await kirimPreOrderTamu(req.params.token, req.body) });
+  },
+);
+
+kunjunganPublikRoutes.post('/:token/pre-order/cancel', validate({ params: skemaToken }), batasPreOrderMeja, async (req, res) => {
+  res.status(200).json({ status: 'success', data: await batalkanPreOrderTamu(req.params.token) });
+});
+
+kunjunganPublikRoutes.post(
+  '/:token/pre-order/respond',
+  validate({ params: skemaToken, body: skemaJawabPreOrder }),
+  batasPreOrderMeja,
+  async (req, res) => {
+    res.status(200).json({ status: 'success', data: await jawabPermintaanPreOrder(req.params.token, req.body) });
+  },
+);
 
 // Pelanggan menghapus satu menu sendiri, hanya selama belum dimasak (1 Des). Sudah dimasak -> 409, panggil pelayan
 kunjunganPublikRoutes.patch(

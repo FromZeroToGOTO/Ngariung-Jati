@@ -141,6 +141,7 @@ Pesan umum untuk semua endpoint staf:
 | `POST /public/queue/:token/pre-order` | 10 kali dalam 10 menit per antrean |
 | `POST /public/assistant/chat` | 10 pesan per menit per perangkat |
 | `POST /public/sessions/:token/call-waiter` | 5 kali dalam 10 menit per kunjungan (semua HP di meja itu berbagi jatah) |
+| `POST /public/sessions/:token/pre-order/send`, `/cancel`, `/respond` | 10 kali dalam 10 menit per kunjungan (bersama) |
 | `PATCH /public/sessions/:token/orders/:id/items/:itemId/cancel` | 10 kali dalam 10 menit per kunjungan |
 | `POST /public/sessions/:token/menu-reviews` | 10 kali dalam 10 menit per kunjungan |
 
@@ -202,6 +203,9 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | F | `POST /public/tables/:qr_token/orders` | 🌐 (`session_token`) | W | 2 |
 | F | `GET /public/sessions/:token` | 🌐 | W | 2 |
 | F | `POST /public/sessions/:token/call-waiter` | 🌐 | T | 4 |
+| G | `POST /public/sessions/:token/pre-order/send` | 🌐 | T | 4 |
+| G | `POST /public/sessions/:token/pre-order/cancel` | 🌐 | T | 4 |
+| G | `POST /public/sessions/:token/pre-order/respond` | 🌐 | T | 4 |
 | F | `PATCH /public/sessions/:token/orders/:id/items/:itemId/cancel` | 🌐 | T | 4 |
 | F | `POST /public/recommendations` | 🌐 | W | 2 |
 | G | `POST /orders` | W M | W | 2 |
@@ -215,6 +219,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | G | `POST /public/queue/:token/pre-order` | 🌐 | T | 3 |
 | G | `DELETE /public/queue/:token/pre-order` | 🌐 | T | 3 |
 | G | `POST /orders/:id/confirm` | P W M | T | 3 |
+| G | `POST /orders/:id/request-approval` | P W M | T | 4 |
 | H | `POST /public/sessions/:token/bill` | 🌐 | W | 2 |
 | H | `GET /public/sessions/:token/bill` | 🌐 | W | 2 |
 | H | `POST /public/sessions/:token/payments/:id/confirm` | 🌐 | W | 2 |
@@ -384,7 +389,8 @@ ditampilkan ke staf (jawaban ini, `GET /sessions/active`, `kunjungan:baru`).
 }
 ```
 `pre_order` terisi kalau tamu dari waiting list ini punya pre-order yang belum dikirim ke dapur (selain itu
-`null`); penerima tamu bisa langsung mengirimnya lewat `POST /orders/:id/confirm`.
+`null`). Revisi 7 Des: pre-order **tidak dikirim otomatis** saat mendudukkan; tamu yang mengirim dari HP setelah scan
+meja + PIN (lihat "Pre-order di meja" di kelompok G).
 
 | Kode | Kapan | `message` |
 |---|---|---|
@@ -1258,13 +1264,35 @@ Tidak jadi pre-order. **200** `{ "id": 58, "status": "dibatalkan" }` (alasan `Di
 `antrean:berubah` aksi `pre_order_batal` ke penerima tamu.
 **404** `Belum ada pre-order`. **409** kalau sudah dikirim ke dapur (minta pelayan membatalkan).
 
-### `POST /orders/:id/confirm` (minggu 3)
+### Pre-order di meja: keputusan di tangan tamu (revisi 7 Des)
 
-Kirim pre-order ke dapur setelah pelanggan duduk (penerima tamu saat mendudukkan, atau waiters). Pesanan
-dihubungkan ke kunjungan dari antreannya, jadi `diterima`, `waktu_masuk_dapur` = sekarang, lalu dikabarkan
-`pesanan:baru` (dapur, waiters) dan `pesanan:status` (HP tamu). **200**, bentuk sama dengan `POST /orders`.
-Ketersediaan dicek ulang; menu yang habis bisa dibatalkan per menu dulu (`PATCH /orders/:id/items/:itemId/cancel`),
-lalu kirim lagi.
+Setelah duduk dan scan meja + PIN, `GET /public/sessions/:token` membawa `pre_order` (isi pre-order yang belum
+dikirim, atau `null`) beserta `pre_order.permintaan` (permintaan waiters yang menunggu jawaban tamu, atau `null`):
+`{ aksi: "kirim" | "batal", alasan, nama_staf, waktu }`. Selama pre-order belum dikirim, tagihan tidak bisa diminta.
+
+| Endpoint | Siapa | Isi | Yang terjadi |
+|---|---|---|---|
+| `POST /public/sessions/:token/pre-order/send` | Tamu | Kosong, atau `{ items, catatan? }` (aturan sama dengan pesanan QR) | Isi diganti dulu kalau dikirim (tamu mengubah di keranjang), lalu masuk dapur. Tercatat `persetujuan: tamu_sendiri`, `dikirim_peran: pelanggan` |
+| `POST /public/sessions/:token/pre-order/cancel` | Tamu | — | `dibatalkan` ("Dibatalkan tamu dari meja"), `persetujuan: tamu_sendiri` |
+| `POST /orders/:id/request-approval` | P W M | `{ aksi: "kirim" }` atau `{ aksi: "batal", alasan }` (3–200) | Permintaan disimpan; HP tamu dikabari `pre_order:berubah` aksi `diminta`. Belum ada yang dikirim / dibatalkan |
+| `POST /public/sessions/:token/pre-order/respond` | Tamu | `{ setuju: true | false }` | Setuju: permintaan dijalankan atas nama waiters yang meminta, `persetujuan: hp_tamu`. Tidak: permintaan dihapus, waiters dikabari aksi `ditolak` |
+| `POST /orders/:id/confirm` | P W M | `{ tamu_setuju: true }` (wajib) | Tamu tanpa HP: staf menyatakan tamu sudah setuju, lalu mengirim. `persetujuan: konfirmasi_staf` |
+| `PATCH /orders/:id/cancel` (pre-order) | W D K M | `{ alasan_batal, tamu_setuju: true }` | Tanpa `tamu_setuju` → **409** `Pembatalan pre-order butuh persetujuan tamu` |
+
+Staf **tidak bisa mengubah isi** pre-order: `PATCH /orders/:id/items/:itemId/cancel` pada pre-order → **409**
+`Isi pre-order hanya bisa diubah tamu dari HP-nya`. Setiap kirim / batal mencatat `dikirim_oleh` / `dibatalkan_oleh`,
+perannya, dan `persetujuan` (migration 016). `GET /orders` membawa `permintaan` dan `persetujuan` untuk pre-order.
+
+**404** `Tidak ada pre-order yang menunggu dikirim` (endpoint tamu). **409** `Tidak ada permintaan dari pelayan`
+(`respond` tanpa permintaan), `Pelanggan belum duduk` (`request-approval` sebelum didudukkan).
+
+### `POST /orders/:id/confirm` (minggu 3, revisi 7 Des)
+
+Kirim pre-order ke dapur **atas permintaan tamu tanpa HP**, body wajib `{ "tamu_setuju": true }` (tanpa itu **400**
+`Pastikan tamu sudah setuju`). Pesanan dihubungkan ke kunjungan dari antreannya, jadi `diterima`, `waktu_masuk_dapur` =
+sekarang, lalu dikabarkan `pesanan:baru` (dapur, waiters), `pesanan:status` (HP tamu), dan `pre_order:berubah`.
+**200**, bentuk sama dengan `POST /orders`. Ketersediaan dicek ulang; kalau ada menu habis, tamu mengubah isinya dari
+HP (`pre-order/send` dengan `items` baru).
 
 | Kode | Kapan | `message` |
 |---|---|---|
@@ -2011,6 +2039,7 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah. Ke room kunjungan **juga** saat pesanan baru masuk dapur (QR, waiters, pre-order dikirim), supaya semua HP di meja itu memuat ulang daftar pesanan | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
+| `pre_order:berubah` | reception (penerima tamu, waiters, manager), kunjungan | Pre-order di meja dikirim, dibatalkan, diminta waiters, atau permintaan ditolak tamu (revisi 7 Des) | `{ id, aksi: "dikirim" | "dibatalkan" | "diminta" | "ditolak", persetujuan?, permintaan? }`; halaman mengambil ulang datanya |
 | `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }`. `total_baru` = total **pesanan itu** (bukan total sementara kunjungan) |
 | `tagihan:diminta` | cashier, waiters | Tagihan dibuat, atau diminta lagi setelah dibuka ulang (atur ulang pembagian hanya mengirim `tagihan:berubah`) | `{ nomor, meja, total, metode_split }` |
 | `tagihan:berubah` | cashier, kunjungan | Dibayar, lunas, diatur ulang, dibuka ulang karena pesanan tambahan (`bagian: []`) | `{ nomor, meja, status, terbayar, sisa, bagian: [{ id, status }] }` |

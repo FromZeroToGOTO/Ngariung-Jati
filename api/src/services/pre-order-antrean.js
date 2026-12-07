@@ -66,6 +66,32 @@ export const ringkasPreOrderMenunggu = async (idAntrean, koneksi = db) => {
   return peta;
 };
 
+/**
+ * Pre-order antrean ini yang BELUM dikirim ke dapur, lengkap dengan isinya dan permintaan waiters yang menunggu
+ * jawaban tamu (revisi 7 Des, migration 016), atau null. Untuk halaman meja tamu (GET /public/sessions/:token):
+ * tamu melihat lagi pre-order-nya lalu mengirim, mengubah, atau membatalkan sendiri.
+ */
+export const bacaPreOrderMenunggu = async (idAntrean, koneksi = db) => {
+  if (!idAntrean) return null;
+  const pesanan = await koneksi('orders as o')
+    .leftJoin('users as u', 'u.id', 'o.permintaan_oleh')
+    .where({ 'o.queue_entry_id': idAntrean, 'o.sumber': 'pre_order', 'o.status': 'pre_order' })
+    .first('o.*', 'u.nama as nama_peminta');
+  if (!pesanan) return null;
+  const isi = await koneksi('order_items').where({ order_id: pesanan.id }).orderBy('id');
+  return {
+    ...bentukPreOrder(pesanan, isi),
+    permintaan: pesanan.permintaan
+      ? {
+          aksi: pesanan.permintaan,
+          alasan: pesanan.permintaan_alasan,
+          nama_staf: pesanan.nama_peminta ?? null,
+          waktu: pesanan.permintaan_waktu,
+        }
+      : null,
+  };
+};
+
 /** Antrean ini masih punya pre-order yang belum dikirim ke dapur? */
 export const adaPreOrderMenunggu = async (idAntrean, koneksi = db) => {
   if (!idAntrean) return false;

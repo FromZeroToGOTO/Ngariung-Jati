@@ -157,7 +157,12 @@ const antre = async (jumlahOrang = 2) => {
 const preOrder = (token, body) => request(app).post(`/api/v1/public/queue/${token}/pre-order`).send(body);
 const hapusPreOrder = (token) => request(app).delete(`/api/v1/public/queue/${token}/pre-order`);
 const lihatAntrean = async (token) => (await request(app).get(`/api/v1/public/queue/${token}`)).body.data;
-const konfirmasi = (peran, id) => sebagai(peran).post(`/orders/${id}/confirm`);
+// Staf mengirim pre-order atas permintaan tamu tanpa HP: wajib menyatakan tamu sudah setuju (revisi 7 Des)
+const konfirmasi = (peran, id, body = { tamu_setuju: true }) => sebagai(peran).post(`/orders/${id}/confirm`, body);
+/** Aksi pre-order dari HP tamu (token kunjungan dari PIN) */
+const diMeja = (token, aksi, body = {}) => request(app).post(`/api/v1/public/sessions/${token}/pre-order/${aksi}`).send(body);
+const halamanMeja = async (token) => (await request(app).get(`/api/v1/public/sessions/${token}`)).body.data;
+const idAkun = async (peran) => (await db('users').where({ username: `po_${peran}` }).first('id')).id;
 
 const ISI_STANDAR = {
   items: [
@@ -455,10 +460,10 @@ test('kirim ke dapur: diterima, ikut kunjungan, tampil di dapur dan HP tamu, kab
   assert.equal(lagi.body.message, 'Pre-order sudah dikirim ke dapur');
 });
 
-test('kirim ke dapur: menu yang habis ditolak dengan id menunya; setelah dibatalkan, sisanya terkirim', async () => {
+test('kirim ke dapur: menu yang habis ditolak dengan id menunya; tamu mengganti isinya lalu terkirim', async () => {
   const a = await antre();
   const { id, items } = (await preOrder(a.token, isiStandar())).body.data;
-  await dudukkan(a, 'POU2');
+  const kunjungan = await dudukkan(a, 'POU2');
   await db('menu_variants').where({ id: menu.nasi.varian.Reguler }).update({ tersedia: false });
 
   const habis = await konfirmasi('waiters', id);
@@ -467,12 +472,14 @@ test('kirim ke dapur: menu yang habis ditolak dengan id menunya; setelah dibatal
   assert.deepEqual(habis.body.errors, [{ field: 'items[1]', message: 'Uji PO Nasi sedang habis', order_item_id: items[1].id }]);
   assert.equal((await db('orders').where({ id }).first()).status, 'pre_order', 'tetap menunggu');
 
+  // Revisi 7 Des: staf tidak boleh mengubah isi pre-order; tamu yang mengubahnya dari HP
   const batal = await waiters.patch(`/orders/${id}/items/${items[1].id}/cancel`, { alasan_batal: 'Habis' });
-  assert.equal(batal.status, 200);
+  assert.equal(batal.status, 409);
+  assert.equal(batal.body.message, 'Isi pre-order hanya bisa diubah tamu dari HP-nya');
 
-  const res = await konfirmasi('waiters', id);
-  assert.equal(res.status, 200);
-  assert.equal(res.body.data.total, 30000, 'nasi yang dibatalkan tidak dihitung');
+  const res = await diMeja(kunjungan.token, 'send', { items: [{ menu_variant_id: menu.ayam.varian.Sedang, jumlah: 1 }] });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.total, 30000, 'tanpa nasi yang habis');
 });
 
 test('kunjungan selesai sebelum pre-order dikirim -> pre-order batal', async () => {
@@ -504,6 +511,174 @@ test('akses kirim ke dapur: tanpa login 401, dapur dan kasir 403; bukan pre-orde
   const res = await konfirmasi('waiters', biasa.body.data.id);
   assert.equal(res.status, 409);
   assert.equal(res.body.message, 'Pesanan ini bukan pre-order');
+});
+
+// ===== Revisi 7 Des: keputusan pre-order di tangan tamu =====
+
+test('di meja: tamu melihat pre-order-nya, lalu mengirim sendiri (tercatat tamu_sendiri); tidak bisa dua kali', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  const kunjungan = await dudukkan(a);
+
+  const sebelum = await halamanMeja(kunjungan.token);
+  assert.equal(sebelum.pre_order.id, id);
+  assert.equal(sebelum.pre_order.total, 44000);
+  assert.equal(sebelum.pre_order.items.length, 2);
+  assert.equal(sebelum.pre_order.permintaan, null);
+  assert.equal(sebelum.bisa_minta_tagihan, false, 'tagihan ditahan selama pre-order belum dikirim');
+
+  const res = await diMeja(kunjungan.token, 'send');
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.status, 'diterima');
+  const baris = await db('orders').where({ id }).first();
+  assert.equal(baris.dikirim_peran, 'pelanggan');
+  assert.equal(baris.dikirim_oleh, null);
+  assert.equal(baris.persetujuan, 'tamu_sendiri');
+  assert.equal(baris.dining_session_id, kunjungan.id);
+
+  const sesudah = await halamanMeja(kunjungan.token);
+  assert.equal(sesudah.pre_order, null);
+  assert.equal(sesudah.pre_order_menunggu, false);
+  assert.equal((await diMeja(kunjungan.token, 'send')).status, 404);
+});
+
+test('di meja: tamu mengubah isi sebelum mengirim (tambah, ganti jumlah, catatan baru); menu habis -> 409', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  const kunjungan = await dudukkan(a);
+
+  const habisDulu = await db('menu_variants').where({ id: menu.nasi.varian.Reguler }).update({ tersedia: false });
+  assert.equal(habisDulu, 1);
+  const tolak = await diMeja(kunjungan.token, 'send', { items: [{ menu_variant_id: menu.nasi.varian.Reguler, jumlah: 1 }] });
+  assert.equal(tolak.status, 409);
+  assert.equal((await db('orders').where({ id }).first()).status, 'pre_order', 'gagal = tidak ada yang berubah');
+  await db('menu_variants').where({ id: menu.nasi.varian.Reguler }).update({ tersedia: true });
+
+  const res = await diMeja(kunjungan.token, 'send', {
+    items: [
+      { menu_variant_id: menu.ayam.varian.Sedang, jumlah: 2 },
+      { menu_variant_id: menu.nasi.varian.Reguler, jumlah: 3, catatan: 'nasinya hangat' },
+    ],
+    catatan: 'Tambah nasi',
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.total, 2 * 30000 + 3 * 7000);
+  const isi = await db('order_items').where({ order_id: id }).orderBy('id');
+  assert.deepEqual(isi.map((i) => i.jumlah), [2, 3]);
+  assert.equal((await db('orders').where({ id }).first()).catatan, 'Tambah nasi');
+});
+
+test('di meja: tamu membatalkan pre-order sendiri; tagihan tidak tertahan lagi', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  const kunjungan = await dudukkan(a);
+
+  const res = await diMeja(kunjungan.token, 'cancel');
+  assert.equal(res.status, 200);
+  const baris = await db('orders').where({ id }).first();
+  assert.equal(baris.status, 'dibatalkan');
+  assert.equal(baris.dibatalkan_peran, 'pelanggan');
+  assert.equal(baris.persetujuan, 'tamu_sendiri');
+  assert.equal((await halamanMeja(kunjungan.token)).pre_order_menunggu, false);
+  assert.equal((await diMeja(kunjungan.token, 'cancel')).status, 404);
+});
+
+test('staf tanpa HP tamu: kirim dan batal wajib tamu_setuju (tercatat konfirmasi_staf + nama waiters)', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  await dudukkan(a);
+
+  const tanpa = await konfirmasi('waiters', id, {});
+  assert.equal(tanpa.status, 400);
+  assert.equal(tanpa.body.errors[0].message, 'Pastikan tamu sudah setuju');
+  assert.equal((await konfirmasi('waiters', id, { tamu_setuju: false })).status, 400);
+
+  assert.equal((await konfirmasi('waiters', id)).status, 200);
+  const baris = await db('orders').where({ id }).first();
+  assert.equal(baris.dikirim_peran, 'waiters');
+  assert.equal(baris.dikirim_oleh, await idAkun('waiters'));
+  assert.equal(baris.persetujuan, 'konfirmasi_staf');
+
+  // Batal pre-order lain: tanpa persetujuan tamu ditolak
+  const b = await antre();
+  const po2 = (await preOrder(b.token, isiStandar())).body.data;
+  await dudukkan(b, 'POU2');
+  const tolak = await waiters.patch(`/orders/${po2.id}/cancel`, { alasan_batal: 'Tamu tidak jadi' });
+  assert.equal(tolak.status, 409);
+  assert.equal(tolak.body.message, 'Pembatalan pre-order butuh persetujuan tamu');
+  const batal = await waiters.patch(`/orders/${po2.id}/cancel`, { alasan_batal: 'Tamu tidak jadi', tamu_setuju: true });
+  assert.equal(batal.status, 200);
+  const b2 = await db('orders').where({ id: po2.id }).first();
+  assert.equal(b2.status, 'dibatalkan');
+  assert.equal(b2.persetujuan, 'konfirmasi_staf');
+  assert.equal(b2.dibatalkan_oleh, await idAkun('waiters'));
+});
+
+test('lewat HP tamu: waiters minta kirim -> HP tamu dikabari -> Setuju -> terkirim atas nama waiters (hp_tamu)', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  const kunjungan = await dudukkan(a);
+
+  const hp = await sambungPelanggan();
+  assert.deepEqual(await join(hp, { tipe: 'kunjungan', token: kunjungan.token }), { ok: true });
+  const kabar = tungguEvent(hp, 'pre_order:berubah', (isi) => isi.id === id && isi.aksi === 'diminta');
+
+  const minta = await waiters.post(`/orders/${id}/request-approval`, { aksi: 'kirim' });
+  assert.equal(minta.status, 200, JSON.stringify(minta.body));
+  const isi = await kabar;
+  assert.equal(isi.permintaan.aksi, 'kirim');
+  assert.equal(isi.permintaan.nama_staf, 'PO waiters');
+  assert.equal((await halamanMeja(kunjungan.token)).pre_order.permintaan.aksi, 'kirim');
+  // Belum dikirim sebelum tamu setuju
+  assert.equal((await db('orders').where({ id }).first()).status, 'pre_order');
+
+  const setuju = await diMeja(kunjungan.token, 'respond', { setuju: true });
+  assert.equal(setuju.status, 200, JSON.stringify(setuju.body));
+  const baris = await db('orders').where({ id }).first();
+  assert.equal(baris.status, 'diterima');
+  assert.equal(baris.persetujuan, 'hp_tamu');
+  assert.equal(baris.dikirim_oleh, await idAkun('waiters'));
+  assert.equal(baris.permintaan, null, 'permintaan selesai');
+});
+
+test('lewat HP tamu: minta batal butuh alasan; tamu menolak -> tetap menunggu dan waiters dikabari', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  // Belum duduk: belum ada HP meja yang bisa menyetujui
+  assert.equal((await waiters.post(`/orders/${id}/request-approval`, { aksi: 'kirim' })).status, 409);
+  const kunjungan = await dudukkan(a);
+
+  assert.equal((await waiters.post(`/orders/${id}/request-approval`, { aksi: 'batal' })).status, 400, 'alasan wajib');
+  assert.equal((await waiters.post(`/orders/${id}/request-approval`, { aksi: 'kirim', alasan: 'x y z' })).status, 400);
+
+  const tabletWaiters = await sambungStaf('waiters');
+  const kabarTolak = tungguEvent(tabletWaiters, 'pre_order:berubah', (isi) => isi.id === id && isi.aksi === 'ditolak');
+  assert.equal((await waiters.post(`/orders/${id}/request-approval`, { aksi: 'batal', alasan: 'Tamu bilang tidak jadi' })).status, 200);
+
+  const tolak = await diMeja(kunjungan.token, 'respond', { setuju: false });
+  assert.equal(tolak.status, 200);
+  assert.equal(tolak.body.data.disetujui, false);
+  await kabarTolak;
+  const baris = await db('orders').where({ id }).first();
+  assert.equal(baris.status, 'pre_order', 'tamu menolak: pre-order tetap ada');
+  assert.equal(baris.permintaan, null);
+
+  const lagi = await diMeja(kunjungan.token, 'respond', { setuju: true });
+  assert.equal(lagi.status, 409);
+  assert.equal(lagi.body.message, 'Tidak ada permintaan dari pelayan');
+});
+
+test('akses: minta persetujuan hanya penerima tamu, waiters, manager; token meja palsu 404', async () => {
+  const a = await antre();
+  const { id } = (await preOrder(a.token, isiStandar())).body.data;
+  await dudukkan(a);
+
+  assert.equal((await request(app).post(`/api/v1/orders/${id}/request-approval`).send({ aksi: 'kirim' })).status, 401);
+  assert.equal((await sebagai('dapur').post(`/orders/${id}/request-approval`, { aksi: 'kirim' })).status, 403);
+  assert.equal((await sebagai('kasir').post(`/orders/${id}/request-approval`, { aksi: 'kirim' })).status, 403);
+  assert.equal((await penerima.post(`/orders/${id}/request-approval`, { aksi: 'kirim' })).status, 200);
+  assert.equal((await diMeja('tokenPalsuYangTidakAdaSamaSekali12', 'send')).status, 404);
+  assert.equal((await diMeja('tokenPalsuYangTidakAdaSamaSekali12', 'respond', { setuju: 'iya' })).status, 400);
 });
 
 test('batas: lebih dari 10 kali mengubah pre-order dalam 10 menit -> 429', async () => {
