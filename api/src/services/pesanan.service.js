@@ -145,6 +145,12 @@ export const menuPesananYangHabis = async (trx, isi) => {
  * Kartu Kitchen Display (item GET /kitchen/orders, juga isi event pesanan:baru). Tanpa harga.
  * meja = daftar nomor meja kunjungan, items = baris order_items pesanan ini.
  */
+/** Lama siap saji satu menu (revisi 8 Des): dari pesanan masuk dapur sampai menu dicentang, dalam menit */
+export const lamaSiapMenit = (waktuMasukDapur, waktuSiap) =>
+  waktuMasukDapur && waktuSiap
+    ? Math.max(0, Math.round((new Date(waktuSiap).getTime() - new Date(waktuMasukDapur).getTime()) / 60_000))
+    : null;
+
 export const bentukKartuDapur = (pesanan, meja, items, { sekarang = Date.now(), batasTerlambatMenit = null } = {}) => {
   const umur = Math.max(0, Math.floor((sekarang - new Date(pesanan.waktu_masuk_dapur).getTime()) / 60_000));
   return {
@@ -162,6 +168,8 @@ export const bentukKartuDapur = (pesanan, meja, items, { sekarang = Date.now(), 
       jumlah: i.jumlah,
       catatan: i.catatan,
       dibatalkan: i.dibatalkan,
+      waktu_siap: i.waktu_siap ?? null,
+      lama_siap_menit: lamaSiapMenit(pesanan.waktu_masuk_dapur, i.waktu_siap),
     })),
   };
 };
@@ -504,6 +512,12 @@ export const ubahStatusPesanan = async (id, statusBaru, user) => {
     if (statusBaru === 'disajikan') ubahan.waktu_disajikan = sekarang;
 
     const [baru] = await trx('orders').where({ id }).update(ubahan).returning('*');
+    if (statusBaru === 'siap_saji') {
+      await trx('order_items')
+        .where({ order_id: id, dibatalkan: false })
+        .whereNull('waktu_siap')
+        .update({ waktu_siap: sekarang, siap_oleh: user.id ?? null });
+    }
     return baru;
   });
 
@@ -518,6 +532,61 @@ export const ubahStatusPesanan = async (id, statusBaru, user) => {
       items: items.map((i) => ({ nama_menu: i.nama_menu, nama_varian: i.nama_varian, jumlah: i.jumlah, catatan: i.catatan })),
     });
   }
+  return isi;
+};
+
+/**
+ * PATCH /orders/:id/items/:itemId/ready (revisi 8 Des, no. 8-10): dapur mencentang satu menu siap, atau membatalkan
+ * centangnya (siap: false) kalau salah centang. Hanya selama pesanan diterima/dimasak; setelah "Siap saji" seluruh
+ * pesanan, centang terkunci. Centang pertama pada pesanan yang masih `diterima` memindahkannya ke `dimasak`.
+ * Kabar `pesanan:item_siap` ke dapur, waiters (bisa antar duluan), dan HP meja.
+ */
+export const tandaiItemSiap = async (idPesanan, idItem, siap, user) => {
+  const { pesanan, item, mulaiMasak } = await db.transaction(async (trx) => {
+    const lama = await trx('orders').where({ id: idPesanan }).forUpdate().first();
+    if (!lama) throw HttpError.notFound('Pesanan tidak ditemukan');
+    const item = await trx('order_items').where({ id: idItem, order_id: idPesanan }).first();
+    if (!item) throw HttpError.notFound('Menu tidak ditemukan di pesanan ini');
+    if (!['diterima', 'dimasak'].includes(lama.status)) {
+      throw HttpError.conflict(
+        lama.status === 'pre_order' ? 'Pre-order belum dikirim ke dapur' : 'Pesanan sudah siap saji, centang menu terkunci',
+      );
+    }
+    if (item.dibatalkan) throw HttpError.conflict('Menu ini sudah dibatalkan');
+    if (siap === Boolean(item.waktu_siap)) {
+      throw HttpError.conflict(siap ? 'Menu ini sudah dicentang siap' : 'Menu ini belum dicentang');
+    }
+
+    const [baruItem] = await trx('order_items')
+      .where({ id: idItem })
+      .update(siap ? { waktu_siap: trx.fn.now(), siap_oleh: user.id ?? null } : { waktu_siap: null, siap_oleh: null })
+      .returning('*');
+    let pesanan = lama;
+    const mulaiMasak = siap && lama.status === 'diterima';
+    if (mulaiMasak) {
+      [pesanan] = await trx('orders')
+        .where({ id: idPesanan })
+        .update({ status: 'dimasak', waktu_dimasak: trx.fn.now() })
+        .returning('*');
+    }
+    return { pesanan, item: baruItem, mulaiMasak };
+  });
+
+  const meja = (await bacaNomorMejaKunjungan([pesanan.dining_session_id])).get(pesanan.dining_session_id) ?? [];
+  if (mulaiMasak) emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:status', isiStatus(pesanan, meja));
+  const isi = {
+    order_id: pesanan.id,
+    item_id: item.id,
+    meja,
+    status_pesanan: pesanan.status,
+    nama_menu: item.nama_menu,
+    nama_varian: item.nama_varian,
+    jumlah: item.jumlah,
+    siap: Boolean(item.waktu_siap),
+    waktu_siap: item.waktu_siap,
+    lama_siap_menit: lamaSiapMenit(pesanan.waktu_masuk_dapur, item.waktu_siap),
+  };
+  emitTo(roomPesanan(pesanan.dining_session_id), 'pesanan:item_siap', isi);
   return isi;
 };
 
@@ -740,6 +809,8 @@ export const daftarPesananStaf = async ({ status, dining_session_id: idKunjungan
           subtotal: i.harga_satuan * i.jumlah,
           catatan: i.catatan,
           dibatalkan: i.dibatalkan,
+          waktu_siap: i.waktu_siap ?? null,
+          lama_siap_menit: lamaSiapMenit(p.waktu_masuk_dapur, i.waktu_siap),
           ...(i.dibatalkan && { alasan_batal: i.alasan_batal, dibatalkan_peran: i.dibatalkan_peran }),
         }));
       const a = antreanPerId.get(p.queue_entry_id);

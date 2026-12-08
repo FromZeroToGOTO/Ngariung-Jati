@@ -361,3 +361,85 @@ test('batal per menu: menu lain tetap dimasak, semua batal -> pesanan batal otom
   const kds = (await dapur.get('/kitchen/orders')).body.data;
   assert.equal(kds.diterima.some((k) => k.id === pesanan.id), false, 'pesanan batal hilang dari KDS');
 });
+
+// ------------------------------------------------------------------ centang per menu (revisi 8 Des, no. 8-11)
+
+const centang = (oleh, idPesanan, idItem, siap) =>
+  oleh.patch(`/orders/${idPesanan}/items/${idItem}/ready`, siap === undefined ? {} : { siap });
+
+test('centang per menu: dapur mencentang, pesanan mulai dimasak, waiters dan HP meja dapat kabar', async () => {
+  const { kunjungan, pesanan } = await pesanDiMeja('DP1');
+  const [ayam, teh] = pesanan.items;
+  const pelanggan = await hp({});
+  await new Promise((selesai) => pelanggan.emit('join', { tipe: 'kunjungan', token: kunjungan.token }, selesai));
+  const hpWaiters = await hp({ token: tiket.waiters });
+
+  const kabarWaiters = tungguEvent(hpWaiters, 'pesanan:item_siap', (isi) => isi.item_id === teh.id);
+  const kabarMeja = tungguEvent(pelanggan, 'pesanan:item_siap', (isi) => isi.item_id === teh.id);
+  const kabarMasak = tungguEvent(hpWaiters, 'pesanan:status', (isi) => isi.id === pesanan.id && isi.status === 'dimasak');
+  const res = await centang(dapur, pesanan.id, teh.id);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.siap, true);
+  assert.equal(res.body.data.status_pesanan, 'dimasak', 'centang pertama = mulai dimasak');
+  assert.ok(res.body.data.waktu_siap);
+  assert.equal(typeof res.body.data.lama_siap_menit, 'number');
+  const kabar = await kabarWaiters;
+  assert.deepEqual([kabar.order_id, kabar.nama_menu, kabar.jumlah, kabar.siap], [pesanan.id, 'Uji DP Teh', 2, true]);
+  assert.deepEqual(kabar.meja, ['DP1']);
+  await kabarMeja;
+  await kabarMasak;
+
+  // KDS dan daftar waiters membawa centang per menu
+  const kds = (await dapur.get('/kitchen/orders')).body.data;
+  const kartu = kds.dimasak.find((k) => k.id === pesanan.id);
+  assert.ok(kartu, 'pindah ke kolom dimasak');
+  assert.ok(kartu.items.find((i) => i.id === teh.id).waktu_siap);
+  assert.equal(kartu.items.find((i) => i.id === ayam.id).waktu_siap, null);
+  const daftar = (await waiters.get(`/orders?dining_session_id=${kunjungan.id}`)).body.data.items[0];
+  assert.ok(daftar.items.find((i) => i.id === teh.id).waktu_siap);
+  assert.equal(daftar.items.find((i) => i.id === ayam.id).lama_siap_menit, null);
+  assert.equal((await db('order_items').where({ id: teh.id }).first()).siap_oleh !== null, true);
+});
+
+test('centang per menu: salah centang bisa dibatalkan, peran lain 403, menu batal dan dobel ditolak', async () => {
+  const { pesanan } = await pesanDiMeja('DP1');
+  const [ayam, teh] = pesanan.items;
+  assert.equal((await centang(waiters, pesanan.id, ayam.id)).status, 403, 'waiters hanya melihat');
+  assert.equal((await centang(sebagai('kasir'), pesanan.id, ayam.id)).status, 403);
+  assert.equal((await centang(sebagai('manager'), pesanan.id, ayam.id, true)).status, 200, 'manager boleh');
+  assert.equal((await centang(dapur, pesanan.id, ayam.id)).status, 409, 'sudah dicentang');
+
+  const lepas = await centang(dapur, pesanan.id, ayam.id, false);
+  assert.equal(lepas.status, 200);
+  assert.equal(lepas.body.data.siap, false);
+  assert.equal(lepas.body.data.waktu_siap, null);
+  assert.equal((await db('order_items').where({ id: ayam.id }).first()).siap_oleh, null);
+  assert.equal((await centang(dapur, pesanan.id, ayam.id, false)).status, 409, 'belum dicentang');
+
+  const batal = await waiters.patch(`/orders/${pesanan.id}/items/${teh.id}/cancel`, { alasan_batal: 'Tamu tidak jadi' });
+  assert.equal(batal.status, 200);
+  const res = await centang(dapur, pesanan.id, teh.id);
+  assert.equal(res.status, 409);
+  assert.equal(res.body.message, 'Menu ini sudah dibatalkan');
+
+  assert.equal((await centang(dapur, pesanan.id, 999999999)).status, 404);
+  assert.equal((await centang(dapur, 999999999, ayam.id)).status, 404);
+  assert.equal((await centang(dapur, pesanan.id, ayam.id, 'ya')).status, 400);
+});
+
+test('centang per menu: "Siap saji" seluruh pesanan tetap ada dan mengisi menu yang belum dicentang', async () => {
+  const { pesanan } = await pesanDiMeja('DP1');
+  const [ayam, teh] = pesanan.items;
+  await db('orders').where({ id: pesanan.id }).update({ waktu_masuk_dapur: db.raw("now() - interval '12 minutes'") });
+  assert.equal((await centang(dapur, pesanan.id, teh.id)).body.data.lama_siap_menit, 12);
+  const tehSiap = (await db('order_items').where({ id: teh.id }).first()).waktu_siap;
+
+  assert.equal((await ubahStatus(dapur, pesanan.id, 'siap_saji')).status, 200);
+  const isi = await db('order_items').where({ order_id: pesanan.id }).orderBy('id');
+  assert.ok(isi.find((i) => i.id === ayam.id).waktu_siap, 'menu yang belum dicentang ikut siap');
+  assert.deepEqual(isi.find((i) => i.id === teh.id).waktu_siap, tehSiap, 'centang lama tidak tertimpa');
+
+  const terkunci = await centang(dapur, pesanan.id, ayam.id, false);
+  assert.equal(terkunci.status, 409);
+  assert.equal(terkunci.body.message, 'Pesanan sudah siap saji, centang menu terkunci');
+});

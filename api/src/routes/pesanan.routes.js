@@ -8,6 +8,8 @@
  *   GET   /api/v1/orders                               waiters, dapur, kasir, manager (dibagi per halaman)
  *   GET   /api/v1/orders/cancelled-items               waiters, manager ("Perlu disampaikan")
  *   PATCH /api/v1/orders/:id/items/:itemId/informed    waiters, manager (sudah memberi tahu meja)
+ *   PATCH /api/v1/orders/:id/items/:itemId/ready       dapur, manager: centang satu menu siap { siap: true|false }
+ *                                                      (revisi 8 Des; waiters melihatnya lewat pesanan:item_siap)
  *   POST  /api/v1/orders/:id/confirm                   penerima tamu, waiters, manager: pre-order ke dapur atas
  *                                                      permintaan tamu tanpa HP, wajib { tamu_setuju: true }
  *   POST  /api/v1/orders/:id/request-approval          penerima tamu, waiters, manager: minta tamu menyetujui kirim /
@@ -27,6 +29,7 @@ import {
   daftarPesananDapur,
   daftarPesananStaf,
   tandaiDisampaikan,
+  tandaiItemSiap,
   ubahStatusPesanan,
 } from '../services/pesanan.service.js';
 import { db } from '../db/knex.js';
@@ -131,6 +134,16 @@ pesananRoutes.patch(
   validate({ params: Joi.object({ id, itemId: id }) }),
   async (req, res) => {
     res.status(200).json({ status: 'success', data: await tandaiDisampaikan(req.params.id, req.params.itemId) });
+  },
+);
+
+pesananRoutes.patch(
+  '/:id/items/:itemId/ready',
+  aksesStaf('dapur'),
+  validate({ params: Joi.object({ id, itemId: id }), body: Joi.object({ siap: Joi.boolean().default(true) }) }),
+  async (req, res) => {
+    const hasil = await tandaiItemSiap(req.params.id, req.params.itemId, req.body.siap, req.user);
+    res.status(200).json({ status: 'success', data: hasil });
   },
 );
 

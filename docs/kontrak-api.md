@@ -216,6 +216,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | G | `PATCH /orders/:id/items/:itemId/cancel` | W D K M | W | 2 |
 | G | `GET /orders/cancelled-items` | W M | W | 2 |
 | G | `PATCH /orders/:id/items/:itemId/informed` | W M | W | 2 |
+| G | `PATCH /orders/:id/items/:itemId/ready` | D M | D | 4 |
 | G | `POST /public/queue/:token/pre-order` | 🌐 | T | 3 |
 | G | `DELETE /public/queue/:token/pre-order` | 🌐 | T | 3 |
 | G | `POST /orders/:id/confirm` | P W M | T | 3 |
@@ -1219,6 +1220,26 @@ Tidak dibagi per halaman; paling banyak 200 menu terbaru.
 
 Tanpa body. Waiters menekan "Sudah disampaikan" → `waktu_disampaikan` terisi, hilang dari daftar.
 
+### `PATCH /orders/:id/items/:itemId/ready` (centang per menu, revisi 8 Des)
+
+Dapur mencentang satu menu yang sudah jadi, supaya waiters bisa mengantarnya duluan. Body `{ "siap": true }`
+(bawaan) atau `{ "siap": false }` untuk membatalkan salah centang. Hanya selama pesanan `diterima`/`dimasak`;
+centang pertama pada pesanan `diterima` memindahkannya ke `dimasak`. Tombol "Siap saji" seluruh pesanan
+(`PATCH /orders/:id/status`) tetap ada dan mengisi `waktu_siap` menu yang belum dicentang; setelah itu centang
+terkunci. **Lama siap saji per menu** = `waktu_siap` menu − `waktu_masuk_dapur` pesanan (`lama_siap_menit`).
+
+```json
+{ "order_id": 120, "item_id": 311, "meja": ["5"], "status_pesanan": "dimasak", "nama_menu": "Es Teh",
+  "nama_varian": "Reguler", "jumlah": 2, "siap": true, "waktu_siap": "2026-12-08T12:14:00+07:00", "lama_siap_menit": 4 }
+```
+
+| Kode | Kapan |
+|---|---|
+| 404 | Pesanan atau menu tidak ada di pesanan itu |
+| 409 | Pre-order belum dikirim, pesanan sudah siap saji, menu dibatalkan, sudah dicentang / belum dicentang |
+
+Isi menu di `GET /kitchen/orders` dan `GET /orders` kini membawa `waktu_siap` dan `lama_siap_menit` (null = belum).
+
 ### `GET /orders`
 
 Filter: `?status=`, `?dining_session_id=`, `?tanggal=`, `?sumber=`. Dibagi per halaman. Isi seperti kartu
@@ -2039,6 +2060,7 @@ dengan array, supaya manager (yang ada di semua room staf) tidak menerima kabar 
 | `pesanan:baru` | kitchen, waiters | Pesanan QR / waiters / pre-order dikonfirmasi | Kartu `GET /kitchen/orders` |
 | `pesanan:status` | kitchen, waiters, kunjungan | Status pesanan berubah. Ke room kunjungan **juga** saat pesanan baru masuk dapur (QR, waiters, pre-order dikirim), supaya semua HP di meja itu memuat ulang daftar pesanan | `{ id, meja, status, waktu_dimasak, waktu_siap, waktu_disajikan }` |
 | `pesanan:siap` | waiters | Dapur menekan "Siap saji" | `{ id, meja, items }` (bunyi notifikasi) |
+| `pesanan:item_siap` | kitchen, waiters, kunjungan | Dapur mencentang / melepas centang satu menu (revisi 8 Des) | Jawaban `PATCH /orders/:id/items/:itemId/ready` |
 | `pre_order:berubah` | reception (penerima tamu, waiters, manager), kunjungan | Pre-order di meja dikirim, dibatalkan, diminta waiters, atau permintaan ditolak tamu (revisi 7 Des) | `{ id, aksi: "dikirim" | "dibatalkan" | "diminta" | "ditolak", persetujuan?, permintaan? }`; halaman mengambil ulang datanya |
 | `pesanan:item_batal` | waiters, kitchen, kunjungan | Satu menu dibatalkan | `{ item, order_id, meja, alasan_batal, total_baru }`. `total_baru` = total **pesanan itu** (bukan total sementara kunjungan) |
 | `tagihan:diminta` | cashier, waiters | Tagihan dibuat, atau diminta lagi setelah dibuka ulang (atur ulang pembagian hanya mengirim `tagihan:berubah`) | `{ nomor, meja, total, metode_split }` |

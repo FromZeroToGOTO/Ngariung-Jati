@@ -95,7 +95,7 @@ erDiagram
 | Nomor HP | Disimpan format `62...`, total 10–15 angka (`0812...` dan `+62812...` dinormalkan jadi `62812...`; dijaga `CHECK`) |
 | Token publik | Teks acak **base64url** (huruf, angka, `-`, `_`), 16–100 karakter, tidak bisa ditebak, untuk link tanpa login. Buat dengan `crypto.randomBytes(16).toString('base64url')` |
 | Hapus data | **Tidak dihapus**, tapi dinonaktifkan (`aktif = false`) agar riwayat tetap utuh |
-| Kolom waktu standar | `created_at`, `updated_at` (`TIMESTAMPTZ`, otomatis; `updated_at` diisi trigger `set_updated_at()` setiap UPDATE). Pengecualian: `order_items` dan `surveys` hanya `created_at`, karena perubahannya sudah tercatat di `waktu_batal`, `waktu_disampaikan`, `waktu_dianalisis` |
+| Kolom waktu standar | `created_at`, `updated_at` (`TIMESTAMPTZ`, otomatis; `updated_at` diisi trigger `set_updated_at()` setiap UPDATE). Pengecualian: `order_items` dan `surveys` hanya `created_at`, karena perubahannya sudah tercatat di `waktu_batal`, `waktu_disampaikan`, `waktu_siap`, `waktu_dianalisis` |
 | Teks wajib | Nama/nomor tidak boleh kosong atau hanya spasi |
 | Hapus baris induk | FK ke staf pencatat (`*_oleh`) dan `gabung_dengan`: `ON DELETE SET NULL`. FK lain, termasuk yang boleh kosong seperti `booking_id` dan `queue_entry_id`: `ON DELETE RESTRICT` (ditolak) |
 | Status ↔ waktu | Kolom waktu yang menandai status (`waktu_dipanggil`, `waktu_batal`, …) **wajib terisi** saat status itu tercapai (dijaga `CHECK`) |
@@ -420,6 +420,8 @@ dan status belum `siap_saji` → kartu pesanan merah.
 | `dibatalkan_peran` | TEXT | — | Migration 012 (1 Des): peran saat menghapus menu, pilihan sama dengan `orders.dibatalkan_peran`. Hanya boleh terisi kalau `dibatalkan = true`; menu yang dibatalkan sebelum migration 012 tanpa akun dibiarkan kosong |
 | `waktu_batal` | TIMESTAMPTZ | — | Terisi **jika dan hanya jika** `dibatalkan = true` |
 | `waktu_disampaikan` | TIMESTAMPTZ | — | Waiters menekan "Sudah disampaikan" setelah memberi tahu pelanggan langsung. Hanya untuk menu yang dibatalkan, tidak sebelum `waktu_batal` |
+| `waktu_siap` | TIMESTAMPTZ | — | Migration 017 (revisi 8 Des): dapur mencentang menu ini siap. Ikut terisi saat "Siap saji" seluruh pesanan. Lama siap saji per menu = `waktu_siap - orders.waktu_masuk_dapur` |
+| `siap_oleh` | BIGINT → `users.id` | — | Migration 017: akun dapur/manager yang mencentang |
 | `created_at` | TIMESTAMPTZ | ✅ | |
 
 Nama dan harga **disalin** agar tagihan dan laporan lama tidak berubah saat harga menu diubah.
