@@ -10,8 +10,9 @@ import { useMuatOtomatis, useSoketStaf } from "../lib/useSoketStaf";
 import "./HalamanDapur.css";
 
 // Kitchen Display (FR-KDS-01..04), laptop dapur: GET /kitchen/orders.
-// Aksi: PATCH /orders/:id/status (dimasak, siap_saji), batal pesanan / batal per menu.
-// Real-time: pesanan:baru (bunyi + sorot), pesanan:status, pesanan:item_batal -> data diambil ulang.
+// Aksi: PATCH /orders/:id/status (dimasak, siap_saji), centang per menu (PATCH /orders/:id/items/:itemId/ready,
+// revisi 8 Des), batal pesanan / batal per menu.
+// Real-time: pesanan:baru (bunyi + sorot), pesanan:status, pesanan:item_batal, pesanan:item_siap -> data diambil ulang.
 // Lama di dapur dan penanda terlambat dihitung ulang di browser tiap 30 detik, tanpa menunggu server.
 
 const KOLOM = [
@@ -30,6 +31,7 @@ export default function HalamanDapur() {
   const [sekarang, setSekarang] = useState(() => Date.now());
   const [kolomHp, setKolomHp] = useState("diterima");
   const [sedang, setSedang] = useState(null); // id pesanan yang sedang diproses
+  const [sedangItem, setSedangItem] = useState(null); // id menu yang sedang dicentang
   const [batal, setBatal] = useState(null); // { pesanan, item? }
   const [baru, setBaru] = useState(() => new Set());
   const [bunyi, setBunyi] = useState(false);
@@ -59,6 +61,7 @@ export default function HalamanDapur() {
       },
       "pesanan:status": muatSebentarLagi,
       "pesanan:item_batal": muatSebentarLagi,
+      "pesanan:item_siap": muatSebentarLagi,
     },
     () => void muat(),
   );
@@ -104,6 +107,18 @@ export default function HalamanDapur() {
     } finally {
       await muat();
       setSedang(null);
+    }
+  }
+
+  async function centangItem(item) {
+    setSedangItem(item.id);
+    try {
+      await api.patch(`/orders/${item.order_id}/items/${item.id}/ready`, { siap: !item.waktu_siap });
+    } catch (error) {
+      tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      await muat();
+      setSedangItem(null);
     }
   }
 
@@ -187,6 +202,8 @@ export default function HalamanDapur() {
                     batas={batas}
                     baru={baru.has(p.id)}
                     sibuk={sedang === p.id}
+                    sedangItem={sedangItem}
+                    onCentang={(item) => centangItem({ ...item, order_id: p.id })}
                     onMasak={() => ubahStatus(p, "dimasak", `Meja ${p.meja.join(" + ")} mulai dimasak`)}
                     onSiap={() => ubahStatus(p, "siap_saji", `Meja ${p.meja.join(" + ")} siap diantar`)}
                     onBatal={() => setBatal({ pesanan: p })}
@@ -206,8 +223,12 @@ export default function HalamanDapur() {
   );
 }
 
-function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap, onBatal, onBatalItem }) {
+function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, sedangItem, onCentang, onMasak, onSiap, onBatal, onBatalItem }) {
   const terlambat = status !== "siap_saji" && umur > batas;
+  // Revisi 8 Des: menu dicentang satu per satu selama diterima/dimasak; setelah "Siap saji" centang terkunci
+  const bisaCentang = status !== "siap_saji";
+  const aktif = pesanan.items.filter((i) => !i.dibatalkan);
+  const sudahSemua = aktif.length > 0 && aktif.every((i) => i.waktu_siap);
   // 1 Des: menu boleh dihapus di semua kolom, termasuk siap saji (mis. ternyata habis atau salah masak)
   return (
     <article
@@ -229,12 +250,33 @@ function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap
 
       <ul className="kartu-dapur__items">
         {pesanan.items.map((i) => (
-          <li key={i.id} className={i.dibatalkan ? "kartu-dapur__item--batal" : undefined}>
+          <li
+            key={i.id}
+            className={i.dibatalkan ? "kartu-dapur__item--batal" : i.waktu_siap ? "kartu-dapur__item--siap" : undefined}
+          >
+            {i.dibatalkan ? (
+              <span className="kartu-dapur__centang kartu-dapur__centang--kosong" aria-hidden="true" />
+            ) : (
+              <button
+                type="button"
+                className={"kartu-dapur__centang" + (i.waktu_siap ? " kartu-dapur__centang--nyala" : "")}
+                onClick={() => onCentang(i)}
+                disabled={!bisaCentang || sibuk || sedangItem === i.id}
+                aria-pressed={Boolean(i.waktu_siap)}
+                aria-label={`${i.waktu_siap ? "Lepas centang" : "Centang siap"} ${namaMenu(i)}`}
+                title={bisaCentang ? (i.waktu_siap ? "Lepas centang (salah centang)" : "Tandai menu ini sudah jadi") : "Sudah siap saji"}
+              >
+                {i.waktu_siap && <Ikon nama="centang" ukuran={16} />}
+              </button>
+            )}
             <span className="kartu-dapur__jumlah angka">{i.jumlah}×</span>
             <span className="kartu-dapur__nama">
               <span className="kartu-dapur__nama-teks">{namaMenu(i)}</span>
               {i.catatan && <small>{i.catatan}</small>}
               {i.dibatalkan && <small className="kartu-dapur__batal">Dibatalkan</small>}
+              {!i.dibatalkan && i.waktu_siap && (
+                <small className="kartu-dapur__siap angka">Siap · {i.lama_siap_menit ?? 0} mnt</small>
+              )}
             </span>
             {!i.dibatalkan && (
               <button
@@ -270,7 +312,13 @@ function KartuDapur({ pesanan, status, umur, batas, baru, sibuk, onMasak, onSiap
           </>
         )}
         {status === "dimasak" && (
-          <button type="button" className="tombol tombol--utama" onClick={onSiap} disabled={sibuk}>
+          <button
+            type="button"
+            className={"tombol tombol--utama" + (sudahSemua ? " kartu-dapur__siap-semua" : "")}
+            onClick={onSiap}
+            disabled={sibuk}
+            title={sudahSemua ? "Semua menu sudah dicentang" : "Menu yang belum dicentang ikut ditandai siap"}
+          >
             {sibuk && <span className="spinner" aria-hidden="true" />}
             <Ikon nama="centang" />
             Siap saji

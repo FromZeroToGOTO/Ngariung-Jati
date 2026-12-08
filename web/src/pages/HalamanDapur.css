@@ -174,7 +174,7 @@
 
 .kartu-dapur__items li {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 36px 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   min-height: 36px;
@@ -210,6 +210,48 @@
 .kartu-dapur__item--batal small.kartu-dapur__batal {
   font-style: normal;
   color: var(--merah);
+}
+
+/* Centang per menu (revisi 8 Des): kotak besar supaya mudah ditekan di layar sentuh dapur */
+.kartu-dapur__centang {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #fff;
+  background: var(--latar, #fff);
+  border: 2px solid var(--garis-kuat);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.kartu-dapur__centang:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.kartu-dapur__centang--nyala {
+  background: var(--hijau-titik);
+  border-color: var(--hijau-titik);
+}
+
+.kartu-dapur__centang--kosong {
+  border-style: dashed;
+  opacity: 0.4;
+}
+
+.kartu-dapur__item--siap .kartu-dapur__nama-teks {
+  color: var(--hijau-teks);
+}
+
+.kartu-dapur__nama small.kartu-dapur__siap {
+  font-style: normal;
+  color: var(--hijau-teks);
+}
+
+.kartu-dapur__siap-semua {
+  box-shadow: 0 0 0 3px var(--hijau-latar);
 }
 
 .kartu-dapur__x {

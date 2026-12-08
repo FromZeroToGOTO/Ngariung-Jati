@@ -107,6 +107,42 @@
   color: var(--oranye-gelap);
 }
 
+/* ---------- Sebagian siap (revisi 8 Des): tanda per menu yang sudah dicentang dapur ---------- */
+.kartu-antar__items li.kartu-antar__item--siap,
+.kartu-antar__items li.kartu-antar__item--masak {
+  grid-template-columns: 22px 36px 1fr;
+  align-items: start;
+}
+
+.kartu-antar__tanda {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: #fff;
+  border: 2px solid var(--garis-kuat);
+  border-radius: 6px;
+}
+
+.kartu-antar__item--siap .kartu-antar__tanda {
+  background: var(--hijau-titik);
+  border-color: var(--hijau-titik);
+}
+
+.kartu-antar__item--siap small {
+  font-style: normal;
+  color: var(--hijau-teks);
+}
+
+.kartu-antar__item--masak {
+  color: var(--teks-redup);
+}
+
+.kartu-antar__item--masak small {
+  color: var(--teks-redup);
+}
+
 /* ---------- Pre-order perlu dikirim (warna hangat, beda dari kartu siap diantar) ---------- */
 .kartu-antar.kartu-pre-order {
   background: var(--oranye-latar);

@@ -20,7 +20,10 @@ import "./HalamanWaiters.css";
 // Tab Antar juga menampilkan meja yang memanggil pelayan (GET /sessions/active, panggil_pelayan), paling lama di atas;
 // "Sudah didatangi" -> PATCH /sessions/:id/call-waiter/handled; kartunya hilang tetapi tetap tercatat di riwayat hari ini
 // (GET /waiter-calls, di bawah tab Antar).
-// Real-time: pesanan:siap dan pelayan:dipanggil (bunyi + getar + toast), menu batal, perubahan pesanan dan kunjungan.
+// Revisi 8 Des: "Sebagian siap" = pesanan yang masih dimasak tetapi sebagian menunya sudah dicentang dapur
+// (GET /orders?status=dimasak), supaya menu yang sudah jadi bisa diantar duluan.
+// Real-time: pesanan:siap, pesanan:item_siap, dan pelayan:dipanggil (bunyi + getar + toast), menu batal,
+// perubahan pesanan dan kunjungan.
 
 const STATUS_DUDUK = ["duduk", "hadir_sebagian"];
 
@@ -30,6 +33,7 @@ const menitSejak = (waktu, sekarang) => Math.max(0, Math.floor((sekarang - new D
 export default function HalamanWaiters() {
   const { tampilkan } = useToast();
   const [siap, setSiap] = useState(null);
+  const [sebagian, setSebagian] = useState(null); // masih dimasak, sebagian menu sudah dicentang dapur
   const [preOrder, setPreOrder] = useState(null); // pre-order tamu yang sudah duduk, belum dikirim ke dapur
   const [batal, setBatal] = useState(null);
   const [kunjungan, setKunjungan] = useState(null);
@@ -47,14 +51,17 @@ export default function HalamanWaiters() {
     try {
       // Semua halaman: dulu hanya 100 terbaru, padahal pre-order yang sudah duduk justru yang paling lama dipesan
       // (saat ramai bisa terpotong dan tidak pernah dikirim ke dapur)
-      const [siapSaji, semuaPreOrder, rBatal, rKunjungan, rRiwayat] = await Promise.all([
+      const [siapSaji, dimasak, semuaPreOrder, rBatal, rKunjungan, rRiwayat] = await Promise.all([
         ambilSemuaHalaman("/orders", { status: "siap_saji" }),
+        ambilSemuaHalaman("/orders", { status: "dimasak" }),
         ambilSemuaHalaman("/orders", { status: "pre_order" }),
         api.get("/orders/cancelled-items"),
         api.get("/sessions/active"),
         api.get("/waiter-calls"),
       ]);
       setSiap(siapSaji.items);
+      // Paling lama masuk dapur di atas
+      setSebagian(dimasak.items.filter((p) => p.items.some((i) => !i.dibatalkan && i.waktu_siap)).reverse());
       // Yang masih antre belum bisa dikirim; paling lama dipesan di atas
       setPreOrder(semuaPreOrder.items.filter((p) => STATUS_DUDUK.includes(p.antrean?.status)).reverse());
       setBatal(rBatal.data.data.items);
@@ -81,6 +88,10 @@ export default function HalamanWaiters() {
       },
       "pesanan:item_batal": (isi) => {
         beriTahu(`${isi.item.nama_menu} dibatalkan di meja ${isi.meja.join(" + ")}, sampaikan ke tamu`);
+        muatSebentarLagi();
+      },
+      "pesanan:item_siap": (isi) => {
+        if (isi.siap) beriTahu(`${isi.jumlah}× ${isi.nama_menu} meja ${isi.meja.join(" + ")} sudah jadi`);
         muatSebentarLagi();
       },
       "pesanan:status": muatSebentarLagi,
@@ -161,7 +172,8 @@ export default function HalamanWaiters() {
   const dipanggil = (kunjungan ?? [])
     .filter((k) => k.panggil_pelayan)
     .sort((a, b) => new Date(a.panggil_pelayan) - new Date(b.panggil_pelayan));
-  const jumlahAntar = dipanggil.length + (preOrder?.length ?? 0) + (siap?.length ?? 0) + (batal?.length ?? 0);
+  const jumlahAntar =
+    dipanggil.length + (preOrder?.length ?? 0) + (sebagian?.length ?? 0) + (siap?.length ?? 0) + (batal?.length ?? 0);
 
   return (
     <KerangkaStaf
@@ -299,6 +311,45 @@ export default function HalamanWaiters() {
                         Batalkan
                       </button>
                     </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sebagian?.length > 0 && (
+            <section aria-labelledby="judul-sebagian">
+              <div className="bagian__kepala">
+                <h2 id="judul-sebagian">
+                  Sebagian siap <span className="bagian__hitung">{sebagian.length}</span>
+                </h2>
+                <p className="teks-redup">Menu yang dicentang dapur sudah jadi, boleh diantar duluan</p>
+              </div>
+              <div className="waiters__tumpuk">
+                {sebagian.map((p) => (
+                  <article key={p.id} className="kartu kartu-antar muncul">
+                    <header className="kartu-antar__kepala">
+                      <p className="kartu-antar__meja">{p.meja.join(" + ")}</p>
+                      <p className="kartu-antar__waktu angka">
+                        {p.items.filter((i) => !i.dibatalkan && i.waktu_siap).length}/{p.items.filter((i) => !i.dibatalkan).length} menu
+                      </p>
+                    </header>
+                    <ul className="kartu-antar__items">
+                      {p.items
+                        .filter((i) => !i.dibatalkan)
+                        .map((i) => (
+                          <li key={i.id} className={i.waktu_siap ? "kartu-antar__item--siap" : "kartu-antar__item--masak"}>
+                            <span className="kartu-antar__tanda" aria-hidden="true">
+                              {i.waktu_siap && <Ikon nama="centang" ukuran={14} />}
+                            </span>
+                            <span className="angka">{i.jumlah}×</span>
+                            <span>
+                              {namaMenuPesanan(i)}
+                              <small>{i.waktu_siap ? "Sudah jadi" : "Masih dimasak"}</small>
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
                   </article>
                 ))}
               </div>
