@@ -4,7 +4,7 @@
 .alat-menu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 0;
   background: var(--krem);
 }
@@ -19,9 +19,78 @@
   box-shadow: 0 1px 0 var(--garis);
 }
 
+/* Revisi 8 Des: cari + tombol Saring sebaris, alat tidak lagi menumpuk tiga baris */
+.alat-menu__baris {
+  display: flex;
+  gap: 8px;
+}
+
 .alat-menu__cari {
   position: relative;
   display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.alat-menu__saring {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cokelat-teks);
+  background: var(--krem-kartu);
+  border: 1px solid var(--garis-kuat);
+  border-radius: var(--r-kontrol);
+  cursor: pointer;
+}
+
+.alat-menu__saring[aria-expanded="true"],
+.alat-menu__saring--aktif {
+  color: var(--oranye-gelap);
+  background: var(--oranye-latar);
+  border-color: var(--oranye);
+}
+
+.alat-menu__hitung {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 12px;
+  color: #fff;
+  background: var(--oranye);
+  border-radius: 999px;
+}
+
+.alat-menu__panel {
+  align-items: center;
+  animation: alat-menu-buka 160ms var(--kurva);
+}
+
+.alat-menu__hapus {
+  flex: none;
+  margin-left: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@keyframes alat-menu-buka {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alat-menu__panel {
+    animation: none;
+  }
 }
 
 .alat-menu__cari svg {

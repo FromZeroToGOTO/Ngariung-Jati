@@ -58,27 +58,45 @@ export function useSaringMenu(data) {
 }
 
 /**
- * Kotak cari + pil kategori + pil preferensi (pelanggan) atau pil "Habis saja" (staf).
+ * Kotak cari + tombol "Saring" dalam satu baris, lalu pil kategori (satu baris, digeser ke samping).
+ * Revisi 8 Des (no. 4): pil preferensi (pelanggan) / "Habis saja" (staf) disembunyikan di balik tombol "Saring",
+ * supaya alat yang menempel di atas layar tidak menumpuk tiga baris dan menutupi menu.
  * `lengket` menempelkan alat di atas layar saat daftar di-scroll.
  */
 export function AlatMenu({ data, saring, modus = "pelanggan", lengket = true }) {
   const idCari = useId();
+  const idSaring = useId();
+  const [bukaSaring, setBukaSaring] = useState(false);
   const kategori = data?.kategori ?? [];
+  const jumlahSaring = modus === "staf" ? Number(saring.hanyaHabis) : saring.preferensi.size;
   return (
     <div className={"alat-menu" + (lengket ? " alat-menu--lengket" : "")}>
-      <label className="alat-menu__cari" htmlFor={idCari}>
-        <Ikon nama="cari" />
-        <span className="tak-terlihat">Cari menu</span>
-        <input
-          id={idCari}
-          type="search"
-          value={saring.cari}
-          onChange={(e) => saring.setCari(e.target.value)}
-          placeholder="Cari menu, mis. nila, sambal, jus"
-          autoComplete="off"
-          enterKeyHint="search"
-        />
-      </label>
+      <div className="alat-menu__baris">
+        <label className="alat-menu__cari" htmlFor={idCari}>
+          <Ikon nama="cari" />
+          <span className="tak-terlihat">Cari menu</span>
+          <input
+            id={idCari}
+            type="search"
+            value={saring.cari}
+            onChange={(e) => saring.setCari(e.target.value)}
+            placeholder="Cari menu, mis. nila, sambal, jus"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+        </label>
+        <button
+          type="button"
+          className={"alat-menu__saring" + (jumlahSaring > 0 ? " alat-menu__saring--aktif" : "")}
+          aria-expanded={bukaSaring}
+          aria-controls={idSaring}
+          onClick={() => setBukaSaring((x) => !x)}
+        >
+          <Ikon nama="saring" ukuran={18} />
+          Saring
+          {jumlahSaring > 0 && <span className="alat-menu__hitung angka">{jumlahSaring}</span>}
+        </button>
+      </div>
 
       <div className="alat-menu__pil" role="group" aria-label="Kategori">
         <Pil aktif={saring.kategoriDipilih === "semua"} onClick={() => saring.setKategoriDipilih("semua")}>
@@ -95,19 +113,26 @@ export function AlatMenu({ data, saring, modus = "pelanggan", lengket = true }) 
         ))}
       </div>
 
-      <div className="alat-menu__pil alat-menu__pil--kecil" role="group" aria-label="Saring">
-        {modus === "staf" ? (
-          <Pil aktif={saring.hanyaHabis} onClick={() => saring.setHanyaHabis((x) => !x)} kecil>
-            Habis saja
-          </Pil>
-        ) : (
-          PREFERENSI.map((p) => (
-            <Pil key={p.kunci} aktif={saring.preferensi.has(p.kunci)} onClick={() => saring.ubahPreferensi(p.kunci)} kecil>
-              {p.label}
+      {bukaSaring && (
+        <div id={idSaring} className="alat-menu__pil alat-menu__pil--kecil alat-menu__panel" role="group" aria-label="Saring">
+          {modus === "staf" ? (
+            <Pil aktif={saring.hanyaHabis} onClick={() => saring.setHanyaHabis((x) => !x)} kecil>
+              Habis saja
             </Pil>
-          ))
-        )}
-      </div>
+          ) : (
+            PREFERENSI.map((p) => (
+              <Pil key={p.kunci} aktif={saring.preferensi.has(p.kunci)} onClick={() => saring.ubahPreferensi(p.kunci)} kecil>
+                {p.label}
+              </Pil>
+            ))
+          )}
+          {saring.aktif && (
+            <button type="button" className="tautan tautan--netral alat-menu__hapus" onClick={saring.aturUlang}>
+              Hapus saringan
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
