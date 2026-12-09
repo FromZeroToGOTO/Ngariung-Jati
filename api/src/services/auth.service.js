@@ -95,8 +95,17 @@ const kirimKodeBaru = async (user, email) => {
  * Manager/kasir: { mfa: "perlu_kode", tiket_mfa, email (disamarkan), ... } dan kode langsung dikirim, atau
  * { mfa: "perlu_email", tiket_mfa, ... } kalau email belum ada (login pertama).
  */
+/**
+ * Cari akun dari kolom login: ID staf, atau email (hanya manager/kasir yang emailnya sudah terdaftar di login
+ * pertama). Email tidak pernah dipakai untuk peran lain.
+ */
+const cariAkun = (idAtauEmail) =>
+  idAtauEmail.includes('@')
+    ? db('users').where({ email: idAtauEmail }).whereIn('peran', Object.keys(ATURAN_MFA)).first()
+    : db('users').where({ username: idAtauEmail }).first();
+
 export const login = async ({ username, password, perangkat_token: tokenPerangkat }) => {
-  const user = await db('users').where({ username }).first();
+  const user = await cariAkun(username);
   const cocok = await bcrypt.compare(password, user?.password_hash ?? HASH_PALSU);
 
   if (!user || !cocok) throw HttpError.unauthorized(PESAN_LOGIN_GAGAL);
@@ -220,7 +229,7 @@ export const verifikasiMfa = async ({ tiket_mfa: tiket, kode }) => {
  * Peran lain (tanpa email) tetap minta manager mengganti passwordnya.
  */
 export const lupaPassword = async ({ username }) => {
-  const user = await db('users').where({ username }).first();
+  const user = await cariAkun(username);
   if (user?.aktif && ATURAN_MFA[user.peran] && user.email) {
     const token = crypto.randomBytes(32).toString('base64url');
     await db.transaction(async (trx) => {

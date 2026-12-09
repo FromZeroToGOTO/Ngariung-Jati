@@ -263,3 +263,31 @@ test('reset email oleh manager: hanya manager, bukan akun sendiri, kasir mengisi
   assert.equal(reset.body.data.email, null);
   assert.equal((await login('kasir', { perangkat_token: kasir.perangkat_token })).body.data.mfa, 'perlu_email');
 });
+
+test('login dengan email: manager/kasir yang emailnya terdaftar, tetap sandi + kode; peran lain tidak', async () => {
+  const masuk = (idAtauEmail, password = PASSWORD) => request(app).post('/api/v1/auth/login').send({ username: idAtauEmail, password });
+  // Email belum terdaftar -> sama seperti akun tidak ada
+  assert.equal((await masuk(EMAIL.manager)).status, 401);
+
+  await daftar('manager');
+  kotakSuratUji.length = 0;
+  // Huruf besar dan spasi dirapikan; sandi salah tetap 401 dengan pesan yang sama
+  const salah = await masuk(` ${EMAIL.manager.toUpperCase()} `, 'sandi-salah-sekali');
+  assert.equal(salah.status, 401);
+  const awal = await masuk(` ${EMAIL.manager.toUpperCase()} `);
+  assert.equal(awal.status, 200, JSON.stringify(awal.body));
+  assert.equal(awal.body.data.mfa, 'perlu_kode', 'email + sandi tetap minta kode');
+  const res = await verifikasi(awal.body.data.tiket_mfa, kodeTerakhir(EMAIL.manager));
+  assert.equal(res.body.data.user.username, 'mfa_manager');
+
+  // Peran tanpa MFA tidak bisa masuk lewat email walau kolom email terisi
+  await db('users').where({ id: akun.waiters.id }).update({ email: 'waiters.uji@contoh.id' });
+  assert.equal((await masuk('waiters.uji@contoh.id')).status, 401);
+  await db('users').where({ id: akun.waiters.id }).update({ email: null });
+
+  // Lupa sandi juga bisa dengan email
+  kotakSuratUji.length = 0;
+  await request(app).post('/api/v1/auth/password/forgot').send({ username: EMAIL.manager });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(kotakSuratUji.at(-1)?.ke, EMAIL.manager);
+});

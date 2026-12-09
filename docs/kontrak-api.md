@@ -284,7 +284,7 @@ Cek server hidup. Tetap 200 walau database mati, supaya terlihat bagian mana yan
 
 | Field | Aturan |
 |---|---|
-| `username` | Wajib, 3–50 karakter, diubah ke huruf kecil |
+| `username` | Wajib, ID staf (3–50 karakter) **atau email** (manager/kasir yang emailnya sudah terdaftar, maks 254). Diubah ke huruf kecil. Email juga diterima `POST /auth/password/forgot` |
 | `password` | Wajib, 6–100 karakter |
 | `perangkat_token` | Opsional, kasir: token perangkat dari `/auth/mfa/verify` (perangkat diingat 12 jam) |
 

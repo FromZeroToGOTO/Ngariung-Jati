@@ -32,7 +32,13 @@ const router = Router();
 const SEPULUH_MENIT = 10 * 60 * 1000;
 const LIMA_BELAS_MENIT = 15 * 60 * 1000;
 const tokenPerangkat = Joi.string().max(200);
-const username = Joi.string().trim().lowercase().min(3).max(50);
+// ID staf, atau email untuk manager/kasir (sama-sama dirapikan: huruf kecil, tanpa spasi)
+const username = Joi.string()
+  .trim()
+  .lowercase()
+  .min(3)
+  .max(254)
+  .custom((v, h) => (!v.includes('@') && v.length > 50 ? h.error('string.max', { limit: 50 }) : v));
 const tiketMfa = Joi.string().max(1000).required();
 
 const skemaLogin = Joi.object({
