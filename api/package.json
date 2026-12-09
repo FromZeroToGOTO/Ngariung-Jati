@@ -18,7 +18,8 @@
     "migrate:rollback": "npm run knex -- migrate:rollback",
     "migrate:make": "npm run knex -- migrate:make",
     "seed": "npm run knex -- seed:run",
-    "uji-beban": "node --env-file-if-exists=.env scripts/uji-beban.mjs"
+    "uji-beban": "node --env-file-if-exists=.env scripts/uji-beban.mjs",
+    "mfa:reset": "node --env-file-if-exists=.env scripts/reset-mfa.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -31,6 +32,7 @@
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.3.0",
     "multer": "^2.5.0",
+    "nodemailer": "^10.6.5",
     "pg": "^8.23.1",
     "socket.io": "^4.8.4"
   },

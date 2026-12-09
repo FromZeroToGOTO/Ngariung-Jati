@@ -31,7 +31,7 @@ before(async () => {
   const [manager] = await db('users')
     .insert({ nama: 'Uji Manager', username: 'set_manager', password_hash: 'x', peran: 'manager' })
     .returning('id');
-  tiketManager = jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: String(manager.id), expiresIn: '1h' });
+  tiketManager = jwt.sign({ peran: 'manager', mfa: true }, env.jwtSecret, { subject: String(manager.id), expiresIn: '1h' });
 });
 
 beforeEach(isiPengaturanAwal);

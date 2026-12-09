@@ -27,6 +27,8 @@ const SEMUA_TABEL = [
   'menu_items',
   'tables',
   'settings',
+  'mfa_perangkat',
+  'kode_email',
   'users',
 ];
 

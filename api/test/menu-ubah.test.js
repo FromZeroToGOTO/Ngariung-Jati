@@ -53,7 +53,7 @@ before(async () => {
   const akun = await db('users')
     .insert(PERAN.map((peran) => ({ nama: `UM ${peran}`, username: `um_${peran}`, password_hash: 'x', peran })))
     .returning(['id', 'peran']);
-  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
+  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran, mfa: true }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
 
   server = http.createServer(app);
   realtime = initRealtime(server);

@@ -216,7 +216,7 @@ before(async () => {
   }
   for (const peran of ['manager', 'kasir']) {
     const [u] = await db('users').insert({ nama: `DB ${peran}`, username: `db_${peran}`, password_hash: 'x', peran }).returning('id');
-    tiket[peran] = jwt.sign({ peran }, env.jwtSecret, { subject: String(u.id), expiresIn: '1h' });
+    tiket[peran] = jwt.sign({ peran, mfa: true }, env.jwtSecret, { subject: String(u.id), expiresIn: '1h' });
   }
   const baris = await db('tables')
     .insert(['DB1', 'DB2', 'DB3', 'DB4', 'DB5', 'DB6'].map((nomor) => ({ nomor, area: 'saung', kapasitas: 4, qr_token: `dbqr${token()}` })))

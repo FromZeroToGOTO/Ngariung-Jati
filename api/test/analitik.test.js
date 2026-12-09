@@ -62,7 +62,7 @@ before(async () => {
     .insert(PERAN.map((peran) => ({ nama: `AN ${peran}`, username: `an_${peran}`, password_hash: 'x', peran })))
     .returning(['id', 'peran']);
   for (const a of akun) {
-    tiket[a.peran] = jwt.sign({ peran: a.peran }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
+    tiket[a.peran] = jwt.sign({ peran: a.peran, mfa: true }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
   }
   const menu = [
     { nama: 'Uji AN Nasi', varian: [{ nama: 'Reguler', harga: 5000 }] },

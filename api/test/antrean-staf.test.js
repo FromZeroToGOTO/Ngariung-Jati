@@ -79,7 +79,7 @@ before(async () => {
     .returning(['id', 'peran']);
   for (const { id, peran } of akun) {
     idUser[peran] = id;
-    tiket[peran] = jwt.sign({ peran }, env.jwtSecret, { subject: String(id), expiresIn: '1h' });
+    tiket[peran] = jwt.sign({ peran, mfa: true }, env.jwtSecret, { subject: String(id), expiresIn: '1h' });
   }
 
   const baris = await db('tables')

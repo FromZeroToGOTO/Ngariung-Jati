@@ -249,8 +249,36 @@ const masuk = async () => {
   if (!fs.existsSync(FILE_DATA)) throw new Error(`Jalankan dulu: npm run uji-beban -- siapkan (file ${FILE_DATA} belum ada)`);
   data = JSON.parse(fs.readFileSync(FILE_DATA, 'utf8'));
   for (const [kunci, username] of Object.entries(data.akun)) {
-    const hasil = await panggil('login', 'POST', '/auth/login', { body: { username, password: data.password } });
-    tiket[kunci] = harus(hasil, 200, `login ${username}`).token;
+    const mfa = data.mfa?.[username] ?? {};
+    const hasil = await panggil('login', 'POST', '/auth/login', {
+      body: { username, password: data.password, ...(mfa.perangkat_token && { perangkat_token: mfa.perangkat_token }) },
+    });
+    const isi = harus(hasil, 200, `login ${username}`);
+    if (isi.token) {
+      tiket[kunci] = isi.token;
+      continue;
+    }
+    // Kasir ber-MFA lewat email (9 Des): skrip tidak bisa membaca email, jadi kasir uji dibuatkan "perangkat
+    // diingat 12 jam" langsung di database (sama seperti kasir yang sudah memasukkan kode di awal shift),
+    // lalu login lagi dengan token perangkat itu. Hash sama dengan auth.service.js (HMAC JWT_SECRET).
+    const tokenBaru = crypto.randomBytes(32).toString('base64url');
+    const q = await bukaDatabase();
+    try {
+      const { rows } = await q.query('SELECT id FROM users WHERE username = $1', [username]);
+      await q.query("UPDATE users SET email = $2 WHERE id = $1 AND email IS NULL", [rows[0].id, `${username}@uji-beban.local`]);
+      await q.query("INSERT INTO mfa_perangkat (user_id, token_hash, kedaluwarsa) VALUES ($1, $2, now() + interval '12 hours')", [
+        rows[0].id,
+        crypto.createHmac('sha256', process.env.JWT_SECRET).update(tokenBaru).digest('hex'),
+      ]);
+    } finally {
+      await q.end();
+    }
+    const ulang = await panggil('login', 'POST', '/auth/login', {
+      body: { username, password: data.password, perangkat_token: tokenBaru },
+    });
+    tiket[kunci] = harus(ulang, 200, `login ${username} (perangkat diingat)`).token;
+    data.mfa = { ...data.mfa, [username]: { perangkat_token: tokenBaru } };
+    fs.writeFileSync(FILE_DATA, JSON.stringify(data, null, 2));
   }
   await bukaLayarDapur(tiket.dapur);
 };

@@ -87,7 +87,7 @@ before(async () => {
     .insert(PERAN.map((peran) => ({ nama: `MK ${peran}`, username: `mk_${peran}`, password_hash: 'x', peran })))
     .returning(['id', 'peran']);
   for (const { id, peran } of akun) {
-    tiket[peran] = jwt.sign({ peran }, env.jwtSecret, { subject: String(id), expiresIn: '1h' });
+    tiket[peran] = jwt.sign({ peran, mfa: true }, env.jwtSecret, { subject: String(id), expiresIn: '1h' });
   }
 
   const baris = await db('tables')

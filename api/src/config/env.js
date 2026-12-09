@@ -83,4 +83,13 @@ export const env = {
   aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8001',
   aiServiceApiKey,
   internalApiKey: periksaKunciInternal(process.env.INTERNAL_API_KEY ?? '', aiServiceApiKey),
+  // Email untuk kode MFA dan lupa password manager/kasir (9 Des). SMTP_HOST kosong: di dev kode ditulis ke
+  // terminal API, di production pengiriman gagal (503). Tes memakai kotak surat di memori (utils/email.js).
+  smtp: {
+    host: process.env.SMTP_HOST ?? '',
+    port: Number(process.env.SMTP_PORT ?? 465),
+    user: process.env.SMTP_USER ?? '',
+    pass: process.env.SMTP_PASS ?? '',
+    from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'Sumping.ai <no-reply@sumping.local>',
+  },
 };

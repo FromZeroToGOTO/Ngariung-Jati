@@ -116,12 +116,15 @@ Akun staf yang boleh login. **Pelanggan tidak punya akun** (halaman pelanggan di
 | `password_hash` | TEXT | ✅ | Hash bcrypt. Password asli tidak pernah disimpan |
 | `peran` | TEXT | ✅ | `penerima_tamu` / `waiters` / `dapur` / `kasir` / `manager` |
 | `aktif` | BOOLEAN | ✅ | Bawaan `true`. Staf yang berhenti dinonaktifkan, bukan dihapus |
+| `email` | VARCHAR(254) | — | Migration 018 (9 Des): **hanya manager dan kasir**, untuk kode MFA dan lupa password. Unik, huruf kecil. Diisi staf sendiri saat login pertama, tersimpan setelah kode ke email itu benar |
+| `password_diubah_pada` | TIMESTAMPTZ | — | Migration 018: tiket akses yang dibuat sebelum waktu ini ditolak (reset password mengakhiri semua sesi) |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Aturan:**
 - `dapur` mencakup dapur dan checker (memakai layar yang sama, yaitu Kitchen Display).
 - Kolom `aktif` dicek **di setiap request**, bukan hanya saat login, supaya akun yang dinonaktifkan langsung tidak bisa dipakai.
-- Tanpa email dan nomor HP staf (data pribadi seminimal mungkin).
+- Tanpa nomor HP staf. Email hanya untuk manager dan kasir (MFA dan lupa password, 9 Des); peran lain tetap tanpa email.
+- **Tabel pendukung (migration 018):** `kode_email` (`user_id`, `tujuan` `mfa`/`reset_password`, `kode_hash` HMAC, `email` tujuan, `percobaan` maks 5, `kedaluwarsa` 5 menit / 30 menit, `dipakai_pada`) dan `mfa_perangkat` (`user_id`, `token_hash` unik, `kedaluwarsa` 12 jam; perangkat kasir yang diingat). Keduanya ikut terhapus kalau akun dihapus.
 
 ---
 

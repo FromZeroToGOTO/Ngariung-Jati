@@ -94,7 +94,7 @@ before(async () => {
       })),
     )
     .returning(['id', 'peran']);
-  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
+  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran, mfa: true }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
 
   const baris = await db('tables')
     .insert(['POU1', 'POU2'].map((nomor, i) => ({ nomor, area: 'indoor', kapasitas: 4, qr_token: `poqrmejauji00000${i}` })))

@@ -73,7 +73,7 @@ before(async () => {
   const [penerima] = await db('users')
     .insert({ nama: 'Sim Penerima', username: 'sim_penerima', password_hash: 'x', peran: 'penerima_tamu' })
     .returning('id');
-  tiketPenerima = jwt.sign({ peran: 'penerima_tamu' }, env.jwtSecret, { subject: String(penerima.id), expiresIn: '1h' });
+  tiketPenerima = jwt.sign({ peran: 'penerima_tamu', mfa: true }, env.jwtSecret, { subject: String(penerima.id), expiresIn: '1h' });
 
   await db('tables').insert(MEJA_SIM.map((m, i) => ({ ...m, qr_token: `simqrmeja${String(i).padStart(10, '0')}` })));
 });

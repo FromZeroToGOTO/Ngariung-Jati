@@ -29,7 +29,7 @@ let kunjungan; // { id, token }
 const semuaSoket = [];
 
 const buatTiket = (peran, opsi = { expiresIn: '1h' }) =>
-  jwt.sign({ peran }, env.jwtSecret, { subject: String(idUser[peran]), ...opsi });
+  jwt.sign({ peran, mfa: true }, env.jwtSecret, { subject: String(idUser[peran]), ...opsi });
 
 const bersihkan = async () => {
   await db('dining_sessions').where('token', 'like', 'rtkunjungan%').del();
@@ -137,10 +137,10 @@ test('setiap peran staf hanya menerima kabar dari room-nya sendiri (waiters juga
 test('tiket tidak sah: sambungan DITOLAK', async (t) => {
   const kasus = {
     'tiket acak': 'bukan.tiket.asli',
-    'tiket kunci lain': jwt.sign({ peran: 'dapur' }, 'kunci-lain', { subject: String(idUser.dapur) }),
+    'tiket kunci lain': jwt.sign({ peran: 'dapur', mfa: true }, 'kunci-lain', { subject: String(idUser.dapur) }),
     'tiket kedaluwarsa': buatTiket('dapur', { expiresIn: -10 }),
     'tiket berupa angka': 12345,
-    'tiket tanpa tanggal kedaluwarsa': jwt.sign({ peran: 'dapur' }, env.jwtSecret, { subject: String(idUser.dapur) }),
+    'tiket tanpa tanggal kedaluwarsa': jwt.sign({ peran: 'dapur', mfa: true }, env.jwtSecret, { subject: String(idUser.dapur) }),
   };
   for (const [nama, token] of Object.entries(kasus)) {
     await t.test(nama, async () => {
@@ -162,7 +162,7 @@ test('akun dinonaktifkan: tidak bisa menyambung sebagai staf', async () => {
 
 test('sambungan staf diputus otomatis saat tiket kedaluwarsa', async () => {
   const exp = Math.floor(Date.now() / 1000) + 2; // kedaluwarsa 2 detik lagi
-  const token = jwt.sign({ peran: 'dapur', exp }, env.jwtSecret, { subject: String(idUser.dapur) });
+  const token = jwt.sign({ peran: 'dapur', exp, mfa: true }, env.jwtSecret, { subject: String(idUser.dapur) });
   const { socket, ditolak } = await hp({ token });
   assert.equal(ditolak, null);
 

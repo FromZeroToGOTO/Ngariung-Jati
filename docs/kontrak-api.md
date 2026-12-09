@@ -131,6 +131,10 @@ Pesan umum untuk semua endpoint staf:
 | Endpoint | Batas |
 |---|---|
 | `POST /auth/login` | 5 kali gagal dalam 15 menit |
+| `POST /auth/mfa/send` | 5 kali dalam 10 menit per **akun** (dari `tiket_mfa`) |
+| `POST /auth/mfa/verify` | 10 kali dalam 10 menit per akun; setiap kode hanya boleh salah 5 kali |
+| `POST /auth/password/forgot` | 3 kali per username + 10 kali per perangkat dalam 15 menit |
+| `POST /auth/password/reset` | 10 kali dalam 15 menit per perangkat |
 | `POST /public/queue` | 5 kali dalam 10 menit per **nomor HP** + 50 kali dalam 10 menit per perangkat (IP). Pelanggan yang memakai Wi-Fi restoran yang sama tidak saling menolak |
 | `POST /public/bookings` | 5 kali dalam 10 menit per perangkat |
 | `POST /public/bookings/cek` | 10 kali dalam 10 menit per perangkat (dihitung setelah validasi) |
@@ -165,6 +169,12 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | A | `GET /health` | 🌐 | W | 1 |
 | A | `POST /auth/login` | 🌐 | W | 1 |
 | A | `GET /auth/me` | semua staf | W | 1 |
+| A | `POST /auth/mfa/send` | 🌐 (membawa `tiket_mfa`) | K M | 4 |
+| A | `POST /auth/mfa/verify` | 🌐 (membawa `tiket_mfa`) | K M | 4 |
+| A | `POST /auth/password/forgot` | 🌐 | K M | 4 |
+| A | `POST /auth/password/reset` | 🌐 (token dari email) | K M | 4 |
+| A | `POST /auth/mfa/reset/:id` | M | M | 4 |
+| A | `POST /auth/logout-device` | semua staf | K | 4 |
 | B | `GET /tables` | P W M | W | 1 |
 | B | `GET /tables/suggest` | P W M | W | 1 |
 | B | `PATCH /tables/:id/status` | P W M | W | 1 |
@@ -275,6 +285,7 @@ Cek server hidup. Tetap 200 walau database mati, supaya terlihat bagian mana yan
 |---|---|
 | `username` | Wajib, 3–50 karakter, diubah ke huruf kecil |
 | `password` | Wajib, 6–100 karakter |
+| `perangkat_token` | Opsional, kasir: token perangkat dari `/auth/mfa/verify` (perangkat diingat 12 jam) |
 
 **200:**
 ```json
@@ -296,6 +307,62 @@ Token hanya berisi id dan peran (tanpa password). `expires_in` dalam detik (12 j
 | 403 | Password benar tetapi akun dinonaktifkan | `Akun Anda dinonaktifkan, hubungi manager` |
 | 429 | 5 kali gagal dalam 15 menit | `Terlalu banyak percobaan login, coba lagi 15 menit lagi` |
 
+**MFA lewat email untuk manager dan kasir (9 Des):** password benar **belum** memberi tiket akses.
+
+| Peran | Kode ke email diminta | Tiket akses berlaku |
+|---|---|---|
+| manager | setiap login | **1 jam**, lalu login + kode lagi |
+| kasir | sekali per perangkat per shift | 12 jam; perangkat diingat 12 jam |
+| penerima_tamu, waiters, dapur | tidak | 12 jam (seperti sebelumnya) |
+
+Jawaban 200 manager/kasir:
+```json
+{ "mfa": "perlu_kode", "email": "ma*****@gmail.com", "kode_berlaku_detik": 300,
+  "tiket_mfa": "eyJ...", "expires_in": 600, "user": { "...": "..." } }
+```
+- `perlu_kode`: kode 6 digit **sudah dikirim** ke email tersimpan (ditampilkan tersamar).
+- `perlu_email`: login pertama, akun belum punya email. Halaman meminta email lalu memanggil `/auth/mfa/send`.
+- `perangkat_diingat`: kasir dengan `perangkat_token` yang masih berlaku; jawaban berisi tiket biasa.
+
+`tiket_mfa` (10 menit) **tidak bisa** dipakai sebagai tiket akses.
+
+### `POST /auth/mfa/send`
+
+`{ "tiket_mfa": "eyJ...", "email": "staf@gmail.com" }`. Kirim (ulang) kode 6 digit; kode sebelumnya batal.
+`email` hanya untuk login pertama, dan baru tersimpan di akun setelah kodenya benar (email pasti milik staf).
+Akun yang sudah punya email selalu memakai email tersimpan (`email` lain -> 409).
+
+**200:** `{ "email": "st*****@gmail.com", "kode_berlaku_detik": 300 }` · 400 email kosong/tidak sah ·
+401 `tiket_mfa` habis · 409 email sudah dipakai akun lain · 503 email gagal dikirim
+
+### `POST /auth/mfa/verify`
+
+`{ "tiket_mfa": "eyJ...", "kode": "123456" }`. Kode berlaku 5 menit, sekali pakai, hanya kode terbaru, maksimal
+5 kali salah (lalu "Kirim ulang kode").
+
+**200:** sama dengan login biasa (`token`, `expires_in`, `user`), kasir ditambah `perangkat_token` dan
+`perangkat_expires_in` (simpan di perangkat, kirim lagi saat login). 401 kode salah / kedaluwarsa / tiket habis.
+
+### `POST /auth/password/forgot`
+
+`{ "username": "kasir1" }` → tautan `<WEB_PUBLIC_URL>/reset-password?token=...` ke email akun (30 menit, sekali
+pakai). Jawaban **selalu sama** walau username tidak ada / bukan manager-kasir / belum punya email, supaya tidak
+bisa dipakai menebak akun. Peran lain tetap minta manager.
+
+### `POST /auth/password/reset`
+
+`{ "token": "...", "password": "minimal-8-karakter" }` → `{ "username", "pesan" }`. Semua sesi lama akun itu
+berakhir dan perangkat kasir yang diingat dilupakan. 400 kalau tautan sudah dipakai / kedaluwarsa.
+
+### `POST /auth/mfa/reset/:id` (manager)
+
+Hapus email kasir (mis. kasir baru); login berikutnya mengisi email baru. 409 untuk akun sendiri atau peran tanpa
+MFA. Darurat di server: `npm run mfa:reset -- <username>`.
+
+### `POST /auth/logout-device`
+
+`{ "perangkat_token": "..." }` → `{ "dilupakan": true }`. Kasir selesai shift: perangkat tidak lagi diingat.
+
 **Usulan halaman tujuan setelah login (frontend):** penerima_tamu → antrean & meja · waiters → pencatatan
 pesanan · dapur → Kitchen Display · kasir → tagihan · manager → dashboard.
 
@@ -305,7 +372,7 @@ Dipakai saat aplikasi dibuka ulang untuk mengecek token.
 
 **200:** `{ "status": "success", "data": { "user": { "id": 2, "nama": "Demo Waiters", "username": "waiters1", "peran": "waiters" } } }`
 
-**401** kalau token tidak ada, salah, kedaluwarsa, atau akun baru dinonaktifkan → frontend menghapus token
+**401** kalau token tidak ada, salah, kedaluwarsa, akun baru dinonaktifkan, dibuat sebelum password diganti, atau peran manager/kasir tanpa MFA → frontend menghapus token
 dan kembali ke halaman login.
 
 ---

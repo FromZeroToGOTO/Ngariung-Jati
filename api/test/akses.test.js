@@ -39,7 +39,7 @@ before(async () => {
     .insert(PERAN.map((peran) => ({ nama: `Akses ${peran}`, username: `akses_${peran}`, password_hash: 'x', peran })))
     .returning(['id', 'peran']);
   for (const { id, peran } of akun) {
-    tiket[peran] = jwt.sign({ peran }, env.jwtSecret, { subject: String(id), expiresIn: '1h' });
+    tiket[peran] = jwt.sign({ peran, mfa: true }, env.jwtSecret, { subject: String(id), expiresIn: '1h' });
   }
 
   // PATCH butuh baris pengaturan (di CI database tidak di-seed). Simpan nilai asli untuk dikembalikan

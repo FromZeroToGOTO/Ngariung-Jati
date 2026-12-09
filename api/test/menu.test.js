@@ -82,7 +82,7 @@ before(async () => {
   const akun = await db('users')
     .insert(PERAN.map((peran) => ({ nama: `MN ${peran}`, username: `mn_${peran}`, password_hash: 'x', peran })))
     .returning(['id', 'peran']);
-  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
+  for (const a of akun) tiket[a.peran] = jwt.sign({ peran: a.peran, mfa: true }, env.jwtSecret, { subject: String(a.id), expiresIn: '1h' });
 
   for (const { kunci, varian, ...menu } of MENU_UJI) {
     const [baris] = await db('menu_items').insert({ kelas_masak: 'normal', ...menu }).returning('id');

@@ -82,9 +82,9 @@ const hapusDataUji = async () => {
 before(async () => {
   await hapusDataUji();
   const [akun] = await db('users').insert({ nama: 'UL manager', username: 'ul_manager', password_hash: 'x', peran: 'manager' }).returning('id');
-  tiket = jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: String(akun.id), expiresIn: '1h' });
+  tiket = jwt.sign({ peran: 'manager', mfa: true }, env.jwtSecret, { subject: String(akun.id), expiresIn: '1h' });
   const [kasir] = await db('users').insert({ nama: 'UL kasir', username: 'ul_kasir', password_hash: 'x', peran: 'kasir' }).returning('id');
-  tiketKasir = jwt.sign({ peran: 'kasir' }, env.jwtSecret, { subject: String(kasir.id), expiresIn: '1h' });
+  tiketKasir = jwt.sign({ peran: 'kasir', mfa: true }, env.jwtSecret, { subject: String(kasir.id), expiresIn: '1h' });
 
   const baris = await db('tables')
     .insert(['UL1', 'UL2'].map((nomor) => ({ nomor, area: 'indoor', kapasitas: 4, qr_token: `ulqr${crypto.randomBytes(24).toString('base64url')}` })))

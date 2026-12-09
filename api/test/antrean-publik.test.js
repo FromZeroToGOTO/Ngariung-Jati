@@ -94,7 +94,7 @@ before(async () => {
   const [penerima] = await db('users')
     .insert({ nama: 'WL Penerima', username: 'wl_penerima', password_hash: 'x', peran: 'penerima_tamu' })
     .returning('id');
-  tiketPenerima = jwt.sign({ peran: 'penerima_tamu' }, env.jwtSecret, { subject: String(penerima.id), expiresIn: '1h' });
+  tiketPenerima = jwt.sign({ peran: 'penerima_tamu', mfa: true }, env.jwtSecret, { subject: String(penerima.id), expiresIn: '1h' });
 
   server = http.createServer(app);
   realtime = initRealtime(server);

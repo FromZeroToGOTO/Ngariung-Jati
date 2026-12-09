@@ -39,7 +39,7 @@ const loginSebagai = (username, password = PASSWORD) =>
   request(app).post('/api/v1/auth/login').send({ username, password });
 
 const tokenUntuk = (username) => db('users').where({ username }).first().then((u) =>
-  jwt.sign({ peran: u.peran }, env.jwtSecret, { subject: String(u.id), expiresIn: '1h' }));
+  jwt.sign({ peran: u.peran, mfa: true }, env.jwtSecret, { subject: String(u.id), expiresIn: '1h' }));
 
 // ===== POST /auth/login =====
 
@@ -194,14 +194,14 @@ test('/auth/me ditolak 401 untuk tiket yang tidak sah', async (t) => {
     'tanpa header Authorization': undefined,
     'header tanpa kata Bearer': tiketAsli,
     'tiket acak': 'Bearer bukan.tiket.asli',
-    'tiket ditandatangani kunci lain': `Bearer ${jwt.sign({ peran: 'manager' }, 'kunci-lain', { subject: String(user.id) })}`,
-    'tiket kedaluwarsa': `Bearer ${jwt.sign({ peran: 'waiters' }, env.jwtSecret, { subject: String(user.id), expiresIn: -10 })}`,
-    'tiket algoritma none': `Bearer ${jwt.sign({ peran: 'manager' }, null, { algorithm: 'none', subject: String(user.id) })}`,
-    'tiket untuk user yang tidak ada': `Bearer ${jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: '999999999', expiresIn: '1h' })}`,
-    'tiket dengan sub bukan angka': `Bearer ${jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: 'admin', expiresIn: '1h' })}`,
+    'tiket ditandatangani kunci lain': `Bearer ${jwt.sign({ peran: 'manager', mfa: true }, 'kunci-lain', { subject: String(user.id) })}`,
+    'tiket kedaluwarsa': `Bearer ${jwt.sign({ peran: 'waiters', mfa: true }, env.jwtSecret, { subject: String(user.id), expiresIn: -10 })}`,
+    'tiket algoritma none': `Bearer ${jwt.sign({ peran: 'manager', mfa: true }, null, { algorithm: 'none', subject: String(user.id) })}`,
+    'tiket untuk user yang tidak ada': `Bearer ${jwt.sign({ peran: 'manager', mfa: true }, env.jwtSecret, { subject: '999999999', expiresIn: '1h' })}`,
+    'tiket dengan sub bukan angka': `Bearer ${jwt.sign({ peran: 'manager', mfa: true }, env.jwtSecret, { subject: 'admin', expiresIn: '1h' })}`,
     // Ditandatangani kunci yang benar, tapi tanpa exp = berlaku selamanya (W4, 28 Nov)
-    'tiket tanpa waktu kedaluwarsa': `Bearer ${jwt.sign({ peran: 'waiters' }, env.jwtSecret, { subject: String(user.id) })}`,
-    'tiket algoritma HS512': `Bearer ${jwt.sign({ peran: 'waiters' }, env.jwtSecret, { subject: String(user.id), expiresIn: '1h', algorithm: 'HS512' })}`,
+    'tiket tanpa waktu kedaluwarsa': `Bearer ${jwt.sign({ peran: 'waiters', mfa: true }, env.jwtSecret, { subject: String(user.id) })}`,
+    'tiket algoritma HS512': `Bearer ${jwt.sign({ peran: 'waiters', mfa: true }, env.jwtSecret, { subject: String(user.id), expiresIn: '1h', algorithm: 'HS512' })}`,
   };
 
   for (const [nama, header] of Object.entries(kasus)) {
@@ -237,11 +237,15 @@ test('akun dinonaktifkan manager: tiket lamanya langsung ditolak 401', async () 
 
 test('peran diubah manager: /auth/me langsung menampilkan peran terbaru dari database', async () => {
   const { body } = await loginSebagai('uji_waiters');
-  await db('users').where({ username: 'uji_waiters' }).update({ peran: 'kasir' });
+  const me = () => request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${body.data.token}`);
+  await db('users').where({ username: 'uji_waiters' }).update({ peran: 'dapur' });
   try {
-    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${body.data.token}`);
+    const res = await me();
     assert.equal(res.status, 200);
-    assert.equal(res.body.data.user.peran, 'kasir');
+    assert.equal(res.body.data.user.peran, 'dapur');
+    // Dinaikkan ke peran ber-MFA (9 Des): tiket lama tanpa MFA ditolak, wajib login ulang + kode
+    await db('users').where({ username: 'uji_waiters' }).update({ peran: 'kasir' });
+    assert.equal((await me()).status, 401);
   } finally {
     await db('users').where({ username: 'uji_waiters' }).update({ peran: 'waiters' });
   }

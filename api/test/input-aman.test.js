@@ -25,7 +25,7 @@ before(async () => {
   const [akun] = await db('users')
     .insert({ nama: 'NUL Manager', username: 'nul_manager', password_hash: 'x', peran: 'manager' })
     .returning('id');
-  tiketManager = jwt.sign({ peran: 'manager' }, env.jwtSecret, { subject: String(akun.id), expiresIn: '1h' });
+  tiketManager = jwt.sign({ peran: 'manager', mfa: true }, env.jwtSecret, { subject: String(akun.id), expiresIn: '1h' });
 });
 
 after(async () => {
