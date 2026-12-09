@@ -107,6 +107,7 @@ export default function HalamanKasir() {
   const { tampilkan } = useToast();
   const [data, setData] = useState(null); // { belum, lunas, jumlahLunas, diterimaHariIni, kunjungan }
   const [galat, setGalat] = useState("");
+  const [sedangKonfirmasi, setSedangKonfirmasi] = useState(null); // id bagian yang sedang dikonfirmasi/ditolak
   const [bayar, setBayar] = useState(null); // { jenis: "tunai" | "qris", idTagihan, idBagian }
   const [akanSelesai, setAkanSelesai] = useState(null); // kunjungan lunas yang akan diselesaikan
   const [sedang, setSedang] = useState(null); // "bagi-12": sedang membuat tagihan meja itu
@@ -179,13 +180,30 @@ export default function HalamanKasir() {
     }
   }
 
+  // QRIS statis: tamu lapor sudah bayar tetapi uangnya tidak ditemukan di GoPay Merchant -> kembali belum dibayar
+  async function tolakQris(tagihan, bagian) {
+    setSedangKonfirmasi(bagian.id);
+    try {
+      await api.patch(`/payments/${bagian.id}/reject`);
+      tampilkan(`${namaBagian(tagihan, bagian)} ditolak, tamu diminta membayar lagi`);
+    } catch (error) {
+      tampilkan(getErrorMessage(error), "galat");
+    } finally {
+      setSedangKonfirmasi(null);
+      await muat();
+    }
+  }
+
   async function terimaBayar(tagihan, bagian, body) {
     let hasil;
+    setSedangKonfirmasi(bagian.id);
     try {
       ({ data: hasil } = await api.patch(`/payments/${bagian.id}/pay`, body));
     } catch (error) {
       if ([404, 409].includes(error.response?.status)) void muat();
       throw error;
+    } finally {
+      setSedangKonfirmasi(null);
     }
     setBayar(null);
     const { kembalian, tagihan: ringkas } = hasil.data;
@@ -289,8 +307,24 @@ export default function HalamanKasir() {
                       </button>
                     </div>
                   )}
+                  aksiKonfirmasi={(b) => (
+                    <div className="bagian-bayar__aksi">
+                      <button
+                        type="button"
+                        className="tombol tombol--utama"
+                        disabled={sedangKonfirmasi === b.id}
+                        onClick={() => void terimaBayar(t, b, { metode: "qris_simulasi" }).catch((e) => tampilkan(getErrorMessage(e), "galat"))}
+                      >
+                        <Ikon nama="centang" />
+                        Konfirmasi diterima
+                      </button>
+                      <button type="button" className="tombol tombol--garis" disabled={sedangKonfirmasi === b.id} onClick={() => void tolakQris(t, b)}>
+                        Tolak
+                      </button>
+                    </div>
+                  )}
                   kaki={
-                    t.terbayar === 0 && (
+                    t.terbayar === 0 && !t.bagian.some((b) => b.status === "menunggu_konfirmasi") && (
                       <div className="kasir__tautan">
                         <button
                           type="button"
@@ -433,7 +467,8 @@ export default function HalamanKasir() {
         <DialogQris
           tagihan={tagihanBayar}
           bagian={bagianBayar}
-          labelKonfirmasi="Pembayaran QRIS diterima (simulasi)"
+          labelKonfirmasi="Uang sudah masuk"
+          catatan='Periksa notifikasi GoPay Merchant, lalu tekan "Uang sudah masuk".'
           onKonfirmasi={() => terimaBayar(tagihanBayar, bagianBayar, { metode: "qris_simulasi" })}
           onTutup={() => setBayar(null)}
         />

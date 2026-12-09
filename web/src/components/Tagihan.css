@@ -190,6 +190,11 @@
   color: var(--kuning-teks);
 }
 
+.bagian-bayar--menunggu_konfirmasi {
+  background: #fdf6e3;
+  border-color: #ecd9a6;
+}
+
 .bagian-bayar--berhasil .bagian-bayar__status {
   color: var(--hijau-teks);
 }
@@ -412,7 +417,7 @@
   border-color: var(--garis-kuat);
 }
 
-/* ---------- QRIS simulasi ---------- */
+/* ---------- QRIS statis warung ---------- */
 .qris {
   display: flex;
   flex-direction: column;
@@ -421,14 +426,22 @@
   text-align: center;
 }
 
+.qris__label {
+  font-size: 13px;
+  color: var(--teks-redup, inherit);
+}
+
+.qris__jumlah {
+  margin-bottom: 8px;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
 .qris__bingkai {
-  position: relative;
   display: grid;
   place-items: center;
-  width: min(100%, 248px);
-  aspect-ratio: 1;
-  margin-bottom: 6px;
-  padding: 12px;
+  width: min(100%, 300px);
+  overflow: hidden;
   background: #fff;
   border: 1px solid var(--garis);
   border-radius: var(--r-kartu);
@@ -437,32 +450,18 @@
 .qris__bingkai img {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 
-.qris__muat {
-  width: 100%;
-  height: 100%;
+.qris__langkah {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  text-align: left;
 }
 
-.qris__cap {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  padding: 4px 12px;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--merah);
-  background: rgba(255, 255, 255, 0.94);
-  border: 2px solid var(--merah);
-  border-radius: 8px;
-  transform: translate(-50%, -50%) rotate(-12deg);
-}
-
-.qris__jumlah {
-  font-size: 1.6rem;
-  font-weight: 700;
+.qris__langkah li + li {
+  margin-top: 4px;
 }
 
 .catatan-simulasi {

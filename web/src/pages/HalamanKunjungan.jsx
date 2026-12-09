@@ -518,7 +518,7 @@ export default function HalamanKunjungan() {
       throw error;
     }
     setIdBayarQris(null);
-    tampilkan("Pembayaran berhasil (simulasi)");
+    tampilkan("Terima kasih! Kasir sedang memeriksa pembayaranmu");
     await muatSesi();
   }
 

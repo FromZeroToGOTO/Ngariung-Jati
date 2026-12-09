@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { formatJamWib, formatRupiah } from "../lib/antrean";
 import { getErrorMessage } from "../lib/api";
 import { hitungPajak, usePajakPersen } from "../lib/pajak";
@@ -277,13 +277,14 @@ export function DialogBagiTagihan({ judul = "Minta tagihan", items, jumlahOrang 
   );
 }
 
-const LABEL_STATUS_BAGIAN = { menunggu: "Belum dibayar", berhasil: "Dibayar" };
+const LABEL_STATUS_BAGIAN = { menunggu: "Belum dibayar", menunggu_konfirmasi: "Menunggu konfirmasi kasir", berhasil: "Dibayar" };
 
 /**
  * Tagihan dengan bagian-bagiannya. `rincian` (struk) opsional.
  * aksiBagian(bagian) = tombol untuk bagian yang belum dibayar (QRIS di meja, atau Tunai/QRIS di kasir).
+ * aksiKonfirmasi(bagian) = tombol untuk bagian yang tamunya sudah lapor bayar QRIS (kasir: konfirmasi / tolak).
  */
-export function TampilanTagihan({ tagihan, rincian, aksiBagian, kaki }) {
+export function TampilanTagihan({ tagihan, rincian, aksiBagian, aksiKonfirmasi, kaki }) {
   const lunas = tagihan.status === "lunas";
   const persen = tagihan.total ? Math.round((tagihan.terbayar / tagihan.total) * 100) : 0;
   return (
@@ -384,12 +385,17 @@ export function TampilanTagihan({ tagihan, rincian, aksiBagian, kaki }) {
                       {LABEL_METODE[b.metode] ?? b.metode} di {b.lokasi} · {formatJamWib(b.waktu_bayar)}
                     </span>
                   </>
+                ) : b.status === "menunggu_konfirmasi" ? (
+                  <span className="angka">
+                    {LABEL_STATUS_BAGIAN[b.status]} · lapor bayar QRIS {formatJamWib(b.waktu_klaim)}
+                  </span>
                 ) : (
                   (LABEL_STATUS_BAGIAN[b.status] ?? b.status)
                 )}
               </p>
             </div>
             {b.status === "menunggu" && aksiBagian?.(b)}
+            {b.status === "menunggu_konfirmasi" && aksiKonfirmasi?.(b)}
           </li>
         ))}
       </ul>
@@ -398,29 +404,14 @@ export function TampilanTagihan({ tagihan, rincian, aksiBagian, kaki }) {
   );
 }
 
-/** QRIS simulasi: QR palsu dari qr_string bertuliskan SIMULASI. Library QR baru diunduh saat dialog dibuka */
-export function DialogQris({ tagihan, bagian, labelKonfirmasi = "Saya sudah bayar (simulasi)", onKonfirmasi, onTutup }) {
-  const [gambar, setGambar] = useState(null);
+/**
+ * QRIS statis warung (gambar di web/public/qris.png). QR-nya tidak membawa nominal, jadi pembayar mengetik
+ * sendiri jumlahnya. Di meja: tamu lapor sudah bayar, kasir mengonfirmasi. Di kasir: kasir melihat uang masuk.
+ */
+export function DialogQris({ tagihan, bagian, labelKonfirmasi = "Saya sudah bayar", catatan, onKonfirmasi, onTutup }) {
   const [sedangKirim, setSedangKirim] = useState(false);
   const [galat, setGalat] = useState("");
-
-  useEffect(() => {
-    let batal = false;
-    import("qrcode")
-      .then(({ default: QRCode }) =>
-        // Koreksi galat tinggi: QR tetap terbaca walau bagian tengahnya tertutup cap SIMULASI
-        QRCode.toString(bagian.qr_string, { type: "svg", margin: 1, errorCorrectionLevel: "H", color: { dark: "#2b1a12" } }),
-      )
-      .then((svg) => {
-        if (!batal) setGambar(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-      })
-      .catch(() => {
-        if (!batal) setGambar(false);
-      });
-    return () => {
-      batal = true;
-    };
-  }, [bagian.qr_string]);
+  const [gambarGagal, setGambarGagal] = useState(false);
 
   async function konfirmasi() {
     setSedangKirim(true);
@@ -446,24 +437,22 @@ export function DialogQris({ tagihan, bagian, labelKonfirmasi = "Saya sudah baya
       }
     >
       <div className="qris">
-        <div className="qris__bingkai">
-          {gambar ? (
-            <img src={gambar} alt={`QR simulasi ${bagian.kode_referensi}`} />
-          ) : gambar === false ? (
-            <p className="teks-redup">QR tidak bisa ditampilkan</p>
-          ) : (
-            <span className="kerangka-muat qris__muat" />
-          )}
-          <span className="qris__cap" aria-hidden="true">
-            SIMULASI
-          </span>
-        </div>
+        <p className="qris__label">Jumlah yang harus dibayar</p>
         <p className="qris__jumlah angka">{formatRupiah(bagian.jumlah)}</p>
-        <p className="teks-redup angka">Kode referensi {bagian.kode_referensi}</p>
-        <p className="catatan-simulasi">
-          <Ikon nama="info" ukuran={16} />
-          Pembayaran simulasi untuk demo: tidak ada uang yang ditarik dan tidak terhubung ke bank.
-        </p>
+        <div className="qris__bingkai">
+          {gambarGagal ? (
+            <p className="teks-redup">QRIS tidak bisa ditampilkan. Silakan bayar di kasir.</p>
+          ) : (
+            <img src="/qris.png" alt="QRIS Warung Pengkolan Jati 2" onError={() => setGambarGagal(true)} />
+          )}
+        </div>
+        <ol className="qris__langkah">
+          <li>Scan QRIS di atas dengan GoPay, OVO, DANA, atau m-banking.</li>
+          <li>
+            Ketik nominal <strong className="angka">{formatRupiah(bagian.jumlah)}</strong> persis, lalu bayar.
+          </li>
+          <li>{catatan ?? 'Tekan "Saya sudah bayar". Kasir akan memeriksa uang masuk dan mengonfirmasi.'}</li>
+        </ol>
       </div>
       {galat && (
         <p className="pesan-error" role="alert">
