@@ -63,6 +63,12 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?isi INTERNAL_API_KEY di .env.production}
       # Hanya dipakai saat menjalankan seed data demo secara manual
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      # Email kode MFA + lupa sandi manager/kasir (9 Des). Wajib: tanpa SMTP, manager dan kasir tidak bisa login (503)
+      SMTP_HOST: ${SMTP_HOST:?isi SMTP_HOST di .env.production}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:?isi SMTP_USER di .env.production}
+      SMTP_PASS: ${SMTP_PASS:?isi SMTP_PASS (App Password Gmail) di .env.production}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     # Sengaja TANPA "ports": api hanya bisa dihubungi lewat Caddy
     <<: *log
 
