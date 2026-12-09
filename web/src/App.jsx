@@ -13,6 +13,7 @@ const HalamanAnalitik = lazyHalaman(() => import("./pages/HalamanAnalitik"));
 const HalamanAntrean = lazyHalaman(() => import("./pages/HalamanAntrean"));
 const HalamanBeranda = lazyHalaman(() => import("./pages/HalamanBeranda"));
 const HalamanBooking = lazyHalaman(() => import("./pages/HalamanBooking"));
+const HalamanResetSandi = lazyHalaman(() => import("./pages/HalamanResetSandi"));
 const HalamanBookingStaf = lazyHalaman(() => import("./pages/HalamanBookingStaf"));
 const HalamanCatatPesanan = lazyHalaman(() => import("./pages/HalamanCatatPesanan"));
 const HalamanCekBooking = lazyHalaman(() => import("./pages/HalamanCekBooking"));
@@ -56,6 +57,7 @@ export default function App() {
               <Routes>
                 {/* Publik */}
                 <Route path="/login" element={<HalamanLogin />} />
+                <Route path="/reset-password" element={<HalamanResetSandi />} />
 
                 {/* Pelanggan (tanpa login), di luar RuteStaf. Beranda untuk yang membuka alamat situs langsung;
                     QR di pintu masuk -> /antrean */}

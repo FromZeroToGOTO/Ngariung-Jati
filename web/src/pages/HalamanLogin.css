@@ -569,3 +569,42 @@
 .masuk > :not(.masuk__hero) {
   animation: halaman-naik 0.55s var(--kurva) 0.08s backwards;
 }
+
+/* ---------- Langkah kedua: MFA lewat email (manager dan kasir, 9 Des) ---------- */
+/* Kode 6 digit: huruf lebih besar dan berjarak, mudah disalin dari email */
+.masuk-mfa__kode {
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+}
+
+.masuk-mfa__bawah {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.masuk-mfa__bawah .masuk__lupa:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.masuk-mfa__info {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--hijau-teks);
+}
+
+/* Lupa sandi: kirim tautan reset ke email (manager/kasir) */
+.masuk__bantuan-aksi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Halaman atur ulang sandi: hanya kolom form, tanpa panel foto */
+.masuk__sisi--tunggal {
+  flex: 1 1 100%;
+}

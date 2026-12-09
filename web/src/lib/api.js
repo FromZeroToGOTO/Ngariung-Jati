@@ -48,12 +48,14 @@ api.interceptors.request.use((config) => {
 /**
  * Sesuai kontrak API: kalau backend menjawab 401 (token salah/kedaluwarsa), hapus token lalu kirim
  * event EVENT_SESI_BERAKHIR agar aplikasi mengarahkan ke halaman login.
- * Login gagal (POST /auth/login) dikecualikan karena 401 di sana berarti password salah.
+ * Login gagal (POST /auth/login) kode MFA dan reset password (POST /auth/mfa/*, /auth/password/*) dikecualikan: 401 di sana berarti
+ * password / kode salah, bukan sesi berakhir.
  */
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const adalahLogin = error?.config?.url?.includes('/auth/login')
+    const url = error?.config?.url ?? ''
+    const adalahLogin = url.includes('/auth/login') || url.includes('/auth/mfa/') || url.includes('/auth/password/')
     if (error?.response?.status === 401 && !adalahLogin) {
       setToken(null)
       window.dispatchEvent(new Event(EVENT_SESI_BERAKHIR))
