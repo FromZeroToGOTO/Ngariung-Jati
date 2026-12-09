@@ -157,7 +157,7 @@ export default function HalamanLogin() {
           <div className="masuk__kepala">
             <p className="masuk__label-form">Warung Pengkolan Jati 2</p>
             <h2 className="masuk__judul-form">Masuk ke akun staf</h2>
-            <p className="masuk__sub">Gunakan ID pengguna dan sandi yang didaftarkan supervisor.</p>
+            <p className="masuk__sub">Manager &amp; kasir: masuk dengan email terdaftar. Staf lain: ID staf dari supervisor.</p>
           </div>
 
           {mfa ? (
@@ -176,14 +176,14 @@ export default function HalamanLogin() {
               <div className="masuk__isian">
                 <div className="masuk__field">
                   <label className="masuk__label-field" htmlFor="username">
-                    Nama pengguna / ID staf
+                    Email atau ID staf
                   </label>
                   <div className={"masuk__kotak" + (errorField.username ? " masuk__kotak--galat" : "")}>
                     <Ikon nama="pengguna" />
                     <input
                       id="username"
                       name="username"
-                      placeholder="Masukkan ID staf"
+                      placeholder="nama@gmail.com atau ID staf"
                       autoComplete="username"
                       autoCapitalize="none"
                       spellCheck={false}
