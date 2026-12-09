@@ -35,7 +35,8 @@ export const bacaTagihanKunjungan = async (koneksi, idKunjungan, { kunci = false
     .where({ bill_id: tagihan.id })
     .first(
       koneksi.raw("count(*) FILTER (WHERE status <> 'dibatalkan') > 0 AS ada_aktif"),
-      koneksi.raw("count(*) FILTER (WHERE status = 'berhasil') > 0 AS ada_dibayar"),
+      // Menunggu konfirmasi QRIS juga mengunci: tamu sudah mengirim uang
+      koneksi.raw("count(*) FILTER (WHERE status IN ('berhasil', 'menunggu_konfirmasi')) > 0 AS ada_dibayar"),
     );
   const lunas = tagihan.status === 'lunas';
   return { ...tagihan, berlaku: lunas || bagian.ada_aktif, terkunci: lunas || bagian.ada_dibayar };

@@ -28,7 +28,7 @@ import {
   tokenSah,
 } from '../services/pesanan.service.js';
 import { rekomendasiMenu } from '../services/rekomendasi.service.js';
-import { bayarBagian, buatTagihan, lihatTagihanPublik } from '../services/tagihan.service.js';
+import { buatTagihan, klaimBayarMeja, lihatTagihanPublik } from '../services/tagihan.service.js';
 import { kirimSurvei } from '../services/survei.service.js';
 import { panggilPelayan } from '../services/panggil-pelayan.service.js';
 import { batalkanPreOrderTamu, jawabPermintaanPreOrder, kirimPreOrderTamu } from '../services/pre-order.service.js';
@@ -236,12 +236,8 @@ kunjunganPublikRoutes.post(
   '/:token/payments/:id/confirm',
   validate({ params: skemaToken.keys({ id: Joi.number().integer().positive().required() }) }),
   async (req, res) => {
-    const hasil = await bayarBagian({
-      idPembayaran: req.params.id,
-      token: req.params.token,
-      metode: 'qris_simulasi',
-      lokasi: 'meja',
-    });
+    // QRIS statis: belum lunas sampai kasir mengonfirmasi uang masuk
+    const hasil = await klaimBayarMeja({ idPembayaran: req.params.id, token: req.params.token });
     res.status(200).json({ status: 'success', data: hasil });
   },
 );

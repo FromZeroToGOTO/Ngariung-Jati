@@ -237,6 +237,7 @@ Akses: P = penerima_tamu, W = waiters, D = dapur, K = kasir, M = manager, 🌐 =
 | H | `POST /sessions/:id/bill` | W K M | W | 2 |
 | H | `GET /bills` | K M | W | 2 |
 | H | `PATCH /payments/:id/pay` | K M | W | 2 |
+| H | `PATCH /payments/:id/reject` | K M | W | 2 |
 | H | `GET /reports/daily` | K M | W | 2 |
 | I | `POST /public/sessions/:token/survey` | 🌐 | W | 2 |
 | I | `POST /public/sessions/:token/menu-reviews` | 🌐 | T | 4 |
@@ -1494,7 +1495,12 @@ siapa yang menghapus. Termasuk menu dari pesanan yang dibatalkan seluruhnya. Uru
 
 ### `POST /public/sessions/:token/payments/:id/confirm`
 
-"Saya sudah bayar (simulasi)" di meja. Tanpa body. Alamat memakai token kunjungan supaya id pembayaran
+"Saya sudah bayar" di meja setelah scan **QRIS statis** warung (revisi 9 Des, no. 8b). Tanpa body. QRIS statis
+tidak membawa nominal dan tidak terhubung ke sistem, jadi bagian **belum lunas**: status jadi `menunggu_konfirmasi`
+(`metode: qris_simulasi`, `lokasi: meja`, `waktu_klaim` terisi) sampai kasir mengonfirmasi uang masuk lewat
+`PATCH /payments/:id/pay`, atau menolak lewat `PATCH /payments/:id/reject`. Menekan lagi selama menunggu = tidak
+berubah (200). Bagian `menunggu_konfirmasi` mengunci tagihan sama seperti `berhasil` (tidak bisa dibagi ulang,
+pesanan baru 409), tetapi belum dihitung di `terbayar`. Alamat memakai token kunjungan supaya id pembayaran
 (angka berurutan) tidak bisa dipakai orang lain.
 
 **200:**
@@ -1502,8 +1508,8 @@ siapa yang menghapus. Termasuk menu dari pesanan yang dibatalkan seluruhnya. Uru
 {
   "status": "success",
   "data": {
-    "pembayaran": { "id": 88, "bagian_ke": 1, "jumlah": 83334, "status": "berhasil", "metode": "qris_simulasi", "lokasi": "meja", "waktu_bayar": "2026-11-22T06:40:00.000Z" },
-    "tagihan": { "nomor": "INV-20261122-0042", "status": "belum_lunas", "terbayar": 83334, "sisa": 166666 }
+    "pembayaran": { "id": 88, "bagian_ke": 1, "jumlah": 83334, "status": "menunggu_konfirmasi", "metode": "qris_simulasi", "lokasi": "meja", "waktu_bayar": null, "waktu_klaim": "2026-11-22T06:40:00.000Z", "...": "bentuk bagian lengkap" },
+    "tagihan": { "nomor": "INV-20261122-0042", "status": "belum_lunas", "terbayar": 0, "sisa": 250000, "...": "bentuk tagihan lengkap" }
   }
 }
 ```
@@ -1526,6 +1532,13 @@ tidak memuat tagihan yang dibuka ulang (belum bisa dibayar; mejanya tampil sebag
 `metode`: `tunai_kasir` / `qris_simulasi`. `uang_diterima` opsional untuk tunai (≥ jumlah). **200** sama dengan
 konfirmasi di atas + `kembalian` (tidak disimpan), `lokasi: "kasir"`. **400** `Uang diterima kurang dari tagihan`.
 **409** `Bagian ini sudah dibayar`.
+Bagian `menunggu_konfirmasi` = **konfirmasi QRIS dari meja**: `metode`/`lokasi` tetap dari klaim (`qris_simulasi`, `meja`),
+`diterima_oleh` = kasir yang mengonfirmasi.
+
+### `PATCH /payments/:id/reject`
+
+Kasir tidak menemukan uang QRIS dari tamu. Tanpa body. Bagian kembali `menunggu` (`metode`, `lokasi`, `waktu_klaim`
+kosong), tamu bisa membayar lagi. **200** `{ pembayaran, tagihan }` (bentuk lengkap). **409** `Bagian ini tidak sedang menunggu konfirmasi`.
 
 ### `GET /reports/daily?tanggal=2026-11-22`
 

@@ -1,7 +1,8 @@
 /**
  * Kelompok H: tagihan dan pembayaran SIMULASI (docs/kontrak-api.md).
  *   GET   /api/v1/bills?status=&tanggal=        kasir, manager (dibagi per halaman, bawaan belum_lunas)
- *   PATCH /api/v1/payments/:id/pay              kasir, manager (tunai atau QRIS simulasi di kasir)
+ *   PATCH /api/v1/payments/:id/pay              kasir, manager (tunai/QRIS di kasir, atau konfirmasi QRIS dari meja)
+ *   PATCH /api/v1/payments/:id/reject           kasir, manager (uang QRIS dari meja tidak ditemukan)
  *   GET   /api/v1/reports/daily?tanggal=        kasir, manager (file .xlsx, ditandai SIMULASI)
  * Buat tagihan: POST /sessions/:id/bill (kunjungan.routes.js) dan POST /public/sessions/:token/bill.
  */
@@ -9,7 +10,7 @@ import { Router } from 'express';
 import Joi from 'joi';
 import { aksesStaf } from '../middlewares/izinkan-peran.js';
 import { validate } from '../middlewares/validate.js';
-import { bayarBagian, daftarTagihan } from '../services/tagihan.service.js';
+import { bayarBagian, daftarTagihan, tolakKlaim } from '../services/tagihan.service.js';
 import { buatLaporanHarian } from '../services/laporan.service.js';
 import { hariIniWib, skemaTanggal } from '../utils/tanggal.js';
 
@@ -87,6 +88,11 @@ pembayaranRoutes.patch(
     res.status(200).json({ status: 'success', data: hasil });
   },
 );
+
+// QRIS statis: kasir tidak menemukan uang dari tamu yang menekan "Saya sudah bayar" -> bagian kembali menunggu
+pembayaranRoutes.patch('/:id/reject', aksesStaf('kasir'), validate({ params: Joi.object({ id }) }), async (req, res) => {
+  res.status(200).json({ status: 'success', data: await tolakKlaim({ idPembayaran: req.params.id }) });
+});
 
 export const laporanRoutes = Router();
 

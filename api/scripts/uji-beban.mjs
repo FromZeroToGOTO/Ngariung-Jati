@@ -344,7 +344,7 @@ const pantauKunjungan = (k, jedaMs) => {
   };
 };
 
-/** Minta tagihan, bayar QRIS simulasi, survei (tanpa komentar), selesai, meja dibersihkan */
+/** Minta tagihan, tamu bayar QRIS lalu kasir konfirmasi, survei (tanpa komentar), selesai, meja dibersihkan */
 const tutupKunjungan = async (k) => {
   const tagihan = harus(
     await panggil('minta tagihan', 'POST', `/public/sessions/${k.token}/bill`, { body: { metode_split: 'tidak_dibagi' } }),
@@ -352,7 +352,8 @@ const tutupKunjungan = async (k) => {
     `tagihan ${k.meja.nomor}`,
   );
   for (const b of tagihan.bagian) {
-    await panggil('bayar QRIS (simulasi)', 'POST', `/public/sessions/${k.token}/payments/${b.id}/confirm`);
+    await panggil('tamu: sudah bayar QRIS', 'POST', `/public/sessions/${k.token}/payments/${b.id}/confirm`);
+    await panggil('kasir: konfirmasi QRIS', 'PATCH', `/payments/${b.id}/pay`, { token: tiket.kasir, body: { metode: 'qris_simulasi' } });
   }
   await panggil('isi survei', 'POST', `/public/sessions/${k.token}/survey`, { body: { rating: acakBulat(3, 5) } });
   await panggil('kasir: selesai', 'PATCH', `/sessions/${k.id}/finish`, { token: tiket.kasir });

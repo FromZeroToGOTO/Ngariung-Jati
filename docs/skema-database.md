@@ -497,9 +497,10 @@ Satu baris = satu bagian pembayaran. Tidak dibagi = 1 baris. Split untuk 3 orang
 | `lokasi` | TEXT | — | `meja` / `kasir`. Kosong selama `menunggu`, wajib saat `berhasil`. `tunai_kasir` hanya di `kasir` |
 | `simulasi` | BOOLEAN | ✅ | Bawaan dan **selalu** `true` (dijaga `CHECK`): tanpa uang sungguhan |
 | `kode_referensi` | VARCHAR(30) | ✅ | **Unik**, diawali `SIM-`, contoh `SIM-QR-8F2K` |
-| `status` | TEXT | ✅ | `menunggu` / `berhasil` / `dibatalkan`. Bawaan `menunggu`. `dibatalkan` = bagian lama saat atur ulang pembagian, atau saat tagihan dibuka ulang karena pesanan tambahan |
+| `status` | TEXT | ✅ | `menunggu` / `menunggu_konfirmasi` (migration `019`) / `berhasil` / `dibatalkan`. Bawaan `menunggu`. `dibatalkan` = bagian lama saat atur ulang pembagian, atau saat tagihan dibuka ulang karena pesanan tambahan |
 | `diterima_oleh` | BIGINT → `users.id` | — | Kasir |
 | `waktu_bayar` | TIMESTAMPTZ | — | ⏱ Waktu pembayaran. Terisi tepat saat `berhasil` |
+| `waktu_klaim` | TIMESTAMPTZ | — | Kapan tamu menekan "Saya sudah bayar" (QRIS statis). Wajib saat `menunggu_konfirmasi` (selalu `qris_simulasi` di `meja`) |
 | `created_at`, `updated_at` | TIMESTAMPTZ | ✅ | |
 
 **Aturan:**
@@ -507,7 +508,9 @@ Satu baris = satu bagian pembayaran. Tidak dibagi = 1 baris. Split untuk 3 orang
   (Rp250.000 ÷ 3 = Rp83.334 + Rp83.333 + Rp83.333).
 - **Atur ulang pembagian:** bagian lama diubah jadi `dibatalkan` (riwayat tetap ada), lalu bagian baru dibuat dengan
   `bagian_ke` mulai dari 1 lagi.
-- QRIS simulasi: `menunggu` (tampil QR palsu + kode referensi) → pelanggan tekan "Saya sudah bayar (simulasi)" → `berhasil`.
+- QRIS statis warung (revisi 9 Des): `menunggu` (tampil gambar QRIS + nominal) → tamu tekan "Saya sudah bayar" →
+  `menunggu_konfirmasi` → kasir melihat uang masuk di GoPay Merchant → `berhasil`, atau tolak → kembali `menunggu`.
+  Nilai `qris_simulasi` dan kolom `simulasi` dipertahankan supaya data lama dan laporan tetap cocok.
 - Tidak terhubung ke cash register dan tidak memakai akun penyedia pembayaran.
 - **Export laporan harian Excel** diambil dari `bills` + `payments` + `order_items`, ditandai "SIMULASI".
 

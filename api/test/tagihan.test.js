@@ -161,7 +161,14 @@ const siapDitagih = async (nomor, items, orang = 4) => {
   return { kunjungan, pesanan: p };
 };
 const mintaTagihan = (token, body) => request(app).post(`/api/v1/public/sessions/${token}/bill`).send(body);
-const konfirmasi = (token, idBayar) => request(app).post(`/api/v1/public/sessions/${token}/payments/${idBayar}/confirm`);
+/** Tamu menekan "Saya sudah bayar" (QRIS statis): bagian jadi menunggu_konfirmasi */
+const klaim = (token, idBayar) => request(app).post(`/api/v1/public/sessions/${token}/payments/${idBayar}/confirm`);
+/** Klaim dari meja lalu kasir mengonfirmasi uang masuk. Klaim gagal -> jawaban klaim itu */
+const konfirmasi = async (token, idBayar) => {
+  const k = await klaim(token, idBayar);
+  if (k.status !== 200) return k;
+  return sebagai('kasir').patch(`/payments/${idBayar}/pay`, { metode: 'qris_simulasi' });
+};
 
 const hp = (auth) =>
   new Promise((selesai, gagal) => {
@@ -515,6 +522,25 @@ test('bayar QRIS di meja: hanya bagian milik kunjungan ini, sekali saja, semua b
   assert.equal(mejaLain.status, 404, 'token meja lain');
   assert.equal(mejaLain.body.message, 'Pembayaran tidak ditemukan');
 
+  // QRIS statis: tamu lapor sudah bayar -> menunggu konfirmasi kasir, belum terhitung terbayar
+  const lapor = await klaim(a.kunjungan.token, b1.id);
+  assert.equal(lapor.status, 200);
+  assert.equal(lapor.body.data.pembayaran.status, 'menunggu_konfirmasi');
+  assert.ok(lapor.body.data.pembayaran.waktu_klaim);
+  assert.equal(lapor.body.data.tagihan.terbayar, 0);
+  assert.equal((await klaim(a.kunjungan.token, b1.id)).body.data.pembayaran.status, 'menunggu_konfirmasi', 'lapor lagi tidak berubah');
+  // Sudah lapor bayar: tagihan terkunci, tidak bisa dibagi ulang
+  assert.equal((await mintaTagihan(a.kunjungan.token, { metode_split: 'tidak_dibagi' })).status, 409);
+  // Kasir tidak menemukan uangnya -> kembali menunggu; menolak lagi -> 409
+  assert.equal((await sebagai('waiters').patch(`/payments/${b1.id}/reject`)).status, 403);
+  const tolak = await sebagai('kasir').patch(`/payments/${b1.id}/reject`);
+  assert.equal(tolak.status, 200);
+  assert.deepEqual(
+    { s: tolak.body.data.pembayaran.status, m: tolak.body.data.pembayaran.metode, w: tolak.body.data.pembayaran.waktu_klaim },
+    { s: 'menunggu', m: null, w: null },
+  );
+  assert.equal((await sebagai('kasir').patch(`/payments/${b1.id}/reject`)).status, 409);
+
   const satu = await konfirmasi(a.kunjungan.token, b1.id);
   assert.equal(satu.status, 200);
   assert.deepEqual(
@@ -522,7 +548,7 @@ test('bayar QRIS di meja: hanya bagian milik kunjungan ini, sekali saja, semua b
     { id: b1.id, bagian_ke: 1, jumlah: 50000, status: 'berhasil', metode: 'qris_simulasi', lokasi: 'meja', waktu_bayar: undefined },
   );
   assert.deepEqual(satu.body.data.tagihan, { nomor: tagihan.nomor, status: 'belum_lunas', terbayar: 50000, sisa: 50000 });
-  const lagi = await konfirmasi(a.kunjungan.token, b1.id);
+  const lagi = await klaim(a.kunjungan.token, b1.id);
   assert.equal(lagi.status, 409);
   assert.equal(lagi.body.message, 'Bagian ini sudah dibayar');
 
@@ -698,7 +724,7 @@ test('laporan harian Excel: 5 sheet bertanda SIMULASI, isinya cocok dengan tagih
     .filter((r) => r.getCell(2).value === t.nomor)
     .map((r) => [r.getCell(5).value, r.getCell(6).value, r.getCell(7).value, r.getCell(9).value]);
   assert.deepEqual(bayar, [
-    [57000, 'QRIS (simulasi)', 'Meja', 'Pelanggan (HP)'],
+    [57000, 'QRIS', 'Meja', 'TG kasir'],
     [57000, 'Tunai', 'Kasir', 'TG kasir'],
   ]);
   const menu = buku

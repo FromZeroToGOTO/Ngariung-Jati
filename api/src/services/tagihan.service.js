@@ -172,8 +172,10 @@ const bentukBagian = (p, nomor) => ({
   metode: p.metode,
   lokasi: p.lokasi,
   waktu_bayar: p.waktu_bayar,
+  // Kapan tamu menekan "Saya sudah bayar" (QRIS statis), menunggu konfirmasi kasir
+  waktu_klaim: p.waktu_klaim ?? null,
   kode_referensi: p.kode_referensi,
-  // Digambar frontend sebagai QR palsu bertuliskan "SIMULASI"
+  // Lama: QR palsu. Sekarang HP meja menampilkan gambar QRIS statis warung; tetap dikirim untuk kompatibilitas
   qr_string: `SIMULASI|${nomor}|${p.kode_referensi}|${p.jumlah}`,
   // per_item: pajak bagian ini = jumlah - harga menunya
   ...(p.rincian && { rincian: p.rincian, pajak: p.jumlah - p.rincian.reduce((s, r) => s + r.subtotal, 0) }),
@@ -369,6 +371,11 @@ export const bayarBagian = async ({ idPembayaran, token, metode, lokasi, user = 
     const bagian = await trx('payments').where({ id: idPembayaran }).forUpdate().first();
     if (bagian.status === 'dibatalkan') throw HttpError.notFound('Pembayaran tidak ditemukan');
     if (bagian.status === 'berhasil') throw HttpError.conflict('Bagian ini sudah dibayar');
+    // Tamu sudah menekan "Saya sudah bayar" (QRIS statis): kasir mengonfirmasi uang masuk, tetap tercatat QRIS di meja
+    if (bagian.status === 'menunggu_konfirmasi') {
+      metode = bagian.metode;
+      lokasi = bagian.lokasi;
+    }
     if (metode === 'tunai_kasir' && uangDiterima !== undefined && uangDiterima < bagian.jumlah) {
       throw HttpError.badRequest('Uang diterima kurang dari tagihan', [
         { field: 'uang_diterima', message: `Kurang Rp${bagian.jumlah - uangDiterima}` },
@@ -381,7 +388,10 @@ export const bayarBagian = async ({ idPembayaran, token, metode, lokasi, user = 
       .returning('*');
 
     let tagihanBaru = tagihan;
-    const masihMenunggu = await trx('payments').where({ bill_id: tagihan.id, status: 'menunggu' }).first('id');
+    const masihMenunggu = await trx('payments')
+      .where({ bill_id: tagihan.id })
+      .whereIn('status', ['menunggu', 'menunggu_konfirmasi'])
+      .first('id');
     if (!masihMenunggu) {
       [tagihanBaru] = await trx('bills').where({ id: tagihan.id }).update({ status: 'lunas', waktu_lunas: trx.fn.now() }).returning('*');
     }
@@ -409,6 +419,60 @@ export const bayarBagian = async ({ idPembayaran, token, metode, lokasi, user = 
     ...(metode === 'tunai_kasir' && uangDiterima !== undefined && { kembalian: uangDiterima - dibayar.jumlah }),
   };
 };
+
+/**
+ * Ubah status satu bagian di bawah kunci tagihan, lalu kabari kasir dan HP meja.
+ * `ubah(bagian)` memeriksa status lalu mengembalikan kolom yang diubah.
+ */
+const ubahBagian = async ({ idPembayaran, token, ubah }) => {
+  const hasil = await db.transaction(async (trx) => {
+    const awal = await trx('payments').where({ id: idPembayaran }).first('bill_id');
+    if (!awal) throw HttpError.notFound('Pembayaran tidak ditemukan');
+    const tagihan = await trx('bills').where({ id: awal.bill_id }).forUpdate().first();
+    if (token !== undefined) {
+      const kunjungan = tokenSah(token) ? await trx('dining_sessions').where({ token }).first('id') : null;
+      if (!kunjungan || kunjungan.id !== tagihan.dining_session_id) throw HttpError.notFound('Pembayaran tidak ditemukan');
+    }
+    const bagian = await trx('payments').where({ id: idPembayaran }).forUpdate().first();
+    if (bagian.status === 'dibatalkan') throw HttpError.notFound('Pembayaran tidak ditemukan');
+    const [baru] = await trx('payments').where({ id: idPembayaran }).update(ubah(bagian, trx)).returning('*');
+    const pembayaran = await bacaPembayaranAktif(trx, tagihan.id);
+    return { baru, tagihan, pembayaran, idKunjungan: tagihan.dining_session_id };
+  });
+  const meja = await nomorMeja(hasil.idKunjungan);
+  const tagihan = bentukTagihan(hasil.tagihan, hasil.pembayaran, meja);
+  emitTo([ROOM_STAF.kasir, roomKunjungan(hasil.idKunjungan)], 'tagihan:berubah', isiPerubahan(tagihan));
+  return { pembayaran: bentukBagian(hasil.baru, tagihan.nomor), tagihan };
+};
+
+/**
+ * POST /public/sessions/:token/payments/:id/confirm: tamu menekan "Saya sudah bayar" setelah scan QRIS statis.
+ * Belum lunas: bagian jadi `menunggu_konfirmasi` sampai kasir mengonfirmasi (PATCH /payments/:id/pay).
+ * Menekan lagi saat masih menunggu konfirmasi = tidak berubah (200).
+ */
+export const klaimBayarMeja = ({ idPembayaran, token }) =>
+  ubahBagian({
+    idPembayaran,
+    token,
+    ubah: (bagian, trx) => {
+      if (bagian.status === 'berhasil') throw HttpError.conflict('Bagian ini sudah dibayar');
+      if (bagian.status === 'menunggu_konfirmasi') return { status: bagian.status };
+      return { status: 'menunggu_konfirmasi', metode: 'qris_simulasi', lokasi: 'meja', waktu_klaim: trx.fn.now() };
+    },
+  });
+
+/**
+ * PATCH /payments/:id/reject (kasir, manager): uang QRIS tidak ditemukan. Bagian kembali `menunggu`,
+ * tamu bisa membayar lagi (QRIS atau di kasir).
+ */
+export const tolakKlaim = ({ idPembayaran }) =>
+  ubahBagian({
+    idPembayaran,
+    ubah: (bagian) => {
+      if (bagian.status !== 'menunggu_konfirmasi') throw HttpError.conflict('Bagian ini tidak sedang menunggu konfirmasi');
+      return { status: 'menunggu', metode: null, lokasi: null, waktu_klaim: null };
+    },
+  });
 
 /**
  * GET /bills (kasir, manager): dibagi per halaman. status: belum_lunas (bawaan) / lunas / semua.

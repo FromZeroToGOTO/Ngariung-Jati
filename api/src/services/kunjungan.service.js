@@ -235,7 +235,7 @@ export const daftarKunjunganAktif = async () => {
       ),
       db.raw("CASE WHEN b.status = 'lunas' THEN b.waktu_lunas END AS waktu_lunas"),
       db.raw(
-        `NOT coalesce(b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = 'berhasil'), false)
+        `NOT coalesce(b.status = 'lunas' OR EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status IN ('berhasil', 'menunggu_konfirmasi')), false)
            AS bisa_pesan`,
       ),
       db.raw('greatest(0, floor(extract(epoch FROM (now() - k.waktu_duduk)) / 60))::int AS durasi_menit'),
