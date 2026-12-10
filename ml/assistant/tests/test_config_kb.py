@@ -265,6 +265,21 @@ def test_booking_and_best_seller_follow_pic_answers(settings):
     assert {i.nama for i in catalog.items if i.terlaris} >= {"Cimplung", "Ayam Goreng Bawang", "Bakakak Ayam Kampung"}
 
 
+def test_kb_follows_the_ordering_and_payment_changes_of_7_10_dec(settings):
+    # Revisi tim 7–10 Des (docs/kontrak-api.md bagian B, D, F, G, H): tagihan sekali bayar tanpa split bill, QRIS
+    # statis warung yang dikonfirmasi kasir, pre-order dikirim pelanggan dari meja, cek booking, gabung sampai 10 meja.
+    chunks = {c.id: c.text for c in info_chunks(settings.restaurant_info_path)}
+    pay = chunks["info:pembayaran"]
+    assert "sekaligus" in pay and "tidak bisa dibagi" in pay and "Saya sudah bayar" in pay and "dikonfirmasi kasir" in pay
+    assert "simulasi" not in pay.lower() and "secara rata atau per menu" not in pay
+    assert "dibagi" not in chunks["info:pajak-dan-biaya-tambahan"]
+    pre_order = chunks["info:pesan-sambil-antre-pre-order"]
+    assert "PIN" in pre_order and "persetujuan pelanggan" in pre_order and "pelayan mengonfirmasinya" not in pre_order
+    assert "Cek booking" in chunks["info:booking"] and "nomor HP" in chunks["info:booking"]
+    assert "paling banyak 10 meja" in chunks["info:area-dan-kapasitas"]
+    assert "bagian tagihan" not in chunks["info:cara-memesan"]
+
+
 def test_retriever_returns_empty_below_threshold(retriever):
     assert retriever.search("Siapa presiden Indonesia sekarang?") == []
     assert retriever.search("Jelaskan teori relativitas umum Einstein") == []
