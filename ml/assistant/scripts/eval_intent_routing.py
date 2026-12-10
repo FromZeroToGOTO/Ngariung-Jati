@@ -148,7 +148,8 @@ DAFFA_TEST = Path(__file__).resolve().parents[2] / "service" / "data" / "intent"
 SET_NOTES = {
     "asisten": "`data/eval/assistant_eval.jsonl` (ditulis tim; router aturan disetel sambil melihat set ini, jadi angka "
                "aturan di sini optimis)",
-    "tambahan": "`data/eval/assistant_eval_tambahan.jsonl` (12 butir topik KB baru 2 Des dan keluhan)",
+    "tambahan": "`data/eval/assistant_eval_tambahan.jsonl` (16 butir: 12 topik KB baru 2 Des dan keluhan, 4 alur "
+                "aplikasi yang berubah 7–10 Des)",
     "daffa": "`ml/service/data/intent/intent_uji.csv` (113 kalimat uji intent Daffa; router aturan tidak pernah disetel "
              "pada set ini). Label pertama dipetakan ke jalur asisten (`REMOTE_INTENTS`); `ambigu=true` diharapkan "
              "menjadi klarifikasi, `sapaan` menjadi sapaan",
