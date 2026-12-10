@@ -4,6 +4,8 @@ Ekosistem restoran cerdas berbasis AI untuk **Warung Pengkolan Jati Cabang 2**: 
 pemesanan lewat QR meja, Kitchen Display, tagihan (split bill & QRIS simulasi), survei kepuasan,
 dan asisten AI. Capstone Asah 2026 — Tim **A26-CS156**.
 
+https://sumpingai.malaysiawest.cloudapp.azure.com/
+
 ## Struktur monorepo
 
 | Folder | Isi | Stack |
