@@ -117,6 +117,11 @@ def main() -> int:
                     answer = resp.json() if resp.status_code == 200 else {"status": resp.status_code}
                 except httpx.HTTPError as exc:
                     answer = {"status": type(exc).__name__}
+                if answer.get("model_versi") == "dummy":
+                    # Layanan AI tanpa klien LLM (paket asisten tidak terbaca, atau LLM_PROVIDER=mock) diam-diam memakai
+                    # kata kunci. Jawaban itu bukan classifier Daffa dan tidak boleh masuk cache (terjadi 10 Des).
+                    raise SystemExit(f"{item['id']}: classifier menjawab model_versi=dummy. Nyalakan layanan AI dengan "
+                                     "LLM sungguhan (paket sumping_ai terpasang, LLM_PROVIDER bukan mock) lalu ulangi.")
                 cached = {"id": item["id"], "question": q, "answer": answer,
                           "latency_ms": round((time.perf_counter() - started) * 1000)}
                 cache[(item["id"], q)] = cached
