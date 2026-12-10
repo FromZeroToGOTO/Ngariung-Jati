@@ -1,10 +1,10 @@
 # Catatan keterbatasan sistem
 
-## Yang belum terbukti (per 6 Desember 2026)
+## Yang belum terbukti (per 10 Desember 2026)
 
 | Hal | Keadaan | Yang dibutuhkan |
 | --- | --- | --- |
-| Kualitas jawaban dengan LLM sungguhan | Diukur pada pertanyaan buatan tim: 24 Nov dua model Groq 96,2% (80 butir); 5 Des jalur produksi (classifier Daffa + `gpt-oss-120b`) 80/80 butir inti dan 11/12 butir topik baru, 6 Des dengan prompt akhir tetap 80/80 (`docs/asisten_ai.md`). Belum diukur pada pertanyaan pelanggan sungguhan | Uji coba dengan pelanggan/staf saat demo, lalu tambah butir set uji dari pertanyaan nyata |
+| Kualitas jawaban dengan LLM sungguhan | Diukur pada pertanyaan buatan tim: 24 Nov dua model Groq 96,2% (80 butir); 5 Des jalur produksi (classifier Daffa + `gpt-oss-120b`) 80/80 butir inti dan 11/12 butir topik baru, 6 Des dengan prompt akhir tetap 80/80; 10 Des setelah KB mengikuti perubahan aplikasi, 23/23 butir yang konteksnya berubah (`docs/asisten_ai.md`). Belum diukur pada pertanyaan pelanggan sungguhan | Uji coba dengan pelanggan/staf saat demo, lalu tambah butir set uji dari pertanyaan nyata |
 | Perbandingan model dan keputusan model | `reports/llm_comparison.md` (6 Des) membandingkan Groq `gpt-oss-120b` dan cadangan Gemini `gemini-3.5-flash-lite` di jalur produksi dengan prompt akhir; perbandingan 24 Nov antar dua model Groq disimpan di `reports/llm_comparison_24nov.md`. Gemini: 79/80 inti dan 12/12 topik baru, tetapi lebih lambat (p50 / p95 5,2 / 12,0 detik; ±1/3 jawaban lebih dari 6 detik, `DECISIONS.md` no. 87). `GEMINI_THINKING_BUDGET=0` ditolak model ini, dan thinking bukan penyebab lambatnya (no. 89) | Ukur latensi Gemini dari server |
 | Pemanggilan Gemini dan Groq | Sudah dicoba dengan API sungguhan: embedding `gemini-embedding-2`, generasi Groq, dan Gemini 3.5 Flash-Lite (92 butir, 5 Des, tanpa jawaban templat dengan jeda 6 detik). Saat batas laju free tier tercapai, sebagian panggilan dijawab templat | Tier berbayar untuk pemakaian sungguhan |
 | Ambang skor retrieval untuk `gemini-embedding-2` | Dikalibrasi 0,66 pada 80 pertanyaan set uji (24 Nov, `reports/kalibrasi_retrieval_gemini.md`); pertanyaan pelanggan sungguhan bisa berbeda | Kalibrasi ulang bila model embedding diganti atau banyak penolakan keliru |
@@ -58,6 +58,7 @@ kepastian, atau menyampaikannya sebagai aturan sistem:
 - **Riwayat percakapan dikirim backend** (maks. 10 pesan) dan tidak disimpan layanan AI; pertanyaan lanjutan hanya sebaik riwayat yang dikirim. Mode `session_id` di memori hanya untuk evaluasi dan CLI.
 - **Guardrail berbasis pola** bisa lolos (parafrase) dan bisa salah tangkap. Lihat `docs/guardrail.md`.
 - **Set uji 80 pertanyaan ditulis oleh pembuat sistem**, bukan diambil dari pertanyaan pelanggan sungguhan, sehingga cenderung menguji hal yang sudah terpikirkan.
+- **KB ditulis tangan dan tidak otomatis mengikuti perubahan aplikasi.** Hanya menu, harga, dan tarif pajak yang dibaca dari backend; aturan pre-order, pembayaran, booking, dan meja diambil dari `data/restaurant_info.md`. Contohnya 7–10 Des: tim mengubah alur bayar (tanpa split bill, QRIS warung yang diperiksa kasir) dan pre-order, sementara asisten masih menjawab dengan alur lama sampai KB diperbarui 10 Des (`DECISIONS.md` no. 91). Setiap perubahan alur pelanggan di kontrak perlu diikuti pembaruan KB dan eval ulang butir terkait.
 
 ## Ringkasan survei
 

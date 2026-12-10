@@ -27,7 +27,7 @@ Backend adalah satu-satunya pemanggil layanan AI. Asisten memanggil balik backen
 | --- | --- | --- |
 | `data/menu.csv` + `data/menu_descriptions.csv` | 53 chunk, satu per item: nama, kategori, harga (termasuk harga tiap ukuran dari kolom `varian_harga`), satuan, varian, tag, keterangan (andalan/terlaris/cepat habis), deskripsi, dan penanda `BELUM_DIKONFIRMASI` untuk menu bertag `perlu_dicek` | `source=menu.csv`, `item_id`, `kategori` |
 | `data/menu.csv` | 5 chunk daftar per kategori | `source=menu.csv`, `topic=daftar-menu-<kategori>` |
-| `data/restaurant_info.md` | 14 chunk, satu per judul `##` (termasuk `harga-per-ukuran`) | `source=restaurant_info.md`, `topic` |
+| `data/restaurant_info.md` | 20 chunk, satu per judul `##` (termasuk `harga-per-ukuran` dan `pajak-dan-biaya-tambahan` yang dilengkapi data backend) | `source=restaurant_info.md`, `topic` |
 
 Nama menu dan harga per ukuran sama dengan seed backend (`api/src/db/seeds/04_menu.js`, konfirmasi tim 22 Nov 2026), misalnya Bakakak Ayam Kampung Sedang Rp120.000 / Besar Rp125.000 per ekor. Jam buka sengaja tidak ditulis di dokumen; jam buka hari ini dibaca dari live-status.
 
@@ -243,3 +243,34 @@ tidak memenuhi semua syarat wajib (real-time 11/12). Di tier berbayar biayanya �
 1.000 pertanyaan, hanya untuk model jawaban.
 
 Belum diukur: latensi Gemini dari server dan pertanyaan pelanggan sungguhan di luar set uji.
+
+### KB mengikuti perubahan aplikasi (10 Desember 2026)
+
+Antara 7 dan 10 Des tim mengubah alur pelanggan tanpa menyentuh `ml/`, sehingga beberapa jawaban asisten menjadi salah
+(`DECISIONS.md` no. 91–93). Yang diperbarui di `data/restaurant_info.md` (judul topik tetap, jadi slug dan acuan sumber
+tidak berubah):
+
+| Topik | Dulu | Sekarang (kontrak revisi 7–9 Des) |
+| --- | --- | --- |
+| Pembayaran, Pajak | Tagihan bisa dibagi rata atau per menu; QRIS hanya simulasi | Tagihan dibayar sekaligus, tanpa split bill; QRIS warung dipindai dengan e-wallet/m-banking, nominal diketik persis, lunas setelah kasir mengonfirmasi (bisa ditolak, lalu bayar lagi) |
+| Pesan sambil antre (pre-order) | Dikirim ke dapur setelah duduk dan dikonfirmasi pelayan | Pelanggan mengirim, mengubah, atau membatalkan dari halaman meja (scan QR + PIN); pelayan hanya atas persetujuan pelanggan; tagihan baru bisa diminta setelah pre-order dikirim atau dibatalkan |
+| Cara memesan | Pesanan tambahan ditolak setelah ada bagian tagihan yang dibayar | Ditolak juga selama pembayaran QRIS diperiksa kasir; menu yang sudah jadi bisa diantar lebih dulu |
+| Booking | Tidak ada cara mencari booking lagi | Cek booking dengan kode + nomor HP; booking aktif bisa dibatalkan sendiri |
+| Area dan kapasitas | Meja bisa digabung | Meja di area yang sama, paling banyak 10 meja per rombongan |
+
+Acuan Q028 ("Bisa split bill nggak?") kini mengharapkan jawaban "tidak bisa dibagi / dibayar sekaligus". Set tambahan
+mendapat 4 butir `fitur_10des` (T13–T16) yang labelnya diambil dari classifier Daffa sungguhan. Eval ulang hanya untuk
+butir yang konteksnya berubah (Groq `gpt-oss-120b`, classifier diputar ulang, jeda 10 detik,
+`reports/eval_classifier/kb_10des/`):
+
+| Set | Akurasi | Ketepatan sumber | Harga karangan | Latensi LLM p50 / p95 |
+| --- | --- | --- | --- | --- |
+| 15 butir inti (pesan & bayar 8, booking 5, Q058, Q079) | 100% (15/15) | 100% | 0 | 2,2 / 7,5 detik |
+| 8 butir tambahan (T01, T05, T06, T11, T13–T16) | 100% (8/8) | 100% | 0 | 3,2 / 11,7 detik |
+
+Tanpa regenerasi maupun jawaban templat. T01 kini menyebut bahwa pre-order dikirim setelah duduk (sisa kegagalan 5 Des).
+T16 ("rombongan 30 orang, mejanya bisa digabung?") dirutekan classifier ke status meja, tetapi jawabannya tetap
+menyebut batas 10 meja dan kapasitas gabungan yang belum dikonfirmasi. Tiga dari 23 jawaban lewat 6 detik (Q079, T14,
+T11; satu panggilan masing-masing), lebih lambat dari run 6 Des; di produksi jawaban seperti itu jatuh ke cadangan,
+jadi latensi perlu diukur lagi dari server. Topik yang lebih panjang menaikkan token jawaban dari ±1.970 menjadi
+±2.200 per jawaban.
