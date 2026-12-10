@@ -233,6 +233,11 @@ def test_pin_question_finds_ordering_topic(retriever):
     ("di mana kasih ulasan menu?", "survei-dan-ulasan-menu"),
     ("bisa pre-order sambil antre?", "pesan-sambil-antre-pre-order"),
     ("bakakak cukup untuk berapa orang?", "porsi-untuk-rombongan"),
+    # Perubahan aplikasi 7–10 Des: QRIS warung diperiksa kasir, pre-order dikirim dari meja, cek booking, gabung meja.
+    ("sudah transfer lewat gopay tapi belum lunas", "pembayaran"),
+    ("pre-order saya belum dikirim ke dapur", "pesan-sambil-antre-pre-order"),
+    ("kode booking saya hilang", "booking"),
+    ("meja bisa digabung buat 30 orang?", "area-dan-kapasitas"),
 ])
 def test_new_customer_features_find_their_topic(retriever, question, topic):
     assert f"info:{topic}" in retriever.chunks  # slug judul di restaurant_info.md sama dengan kunci TOPIC_KEYWORDS
